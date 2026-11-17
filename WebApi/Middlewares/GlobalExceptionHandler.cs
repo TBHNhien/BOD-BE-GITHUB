@@ -1,0 +1,129 @@
+using System.Net;
+using System.Text.Json;
+using Application.Common.Constants;
+using Application.Common.Models;
+using Domain.Exceptions;
+using FluentValidation;
+using Microsoft.AspNetCore.Mvc;
+
+namespace WebApi.Middlewares;
+
+public class GlobalExceptionHandler(RequestDelegate next, ILogger<GlobalExceptionHandler> logger)
+{
+    public async Task InvokeAsync(HttpContext context)
+    {
+        // SignalR hubs handle their own errors — do not intercept WebSocket connections
+        if (context.Request.Path.StartsWithSegments("/hubs") ||
+            context.Request.Path.StartsWithSegments("/notification-hub"))
+        {
+            await next(context);
+            return;
+        }
+
+        try
+        {
+            await next(context);
+
+            if (context.Response.StatusCode >= 400 
+                && !context.Response.HasStarted
+                && context.Response.StatusCode != StatusCodes.Status401Unauthorized
+                && context.Response.StatusCode != StatusCodes.Status403Forbidden)
+            {
+                var originalStatusCode = context.Response.StatusCode;
+
+                context.Response.Clear();
+
+                var problemDetails = new Microsoft.AspNetCore.Mvc.ProblemDetails
+                {
+                    Status = originalStatusCode,
+                    Title = "An error occurred",
+                    Detail = "The request could not be processed."
+                };
+                
+                context.Response.StatusCode = originalStatusCode;
+                context.Response.ContentType = "application/problem+json";
+
+                var jsonResponse = JsonSerializer.Serialize(problemDetails, AppConstants.JsonSerializerOptions);
+
+                await context.Response.WriteAsync(jsonResponse, context.RequestAborted);
+            }
+        }
+        catch (Exception exception)
+        {
+            if (exception is BadHttpRequestException or ValidationException or AppException)
+            {
+                logger.LogWarning("{Source}: {Error}", nameof(GlobalExceptionHandler), exception.ToString());
+            }
+            else
+            {
+                logger.LogError("{Source}: {Error}", nameof(GlobalExceptionHandler), exception.ToString());
+            }
+
+            if (context.Response.HasStarted || context.RequestAborted.IsCancellationRequested)
+            {
+                logger.LogWarning("Skip writing error response: started/aborted.");
+                throw;
+            }
+
+            if (exception is ValidationException validationException)
+            {
+                var errors = validationException.Errors
+                    .GroupBy(x => x.PropertyName)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.Select(x => x.ErrorMessage).Distinct().ToArray());
+
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                context.Response.ContentType = "application/problem+json";
+
+                var firstErrorMessage = validationException.Errors
+                    .Select(x => x.ErrorMessage)
+                    .FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
+
+                var problemDetail = new ValidationProblemDetails(errors)
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "One or more validation errors occurred.",
+                    Detail = firstErrorMessage,
+                    Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                    Instance = context.Request.Path
+                };
+
+                var validationJson = JsonSerializer.Serialize(problemDetail, AppConstants.JsonSerializerOptions);
+                await context.Response.WriteAsync(validationJson, context.RequestAborted);
+                return;
+            }
+
+            var httpStatusCode = exception switch
+            {
+                BadHttpRequestException badHttpRequestException => badHttpRequestException.StatusCode,
+                InvalidAccessTokenException => StatusCodes.Status401Unauthorized,
+                InvalidPermissionsException => StatusCodes.Status403Forbidden,
+                AppException => StatusCodes.Status400BadRequest,
+                _ => StatusCodes.Status500InternalServerError
+            };
+
+            context.Response.StatusCode = httpStatusCode;
+            context.Response.ContentType = "application/problem+json";
+
+            var problemDetails = new ProblemDetails
+            {
+                Status = httpStatusCode,
+                Title = exception switch
+                {
+                    BadHttpRequestException => "Bad Request",
+                    InvalidAccessTokenException => "Unauthorized",
+                    InvalidPermissionsException => "Forbidden",
+                    AppException => "Bad Request",
+                    _ => "Internal Server Error"
+                },
+                Detail = exception.Message,
+                Instance = context.Request.Path
+            };
+
+            var jsonResponse = JsonSerializer.Serialize(problemDetails, AppConstants.JsonSerializerOptions);
+            await context.Response.WriteAsync(jsonResponse, context.RequestAborted);
+        }
+
+    }
+}

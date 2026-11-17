@@ -1,0 +1,51 @@
+# Git & docs
+.git/
+.gitignore
+.gitattributes
+README.md
+docs/
+design/
+specs/
+
+# IDE & user files
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+*.sln.iml
+
+# Build & test artifacts
+**/bin/
+**/obj/
+**/out/
+artifacts/
+publish/
+*.binlog
+[Tt]est[Rr]esult*/
+BenchmarkDotNet.Artifacts/
+
+# Runtime & logs
+WebApi/logs/
+WebApi/wwwroot/
+*.log
+
+# Environment & secrets
+.env
+.env.*
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+
+# Docker files
+docker-compose*.yml
+**/Dockerfile*
+.dockerignore
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini

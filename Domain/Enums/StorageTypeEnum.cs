@@ -1,0 +1,10 @@
+namespace Domain.Enums;
+
+public enum StorageTypeEnum
+{
+    Unspecified,
+    Local,
+    External,
+    S3,
+    Azure
+}

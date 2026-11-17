@@ -1,0 +1,130 @@
+## .NET / Visual Studio / Rider / VS Code standard .gitignore
+
+# OS-specific files
+.DS_Store
+._*
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# User-specific IDE files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.DotSettings.user
+
+# Visual Studio & VS Code & JetBrains Rider
+.vs/
+.vscode/
+.idea/
+*.sln.iml
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+publish/
+*.binlog
+[Bb]uild[Ll]og.*
+
+# Test results & code coverage
+[Tt]est[Rr]esult*/
+*.VisualState.xml
+TestResult.xml
+*.coverage
+*.coveragexml
+coverage*.json
+*.lcov
+BenchmarkDotNet.Artifacts/
+
+# NuGet packages
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.fragment.lock.json
+
+# Environment, secrets & certificates
+.env
+.env.*
+!.env.example
+!.env.template
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+*.pfx
+*.p12
+*.pem
+*.key
+*.crt
+*.cer
+
+# ReSharper / NCrunch / JetBrains / coverage add-ins
+_ReSharper*/
+*.[Rr]e[Ss]harper
+_NCrunch_*
+.*crunch*.local.xml
+nCrunchTemp_*
+*.dotCover
+
+# Publish & Azure output
+*.[Pp]ublish.xml
+*.azurePubxml
+*.pubxml
+*.publishproj
+*.publishsettings
+PublishScripts/
+csx/
+*.build.csdef
+ecf/
+rcf/
+
+# Database & cache & temp files
+*.mdf
+*.ldf
+*.ndf
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+*.[Cc]ache
+!*.[Cc]ache/
+*.log
+*.tmp
+*.bak
+~$*
+*~
+
+# Frontend / Node
+node_modules/
+.sass-cache/
+
+# Project-specific runtime directories
+WebApi/logs/
+WebApi/wwwroot/
+
+# Specs & design workspaces
+docs/architecture/
+design/
+specs/

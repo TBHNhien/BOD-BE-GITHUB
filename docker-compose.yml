@@ -1,0 +1,16 @@
+services:
+  sqlserver-2025:
+    container_name: sqlserver-2025
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    environment:
+      ACCEPT_EULA: Y
+      MSSQL_SA_PASSWORD: 9N2qln65Gj3huaPE
+      MSSQL_PID: Express
+    ports:
+      - 2433:1433
+    volumes:
+      - mssql2025_data:/var/opt/mssql
+    restart: always
+
+volumes:
+  mssql2025_data:

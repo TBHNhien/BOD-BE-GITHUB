@@ -1,0 +1,168 @@
+using Domain.Enums;
+
+namespace Application.Common.Constants;
+
+/// <summary>
+/// Define all Permissions/ApiRoutes in the system
+/// Use with [Authorize(ApiRoute = Permissions.User.Read)]
+///
+/// Naming Convention: {Module}.{Action}
+/// </summary>
+public static class Permissions
+{
+    #region System
+
+    public static class Role
+    {
+        public const string Read = "Role.Read";
+        public const string ReadAll = "Role.ReadAll";
+        public const string Create = "Role.Create";
+        public const string Update = "Role.Update";
+        public const string Delete = "Role.Delete";
+
+        public static readonly string[] Manage =
+        [
+            Read,
+            ReadAll,
+            Create,
+            Update,
+            Delete
+        ];
+    }
+
+    public static class User
+    {
+        public const string Read = "User.Read";
+        public const string ReadAll = "User.ReadAll";
+        public const string Create = "User.Create";
+        public const string Update = "User.Update";
+        public const string Delete = "User.Delete";
+
+        public static readonly string[] Manage =
+        [
+            Read,
+            ReadAll,
+            Create,
+            Update,
+            Delete
+        ];
+    }
+
+    public static class UserGroup
+    {
+        public const string Read = "UserGroup.Read";
+        public const string ReadAll = "UserGroup.ReadAll";
+        public const string Create = "UserGroup.Create";
+        public const string Update = "UserGroup.Update";
+        public const string Delete = "UserGroup.Delete";
+
+        public static readonly string[] Manage =
+        [
+            Read,
+            ReadAll,
+            Create,
+            Update,
+            Delete
+        ];
+    }
+
+    public static class AuditLog
+    {
+        public const string Read = "AuditLog.Read";
+        public const string ReadAll = "AuditLog.ReadAll";
+
+        public static readonly string[] Manage =
+        [
+            Read,
+            ReadAll
+        ];
+    }
+
+    public static class Setting
+    {
+        public const string Read = "Setting.Read";
+        public const string Update = "Setting.Update";
+
+        public static readonly string[] Manage =
+        [
+            Read,
+            Update
+        ];
+    }
+
+    #endregion
+
+    #region Helper Methods
+
+    public static List<PermissionDefinition> GetAll()
+    {
+        return
+        [
+            new(Role.Read, "Xem vai trò", "Role"),
+            new(Role.ReadAll, "Xem danh sách vai trò", "Role"),
+            new(Role.Create, "Tạo vai trò", "Role"),
+            new(Role.Update, "Cập nhật vai trò", "Role"),
+            new(Role.Delete, "Xóa vai trò", "Role"),
+
+            new(User.Read, "Xem người dùng", "User"),
+            new(User.ReadAll, "Xem danh sách người dùng", "User"),
+            new(User.Create, "Tạo người dùng", "User"),
+            new(User.Update, "Cập nhật người dùng", "User"),
+            new(User.Delete, "Xóa người dùng", "User"),
+
+            new(UserGroup.Read, "Xem nhóm người dùng", "UserGroup"),
+            new(UserGroup.ReadAll, "Xem danh sách nhóm người dùng", "UserGroup"),
+            new(UserGroup.Create, "Tạo nhóm người dùng", "UserGroup"),
+            new(UserGroup.Update, "Cập nhật nhóm người dùng", "UserGroup"),
+            new(UserGroup.Delete, "Xóa nhóm người dùng", "UserGroup"),
+
+            new(AuditLog.Read, "Xem nhật ký hệ thống", "AuditLog"),
+            new(AuditLog.ReadAll, "Xem danh sách nhật ký hệ thống", "AuditLog"),
+
+            new(Setting.Read, "Xem cấu hình hệ thống", "Setting"),
+            new(Setting.Update, "Cập nhật cấu hình hệ thống", "Setting")
+        ];
+    }
+
+    public static string[] Merge(params string[][] arrays)
+    {
+        return arrays.SelectMany(a => a).ToArray();
+    }
+
+    #endregion
+
+    #region Matrix
+
+    public static class RolePermissionMatrix
+    {
+        public static readonly Dictionary<AppRoleEnum, string[]> Matrix = new()
+        {
+            {
+                AppRoleEnum.SuperAdministrator,
+                GetAll()
+                    .Select(p => p.Code)
+                    .ToArray()
+            },
+            {
+                AppRoleEnum.Manager,
+                Merge(
+                    [Role.ReadAll],
+                    User.Manage
+                )
+            },
+            {
+                AppRoleEnum.Staff,
+                [
+                    Role.ReadAll
+                ]
+            }
+        };
+    }
+
+    #endregion
+}
+
+/// <summary>
+/// DTO chứa thông tin Permission để seed database
+/// </summary>
+public record PermissionDefinition(string Code, string Name, string Module);

@@ -1,0 +1,83 @@
+using Application.Common.Configs;
+using Application.Common.Constants;
+using Application.Interfaces.Persistence;
+using Application.Interfaces.Repositories.System;
+using Application.Interfaces.Services;
+using Domain.Entities.System;
+using Infrastructure.EntityFrameworkCore;
+using Infrastructure.Interceptors;
+using Infrastructure.Repositories.System;
+using Infrastructure.Security;
+using Infrastructure.Security.Authorization;
+using Infrastructure.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Infrastructure;
+
+public static class ConfigureServices
+{
+    public static void AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString(AppConstants.DbCsKey)!;
+
+        services.AddScoped<AuditSaveChangesInterceptor>();
+        services.AddDbContext<MebiCoreDbContext>((sp, options) => options
+            .UseNpgsql(connectionString)
+            .UseSnakeCaseNamingConvention()
+            .AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>())
+        );
+        services.AddScoped<DbContext>(sp => sp.GetRequiredService<MebiCoreDbContext>());
+        services.AddIdentityCore<ApplicationUser>()
+            .AddRoles<ApplicationRole>()
+            .AddUserManager<UserManager<ApplicationUser>>()
+            .AddRoleManager<RoleManager<ApplicationRole>>()
+            .AddEntityFrameworkStores<MebiCoreDbContext>();
+        services.AddScoped<IDbContextResolver, EfDbContextResolver>();
+        services.AddKeyedTransient<IDapperService>(AppConstants.DbCsKey,
+            (_, _) => new DapperService(connectionString));
+        services.AddSingleton<IAuthorizationPolicyProvider, PermissionAuthorizationPolicyProvider>();
+        services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+
+        services.Configure<FacebookConfig>(configuration.GetSection(nameof(FacebookConfig)));
+        services.Configure<OpenIddictConfig>(configuration.GetSection(nameof(OpenIddictConfig)));
+        services.Configure<AzureConfig>(configuration.GetSection(nameof(AzureConfig)));
+
+        services.AddSingleton<IDateTimeService, DateTimeService>();
+        services.AddSingleton<IMemoryCachingService, MemoryCachingService>();
+        services.AddSingleton<IRefreshTokenCachingService, RefreshTokenCachingService>();
+        services.AddSingleton<IHelperService, HelperService>();
+        services.AddSingleton<IStorageService, LocalStorageService>();
+        services.AddSingleton<IStorageService, ExternalStorageService>();
+        services.AddSingleton<IStorageService, AzureBlobStorageService>();
+        services.AddSingleton<IFileService, FileService>();
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IExcelService, ExcelService>();
+        services.AddScoped<IUserAccountService, UserAccountService>();
+
+        // Use SmtpEmailService via SendGrid for all environments
+        services.AddTransient<IEmailService, SmtpEmailService>();
+
+        services.AddScoped<IUnitOfWork, EfUnitOfWork<MebiCoreDbContext>>();
+        services.AddScoped<IFileAttachmentRepository, FileAttachmentRepository>();
+        services.AddScoped<IJwtRefreshTokenRepository, JwtRefreshTokenRepository>();
+        services.AddScoped<IOtpTokenRepository, OtpTokenRepository>();
+        services.AddScoped<IRoleRepository, RoleRepository>();
+        services.AddScoped<ISettingRepository, SettingRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IUserGroupRepository, UserGroupRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<IPolicyRepository, PolicyRepository>();
+        services.AddScoped<IRolePolicyRepository, RolePolicyRepository>();
+        services.AddScoped<IVietnamProvinceRepository, VietnamProvinceRepository>();
+        services.AddScoped<IVietnamWardRepository, VietnamWardRepository>();
+        services.AddScoped<ICurrentOperationService, CurrentOperationService>();
+        services.AddScoped<IApiClient, ApiClient>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IAccessTokenBlacklistService, AccessTokenBlacklistService>();
+    }
+}

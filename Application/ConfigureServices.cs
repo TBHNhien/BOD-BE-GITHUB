@@ -1,0 +1,61 @@
+using Application.Jobs;
+using FluentValidation;
+using FluentValidation.AspNetCore;
+using Mapster;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Quartz;
+using System.Reflection;
+using Application.Handlers.Auth.Commands;
+using Application.Common.Behaviors;
+namespace Application;
+
+public static class ConfigureServices
+{
+    public static void AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var mapsterSettings = TypeAdapterConfig.GlobalSettings;
+        mapsterSettings.Default.MaxDepth(3);
+        mapsterSettings.Scan(assembly);
+
+        services.AddFluentValidationAutoValidation()
+                .AddValidatorsFromAssemblyContaining<LoginCommand>();
+
+        services.AddMediatR(options => { 
+            options.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
+            options.AddOpenBehavior(typeof(ValidationBehavior<,>));
+        });
+
+        services.AddQuartz(cfg =>
+        {
+			// Persistent store ensures Job/Trigger state survives server restarts
+			// and unlocks Misfire Handling (WithMisfireHandlingInstructionFireAndProceed)
+			cfg.UsePersistentStore(store =>
+            {
+                store.UsePostgres(postgres =>
+                {
+                    postgres.ConnectionString = configuration.GetConnectionString("Default")!;
+                    postgres.TablePrefix = "qrtz_";
+                });
+                store.UseNewtonsoftJsonSerializer();
+            });
+            cfg.AddTaskSchedulers();
+        });
+        services.AddQuartzHostedService(options => { options.WaitForJobsToComplete = true; });
+
+        services.AddSignalR();
+        services.SetupMassTransit(configuration);
+        services.AddHostedService<AddressSearchNormalizationBackfillService>();
+    }
+
+    private static void AddTaskSchedulers(this IServiceCollectionQuartzConfigurator cfg)
+    {
+        //================= AUDIT LOG ============================
+        cfg.ScheduleJob<RemoveAuditLogCarryJob>(trigger => trigger
+            .WithIdentity(nameof(RemoveAuditLogCarryJob))
+            .WithCronSchedule("0 0 2 * * ?") // run every day at 02:00
+            .WithDescription("Cleanup audit logs older than 2 months")
+        );
+    }
+}
