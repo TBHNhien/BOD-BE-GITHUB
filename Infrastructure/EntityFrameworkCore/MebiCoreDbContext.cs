@@ -1,5 +1,6 @@
 using System.Reflection;
 using Domain.Entities.Base;
+using Domain.Entities.Business;
 using Domain.Entities.System;
 using Infrastructure.EntityFrameworkCore.Converters;
 using Microsoft.AspNetCore.Identity;
@@ -166,4 +167,19 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
 
     #endregion
 
+    #region Business
+
+    public DbSet<Project> Projects { get; set; }
+    public DbSet<ProjectConfiguration> ProjectConfigurations { get; set; }
+    public DbSet<ProjectProgressHistory> ProjectProgressHistories { get; set; }
+    public DbSet<ProjectFinance> ProjectFinances { get; set; }
+    public DbSet<Product> Products { get; set; }
+    public DbSet<ProjectProduct> ProjectProducts { get; set; }
+    public DbSet<Industry> Industries { get; set; }
+    public DbSet<ProjectIndustry> ProjectIndustries { get; set; }
+    public DbSet<ProductIndustry> ProductIndustries { get; set; }
+    public DbSet<Partner> Partners { get; set; }
+    public DbSet<ProjectPartner> ProjectPartners { get; set; }
+
+    #endregion
 }

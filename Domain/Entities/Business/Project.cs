@@ -1,0 +1,33 @@
+using Domain.Entities.Base;
+using Domain.Entities.System;
+
+namespace Domain.Entities.Business;
+
+public class Project : DeletionAuditedEntity
+{
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public ulong? ManagerUserId { get; set; }
+    public string ArchitectureType { get; set; } = string.Empty;
+    public string TechnologyStack { get; set; } = string.Empty;
+    public string Objective { get; set; } = string.Empty;
+    public string BusinessValue { get; set; } = string.Empty;
+    public int Headcount { get; set; }
+    public decimal EstimatedManMonths { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string ScheduleStatus { get; set; } = string.Empty;
+    public decimal ProgressPercent { get; set; }
+    public DateOnly StartDate { get; set; }
+    public DateOnly? PlannedEndDate { get; set; }
+    public DateOnly? PlannedAcceptanceDate { get; set; }
+    public DateOnly? ActualEndDate { get; set; }
+
+    public ApplicationUser? ManagerUser { get; set; }
+    public ProjectConfiguration? Configuration { get; set; }
+    public IList<ProjectProgressHistory> ProgressHistories { get; set; } = [];
+    public IList<ProjectFinance> Finances { get; set; } = [];
+    public IList<ProjectProduct> ProjectProducts { get; set; } = [];
+    public IList<ProjectIndustry> ProjectIndustries { get; set; } = [];
+    public IList<ProjectPartner> ProjectPartners { get; set; } = [];
+}
