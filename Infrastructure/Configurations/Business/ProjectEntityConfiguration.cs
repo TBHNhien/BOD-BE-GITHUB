@@ -1,0 +1,39 @@
+using Domain.Entities.Business;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Infrastructure.Configurations.Business;
+
+public class ProjectEntityConfiguration : IEntityTypeConfiguration<Project>
+{
+    public void Configure(EntityTypeBuilder<Project> builder)
+    {
+        builder.ToTable("projects", table =>
+        {
+            table.HasCheckConstraint("ck_projects_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
+            table.HasCheckConstraint("ck_projects_statuses", "status ~ '[^[:space:]]' AND schedule_status ~ '[^[:space:]]'");
+            table.HasCheckConstraint("ck_projects_progress_percent", "progress_percent BETWEEN 0 AND 100");
+            table.HasCheckConstraint("ck_projects_headcount", "headcount >= 0");
+            table.HasCheckConstraint("ck_projects_estimated_man_months",
+                "estimated_man_months >= 0 AND estimated_man_months <> 'NaN'::numeric");
+        });
+
+        builder.Property(e => e.Code).HasMaxLength(100).IsRequired();
+        builder.Property(e => e.Name).HasMaxLength(200).IsRequired();
+        builder.Property(e => e.Description).HasMaxLength(2000);
+        builder.Property(e => e.ArchitectureType).HasMaxLength(100).IsRequired();
+        builder.Property(e => e.TechnologyStack).HasMaxLength(1000).IsRequired();
+        builder.Property(e => e.Objective).HasMaxLength(2000).IsRequired();
+        builder.Property(e => e.BusinessValue).HasMaxLength(2000).IsRequired();
+        builder.Property(e => e.Status).HasMaxLength(50).IsRequired();
+        builder.Property(e => e.ScheduleStatus).HasMaxLength(50).IsRequired();
+        builder.Property(e => e.EstimatedManMonths).HasPrecision(12, 2);
+        builder.Property(e => e.ProgressPercent).HasPrecision(5, 2);
+        builder.HasIndex(e => e.Code).IsUnique();
+
+        builder.HasOne(e => e.ManagerUser)
+            .WithMany()
+            .HasForeignKey(e => e.ManagerUserId)
+            .OnDelete(DeleteBehavior.ClientNoAction);
+    }
+}
