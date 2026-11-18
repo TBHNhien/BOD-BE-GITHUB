@@ -1,6 +1,6 @@
 # Ngữ cảnh dự án Source-BOD
 
-**Cập nhật tài liệu và kiểm tra schema local** · 18/11/2026, nhánh `feat/database`, commit nền `213525a`. Tài liệu dùng cho agent tiếp nhận task trong repo. Solution `CoreApi.sln` là backend **ASP.NET Core Minimal API trên .NET 10**, tổ chức theo **Clean Architecture** với bốn project. Tên `CoreApi` và `MebiCore` còn xuất hiện trong tên solution, DbContext và cấu hình. Backend có nền tảng tài khoản, xác thực, phân quyền, danh mục địa chỉ và các chức năng dùng chung. Phần BOD Dashboard hiện ở tầng lưu trữ, với 11 bảng nghiệp vụ được triển khai qua EF Core.
+**Cập nhật tài liệu và kiểm tra schema local** · 18/11/2026, nhánh `feat/database`, commit nền `213525a`. Tài liệu dùng cho agent tiếp nhận task trong repo. Solution `CoreApi.sln` là backend **ASP.NET Core Minimal API trên .NET 10**, tổ chức theo **Clean Architecture** với bốn project. Tên `CoreApi` và `MebiCore` còn xuất hiện trong tên solution, DbContext và cấu hình. Backend có nền tảng tài khoản, xác thực, phân quyền, danh mục địa chỉ và các chức năng dùng chung. Phần BOD Dashboard có 11 bảng nghiệp vụ được triển khai qua EF Core. Products có API CRUD và là mẫu tổ chức thư mục cho use case mới.
 
 ## 1. Cấu trúc và hướng phụ thuộc
 
@@ -27,6 +27,7 @@ Source-BOD/
 │   ├── Handlers/
 │   │   ├── Auth/               # Commands và Validators, một số handler nằm cùng file request
 │   │   ├── Users/              # Commands, Queries và Validators
+│   │   ├── Products/           # Commands/<UseCase>, Queries/<UseCase> và DTOs
 │   │   ├── Roles/
 │   │   ├── UserGroups/
 │   │   ├── Addresses/
@@ -71,6 +72,17 @@ Source-BOD/
 
 Các thư viện chính đang tham chiếu gồm EF Core/Npgsql provider `10.0.1`, Npgsql `10.0.2`, OpenIddict `7.5.0`, MediatR `12.5.0`, FluentValidation `12.1.1`, Mapster `7.4.0`, Dapper `2.1.66`, MassTransit `8.5.7`, Quartz `3.15.1`, Scalar `2.14.11`, ClosedXML `0.105.0` và ImageSharp `3.1.12`. `Infrastructure/Services/ExcelService.cs` dùng ClosedXML. Các `.csproj` là nguồn đối chiếu phiên bản khi nâng dependency. Bốn project đều target `net10.0`, bật nullable và implicit usings. [Application.csproj](Application/Application.csproj) · [Infrastructure.csproj](Infrastructure/Infrastructure.csproj) · [WebApi.csproj](WebApi/WebApi.csproj)
 
+### Tổ chức use case MediatR
+
+Mỗi use case mới mặc định có **ba file riêng cùng thư mục và namespace**. Đặt thao tác ghi trong `Application/Handlers/<Module>/Commands/<UseCase>` và thao tác đọc trong `Application/Handlers/<Module>/Queries/<UseCase>`. [Quy ước và ngoại lệ trong skill](.agents/skills/source-bod-conventions/SKILL.md#9-naming--code-style)
+
+| Thư mục ví dụ trong Products | Ba file |
+| --- | --- |
+| [Commands/CreateProduct](Application/Handlers/Products/Commands/CreateProduct) | `CreateProductCommand.cs`, `CreateProductCommandHandler.cs`, `CreateProductCommandValidator.cs` |
+| [Queries/GetProducts](Application/Handlers/Products/Queries/GetProducts) | `GetProductsQuery.cs`, `GetProductsQueryHandler.cs`, `GetProductsQueryValidator.cs` |
+
+`UpdateProduct`, `DeleteProduct` và `GetProductDetails` theo cùng mẫu. DTO dùng chung nằm trong `DTOs` của module. Ví dụ ngoại lệ là query không có input cần kiểm tra, khi đó có thể bỏ validator. Chỉ sắp xếp lại các use case cũ khi task yêu cầu.
+
 ### Luồng một request
 
 ```text
@@ -93,6 +105,7 @@ HTTP → Minimal API (IEndpoint) → IMediator.Send(request)
 | OpenIddict | `POST /connect/token`, `GET /connect/authorize`. Cấu hình server khai báo thêm discovery, JWKS, revocation, userinfo và logout. | [OpenIddictEndpoint](WebApi/Endpoints/OpenIddictEndpoint.cs) · [Cấu hình server](WebApi/ConfigureServices.cs) |
 | Người dùng | `/users`, `/users/datatable`, `/users/{id}`, `/users/me`, `/users/me/change-password` | [UserEndpoint](WebApi/Endpoints/UserEndpoint.cs) · [Handlers/Users](Application/Handlers/Users) · [UserAccountService](Infrastructure/Services/UserAccountService.cs) |
 | Vai trò và quyền | `/roles`, `/roles/{id}`, `/roles/policy` | [RoleEndpoint](WebApi/Endpoints/RoleEndpoint.cs) · [Handlers/Roles](Application/Handlers/Roles) |
+| Sản phẩm | `GET`/`POST /api/products`, `GET`/`PUT`/`DELETE /api/products/{id}` | [ProductEndpoint](WebApi/Endpoints/ProductEndpoint.cs) · [Handlers/Products](Application/Handlers/Products) |
 | Nhóm | `/user-groups`, `/user-groups/datatable`, `/user-groups/{id}`. Luồng cập nhật nhóm nhận danh sách `UserIds` và `RoleIds` để thay danh sách thành viên và vai trò. | [UserGroupEndpoint](WebApi/Endpoints/UserGroupEndpoint.cs) · [Handlers/UserGroups](Application/Handlers/UserGroups) |
 | Địa chỉ | `GET /provinces`, `GET /provinces/{provinceId}/wards` | [AddressEndpoint](WebApi/Endpoints/AddressEndpoint.cs) · [Handlers/Addresses](Application/Handlers/Addresses) |
 | File | `/files` và các route con upload base64, download, lấy URL, proxy và tạo thumbnail | [FileAttachmentEndpoint](WebApi/Endpoints/FileAttachmentEndpoint.cs) · [Handlers/FileAttachments](Application/Handlers/FileAttachments) |
@@ -229,7 +242,7 @@ dotnet ef migrations add <TênMigration> --project Infrastructure/Infrastructure
 
 | Nếu task liên quan tới | Đọc theo thứ tự |
 | --- | --- |
-| Thêm hoặc sửa API | `WebApi/Endpoints/<Module>Endpoint.cs` → request, validator và handler trong `Application/Handlers/<Module>` → interface repository/service được inject. |
+| Thêm hoặc sửa API | `WebApi/Endpoints/<Module>Endpoint.cs` → thư mục use case dưới `Application/Handlers/<Module>/Commands` hoặc `Queries` → interface repository/service được inject. |
 | Thêm entity hoặc quan hệ | `Domain/Entities` → `Infrastructure/Configurations` và `MebiCoreDbContext` → migration và snapshot. Xem convention kiểu ID, soft delete và hành vi khóa ngoại trước khi sửa. |
 | Đổi quyền hoặc vai trò | `Permissions.cs` → metadata `RequireAuthorization` của endpoint → `PolicyRepository` và `PermissionAuthorizationHandler` → seed matrix và luồng tạo claim tương ứng. |
 | Đổi tài khoản, login hoặc token | `AuthEndpoint`/`OpenIddictEndpoint` → handler và `AuthService` hoặc `JwtTokenService` → `UserAccountService`, `CurrentUserService` và cấu hình token. |
