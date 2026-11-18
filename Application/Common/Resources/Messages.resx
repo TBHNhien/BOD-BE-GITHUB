@@ -1353,4 +1353,13 @@
   <data name="Order_StatusUpdatedSuccessfully" xml:space="preserve">
     <value>Cập nhật trạng thái đơn hàng thành công.</value>
   </data>
+  <data name="Project_NotFound" xml:space="preserve">
+    <value>Không tìm thấy dự án.</value>
+  </data>
+  <data name="Project_AlreadyExists" xml:space="preserve">
+    <value>Mã dự án đã tồn tại.</value>
+  </data>
+  <data name="Project_IndustryNotFound" xml:space="preserve">
+    <value>Một hoặc nhiều lĩnh vực không tồn tại.</value>
+  </data>
 </root>

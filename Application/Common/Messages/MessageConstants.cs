@@ -410,6 +410,13 @@ public static class MessageConstants
         public static string UnFolloweSucces => L.Get("TaskFollower_UnFolloweSucces");
     }
 
+    public static class Project
+    {
+        public static string NotFound => L.GetVi("Project_NotFound");
+        public static string AlreadyExists => L.GetVi("Project_AlreadyExists");
+        public static string IndustryNotFound => L.GetVi("Project_IndustryNotFound");
+    }
+
     public static class Product
     {
         public static string NotFound => L.GetVi("Product_NotFound");

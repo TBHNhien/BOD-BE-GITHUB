@@ -65,6 +65,7 @@ public static class ConfigureServices
 
         services.AddScoped<IUnitOfWork, EfUnitOfWork<MebiCoreDbContext>>();
         services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IFileAttachmentRepository, FileAttachmentRepository>();
         services.AddScoped<IJwtRefreshTokenRepository, JwtRefreshTokenRepository>();
         services.AddScoped<IOtpTokenRepository, OtpTokenRepository>();
