@@ -1,11 +1,13 @@
 using Application.Common.Configs;
 using Application.Common.Constants;
 using Application.Interfaces.Persistence;
+using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
 using Domain.Entities.System;
 using Infrastructure.EntityFrameworkCore;
 using Infrastructure.Interceptors;
+using Infrastructure.Repositories.Business;
 using Infrastructure.Repositories.System;
 using Infrastructure.Security;
 using Infrastructure.Security.Authorization;
@@ -62,6 +64,7 @@ public static class ConfigureServices
         services.AddTransient<IEmailService, SmtpEmailService>();
 
         services.AddScoped<IUnitOfWork, EfUnitOfWork<MebiCoreDbContext>>();
+        services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IFileAttachmentRepository, FileAttachmentRepository>();
         services.AddScoped<IJwtRefreshTokenRepository, JwtRefreshTokenRepository>();
         services.AddScoped<IOtpTokenRepository, OtpTokenRepository>();

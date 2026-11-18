@@ -1,0 +1,158 @@
+using System.Net;
+using Application.Common.Constants;
+using Application.Common.Models;
+using Application.Handlers.Products.Commands.CreateProduct;
+using Application.Handlers.Products.Commands.DeleteProduct;
+using Application.Handlers.Products.Commands.UpdateProduct;
+using Application.Handlers.Products.DTOs;
+using Application.Handlers.Products.Queries.GetProductDetails;
+using Application.Handlers.Products.Queries.GetProducts;
+using Application.Interfaces.Paginate;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using WebApi.Extensions;
+
+namespace WebApi.Endpoints;
+
+public class ProductEndpoint : IEndpoint
+{
+    public IServiceCollection AddServices(IServiceCollection service) => service;
+
+    public IEndpointRouteBuilder MapEndpoints(IEndpointRouteBuilder endpoint)
+    {
+        var group = endpoint.MapGroup("/api/products")
+            .RequireAuthorization()
+            .WithTags("Products")
+            .AddEndpointFilter(HandlePersistenceErrorsAsync);
+
+        group.MapGet("", GetProductsAsync)
+            .RequireAuthorization(Permissions.Product.ReadAll)
+            .WithName("Product.GetProducts")
+            .WithSummary("Get products")
+            .WithDescription("Get paged products. Search code, name and description; filter by status, pricing model and owner.")
+            .Produces<AppResponse<IPaginate<ProductResponse>>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapGet("/{id}", GetProductDetailsAsync)
+            .RequireAuthorization(Permissions.Product.Read)
+            .WithName("Product.GetDetails")
+            .WithSummary("Get product details")
+            .Produces<AppResponse<ProductResponse>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapPost("", CreateProductAsync)
+            .RequireAuthorization(Permissions.Product.Create)
+            .WithName("Product.Create")
+            .WithSummary("Create product")
+            .Accepts<CreateProductCommand>("application/json")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapPut("/{id}", UpdateProductAsync)
+            .RequireAuthorization(Permissions.Product.Update)
+            .WithName("Product.Update")
+            .WithSummary("Replace product")
+            .WithDescription("Replace editable fields. Code, name and status are required; null or omitted optional fields are cleared.")
+            .Accepts<UpdateProductCommand>("application/json")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapDelete("/{id}", DeleteProductAsync)
+            .RequireAuthorization(Permissions.Product.Delete)
+            .WithName("Product.Delete")
+            .WithSummary("Soft-delete product")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        return endpoint;
+    }
+
+    private static async Task<IResult> GetProductsAsync(
+        IMediator mediator,
+        CancellationToken cancellationToken,
+        [FromQuery] string? search = null,
+        [FromQuery] string? status = null,
+        [FromQuery] string? pricingModel = null,
+        [FromQuery] ulong? ownerUserId = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = AppConstants.DefaultPageSize)
+    {
+        var response = await mediator.Send(new GetProductsQuery
+        {
+            Search = search,
+            Status = status,
+            PricingModel = pricingModel,
+            OwnerUserId = ownerUserId,
+            Page = page,
+            PageSize = pageSize
+        }, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> GetProductDetailsAsync(
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new GetProductDetailsQuery { Id = id }, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> CreateProductAsync(
+        [FromBody] CreateProductCommand request, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> UpdateProductAsync(
+        [FromRoute] ulong id, [FromBody] UpdateProductCommand request,
+        IMediator mediator, CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> DeleteProductAsync(
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new DeleteProductCommand { Id = id }, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async ValueTask<object?> HandlePersistenceErrorsAsync(
+        EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        try
+        {
+            return await next(context);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+               { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_products_code" })
+        {
+            // A concurrent write can pass the handler's uniqueness check.
+            return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+               { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_products_application_user_owner_user_id" })
+        {
+            return AppResponse.Fail(MessageConstants.User.NotFound).ToResult();
+        }
+    }
+}

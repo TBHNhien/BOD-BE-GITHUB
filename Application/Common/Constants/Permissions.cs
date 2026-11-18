@@ -92,6 +92,28 @@ public static class Permissions
 
     #endregion
 
+    #region Business
+
+    public static class Product
+    {
+        public const string Read = "Product.Read";
+        public const string ReadAll = "Product.ReadAll";
+        public const string Create = "Product.Create";
+        public const string Update = "Product.Update";
+        public const string Delete = "Product.Delete";
+
+        public static readonly string[] Manage =
+        [
+            Read,
+            ReadAll,
+            Create,
+            Update,
+            Delete
+        ];
+    }
+
+    #endregion
+
     #region Helper Methods
 
     public static List<PermissionDefinition> GetAll()
@@ -120,7 +142,13 @@ public static class Permissions
             new(AuditLog.ReadAll, "Xem danh sách nhật ký hệ thống", "AuditLog"),
 
             new(Setting.Read, "Xem cấu hình hệ thống", "Setting"),
-            new(Setting.Update, "Cập nhật cấu hình hệ thống", "Setting")
+            new(Setting.Update, "Cập nhật cấu hình hệ thống", "Setting"),
+
+            new(Product.Read, "Xem sản phẩm", "Product"),
+            new(Product.ReadAll, "Xem danh sách sản phẩm", "Product"),
+            new(Product.Create, "Tạo sản phẩm", "Product"),
+            new(Product.Update, "Cập nhật sản phẩm", "Product"),
+            new(Product.Delete, "Xóa sản phẩm", "Product")
         ];
     }
 
