@@ -1,0 +1,153 @@
+using System.Data.Common;
+using System.Net;
+using Application.Common.Constants;
+using Application.Common.Models;
+using Application.Handlers.Partners.Commands.CreatePartner;
+using Application.Handlers.Partners.Commands.DeletePartner;
+using Application.Handlers.Partners.Commands.UpdatePartner;
+using Application.Handlers.Partners.DTOs;
+using Application.Handlers.Partners.Queries.GetPartnerDetails;
+using Application.Handlers.Partners.Queries.GetPartners;
+using Application.Interfaces.Paginate;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using WebApi.Extensions;
+
+namespace WebApi.Endpoints;
+
+public class PartnerEndpoint : IEndpoint
+{
+    public IServiceCollection AddServices(IServiceCollection service) => service;
+
+    public IEndpointRouteBuilder MapEndpoints(IEndpointRouteBuilder endpoint)
+    {
+        var group = endpoint.MapGroup("/api/partners")
+            .RequireAuthorization()
+            .WithTags("Partners")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status500InternalServerError)
+            .AddEndpointFilter(HandlePersistenceErrorsAsync);
+
+        group.MapGet("", GetPartnersAsync)
+            .RequireAuthorization(Permissions.Partner.ReadAll)
+            .WithName("Partner.GetPartners")
+            .WithSummary("Search and list partners")
+            .Produces<AppResponse<IPaginate<PartnerListItemResponse>>>()
+            .ProducesValidationProblem();
+
+        group.MapGet("/{id}", GetPartnerDetailsAsync)
+            .RequireAuthorization(Permissions.Partner.Read)
+            .WithName("Partner.GetDetails")
+            .WithSummary("Get partner details")
+            .Produces<AppResponse<PartnerDetailResponse>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("", CreatePartnerAsync)
+            .RequireAuthorization(Permissions.Partner.Create)
+            .WithName("Partner.Create")
+            .WithSummary("Create a partner")
+            .Accepts<CreatePartnerCommand>("application/json")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPut("/{id}", UpdatePartnerAsync)
+            .RequireAuthorization(Permissions.Partner.Update)
+            .WithName("Partner.Update")
+            .WithSummary("Replace editable partner fields")
+            .Accepts<UpdatePartnerCommand>("application/json")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapDelete("/{id}", DeletePartnerAsync)
+            .RequireAuthorization(Permissions.Partner.Delete)
+            .WithName("Partner.Delete")
+            .WithSummary("Soft-delete a partner")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        return endpoint;
+    }
+
+    private static async Task<IResult> GetPartnersAsync(
+        IMediator mediator,
+        CancellationToken cancellationToken,
+        [FromQuery] string? q = null,
+        [FromQuery] string? partnerType = null,
+        [FromQuery] string? status = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = AppConstants.DefaultPageSize,
+        [FromQuery] string sortBy = "updatedAt",
+        [FromQuery] string sortDir = "desc")
+    {
+        var response = await mediator.Send(new GetPartnersQuery
+        {
+            Q = q,
+            PartnerType = partnerType,
+            Status = status,
+            Page = page,
+            PageSize = pageSize,
+            SortBy = sortBy,
+            SortDir = sortDir
+        }, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> GetPartnerDetailsAsync(
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new GetPartnerDetailsQuery { Id = id }, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> CreatePartnerAsync(
+        [FromBody] CreatePartnerCommand request, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> UpdatePartnerAsync(
+        [FromRoute] ulong id, [FromBody] UpdatePartnerCommand request,
+        IMediator mediator, CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> DeletePartnerAsync(
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new DeletePartnerCommand { Id = id }, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async ValueTask<object?> HandlePersistenceErrorsAsync(
+        EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        try
+        {
+            return await next(context);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+               { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_partners_code" })
+        {
+            return AppResponse.Fail(MessageConstants.Partner.AlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
+        }
+        catch (Exception exception) when (exception is DbUpdateException or DbException
+                                            or InvalidOperationException { InnerException: DbException })
+        {
+            context.HttpContext.RequestServices.GetRequiredService<ILogger<PartnerEndpoint>>()
+                .LogError(exception, "Partner data access failed.");
+            return Results.Problem(statusCode: StatusCodes.Status500InternalServerError);
+        }
+    }
+}

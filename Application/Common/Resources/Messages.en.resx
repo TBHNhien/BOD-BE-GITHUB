@@ -1341,4 +1341,19 @@
   <data name="Auth_EmployeeResigned" xml:space="preserve">
     <value>Employees who have resigned are not allowed to sign in.</value>
   </data>
+  <data name="Partner_NotFound" xml:space="preserve">
+    <value>Partner not found.</value>
+  </data>
+  <data name="Partner_AlreadyExists" xml:space="preserve">
+    <value>Partner code already exists.</value>
+  </data>
+  <data name="Partner_CreatedSuccessfully" xml:space="preserve">
+    <value>Partner created successfully.</value>
+  </data>
+  <data name="Partner_UpdatedSuccessfully" xml:space="preserve">
+    <value>Partner updated successfully.</value>
+  </data>
+  <data name="Partner_DeletedSuccessfully" xml:space="preserve">
+    <value>Partner deleted successfully.</value>
+  </data>
 </root>
