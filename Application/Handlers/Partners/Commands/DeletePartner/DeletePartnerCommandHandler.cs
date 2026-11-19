@@ -1,0 +1,23 @@
+using System.Net;
+using Application.Common.Constants;
+using Application.Common.Models;
+using Application.Interfaces.Persistence;
+using Application.Interfaces.Repositories.Business;
+using MediatR;
+
+namespace Application.Handlers.Partners.Commands.DeletePartner;
+
+public class DeletePartnerCommandHandler(IPartnerRepository partnerRepository, IUnitOfWork unitOfWork)
+    : IRequestHandler<DeletePartnerCommand, AppResponse>
+{
+    public Task<AppResponse> Handle(DeletePartnerCommand request, CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var partner = await partnerRepository.GetForUpdateAsync(request.Id, ct);
+            if (partner == null)
+                return AppResponse.Fail(MessageConstants.Partner.NotFound, statusCode: HttpStatusCode.NotFound);
+
+            partnerRepository.Remove(partner);
+            return AppResponse.Success(MessageConstants.Partner.DeletedSuccessfully);
+        }, cancellationToken: cancellationToken);
+}

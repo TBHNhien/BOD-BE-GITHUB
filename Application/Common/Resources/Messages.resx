@@ -1365,4 +1365,19 @@
   <data name="Project_PartnerNotFound" xml:space="preserve">
     <value>Một hoặc nhiều đối tác không tồn tại.</value>
   </data>
+  <data name="Partner_NotFound" xml:space="preserve">
+    <value>Không tìm thấy đối tác.</value>
+  </data>
+  <data name="Partner_AlreadyExists" xml:space="preserve">
+    <value>Mã đối tác đã tồn tại.</value>
+  </data>
+  <data name="Partner_CreatedSuccessfully" xml:space="preserve">
+    <value>Tạo đối tác thành công.</value>
+  </data>
+  <data name="Partner_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật đối tác thành công.</value>
+  </data>
+  <data name="Partner_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa đối tác thành công.</value>
+  </data>
 </root>

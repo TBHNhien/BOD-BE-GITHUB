@@ -120,6 +120,15 @@ public static class Permissions
         public const string Delete = "Project.Delete";
     }
 
+    public static class Partner
+    {
+        public const string Read = "Partner.Read";
+        public const string ReadAll = "Partner.ReadAll";
+        public const string Create = "Partner.Create";
+        public const string Update = "Partner.Update";
+        public const string Delete = "Partner.Delete";
+    }
+
     public static class Dashboard
     {
         public const string ExecutiveRead = "Dashboard.ExecutiveRead";
@@ -167,6 +176,13 @@ public static class Permissions
             new(Project.Create, "Tạo dự án", "Project"),
             new(Project.Update, "Cập nhật dự án", "Project"),
             new(Project.Delete, "Xóa dự án", "Project"),
+
+            new(Partner.Read, "Xem đối tác", "Partner"),
+            new(Partner.ReadAll, "Xem danh sách đối tác", "Partner"),
+            new(Partner.Create, "Tạo đối tác", "Partner"),
+            new(Partner.Update, "Cập nhật đối tác", "Partner"),
+            new(Partner.Delete, "Xóa đối tác", "Partner"),
+   
 
             new(Dashboard.ExecutiveRead, "Xem tổng quan Dashboard", "Dashboard")
         ];
