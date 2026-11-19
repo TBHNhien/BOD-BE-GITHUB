@@ -1,7 +1,10 @@
+using System.Linq.Expressions;
 using Application.Handlers.Projects.DTOs;
+using Application.Interfaces.Paginate;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
 using Infrastructure.EntityFrameworkCore;
+using Infrastructure.Paginate;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories.Business;
@@ -47,6 +50,34 @@ public class ProjectRepository(IDbContextResolver dbContextResolver)
             .OrderBy(i => i.Name).ThenBy(i => i.Id)
             .Select(i => new ProjectIndustryResponse(i.Id, i.Code, i.Name))
             .ToListAsync(cancellationToken);
+
+    public Task<IPaginate<ProjectProgressReportResponse>> GetProgressReportsAsync(
+        ulong projectId, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var db = GetDbContext();
+        // Keep history visible after the reporting user's account is soft-deleted.
+        var reports =
+            from history in db.ProjectProgressHistories.AsNoTracking()
+            where history.ProjectId == projectId
+            join user in db.Users on history.UpdatedByUserId equals user.Id into authors
+            from author in authors.DefaultIfEmpty()
+            orderby history.RecordedAt descending, history.Id descending
+            let fullName = ((author!.LastName ?? "") + " " + (author.FirstName ?? "")).Trim()
+            select new ProjectProgressReportResponse(
+                history.Id, history.ProjectId, history.ProgressPercent, history.ScheduleStatus,
+                history.Summary, history.Blockers, history.UpdatedByUserId,
+                fullName != "" ? fullName : author!.UserName ?? author.Email, history.RecordedAt);
+
+        return reports.ToPaginateAsync(page, pageSize, cancellationToken: cancellationToken);
+    }
+
+    public Task<Dictionary<string, int>> CountByStatusAsync(
+        Expression<Func<Project, bool>> predicate, CancellationToken cancellationToken) =>
+        GetDbContext().Projects.AsNoTracking()
+            .Where(predicate)
+            .GroupBy(p => p.Status)
+            .Select(group => new { Status = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(group => group.Status, group => group.Count, cancellationToken);
 
     public void RemoveIndustryLinks(IEnumerable<ProjectIndustry> links) =>
         GetDbContext().ProjectIndustries.RemoveRange(links);

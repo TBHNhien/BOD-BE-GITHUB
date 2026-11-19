@@ -11,13 +11,11 @@ public class ProjectProgressHistoryConfiguration : IEntityTypeConfiguration<Proj
         builder.ToTable("project_progress_histories", table =>
         {
             table.HasCheckConstraint("ck_project_progress_histories_progress_percent", "progress_percent BETWEEN 0 AND 100");
-            table.HasCheckConstraint("ck_project_progress_histories_statuses",
-                "status ~ '[^[:space:]]' AND schedule_status ~ '[^[:space:]]'");
+            table.HasCheckConstraint("ck_project_progress_histories_schedule_status", "schedule_status ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_project_progress_histories_summary", "summary ~ '[^[:space:]]'");
         });
 
         builder.Property(e => e.ProgressPercent).HasPrecision(5, 2);
-        builder.Property(e => e.Status).HasMaxLength(50).IsRequired();
         builder.Property(e => e.ScheduleStatus).HasMaxLength(50).IsRequired();
         builder.Property(e => e.Summary).HasMaxLength(4000).IsRequired();
         builder.Property(e => e.Blockers).HasMaxLength(4000);
