@@ -2,13 +2,20 @@ using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Projects.Commands.CreateProject;
+using Application.Handlers.Projects.Commands.CreateProjectFinance;
 using Application.Handlers.Projects.Commands.CreateProjectProgressReport;
 using Application.Handlers.Projects.Commands.DeleteProject;
 using Application.Handlers.Projects.Commands.UpdateProject;
+using Application.Handlers.Projects.Commands.UpdateProjectPartners;
+using Application.Handlers.Projects.Commands.UpdateProjectProducts;
 using Application.Handlers.Projects.Commands.UpdateProjectStatus;
 using Application.Handlers.Projects.DTOs;
+using Application.Handlers.Projects.Queries.GetLatestProjectFinance;
 using Application.Handlers.Projects.Queries.GetProjectDetails;
+using Application.Handlers.Projects.Queries.GetProjectFinances;
 using Application.Handlers.Projects.Queries.GetProjectLookups;
+using Application.Handlers.Projects.Queries.GetProjectPartners;
+using Application.Handlers.Projects.Queries.GetProjectProducts;
 using Application.Handlers.Projects.Queries.GetProjectProgressReports;
 using Application.Handlers.Projects.Queries.GetProjectStatusCounts;
 using Application.Handlers.Projects.Queries.GetProjects;
@@ -57,7 +64,7 @@ public class ProjectEndpoint : IEndpoint
         group.MapGet("/{id}", GetProjectDetailsAsync)
             .RequireAuthorization(Permissions.Project.Read)
             .WithName("Project.GetDetails")
-            .WithSummary("Get project details and configuration")
+            .WithSummary("Get project details, configuration, relationships and latest finance")
             .Produces<AppResponse<ProjectDetailResponse>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -65,7 +72,7 @@ public class ProjectEndpoint : IEndpoint
         group.MapPost("", CreateProjectAsync)
             .RequireAuthorization(Permissions.Project.Create)
             .WithName("Project.Create")
-            .WithSummary("Create a project and its configuration")
+            .WithSummary("Create a project with its configuration and optional initial finance")
             .Accepts<CreateProjectCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
@@ -108,6 +115,66 @@ public class ProjectEndpoint : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+
+        group.MapGet("/{id}/finances", GetProjectFinancesAsync)
+            .RequireAuthorization(Permissions.Project.Read)
+            .WithName("Project.GetProjectFinances")
+            .WithSummary("Get the project finance history")
+            .Produces<AppResponse<IPaginate<ProjectFinanceResponse>>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id}/finances/latest", GetLatestProjectFinanceAsync)
+            .RequireAuthorization(Permissions.Project.Read)
+            .WithName("Project.GetLatestProjectFinance")
+            .WithSummary("Get the latest project finance snapshot")
+            .Produces<AppResponse<ProjectFinanceResponse?>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id}/finances", CreateProjectFinanceAsync)
+            .RequireAuthorization(Permissions.Project.Update)
+            .WithName("Project.CreateProjectFinance")
+            .WithSummary("Append a project finance snapshot")
+            .Accepts<CreateProjectFinanceCommand>("application/json")
+            .Produces<AppResponse<ProjectFinanceResponse>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id}/products", GetProjectProductsAsync)
+            .RequireAuthorization(Permissions.Project.Read)
+            .WithName("Project.GetProjectProducts")
+            .WithSummary("Get links to project products")
+            .Produces<AppResponse<List<ProjectProductResponse>>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPut("/{id}/products", UpdateProjectProductsAsync)
+            .RequireAuthorization(Permissions.Project.Update)
+            .WithName("Project.UpdateProjectProducts")
+            .WithSummary("Replace links to project products")
+            .Accepts<UpdateProjectProductsCommand>("application/json")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id}/partners", GetProjectPartnersAsync)
+            .RequireAuthorization(Permissions.Project.Read)
+            .WithName("Project.GetProjectPartners")
+            .WithSummary("Get links to project partners")
+            .Produces<AppResponse<List<ProjectPartnerResponse>>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPut("/{id}/partners", UpdateProjectPartnersAsync)
+            .RequireAuthorization(Permissions.Project.Update)
+            .WithName("Project.UpdateProjectPartners")
+            .WithSummary("Replace links to project partners")
+            .Accepts<UpdateProjectPartnersCommand>("application/json")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         group.MapDelete("/{id}", DeleteProjectAsync)
             .RequireAuthorization(Permissions.Project.Delete)
             .WithName("Project.Delete")
@@ -132,7 +199,9 @@ public class ProjectEndpoint : IEndpoint
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = AppConstants.DefaultPageSize,
         [FromQuery] string sortBy = "updatedAt",
-        [FromQuery] string sortDir = "desc")
+        [FromQuery] string sortDir = "desc",
+        [FromQuery] decimal? minContractRevenue = null,
+        [FromQuery] decimal? maxContractRevenue = null)
     {
         var response = await mediator.Send(new GetProjectsQuery
         {
@@ -146,7 +215,9 @@ public class ProjectEndpoint : IEndpoint
             Page = page,
             PageSize = pageSize,
             SortBy = sortBy,
-            SortDir = sortDir
+            SortDir = sortDir,
+            MinContractRevenue = minContractRevenue,
+            MaxContractRevenue = maxContractRevenue
         }, cancellationToken);
         return response.ToResult();
     }
@@ -233,6 +304,68 @@ public class ProjectEndpoint : IEndpoint
             Page = page,
             PageSize = pageSize
         }, cancellationToken);
+        return response.ToResult();
+    }
+
+
+    private static async Task<IResult> GetProjectFinancesAsync(
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = AppConstants.DefaultPageSize)
+    {
+        var response = await mediator.Send(new GetProjectFinancesQuery { Id = id, Page = page, PageSize = pageSize },
+            cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> GetLatestProjectFinanceAsync(
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new GetLatestProjectFinanceQuery { Id = id },
+            cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> CreateProjectFinanceAsync(
+        [FromRoute] ulong id, [FromBody] CreateProjectFinanceCommand request,
+        IMediator mediator, CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> GetProjectProductsAsync(
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new GetProjectProductsQuery { Id = id },
+            cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> UpdateProjectProductsAsync(
+        [FromRoute] ulong id, [FromBody] UpdateProjectProductsCommand request,
+        IMediator mediator, CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> GetProjectPartnersAsync(
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new GetProjectPartnersQuery { Id = id },
+            cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> UpdateProjectPartnersAsync(
+        [FromRoute] ulong id, [FromBody] UpdateProjectPartnersCommand request,
+        IMediator mediator, CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
         return response.ToResult();
     }
 

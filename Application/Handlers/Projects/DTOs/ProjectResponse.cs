@@ -26,6 +26,7 @@ public class ProjectListItemResponse
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public List<ProjectIndustryResponse> Industries { get; set; } = [];
+    public ProjectFinanceSummaryResponse? LatestFinance { get; set; }
 
     private class Mapping : IRegister
     {
@@ -40,13 +41,30 @@ public class ProjectListItemResponse
                 .Map(dest => dest.Industries, src => src.ProjectIndustries
                     .OrderBy(link => link.IndustryId)
                     .Select(link => new ProjectIndustryResponse(link.IndustryId, link.Industry.Code, link.Industry.Name))
-                    .ToList());
+                    .ToList())
+                .Map(dest => dest.LatestFinance, src => src.Finances
+                    .Where(finance => finance.Id == src.Finances
+                        .OrderByDescending(snapshot => snapshot.RecordedAt).ThenByDescending(snapshot => snapshot.Id)
+                        .Select(snapshot => (ulong?)snapshot.Id).FirstOrDefault())
+                    .Select(finance => new ProjectFinanceSummaryResponse(finance.ContractRevenue, finance.BudgetCost,
+                        finance.ActualCostCumulative, finance.ForecastPnL, finance.Currency, finance.RecordedAt))
+                    .FirstOrDefault());
 
             config.NewConfig<Project, ProjectDetailResponse>()
                 .Inherits<Project, ProjectListItemResponse>()
                 .Map(dest => dest.Configuration, src => src.Configuration == null ? null :
                     new ProjectConfigurationResponse(src.Configuration.ProgressMethod, src.Configuration.DelayWarningDays,
-                        src.Configuration.NotificationEnabled, src.Configuration.ExtraSettings));
+                        src.Configuration.NotificationEnabled, src.Configuration.ExtraSettings))
+                .Map(dest => dest.Products, src => src.ProjectProducts
+                    .OrderBy(link => link.ProductId).ThenBy(link => link.RelationType)
+                    .Select(link => new ProjectProductResponse(
+                        link.ProductId, link.Product.Code, link.Product.Name, link.RelationType))
+                    .ToList())
+                .Map(dest => dest.Partners, src => src.ProjectPartners
+                    .OrderBy(link => link.PartnerId).ThenBy(link => link.RelationType)
+                    .Select(link => new ProjectPartnerResponse(
+                        link.PartnerId, link.Partner.Code, link.Partner.Name, link.RelationType, link.Notes))
+                    .ToList());
         }
     }
 }
@@ -56,6 +74,8 @@ public class ProjectDetailResponse : ProjectListItemResponse
     public string Objective { get; set; } = string.Empty;
     public string BusinessValue { get; set; } = string.Empty;
     public ProjectConfigurationResponse? Configuration { get; set; }
+    public List<ProjectProductResponse> Products { get; set; } = [];
+    public List<ProjectPartnerResponse> Partners { get; set; } = [];
 }
 
 public record ProjectIndustryResponse(ulong Id, string Code, string Name);

@@ -79,6 +79,119 @@ public class ProjectRepository(IDbContextResolver dbContextResolver)
             .Select(group => new { Status = group.Key, Count = group.Count() })
             .ToDictionaryAsync(group => group.Status, group => group.Count, cancellationToken);
 
+    public Task<IPaginate<ProjectFinanceResponse>> GetProjectFinancesAsync(
+        ulong projectId, int page, int pageSize, CancellationToken cancellationToken) =>
+        FinanceSnapshots(projectId).ToPaginateAsync(page, pageSize, cancellationToken: cancellationToken);
+
+    public Task<ProjectFinanceResponse?> GetLatestProjectFinanceAsync(
+        ulong projectId, CancellationToken cancellationToken) =>
+        FinanceSnapshots(projectId).FirstOrDefaultAsync(cancellationToken);
+
+    private IQueryable<ProjectFinanceResponse> FinanceSnapshots(ulong projectId)
+    {
+        var db = GetDbContext();
+        // Keep the snapshot when its author has been soft-deleted.
+        return
+            from snapshot in db.ProjectFinances.AsNoTracking()
+            where snapshot.ProjectId == projectId
+            join user in db.Users on snapshot.CreatedByUserId equals user.Id into authors
+            from author in authors.DefaultIfEmpty()
+            orderby snapshot.RecordedAt descending, snapshot.Id descending
+            let fullName = ((author!.LastName ?? "") + " " + (author.FirstName ?? "")).Trim()
+            select new ProjectFinanceResponse(
+                snapshot.Id, snapshot.ProjectId, snapshot.ContractRevenue, snapshot.BudgetCost,
+                snapshot.ActualCostCumulative, snapshot.ForecastPnL, snapshot.Currency, snapshot.Notes,
+                snapshot.CreatedByUserId, fullName != "" ? fullName : author!.UserName ?? author.Email, snapshot.RecordedAt);
+    }
+
+    public Task<List<ProjectProductResponse>> GetProjectProductsAsync(
+        ulong projectId, CancellationToken cancellationToken) =>
+        GetDbContext().ProjectProducts.AsNoTracking()
+            .Where(link => link.ProjectId == projectId)
+            .OrderBy(link => link.ProductId).ThenBy(link => link.RelationType)
+            .Select(link => new ProjectProductResponse(
+                link.ProductId, link.Product.Code, link.Product.Name, link.RelationType))
+            .ToListAsync(cancellationToken);
+
+    public Task<List<ProjectPartnerResponse>> GetProjectPartnersAsync(
+        ulong projectId, CancellationToken cancellationToken) =>
+        GetDbContext().ProjectPartners.AsNoTracking()
+            .Where(link => link.ProjectId == projectId)
+            .OrderBy(link => link.PartnerId).ThenBy(link => link.RelationType)
+            .Select(link => new ProjectPartnerResponse(
+                link.PartnerId, link.Partner.Code, link.Partner.Name, link.RelationType, link.Notes))
+            .ToListAsync(cancellationToken);
+
+    public async Task<bool> SyncProductLinksAsync(
+        ulong projectId, ProjectProductLinkRequest[] items, CancellationToken cancellationToken)
+    {
+        var db = GetDbContext();
+        var productIds = items.Select(item => checked((long)item.ProductId)).Distinct().ToArray();
+        if (productIds.Length > 0)
+        {
+            // Hold shared row locks through commit so a target cannot be soft-deleted during sync.
+            var existingIds = await db.Products
+                .FromSql($"SELECT * FROM products WHERE id = ANY ({productIds}) AND deleted_at IS NULL ORDER BY id FOR SHARE")
+                .Select(product => product.Id)
+                .ToListAsync(cancellationToken);
+            if (existingIds.Count != productIds.Length)
+                return false;
+        }
+
+        var existingLinks = await db.ProjectProducts.Where(link => link.ProjectId == projectId)
+            .ToDictionaryAsync(link => (link.ProductId, link.RelationType), cancellationToken);
+
+        foreach (var item in items)
+        {
+            if (!existingLinks.Remove((item.ProductId, item.RelationType)))
+                db.ProjectProducts.Add(new ProjectProduct
+                {
+                    ProjectId = projectId,
+                    ProductId = item.ProductId,
+                    RelationType = item.RelationType
+                });
+        }
+
+        db.ProjectProducts.RemoveRange(existingLinks.Values);
+        return true;
+    }
+
+    public async Task<bool> SyncPartnerLinksAsync(
+        ulong projectId, ProjectPartnerLinkRequest[] items, CancellationToken cancellationToken)
+    {
+        var db = GetDbContext();
+        var partnerIds = items.Select(item => checked((long)item.PartnerId)).Distinct().ToArray();
+        if (partnerIds.Length > 0)
+        {
+            var existingIds = await db.Partners
+                .FromSql($"SELECT * FROM partners WHERE id = ANY ({partnerIds}) AND deleted_at IS NULL ORDER BY id FOR SHARE")
+                .Select(partner => partner.Id)
+                .ToListAsync(cancellationToken);
+            if (existingIds.Count != partnerIds.Length)
+                return false;
+        }
+
+        var existingLinks = await db.ProjectPartners.Where(link => link.ProjectId == projectId)
+            .ToDictionaryAsync(link => (link.PartnerId, link.RelationType), cancellationToken);
+
+        foreach (var item in items)
+        {
+            if (existingLinks.Remove((item.PartnerId, item.RelationType), out var link))
+                link.Notes = item.Notes;
+            else
+                db.ProjectPartners.Add(new ProjectPartner
+                {
+                    ProjectId = projectId,
+                    PartnerId = item.PartnerId,
+                    RelationType = item.RelationType,
+                    Notes = item.Notes
+                });
+        }
+
+        db.ProjectPartners.RemoveRange(existingLinks.Values);
+        return true;
+    }
+
     public void RemoveIndustryLinks(IEnumerable<ProjectIndustry> links) =>
         GetDbContext().ProjectIndustries.RemoveRange(links);
 
