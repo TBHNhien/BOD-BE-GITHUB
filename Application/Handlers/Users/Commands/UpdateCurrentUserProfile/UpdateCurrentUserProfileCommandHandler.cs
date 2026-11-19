@@ -25,6 +25,26 @@ public class UpdateCurrentUserProfileCommandHandler(
             return AppResponse.Fail(MessageConstants.User.CannotUpdateProfile);
         }
 
+        if (!string.IsNullOrWhiteSpace(request.FirstName))
+        {
+            dbUser.FirstName = request.FirstName.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.LastName))
+        {
+            dbUser.LastName = request.LastName.Trim();
+        }
+
+        if (request.NickName != null)
+        {
+            dbUser.NickName = string.IsNullOrWhiteSpace(request.NickName) ? null : request.NickName.Trim();
+        }
+
+        if (request.SelfIntroduction != null)
+        {
+            dbUser.SelfIntroduction = string.IsNullOrWhiteSpace(request.SelfIntroduction) ? null : request.SelfIntroduction.Trim();
+        }
+
         if (!string.IsNullOrWhiteSpace(request.Address))
         {
             dbUser.Address = request.Address;

@@ -129,6 +129,11 @@ public static class Permissions
         public const string Delete = "Partner.Delete";
     }
 
+    public static class Dashboard
+    {
+        public const string ExecutiveRead = "Dashboard.ExecutiveRead";
+    }
+
     #endregion
 
     #region Helper Methods
@@ -176,7 +181,10 @@ public static class Permissions
             new(Partner.ReadAll, "Xem danh sách đối tác", "Partner"),
             new(Partner.Create, "Tạo đối tác", "Partner"),
             new(Partner.Update, "Cập nhật đối tác", "Partner"),
-            new(Partner.Delete, "Xóa đối tác", "Partner")
+            new(Partner.Delete, "Xóa đối tác", "Partner"),
+   
+
+            new(Dashboard.ExecutiveRead, "Xem tổng quan Dashboard", "Dashboard")
         ];
     }
 
@@ -202,7 +210,7 @@ public static class Permissions
             {
                 AppRoleEnum.Manager,
                 Merge(
-                    [Role.ReadAll],
+                    [Role.ReadAll, Dashboard.ExecutiveRead],
                     User.Manage
                 )
             },

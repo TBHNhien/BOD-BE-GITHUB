@@ -15,6 +15,18 @@ public class UpdateCurrentUserProfileCommandValidator : AbstractValidator<Update
             .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber))
             .WithMessage(MessageConstants.User.InvalidPhoneNumber);
 
+        RuleFor(x => x.FirstName)
+            .MaximumLength(256)
+            .When(x => !string.IsNullOrWhiteSpace(x.FirstName));
+
+        RuleFor(x => x.LastName)
+            .MaximumLength(256)
+            .When(x => !string.IsNullOrWhiteSpace(x.LastName));
+
+        RuleFor(x => x.NickName)
+            .MaximumLength(256)
+            .When(x => !string.IsNullOrWhiteSpace(x.NickName));
+
         RuleFor(x => x.Birthday)
             .Must(x => !x.HasValue || x.Value.Date <= DateTime.UtcNow.Date)
             .WithMessage(MessageConstants.User.BirthdayInvalid);
