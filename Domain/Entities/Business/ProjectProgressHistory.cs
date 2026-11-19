@@ -7,7 +7,6 @@ public class ProjectProgressHistory : BaseEntity
 {
     public ulong ProjectId { get; set; }
     public decimal ProgressPercent { get; set; }
-    public string Status { get; set; } = string.Empty;
     public string ScheduleStatus { get; set; } = string.Empty;
     public string Summary { get; set; } = string.Empty;
     public string? Blockers { get; set; }

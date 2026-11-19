@@ -672,12 +672,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("schedule_status");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("status");
-
                     b.Property<string>("Summary")
                         .IsRequired()
                         .HasMaxLength(4000)
@@ -702,7 +696,7 @@ namespace Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("ck_project_progress_histories_progress_percent", "progress_percent BETWEEN 0 AND 100");
 
-                            t.HasCheckConstraint("ck_project_progress_histories_statuses", "status ~ '[^[:space:]]' AND schedule_status ~ '[^[:space:]]'");
+                            t.HasCheckConstraint("ck_project_progress_histories_schedule_status", "schedule_status ~ '[^[:space:]]'");
 
                             t.HasCheckConstraint("ck_project_progress_histories_summary", "summary ~ '[^[:space:]]'");
                         });

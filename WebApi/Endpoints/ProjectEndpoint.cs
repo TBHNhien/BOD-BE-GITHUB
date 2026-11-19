@@ -2,11 +2,15 @@ using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Projects.Commands.CreateProject;
+using Application.Handlers.Projects.Commands.CreateProjectProgressReport;
 using Application.Handlers.Projects.Commands.DeleteProject;
 using Application.Handlers.Projects.Commands.UpdateProject;
+using Application.Handlers.Projects.Commands.UpdateProjectStatus;
 using Application.Handlers.Projects.DTOs;
 using Application.Handlers.Projects.Queries.GetProjectDetails;
 using Application.Handlers.Projects.Queries.GetProjectLookups;
+using Application.Handlers.Projects.Queries.GetProjectProgressReports;
+using Application.Handlers.Projects.Queries.GetProjectStatusCounts;
 using Application.Handlers.Projects.Queries.GetProjects;
 using Application.Interfaces.Paginate;
 using MediatR;
@@ -43,6 +47,13 @@ public class ProjectEndpoint : IEndpoint
             .WithSummary("Get project form options")
             .Produces<AppResponse<ProjectLookupsResponse>>();
 
+        group.MapGet("/status-counts", GetProjectStatusCountsAsync)
+            .RequireAuthorization(Permissions.Project.Read)
+            .WithName("Project.GetStatusCounts")
+            .WithSummary("Count projects by lifecycle status")
+            .Produces<AppResponse<ProjectStatusCountsResponse>>()
+            .ProducesValidationProblem();
+
         group.MapGet("/{id}", GetProjectDetailsAsync)
             .RequireAuthorization(Permissions.Project.Read)
             .WithName("Project.GetDetails")
@@ -70,6 +81,32 @@ public class ProjectEndpoint : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPatch("/{id}/status", UpdateProjectStatusAsync)
+            .RequireAuthorization(Permissions.Project.Update)
+            .WithName("Project.UpdateStatus")
+            .WithSummary("Update the lifecycle status of a project")
+            .Accepts<UpdateProjectStatusCommand>("application/json")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id}/progress-reports", CreateProjectProgressReportAsync)
+            .RequireAuthorization(Permissions.Project.Update)
+            .WithName("Project.CreateProgressReport")
+            .WithSummary("Record project progress")
+            .Accepts<CreateProjectProgressReportCommand>("application/json")
+            .Produces<AppResponse<ProjectProgressReportResponse>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id}/progress-reports", GetProjectProgressReportsAsync)
+            .RequireAuthorization(Permissions.Project.Read)
+            .WithName("Project.GetProgressReports")
+            .WithSummary("Get the project's progress reports")
+            .Produces<AppResponse<IPaginate<ProjectProgressReportResponse>>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapDelete("/{id}", DeleteProjectAsync)
             .RequireAuthorization(Permissions.Project.Delete)
@@ -121,6 +158,28 @@ public class ProjectEndpoint : IEndpoint
         return response.ToResult();
     }
 
+    private static async Task<IResult> GetProjectStatusCountsAsync(
+        IMediator mediator,
+        CancellationToken cancellationToken,
+        [FromQuery] string? q = null,
+        [FromQuery] string? scheduleStatus = null,
+        [FromQuery] ulong? managerUserId = null,
+        [FromQuery] ulong? industryId = null,
+        [FromQuery] DateOnly? fromDate = null,
+        [FromQuery] DateOnly? toDate = null)
+    {
+        var response = await mediator.Send(new GetProjectStatusCountsQuery
+        {
+            Q = q,
+            ScheduleStatus = scheduleStatus,
+            ManagerUserId = managerUserId,
+            IndustryId = industryId,
+            FromDate = fromDate,
+            ToDate = toDate
+        }, cancellationToken);
+        return response.ToResult();
+    }
+
     private static async Task<IResult> GetProjectLookupsAsync(IMediator mediator, CancellationToken cancellationToken)
     {
         var response = await mediator.Send(new GetProjectLookupsQuery(), cancellationToken);
@@ -140,6 +199,40 @@ public class ProjectEndpoint : IEndpoint
     {
         request.Id = id;
         var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> UpdateProjectStatusAsync(
+        [FromRoute] ulong id, [FromBody] UpdateProjectStatusCommand request,
+        IMediator mediator, CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> CreateProjectProgressReportAsync(
+        [FromRoute] ulong id, [FromBody] CreateProjectProgressReportCommand request,
+        IMediator mediator, CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> GetProjectProgressReportsAsync(
+        [FromRoute] ulong id,
+        IMediator mediator,
+        CancellationToken cancellationToken,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = AppConstants.DefaultPageSize)
+    {
+        var response = await mediator.Send(new GetProjectProgressReportsQuery
+        {
+            Id = id,
+            Page = page,
+            PageSize = pageSize
+        }, cancellationToken);
         return response.ToResult();
     }
 

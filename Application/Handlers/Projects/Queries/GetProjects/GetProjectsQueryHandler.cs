@@ -1,5 +1,4 @@
 using Application.Common.Extensions;
-using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Paginate;
@@ -15,15 +14,8 @@ public class GetProjectsQueryHandler(IProjectRepository projectRepository)
     public async Task<AppResponse<IPaginate<ProjectListItemResponse>>> Handle(
         GetProjectsQuery request, CancellationToken cancellationToken)
     {
-        var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<Project>(request.Q, p => p.Code, p => p.Name);
         var projects = await projectRepository.GetPagingListAsync<ProjectListItemResponse>(
-            predicate: search.AndAlso(p =>
-                (request.Status == null || p.Status == request.Status) &&
-                (request.ScheduleStatus == null || p.ScheduleStatus == request.ScheduleStatus) &&
-                (request.ManagerUserId == null || p.ManagerUserId == request.ManagerUserId) &&
-                (request.IndustryId == null || p.ProjectIndustries.Any(link => link.IndustryId == request.IndustryId)) &&
-                (request.FromDate == null || p.StartDate >= request.FromDate) &&
-                (request.ToDate == null || p.StartDate <= request.ToDate)),
+            predicate: request.ToPredicate().AndAlso(p => request.Status == null || p.Status == request.Status),
             orderBy: projects => OrderProjects(projects, request.SortBy, request.SortDir),
             page: request.Page,
             size: request.PageSize,
