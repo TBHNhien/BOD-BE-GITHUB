@@ -59,7 +59,7 @@ public static class ConfigureServices
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IExcelService, ExcelService>();
         services.AddScoped<IUserAccountService, UserAccountService>();
-
+        services.AddScoped<IExecutiveDashboardService, ExecutiveDashboardService>();
         // Use SmtpEmailService via SendGrid for all environments
         services.AddTransient<IEmailService, SmtpEmailService>();
 
