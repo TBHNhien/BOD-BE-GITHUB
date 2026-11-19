@@ -12,6 +12,17 @@ public class UpdateCurrentUserProfileCommand : IRequest<AppResponse>
     public string? PhoneNumber { get; set; }
 
     [MaxLength(256)]
+    public string? FirstName { get; set; }
+
+    [MaxLength(256)]
+    public string? LastName { get; set; }
+
+    [MaxLength(256)]
+    public string? NickName { get; set; }
+
+    public string? SelfIntroduction { get; set; }
+
+    [MaxLength(256)]
     public string? Address { get; set; }
 
     public DateTime? Birthday { get; set; }

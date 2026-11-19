@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Dashboard.DTOs;
 using Application.Handlers.Dashboard.Queries.GetExecutiveOverview;
@@ -19,18 +20,22 @@ public class DashboardEndpoint : IEndpoint
             .RequireAuthorization();
 
         group.MapGet("/overview", GetExecutiveOverviewAsync)
+            .RequireAuthorization(Permissions.Dashboard.ExecutiveRead)
             .WithName("GetExecutiveOverview")
             .WithSummary("Get executive overview")
             .WithDescription("Return financial performance, profit margin, monthly trend, and KPI summary.")
             .Produces<AppResponse<ExecutiveOverviewResponse>>(StatusCodes.Status200OK)
-            .Produces(StatusCodes.Status401Unauthorized);
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
 
         group.MapGet("/portfolio", GetExecutivePortfolioAsync)
+            .RequireAuthorization(Permissions.Dashboard.ExecutiveRead)
             .WithName("GetExecutivePortfolio")
             .WithSummary("Get executive portfolio")
             .WithDescription("Return project pipeline, SaaS products, and featured partners.")
             .Produces<AppResponse<ExecutivePortfolioResponse>>(StatusCodes.Status200OK)
-            .Produces(StatusCodes.Status401Unauthorized);
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
 
         return endpoint;
     }
