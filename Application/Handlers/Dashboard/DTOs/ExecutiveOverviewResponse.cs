@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Application.Handlers.Dashboard.DTOs;
 
 public class ExecutiveOverviewResponse
@@ -27,6 +29,7 @@ public class FinancialPerformanceDto
     public decimal RevenueGrowthPercent { get; set; }
     public decimal Cost { get; set; }
     public decimal CostRatioPercent { get; set; }
+    [JsonPropertyName("pnl")]
     public decimal PnL { get; set; }
     public decimal PnlGrowthPercent { get; set; }
     public string Currency { get; set; } = "VND";
@@ -48,6 +51,7 @@ public class FinancialTrendPointDto
     public string Label { get; set; } = string.Empty; // e.g. "T1", "T2", ...
     public decimal Revenue { get; set; }
     public decimal Cost { get; set; }
+    [JsonPropertyName("pnl")]
     public decimal PnL { get; set; }
 }
 
