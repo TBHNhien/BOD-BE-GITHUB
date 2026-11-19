@@ -1,0 +1,73 @@
+namespace Application.Handlers.Dashboard.DTOs;
+
+public class ExecutiveOverviewResponse
+{
+    public DashboardPeriodInfoDto PeriodInfo { get; set; } = new();
+    public FinancialPerformanceDto FinancialPerformance { get; set; } = new();
+    public ProfitMarginDto ProfitMargin { get; set; } = new();
+    public List<FinancialTrendPointDto> MonthlyTrend { get; set; } = [];
+    public ProjectKpiDto ProjectsKpi { get; set; } = new();
+    public SaasProductKpiDto SaasProductsKpi { get; set; } = new();
+    public PartnerKpiDto PartnersKpi { get; set; } = new();
+}
+
+public class DashboardPeriodInfoDto
+{
+    public string PeriodType { get; set; } = string.Empty;
+    public DateOnly FromDate { get; set; }
+    public DateOnly ToDate { get; set; }
+    public DateOnly CompareFromDate { get; set; }
+    public DateOnly CompareToDate { get; set; }
+    public string DisplayText { get; set; } = string.Empty;
+}
+
+public class FinancialPerformanceDto
+{
+    public decimal Revenue { get; set; }
+    public decimal RevenueGrowthPercent { get; set; }
+    public decimal Cost { get; set; }
+    public decimal CostRatioPercent { get; set; }
+    public decimal PnL { get; set; }
+    public decimal PnlGrowthPercent { get; set; }
+    public string Currency { get; set; } = "VND";
+}
+
+public class ProfitMarginDto
+{
+    public decimal NetMarginPercent { get; set; }
+    public decimal AnnualTargetMarginPercent { get; set; } = 32.0m;
+    public decimal ExceedTargetPoints { get; set; }
+    public decimal GrossProfit { get; set; }
+    public decimal OperatingCost { get; set; }
+    public decimal NetProfit { get; set; }
+    public string Currency { get; set; } = "VND";
+}
+
+public class FinancialTrendPointDto
+{
+    public string Label { get; set; } = string.Empty; // e.g. "T1", "T2", ...
+    public decimal Revenue { get; set; }
+    public decimal Cost { get; set; }
+    public decimal PnL { get; set; }
+}
+
+public class ProjectKpiDto
+{
+    public int ActiveCount { get; set; }
+    public int OnScheduleCount { get; set; }
+    public int AddedComparedToLastPeriod { get; set; }
+}
+
+public class SaasProductKpiDto
+{
+    public int TotalCount { get; set; }
+    public int RevenueGeneratingCount { get; set; }
+    public decimal GrowthPercent { get; set; }
+}
+
+public class PartnerKpiDto
+{
+    public int TotalCount { get; set; }
+    public int NewInPeriodCount { get; set; }
+    public int AddedComparedToLastPeriod { get; set; }
+}
