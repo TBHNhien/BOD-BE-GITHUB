@@ -415,6 +415,7 @@ public static class MessageConstants
         public static string NotFound => L.GetVi("Project_NotFound");
         public static string AlreadyExists => L.GetVi("Project_AlreadyExists");
         public static string IndustryNotFound => L.GetVi("Project_IndustryNotFound");
+        public static string PartnerNotFound => L.GetVi("Project_PartnerNotFound");
     }
 
     public static class Product

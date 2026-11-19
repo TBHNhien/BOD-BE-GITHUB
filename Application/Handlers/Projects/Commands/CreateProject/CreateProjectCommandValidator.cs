@@ -9,5 +9,6 @@ public class CreateProjectCommandValidator : AbstractValidator<CreateProjectComm
     {
         Include(new ProjectWriteRequestValidator());
         RuleFor(x => x.Configuration).NotNull();
+        RuleFor(x => x.InitialFinance!).SetValidator(new ProjectFinanceRequestValidator());
     }
 }

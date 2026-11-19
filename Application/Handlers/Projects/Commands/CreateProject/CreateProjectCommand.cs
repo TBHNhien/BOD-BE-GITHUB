@@ -6,4 +6,5 @@ namespace Application.Handlers.Projects.Commands.CreateProject;
 
 public class CreateProjectCommand : ProjectWriteRequest, IRequest<AppResponse>
 {
+    public ProjectFinanceRequest? InitialFinance { get; set; }
 }
