@@ -32,6 +32,10 @@ public class CreateProductCommandHandler(
                 return AppResponse.Fail(MessageConstants.Product.IndustryNotFound);
 
             var product = request.Adapt<Product>();
+            if (request.Partners != null &&
+                !await productRepository.SyncPartnerLinksAsync(product, request.Partners, ct))
+                return AppResponse.Fail(MessageConstants.Partner.NotFound);
+
             product.ProductIndustries = (request.IndustryIds ?? [])
                 .Select(id => new ProductIndustry { IndustryId = id }).ToList();
             productRepository.Add(product);

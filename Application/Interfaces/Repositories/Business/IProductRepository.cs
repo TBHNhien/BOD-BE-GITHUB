@@ -1,4 +1,5 @@
 using Application.Handlers.Industries.DTOs;
+using Application.Handlers.Products.DTOs;
 using Domain.Entities.Business;
 
 namespace Application.Interfaces.Repositories.Business;
@@ -11,4 +12,6 @@ public interface IProductRepository : IBaseRepository<Product>
     Task<List<IndustryLookupResponse>> GetIndustryLookupsAsync(CancellationToken cancellationToken);
     void RemoveIndustryLinks(IEnumerable<ProductIndustry> links);
     void MarkUpdated(Product product);
+    Task<List<ProductPartnerResponse>> GetProductPartnersAsync(ulong productId, CancellationToken cancellationToken);
+    Task<bool> SyncPartnerLinksAsync(Product product, ProductPartnerLinkRequest[] items, CancellationToken cancellationToken);
 }

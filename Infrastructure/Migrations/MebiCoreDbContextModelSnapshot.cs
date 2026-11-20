@@ -296,6 +296,44 @@ namespace Infrastructure.Migrations
                     b.ToTable("product_industries", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.ProductPartner", b =>
+                {
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    b.Property<long>("PartnerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("partner_id");
+
+                    b.Property<string>("RelationType")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("relation_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.HasKey("ProductId", "PartnerId", "RelationType")
+                        .HasName("pk_product_partners");
+
+                    b.HasIndex("PartnerId")
+                        .HasDatabaseName("ix_product_partners_partner_id");
+
+                    b.ToTable("product_partners", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_product_partners_relation_type", "relation_type ~ '[^[:space:]]'");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.Project", b =>
                 {
                     b.Property<long>("Id")
@@ -2101,6 +2139,27 @@ namespace Infrastructure.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.ProductPartner", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.Partner", "Partner")
+                        .WithMany("ProductPartners")
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_partners_partners_partner_id");
+
+                    b.HasOne("Domain.Entities.Business.Product", "Product")
+                        .WithMany("ProductPartners")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_partners_products_product_id");
+
+                    b.Navigation("Partner");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.Project", b =>
                 {
                     b.HasOne("Domain.Entities.System.ApplicationUser", "ManagerUser")
@@ -2572,12 +2631,16 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.Partner", b =>
                 {
+                    b.Navigation("ProductPartners");
+
                     b.Navigation("ProjectPartners");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.Product", b =>
                 {
                     b.Navigation("ProductIndustries");
+
+                    b.Navigation("ProductPartners");
 
                     b.Navigation("ProjectProducts");
                 });

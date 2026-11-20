@@ -17,4 +17,5 @@ public class Product : DeletionAuditedEntity
     public ApplicationUser? OwnerUser { get; set; }
     public IList<ProjectProduct> ProjectProducts { get; set; } = [];
     public IList<ProductIndustry> ProductIndustries { get; set; } = [];
+    public IList<ProductPartner> ProductPartners { get; set; } = [];
 }

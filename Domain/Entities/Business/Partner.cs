@@ -16,4 +16,5 @@ public class Partner : DeletionAuditedEntity
     public string Status { get; set; } = string.Empty;
 
     public IList<ProjectPartner> ProjectPartners { get; set; } = [];
+    public IList<ProductPartner> ProductPartners { get; set; } = [];
 }
