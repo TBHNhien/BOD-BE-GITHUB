@@ -3,7 +3,7 @@ using Mapster;
 
 namespace Application.Handlers.Partners.DTOs;
 
-public class PartnerListItemResponse
+public class PartnerResponse
 {
     public ulong Id { get; set; }
     public string Code { get; set; } = string.Empty;
@@ -21,23 +21,46 @@ public class PartnerListItemResponse
     {
         public void Register(TypeAdapterConfig config)
         {
-            config.NewConfig<Partner, PartnerListItemResponse>()
+            config.NewConfig<Partner, PartnerResponse>()
                 .Map(dest => dest.UpdatedAt, src => src.LastModifiedAt);
 
+            // List relationships are loaded in two batches after Partner pagination.
+            config.NewConfig<Partner, PartnerListItemResponse>()
+                .Inherits<Partner, PartnerResponse>()
+                .Ignore(dest => dest.Products)
+                .Ignore(dest => dest.Projects)
+                .Ignore(dest => dest.ProductCount)
+                .Ignore(dest => dest.ProjectCount);
+
             config.NewConfig<Partner, PartnerDetailResponse>()
-                .Inherits<Partner, PartnerListItemResponse>()
+                .Inherits<Partner, PartnerResponse>()
                 .Map(dest => dest.Products, src => src.ProductPartners
                     .OrderBy(link => link.ProductId).ThenBy(link => link.RelationType)
-                    .Select(link => new PartnerProductResponse(
-                        link.ProductId, link.Product.Code, link.Product.Name, link.RelationType, link.Notes))
+                    .Select(link => new PartnerProductDetailResponse(
+                        link.ProductId, link.Product.Code, link.Product.Name,
+                        link.Product.PricingModel, link.Product.Status, link.RelationType))
+                    .ToList())
+                .Map(dest => dest.Projects, src => src.ProjectPartners
+                    .OrderBy(link => link.ProjectId).ThenBy(link => link.RelationType)
+                    .Select(link => new PartnerProjectDetailResponse(
+                        link.ProjectId, link.Project.Code, link.Project.Name, link.Project.Status, link.RelationType))
                     .ToList());
         }
     }
 }
 
-public class PartnerDetailResponse : PartnerListItemResponse
+public class PartnerListItemResponse : PartnerResponse
 {
-    public List<PartnerProductResponse> Products { get; set; } = [];
+    public List<PartnerRelationshipSummaryResponse> Products { get; set; } = [];
+    public List<PartnerRelationshipSummaryResponse> Projects { get; set; } = [];
+    public int ProductCount { get; set; }
+    public int ProjectCount { get; set; }
+}
+
+public class PartnerDetailResponse : PartnerResponse
+{
+    public List<PartnerProductDetailResponse> Products { get; set; } = [];
+    public List<PartnerProjectDetailResponse> Projects { get; set; } = [];
     public string? Notes { get; set; }
     public ulong? CreatorId { get; set; }
     public ulong? LastModifierId { get; set; }
