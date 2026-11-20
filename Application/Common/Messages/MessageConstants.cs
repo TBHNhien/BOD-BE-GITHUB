@@ -429,6 +429,7 @@ public static class MessageConstants
 
     public static class Product
     {
+        public static string IndustryNotFound => L.GetVi("Product_IndustryNotFound");
         public static string NotFound => L.GetVi("Product_NotFound");
         public static string OutOfStock => L.GetVi("Product_OutOfStock");
         public static string Discontinued => L.GetVi("Product_Discontinued");

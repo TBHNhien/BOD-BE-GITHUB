@@ -31,7 +31,7 @@ public class ProductEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Product.ReadAll)
             .WithName("Product.GetProducts")
             .WithSummary("Get products")
-            .WithDescription("Get paged products. Search code, name and description; filter by status, pricing model and owner.")
+            .WithDescription("Get paged products with industries. Search code, name and description; filter by status, pricing model, owner and industryId.")
             .Produces<AppResponse<IPaginate<ProductResponse>>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -62,7 +62,7 @@ public class ProductEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Product.Update)
             .WithName("Product.Update")
             .WithSummary("Replace product")
-            .WithDescription("Replace editable fields. Code, name and status are required; null or omitted optional fields are cleared.")
+            .WithDescription("Replace editable fields. Code, name and status are required; null or omitted optional scalar fields are cleared. Omitted industryIds preserves links; [] clears them; null is invalid.")
             .Accepts<UpdateProductCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
@@ -91,6 +91,7 @@ public class ProductEndpoint : IEndpoint
         [FromQuery] string? status = null,
         [FromQuery] string? pricingModel = null,
         [FromQuery] ulong? ownerUserId = null,
+        [FromQuery] ulong? industryId = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = AppConstants.DefaultPageSize)
     {
@@ -100,6 +101,7 @@ public class ProductEndpoint : IEndpoint
             Status = status,
             PricingModel = pricingModel,
             OwnerUserId = ownerUserId,
+            IndustryId = industryId,
             Page = page,
             PageSize = pageSize
         }, cancellationToken);
@@ -148,6 +150,11 @@ public class ProductEndpoint : IEndpoint
         {
             // A concurrent write can pass the handler's uniqueness check.
             return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+               { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_product_industries_industries_industry_id" })
+        {
+            return AppResponse.Fail(MessageConstants.Product.IndustryNotFound).ToResult();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
                { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_products_application_user_owner_user_id" })

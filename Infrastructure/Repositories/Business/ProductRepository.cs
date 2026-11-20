@@ -1,12 +1,42 @@
+using Application.Handlers.Industries.DTOs;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
 using Infrastructure.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories.Business;
 
 public class ProductRepository(IDbContextResolver dbContextResolver)
     : BaseRepository<Product>(dbContextResolver), IProductRepository
 {
+    public async Task<Product?> GetForUpdateAsync(
+        ulong id, bool includeIndustries, CancellationToken cancellationToken)
+    {
+        var db = GetDbContext();
+        // Serialize updates before loading the current associations.
+        var product = await db.Products
+            .FromSql($"SELECT * FROM products WHERE id = {checked((long)id)} AND deleted_at IS NULL FOR UPDATE")
+            .FirstOrDefaultAsync(cancellationToken);
+        if (product != null && includeIndustries)
+            await db.Entry(product).Collection(p => p.ProductIndustries).LoadAsync(cancellationToken);
+        return product;
+    }
+
+    public Task<int> CountIndustriesAsync(ulong[] ids, CancellationToken cancellationToken) =>
+        GetDbContext().Industries.CountAsync(i => ids.Contains(i.Id), cancellationToken);
+
+    public Task<List<IndustryLookupResponse>> GetIndustryLookupsAsync(CancellationToken cancellationToken) =>
+        GetDbContext().Industries.AsNoTracking()
+            .OrderBy(i => i.Name).ThenBy(i => i.Id)
+            .Select(i => new IndustryLookupResponse(i.Id, i.Code, i.Name, i.IsActive))
+            .ToListAsync(cancellationToken);
+
+    public void RemoveIndustryLinks(IEnumerable<ProductIndustry> links) =>
+        GetDbContext().ProductIndustries.RemoveRange(links);
+
+    public void MarkUpdated(Product product) =>
+        GetDbContext().Entry(product).Property(p => p.LastModifiedAt).IsModified = true;
+
     public async Task<bool> CodeExistsAsync(
         string code, ulong? excludingId = null, CancellationToken cancellationToken = default)
     {

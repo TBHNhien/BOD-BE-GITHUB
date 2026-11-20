@@ -4,6 +4,7 @@ using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Repositories.System;
+using Domain.Entities.Business;
 using MediatR;
 
 namespace Application.Handlers.Products.Commands.UpdateProduct;
@@ -14,23 +15,26 @@ public class UpdateProductCommandHandler(
     IUnitOfWork unitOfWork
 ) : IRequestHandler<UpdateProductCommand, AppResponse>
 {
-    public async Task<AppResponse> Handle(UpdateProductCommand request, CancellationToken cancellationToken)
+    public Task<AppResponse> Handle(UpdateProductCommand request, CancellationToken cancellationToken)
     {
-        var product = await productRepository.FirstOrDefaultAsync(
-            predicate: x => x.Id == request.Id, cancellationToken: cancellationToken);
-
-        if (product == null)
-            return AppResponse.Fail(MessageConstants.Product.NotFound, statusCode: HttpStatusCode.NotFound);
-
-        if (await productRepository.CodeExistsAsync(request.Code, request.Id, cancellationToken))
-            return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict);
-
-        if (request.OwnerUserId.HasValue && !await userRepository.AnyAsync(
-                x => x.Id == request.OwnerUserId.Value, cancellationToken))
-            return AppResponse.Fail(MessageConstants.User.NotFound);
-
-        await unitOfWork.ExecuteInTransactionAsync(ct =>
+        return unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
+            var product = await productRepository.GetForUpdateAsync(request.Id, request.IndustryIdsSpecified, ct);
+
+            if (product == null)
+                return AppResponse.Fail(MessageConstants.Product.NotFound, statusCode: HttpStatusCode.NotFound);
+
+            if (await productRepository.CodeExistsAsync(request.Code, request.Id, ct))
+                return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict);
+
+            if (request.OwnerUserId.HasValue && !await userRepository.AnyAsync(
+                    x => x.Id == request.OwnerUserId.Value, ct))
+                return AppResponse.Fail(MessageConstants.User.NotFound);
+
+            if (request.IndustryIds is { Length: > 0 } ids &&
+                await productRepository.CountIndustriesAsync(ids, ct) != ids.Length)
+                return AppResponse.Fail(MessageConstants.Product.IndustryNotFound);
+
             // PUT replaces editable fields, including clearing nullable values.
             // Explicit assignment also keeps server-managed audit fields unchanged.
             product.Code = request.Code;
@@ -40,9 +44,19 @@ public class UpdateProductCommandHandler(
             product.PricingModel = request.PricingModel;
             product.OwnerUserId = request.OwnerUserId;
             product.DemoUrl = request.DemoUrl;
-            return productRepository.SaveChangesAsync(ct);
-        }, cancellationToken: cancellationToken);
 
-        return AppResponse.Success(MessageConstants.Product.UpdatedSuccessfully);
+            if (request.IndustryIds != null)
+            {
+                var requestedIds = request.IndustryIds.ToHashSet();
+                var currentIds = product.ProductIndustries.Select(link => link.IndustryId).ToHashSet();
+                productRepository.RemoveIndustryLinks(
+                    product.ProductIndustries.Where(link => !requestedIds.Contains(link.IndustryId)).ToList());
+                foreach (var id in requestedIds.Except(currentIds))
+                    product.ProductIndustries.Add(new ProductIndustry { ProductId = product.Id, IndustryId = id });
+            }
+            productRepository.MarkUpdated(product);
+
+            return AppResponse.Success(MessageConstants.Product.UpdatedSuccessfully);
+        }, cancellationToken: cancellationToken);
     }
 }

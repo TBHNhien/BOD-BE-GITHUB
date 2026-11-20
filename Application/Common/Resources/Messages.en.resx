@@ -1356,4 +1356,7 @@
   <data name="Partner_DeletedSuccessfully" xml:space="preserve">
     <value>Partner deleted successfully.</value>
   </data>
+  <data name="Product_IndustryNotFound" xml:space="preserve">
+    <value>One or more industries do not exist.</value>
+  </data>
 </root>

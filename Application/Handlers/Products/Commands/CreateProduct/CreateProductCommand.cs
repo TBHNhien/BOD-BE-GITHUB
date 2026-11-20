@@ -11,5 +11,6 @@ public class CreateProductCommand : IRequest<AppResponse>
     public string Status { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string? PricingModel { get; set => field = value?.Trim(); }
     public ulong? OwnerUserId { get; set; }
+    public ulong[]? IndustryIds { get; set; }
     public string? DemoUrl { get; set => field = value?.Trim(); }
 }

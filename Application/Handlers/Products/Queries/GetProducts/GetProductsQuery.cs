@@ -11,4 +11,5 @@ public class GetProductsQuery : PaginationRequest, IRequest<AppResponse<IPaginat
     public string? Status { get; set => field = value?.Trim(); }
     public string? PricingModel { get; set => field = value?.Trim(); }
     public ulong? OwnerUserId { get; set; }
+    public ulong? IndustryId { get; set; }
 }
