@@ -15,5 +15,18 @@ public class UpdateProductCommand : IRequest<AppResponse>
     public string Status { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string? PricingModel { get; set => field = value?.Trim(); }
     public ulong? OwnerUserId { get; set; }
+    public ulong[]? IndustryIds
+    {
+        get;
+        set
+        {
+            field = value;
+            IndustryIdsSpecified = true;
+        }
+    }
+
+    [JsonIgnore]
+    public bool IndustryIdsSpecified { get; private set; }
+
     public string? DemoUrl { get; set => field = value?.Trim(); }
 }

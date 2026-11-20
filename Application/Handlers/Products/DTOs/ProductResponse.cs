@@ -1,3 +1,6 @@
+using Domain.Entities.Business;
+using Mapster;
+
 namespace Application.Handlers.Products.DTOs;
 
 public class ProductResponse
@@ -14,4 +17,17 @@ public class ProductResponse
     public DateTime? CreatedAt { get; set; }
     public ulong? LastModifierId { get; set; }
     public DateTime? LastModifiedAt { get; set; }
+    public List<ProductIndustryResponse> Industries { get; set; } = [];
+
+    private class Mapping : IRegister
+    {
+        public void Register(TypeAdapterConfig config) =>
+            config.NewConfig<Product, ProductResponse>()
+                .Map(dest => dest.Industries, src => src.ProductIndustries
+                    .OrderBy(link => link.IndustryId)
+                    .Select(link => new ProductIndustryResponse(link.IndustryId, link.Industry.Code, link.Industry.Name))
+                    .ToList());
+    }
 }
+
+public record ProductIndustryResponse(ulong Id, string Code, string Name);

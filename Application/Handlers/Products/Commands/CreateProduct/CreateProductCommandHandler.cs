@@ -16,22 +16,27 @@ public class CreateProductCommandHandler(
     IUnitOfWork unitOfWork
 ) : IRequestHandler<CreateProductCommand, AppResponse>
 {
-    public async Task<AppResponse> Handle(CreateProductCommand request, CancellationToken cancellationToken)
+    public Task<AppResponse> Handle(CreateProductCommand request, CancellationToken cancellationToken)
     {
-        if (await productRepository.CodeExistsAsync(request.Code, cancellationToken: cancellationToken))
-            return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict);
-
-        if (request.OwnerUserId.HasValue && !await userRepository.AnyAsync(
-                x => x.Id == request.OwnerUserId.Value, cancellationToken))
-            return AppResponse.Fail(MessageConstants.User.NotFound);
-
-        var product = request.Adapt<Product>();
-        await unitOfWork.ExecuteInTransactionAsync(ct =>
+        return unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
-            productRepository.Add(product);
-            return productRepository.SaveChangesAsync(ct);
-        }, cancellationToken: cancellationToken);
+            if (await productRepository.CodeExistsAsync(request.Code, cancellationToken: ct))
+                return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict);
 
-        return AppResponse.Success(MessageConstants.Product.CreatedSuccessfully);
+            if (request.OwnerUserId.HasValue && !await userRepository.AnyAsync(
+                    x => x.Id == request.OwnerUserId.Value, ct))
+                return AppResponse.Fail(MessageConstants.User.NotFound);
+
+            if (request.IndustryIds is { Length: > 0 } ids &&
+                await productRepository.CountIndustriesAsync(ids, ct) != ids.Length)
+                return AppResponse.Fail(MessageConstants.Product.IndustryNotFound);
+
+            var product = request.Adapt<Product>();
+            product.ProductIndustries = (request.IndustryIds ?? [])
+                .Select(id => new ProductIndustry { IndustryId = id }).ToList();
+            productRepository.Add(product);
+
+            return AppResponse.Success(MessageConstants.Product.CreatedSuccessfully);
+        }, cancellationToken: cancellationToken);
     }
 }

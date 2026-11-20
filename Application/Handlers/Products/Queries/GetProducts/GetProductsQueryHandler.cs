@@ -22,6 +22,7 @@ public class GetProductsQueryHandler(IProductRepository productRepository)
             predicate: predicate.AndAlso(x =>
                 (string.IsNullOrEmpty(request.Status) || x.Status == request.Status) &&
                 (string.IsNullOrEmpty(request.PricingModel) || x.PricingModel == request.PricingModel) &&
+                (!request.IndustryId.HasValue || x.ProductIndustries.Any(link => link.IndustryId == request.IndustryId.Value)) &&
                 (!request.OwnerUserId.HasValue || x.OwnerUserId == request.OwnerUserId.Value)),
             orderBy: x => x.OrderBy(x => x.Id),
             page: request.Page,

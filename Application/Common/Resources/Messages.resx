@@ -1380,4 +1380,7 @@
   <data name="Partner_DeletedSuccessfully" xml:space="preserve">
     <value>Xóa đối tác thành công.</value>
   </data>
+  <data name="Product_IndustryNotFound" xml:space="preserve">
+    <value>Một hoặc nhiều lĩnh vực không tồn tại.</value>
+  </data>
 </root>
