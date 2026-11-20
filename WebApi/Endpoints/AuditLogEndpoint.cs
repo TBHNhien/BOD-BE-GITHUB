@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.AuditLogs.Commands.RemoveAuditLogBeforeDate;
 using MediatR;
@@ -15,6 +16,7 @@ public class AuditLogEndpoint : IEndpoint
     {
         endpoint.MapDelete("/audits", RemoveAuditLogsAsync)
             .RequireAuthorization()
+            .RequireAuthorization(Permissions.AuditLog.Delete)
             .WithTags("AuditLogs")
             .WithName("RemoveAuditLogs")
             .WithSummary("Remove audit logs")
