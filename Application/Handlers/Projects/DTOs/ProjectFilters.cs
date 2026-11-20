@@ -22,7 +22,7 @@ public class ProjectFilters
         return search.AndAlso(p =>
             (ScheduleStatus == null || p.ScheduleStatus == ScheduleStatus) &&
             (ManagerUserId == null || p.ManagerUserId == ManagerUserId) &&
-            (IndustryId == null || p.ProjectIndustries.Any(link => link.IndustryId == IndustryId)) &&
+            (IndustryId == null || p.ProjectIndustries.Any(link => link.IndustryId == IndustryId && link.Industry.DeletedAt == null)) &&
             (FromDate == null || p.StartDate >= FromDate) &&
             (ToDate == null || p.StartDate <= ToDate));
     }
