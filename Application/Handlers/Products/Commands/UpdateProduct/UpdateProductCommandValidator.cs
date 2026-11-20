@@ -1,4 +1,5 @@
 using FluentValidation;
+using Application.Handlers.Products.DTOs;
 
 namespace Application.Handlers.Products.Commands.UpdateProduct;
 
@@ -6,6 +7,9 @@ public class UpdateProductCommandValidator : AbstractValidator<UpdateProductComm
 {
     public UpdateProductCommandValidator()
     {
+        RuleFor(x => x.Partners).NotNull().When(x => x.PartnersSpecified);
+        RuleFor(x => x.Partners!).SetValidator(new ProductPartnerLinksValidator())
+            .When(x => x.Partners != null);
         RuleFor(x => x.Id).InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.Code).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);

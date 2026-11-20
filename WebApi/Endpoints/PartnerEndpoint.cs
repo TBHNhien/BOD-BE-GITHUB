@@ -7,6 +7,7 @@ using Application.Handlers.Partners.Commands.DeletePartner;
 using Application.Handlers.Partners.Commands.UpdatePartner;
 using Application.Handlers.Partners.DTOs;
 using Application.Handlers.Partners.Queries.GetPartnerDetails;
+using Application.Handlers.Partners.Queries.GetPartnerProducts;
 using Application.Handlers.Partners.Queries.GetPartners;
 using Application.Interfaces.Paginate;
 using MediatR;
@@ -43,6 +44,14 @@ public class PartnerEndpoint : IEndpoint
             .WithName("Partner.GetDetails")
             .WithSummary("Get partner details")
             .Produces<AppResponse<PartnerDetailResponse>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id}/products", GetPartnerProductsAsync)
+            .RequireAuthorization(Permissions.Partner.Read)
+            .WithName("Partner.GetProducts")
+            .WithSummary("Get links to partner products")
+            .Produces<AppResponse<List<PartnerProductResponse>>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -106,6 +115,10 @@ public class PartnerEndpoint : IEndpoint
         var response = await mediator.Send(new GetPartnerDetailsQuery { Id = id }, cancellationToken);
         return response.ToResult();
     }
+
+    private static async Task<IResult> GetPartnerProductsAsync(
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken) =>
+        (await mediator.Send(new GetPartnerProductsQuery { Id = id }, cancellationToken)).ToResult();
 
     private static async Task<IResult> CreatePartnerAsync(
         [FromBody] CreatePartnerCommand request, IMediator mediator, CancellationToken cancellationToken)

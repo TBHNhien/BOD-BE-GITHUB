@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Application.Common.Models;
+using Application.Handlers.Products.DTOs;
 using MediatR;
 
 namespace Application.Handlers.Products.Commands.UpdateProduct;
@@ -27,6 +28,19 @@ public class UpdateProductCommand : IRequest<AppResponse>
 
     [JsonIgnore]
     public bool IndustryIdsSpecified { get; private set; }
+
+    public ProductPartnerLinkRequest[]? Partners
+    {
+        get;
+        set
+        {
+            field = value;
+            PartnersSpecified = true;
+        }
+    }
+
+    [JsonIgnore]
+    public bool PartnersSpecified { get; private set; }
 
     public string? DemoUrl { get; set => field = value?.Trim(); }
 }

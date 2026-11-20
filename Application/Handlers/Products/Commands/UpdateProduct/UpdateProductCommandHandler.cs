@@ -35,6 +35,10 @@ public class UpdateProductCommandHandler(
                 await productRepository.CountIndustriesAsync(ids, ct) != ids.Length)
                 return AppResponse.Fail(MessageConstants.Product.IndustryNotFound);
 
+            if (request.Partners != null &&
+                !await productRepository.SyncPartnerLinksAsync(product, request.Partners, ct))
+                return AppResponse.Fail(MessageConstants.Partner.NotFound);
+
             // PUT replaces editable fields, including clearing nullable values.
             // Explicit assignment also keeps server-managed audit fields unchanged.
             product.Code = request.Code;

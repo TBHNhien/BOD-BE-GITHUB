@@ -25,13 +25,19 @@ public class PartnerListItemResponse
                 .Map(dest => dest.UpdatedAt, src => src.LastModifiedAt);
 
             config.NewConfig<Partner, PartnerDetailResponse>()
-                .Inherits<Partner, PartnerListItemResponse>();
+                .Inherits<Partner, PartnerListItemResponse>()
+                .Map(dest => dest.Products, src => src.ProductPartners
+                    .OrderBy(link => link.ProductId).ThenBy(link => link.RelationType)
+                    .Select(link => new PartnerProductResponse(
+                        link.ProductId, link.Product.Code, link.Product.Name, link.RelationType, link.Notes))
+                    .ToList());
         }
     }
 }
 
 public class PartnerDetailResponse : PartnerListItemResponse
 {
+    public List<PartnerProductResponse> Products { get; set; } = [];
     public string? Notes { get; set; }
     public ulong? CreatorId { get; set; }
     public ulong? LastModifierId { get; set; }

@@ -180,6 +180,7 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<ProductIndustry> ProductIndustries { get; set; }
     public DbSet<Partner> Partners { get; set; }
     public DbSet<ProjectPartner> ProjectPartners { get; set; }
+    public DbSet<ProductPartner> ProductPartners { get; set; }
 
     #endregion
 }

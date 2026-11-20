@@ -4,8 +4,10 @@ using Application.Common.Models;
 using Application.Handlers.Products.Commands.CreateProduct;
 using Application.Handlers.Products.Commands.DeleteProduct;
 using Application.Handlers.Products.Commands.UpdateProduct;
+using Application.Handlers.Products.Commands.UpdateProductPartners;
 using Application.Handlers.Products.DTOs;
 using Application.Handlers.Products.Queries.GetProductDetails;
+using Application.Handlers.Products.Queries.GetProductPartners;
 using Application.Handlers.Products.Queries.GetProducts;
 using Application.Interfaces.Paginate;
 using MediatR;
@@ -62,12 +64,34 @@ public class ProductEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Product.Update)
             .WithName("Product.Update")
             .WithSummary("Replace product")
-            .WithDescription("Replace editable fields. Code, name and status are required; null or omitted optional scalar fields are cleared. Omitted industryIds preserves links; [] clears them; null is invalid.")
+            .WithDescription("Replace editable fields. Code, name and status are required; null or omitted optional scalar fields are cleared. Omitted industryIds or partners preserves its links; [] clears them; null is invalid.")
             .Accepts<UpdateProductCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapGet("/{id}/partners", GetProductPartnersAsync)
+            .RequireAuthorization(Permissions.Product.Read)
+            .WithName("Product.GetPartners")
+            .WithSummary("Get links to product partners")
+            .Produces<AppResponse<List<ProductPartnerResponse>>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapPut("/{id}/partners", UpdateProductPartnersAsync)
+            .RequireAuthorization(Permissions.Product.Update)
+            .WithName("Product.UpdatePartners")
+            .WithSummary("Replace links to product partners")
+            .WithDescription("Send all links to retain. An empty items array clears links. Missing or null items is invalid.")
+            .Accepts<UpdateProductPartnersCommand>("application/json")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
@@ -131,6 +155,18 @@ public class ProductEndpoint : IEndpoint
         return response.ToResult();
     }
 
+    private static async Task<IResult> GetProductPartnersAsync(
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken) =>
+        (await mediator.Send(new GetProductPartnersQuery { Id = id }, cancellationToken)).ToResult();
+
+    private static async Task<IResult> UpdateProductPartnersAsync(
+        [FromRoute] ulong id, [FromBody] UpdateProductPartnersCommand request,
+        IMediator mediator, CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        return (await mediator.Send(request, cancellationToken)).ToResult();
+    }
+
     private static async Task<IResult> DeleteProductAsync(
         [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)
     {
@@ -150,6 +186,11 @@ public class ProductEndpoint : IEndpoint
         {
             // A concurrent write can pass the handler's uniqueness check.
             return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+               { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_product_partners_partners_partner_id" })
+        {
+            return AppResponse.Fail(MessageConstants.Partner.NotFound).ToResult();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
                { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_product_industries_industries_industry_id" })

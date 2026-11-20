@@ -18,11 +18,17 @@ public class ProductResponse
     public ulong? LastModifierId { get; set; }
     public DateTime? LastModifiedAt { get; set; }
     public List<ProductIndustryResponse> Industries { get; set; } = [];
+    public List<ProductPartnerResponse> Partners { get; set; } = [];
 
     private class Mapping : IRegister
     {
         public void Register(TypeAdapterConfig config) =>
             config.NewConfig<Product, ProductResponse>()
+                .Map(dest => dest.Partners, src => src.ProductPartners
+                    .OrderBy(link => link.PartnerId).ThenBy(link => link.RelationType)
+                    .Select(link => new ProductPartnerResponse(
+                        link.PartnerId, link.Partner.Code, link.Partner.Name, link.RelationType, link.Notes))
+                    .ToList())
                 .Map(dest => dest.Industries, src => src.ProductIndustries
                     .OrderBy(link => link.IndustryId)
                     .Select(link => new ProductIndustryResponse(link.IndustryId, link.Industry.Code, link.Industry.Name))
