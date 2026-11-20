@@ -418,6 +418,15 @@ public static class MessageConstants
         public static string PartnerNotFound => L.GetVi("Project_PartnerNotFound");
     }
 
+    public static class Industry
+    {
+        public static string NotFound => L.Get("Industry_NotFound");
+        public static string AlreadyExists => L.Get("Industry_AlreadyExists");
+        public static string CreatedSuccessfully => L.Get("Industry_CreatedSuccessfully");
+        public static string UpdatedSuccessfully => L.Get("Industry_UpdatedSuccessfully");
+        public static string DeletedSuccessfully => L.Get("Industry_DeletedSuccessfully");
+    }
+
     public static class Partner
     {
         public static string NotFound => L.GetVi("Partner_NotFound");

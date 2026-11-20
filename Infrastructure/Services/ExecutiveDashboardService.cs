@@ -340,7 +340,7 @@ public class ExecutiveDashboardService(
         var totalIndustries = await context.Industries.CountAsync(cancellationToken);
         var coveredIndustries = totalIndustries > 0
             ? await context.ProjectPartners
-                .SelectMany(pp => pp.Project.ProjectIndustries.Select(pi => pi.IndustryId))
+                .SelectMany(pp => pp.Project.ProjectIndustries.Where(pi => pi.Industry.DeletedAt == null).Select(pi => pi.IndustryId))
                 .Distinct()
                 .CountAsync(cancellationToken)
             : 0;

@@ -1359,4 +1359,9 @@
   <data name="Product_IndustryNotFound" xml:space="preserve">
     <value>One or more industries do not exist.</value>
   </data>
+  <data name="Industry_NotFound" xml:space="preserve"><value>Industry not found.</value></data>
+  <data name="Industry_AlreadyExists" xml:space="preserve"><value>Industry code already exists.</value></data>
+  <data name="Industry_CreatedSuccessfully" xml:space="preserve"><value>Industry created successfully.</value></data>
+  <data name="Industry_UpdatedSuccessfully" xml:space="preserve"><value>Industry updated successfully.</value></data>
+  <data name="Industry_DeletedSuccessfully" xml:space="preserve"><value>Industry deleted successfully.</value></data>
 </root>

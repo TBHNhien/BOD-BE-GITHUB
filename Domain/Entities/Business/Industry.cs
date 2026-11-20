@@ -2,7 +2,7 @@ using Domain.Entities.Base;
 
 namespace Domain.Entities.Business;
 
-public class Industry : ModificationAuditedEntity
+public class Industry : DeletionAuditedEntity
 {
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;

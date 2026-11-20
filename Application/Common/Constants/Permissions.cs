@@ -120,6 +120,15 @@ public static class Permissions
         public const string Delete = "Project.Delete";
     }
 
+    public static class Industry
+    {
+        public const string Read = "Industry.Read";
+        public const string ReadAll = "Industry.ReadAll";
+        public const string Create = "Industry.Create";
+        public const string Update = "Industry.Update";
+        public const string Delete = "Industry.Delete";
+    }
+
     public static class Partner
     {
         public const string Read = "Partner.Read";
@@ -176,6 +185,12 @@ public static class Permissions
             new(Project.Create, "Tạo dự án", "Project"),
             new(Project.Update, "Cập nhật dự án", "Project"),
             new(Project.Delete, "Xóa dự án", "Project"),
+
+            new(Industry.Read, "Xem lĩnh vực", "Industry"),
+            new(Industry.ReadAll, "Xem danh sách lĩnh vực", "Industry"),
+            new(Industry.Create, "Tạo lĩnh vực", "Industry"),
+            new(Industry.Update, "Cập nhật lĩnh vực", "Industry"),
+            new(Industry.Delete, "Xóa lĩnh vực", "Industry"),
 
             new(Partner.Read, "Xem đối tác", "Partner"),
             new(Partner.ReadAll, "Xem danh sách đối tác", "Partner"),
