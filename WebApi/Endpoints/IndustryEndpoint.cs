@@ -32,9 +32,8 @@ public class IndustryEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .AddEndpointFilter(HandlePersistenceErrorsAsync);
 
-        // Keep the existing options route, permission and response shape for Product clients.
         group.MapGet("", GetIndustriesAsync)
-            .RequireAuthorization(Permissions.Product.ReadAll)
+            .RequireAuthorization(Permissions.Industry.ReadAll)
             .WithName("Industry.GetIndustries")
             .WithSummary("Get shared industry options")
             .WithDescription("Return all non-deleted industries, including inactive ones, ordered by name then ID. No pagination or search.")

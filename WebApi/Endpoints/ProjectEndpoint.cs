@@ -42,20 +42,20 @@ public class ProjectEndpoint : IEndpoint
             .AddEndpointFilter(HandlePersistenceErrorsAsync);
 
         group.MapGet("", GetProjectsAsync)
-            .RequireAuthorization(Permissions.Project.Read)
+            .RequireAuthorization(Permissions.Project.ReadAll)
             .WithName("Project.GetProjects")
             .WithSummary("Get projects")
             .Produces<AppResponse<IPaginate<ProjectListItemResponse>>>()
             .ProducesValidationProblem();
 
         group.MapGet("/lookups", GetProjectLookupsAsync)
-            .RequireAuthorization(Permissions.Project.Read)
+            .RequireAuthorization(Permissions.Project.ReadAll)
             .WithName("Project.GetLookups")
             .WithSummary("Get project form options")
             .Produces<AppResponse<ProjectLookupsResponse>>();
 
         group.MapGet("/status-counts", GetProjectStatusCountsAsync)
-            .RequireAuthorization(Permissions.Project.Read)
+            .RequireAuthorization(Permissions.Project.ReadAll)
             .WithName("Project.GetStatusCounts")
             .WithSummary("Count projects by lifecycle status")
             .Produces<AppResponse<ProjectStatusCountsResponse>>()

@@ -117,6 +117,7 @@ public static class Permissions
     public static class Project
     {
         public const string Read = "Project.Read";
+        public const string ReadAll = "Project.ReadAll";
         public const string Create = "Project.Create";
         public const string Update = "Project.Update";
         public const string Delete = "Project.Delete";
@@ -185,6 +186,7 @@ public static class Permissions
             new(Product.Delete, "Xóa sản phẩm", "Product"),
 
             new(Project.Read, "Xem dự án", "Project"),
+            new(Project.ReadAll, "Xem danh sách dự án", "Project"),
             new(Project.Create, "Tạo dự án", "Project"),
             new(Project.Update, "Cập nhật dự án", "Project"),
             new(Project.Delete, "Xóa dự án", "Project"),
