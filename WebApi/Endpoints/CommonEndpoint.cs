@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Common;
 using MediatR;
@@ -24,6 +25,7 @@ public class CommonEndpoint : IEndpoint
             .Produces<AppResponse<GetSettingsResponse>>(StatusCodes.Status200OK);
 
         group.MapPost("/settings", UpdateSettingsAsync)
+            .RequireAuthorization(Permissions.Setting.Update)
             .WithName("UpdateCommonSettings")
             .WithSummary("Update common settings")
             .WithDescription("Update the application settings used by the common module.")
