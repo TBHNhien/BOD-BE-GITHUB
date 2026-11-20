@@ -36,6 +36,7 @@ public class PartnerEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Partner.ReadAll)
             .WithName("Partner.GetPartners")
             .WithSummary("Search and list partners")
+            .WithDescription("Search Partner, directly linked Product and Project code/name. Filter by productId and projectId with AND semantics. Return unique relationship summaries and counts.")
             .Produces<AppResponse<IPaginate<PartnerListItemResponse>>>()
             .ProducesValidationProblem();
 
@@ -43,6 +44,7 @@ public class PartnerEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Partner.Read)
             .WithName("Partner.GetDetails")
             .WithSummary("Get partner details")
+            .WithDescription("Include direct Product and Project relationships with each role; relationship notes are omitted.")
             .Produces<AppResponse<PartnerDetailResponse>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -91,6 +93,8 @@ public class PartnerEndpoint : IEndpoint
         [FromQuery] string? q = null,
         [FromQuery] string? partnerType = null,
         [FromQuery] string? status = null,
+        [FromQuery] ulong? productId = null,
+        [FromQuery] ulong? projectId = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = AppConstants.DefaultPageSize,
         [FromQuery] string sortBy = "updatedAt",
@@ -101,6 +105,8 @@ public class PartnerEndpoint : IEndpoint
             Q = q,
             PartnerType = partnerType,
             Status = status,
+            ProductId = productId,
+            ProjectId = projectId,
             Page = page,
             PageSize = pageSize,
             SortBy = sortBy,

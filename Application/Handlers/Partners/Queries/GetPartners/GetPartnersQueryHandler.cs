@@ -16,15 +16,29 @@ public class GetPartnersQueryHandler(IPartnerRepository partnerRepository)
         GetPartnersQuery request, CancellationToken cancellationToken)
     {
         var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<Partner>(request.Q, x => x.Code, x => x.Name);
+        if (!string.IsNullOrWhiteSpace(request.Q))
+        {
+            var productSearch = SearchNormalizer.BuildVietnameseTextSearchPredicate<ProductPartner>(
+                request.Q, link => link.Product.Code, link => link.Product.Name);
+            var projectSearch = SearchNormalizer.BuildVietnameseTextSearchPredicate<ProjectPartner>(
+                request.Q, link => link.Project.Code, link => link.Project.Name);
+            search = ExpressionExtensions.OrElse(search, x =>
+                x.ProductPartners.AsQueryable().Any(productSearch) ||
+                x.ProjectPartners.AsQueryable().Any(projectSearch));
+        }
+
         var partners = await partnerRepository.GetPagingListAsync<PartnerListItemResponse>(
             predicate: search.AndAlso(x =>
                 (string.IsNullOrEmpty(request.PartnerType) || x.PartnerType == request.PartnerType) &&
-                (string.IsNullOrEmpty(request.Status) || x.Status == request.Status)),
+                (string.IsNullOrEmpty(request.Status) || x.Status == request.Status) &&
+                (!request.ProductId.HasValue || x.ProductPartners.Any(link => link.ProductId == request.ProductId.Value && link.Product.DeletedAt == null)) &&
+                (!request.ProjectId.HasValue || x.ProjectPartners.Any(link => link.ProjectId == request.ProjectId.Value && link.Project.DeletedAt == null))),
             orderBy: query => OrderPartners(query, request.SortBy, request.SortDir),
             page: request.Page,
             size: request.PageSize,
             cancellationToken: cancellationToken);
 
+        await partnerRepository.PopulateRelationshipSummariesAsync(partners.Items, cancellationToken);
         return AppResponse<IPaginate<PartnerListItemResponse>>.Success(partners);
     }
 

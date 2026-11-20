@@ -7,6 +7,10 @@ public class GetPartnersQueryValidator : AbstractValidator<GetPartnersQuery>
 {
     public GetPartnersQueryValidator()
     {
+        RuleFor(x => x.ProductId).InclusiveBetween(1UL, (ulong)long.MaxValue)
+            .When(x => x.ProductId.HasValue);
+        RuleFor(x => x.ProjectId).InclusiveBetween(1UL, (ulong)long.MaxValue)
+            .When(x => x.ProjectId.HasValue);
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1)
             .Must((request, page) => (page - 1L) * request.PageSize <= int.MaxValue)
             .WithMessage("The requested page exceeds the supported pagination range.");
