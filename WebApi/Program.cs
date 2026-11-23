@@ -146,7 +146,7 @@ return;
 void ConfigureLogging(IConfiguration configurationRoot)
 {
     var outputTemplate =
-        "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff} {Level:u3}] [{SourceContext}] [Request:{RequestId}] [Trace:{TraceId}] {Message:lj}{NewLine}{Exception}";
+        "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff} {Level:u3}] [{SourceContext}] [Request:{RequestId}] [Trace:{TraceId}] [User:{UserId}] [IP:{ClientIp}] {Message:lj}{NewLine}{Exception}";
 
     SelfLog.Enable(msg =>
     {

@@ -70,13 +70,11 @@ public static class Permissions
     {
         public const string Read = "AuditLog.Read";
         public const string ReadAll = "AuditLog.ReadAll";
-        public const string Delete = "AuditLog.Delete";
 
         public static readonly string[] Manage =
         [
             Read,
-            ReadAll,
-            Delete
+            ReadAll
         ];
     }
 
@@ -174,7 +172,6 @@ public static class Permissions
 
             new(AuditLog.Read, "Xem nhật ký hệ thống", "AuditLog"),
             new(AuditLog.ReadAll, "Xem danh sách nhật ký hệ thống", "AuditLog"),
-            new(AuditLog.Delete, "Xóa nhật ký hệ thống", "AuditLog"),
 
             new(Setting.Read, "Xem cấu hình hệ thống", "Setting"),
             new(Setting.Update, "Cập nhật cấu hình hệ thống", "Setting"),

@@ -21,7 +21,7 @@ public class GraphEmailService(
             var senderEmail = configuration["AzureConfig:AzureAd:SenderEmail"];
 
             var fromEmail = emailData.FromEmail ?? senderEmail;
-            logger.LogInformation("--- DEBUG: Send Email from: {FromEmail} ---", fromEmail);
+            logger.LogDebug("Sending email from {FromEmail} via Graph API.", fromEmail);
             var credential = new ClientSecretCredential(tenantId, clientId, clientSecret);
             var graphClient = new GraphServiceClient(credential);
 

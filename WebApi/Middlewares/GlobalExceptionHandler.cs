@@ -50,11 +50,13 @@ public class GlobalExceptionHandler(RequestDelegate next, ILogger<GlobalExceptio
         {
             if (exception is BadHttpRequestException or ValidationException or AppException)
             {
-                logger.LogWarning("{Source}: {Error}", nameof(GlobalExceptionHandler), exception.ToString());
+                logger.LogWarning(exception, "Request {Method} {Path} failed: {ErrorMessage}",
+                    context.Request.Method, context.Request.Path, exception.Message);
             }
             else
             {
-                logger.LogError("{Source}: {Error}", nameof(GlobalExceptionHandler), exception.ToString());
+                logger.LogError(exception, "Unhandled exception on {Method} {Path}",
+                    context.Request.Method, context.Request.Path);
             }
 
             if (context.Response.HasStarted || context.RequestAborted.IsCancellationRequested)

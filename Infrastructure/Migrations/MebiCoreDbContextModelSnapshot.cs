@@ -1077,6 +1077,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("field_name");
 
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("ip_address");
+
                     b.Property<string>("NewValue")
                         .HasColumnType("text")
                         .HasColumnName("new_value");
@@ -1085,11 +1090,31 @@ namespace Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("old_value");
 
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("user_agent");
+
                     b.HasKey("Id")
                         .HasName("pk_audit_logs");
 
+                    b.HasIndex("ChangeSetId")
+                        .HasDatabaseName("ix_audit_logs_change_set_id");
+
+                    b.HasIndex("CreatedAt")
+                        .IsDescending()
+                        .HasDatabaseName("ix_audit_logs_created_at");
+
                     b.HasIndex("CreatorId")
                         .HasDatabaseName("ix_audit_logs_creator_id");
+
+                    b.HasIndex("Action", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_audit_logs_action_created_at");
+
+                    b.HasIndex("EntityTable", "EntityId", "CreatedAt")
+                        .IsDescending(false, false, true)
+                        .HasDatabaseName("ix_audit_logs_entity_table_entity_id_created_at");
 
                     b.ToTable("audit_logs", (string)null);
                 });
