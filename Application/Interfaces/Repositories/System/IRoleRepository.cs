@@ -9,6 +9,8 @@ public interface IRoleRepository : IBaseRepository<ApplicationRole>
 
     Task AcquireCodeAllocationLockAsync(CancellationToken cancellationToken);
 
+    Task<ApplicationRole?> GetForDeleteAsync(ulong id, CancellationToken cancellationToken);
+
     #region UserRoles
 
     public Task<bool> AnyUserRolesAsync(

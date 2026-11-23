@@ -2,7 +2,6 @@ using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.System;
-using Domain.Entities.System;
 using Domain.Enums;
 using MediatR;
 using System.Net;
@@ -15,31 +14,29 @@ public class DeleteRoleCommandHandler(
     IRolePolicyRepository rolePolicyRepository
 ) : IRequestHandler<DeleteRoleCommand, AppResponse>
 {
-    public async Task<AppResponse> Handle(DeleteRoleCommand request, CancellationToken cancellationToken)
-    {
-        var dbRole = await roleRepository.FirstOrDefaultAsync(
-           predicate: x => x.Code != nameof(AppRoleEnum.SuperAdministrator).ToUpper()
-                        && x.Id == request.Id,
-           includes: [nameof(ApplicationRole.RolePolicies), nameof(ApplicationRole.UserRoles)],
-           cancellationToken: cancellationToken
-       );
+    public Task<AppResponse> Handle(DeleteRoleCommand request, CancellationToken cancellationToken) =>
+        uow.ExecuteInTransactionAsync(async ct =>
+        {
+            var dbRole = await roleRepository.GetForDeleteAsync(request.Id, ct);
 
-        if (dbRole == null) return AppResponse.Fail(message: MessageConstants.Role.NotFound, statusCode: HttpStatusCode.NotFound);
+            if (dbRole == null || string.Equals(
+                dbRole.Code, nameof(AppRoleEnum.SuperAdministrator), StringComparison.OrdinalIgnoreCase))
+            {
+                return AppResponse.Fail(
+                    message: MessageConstants.Role.NotFound,
+                    statusCode: HttpStatusCode.NotFound);
+            }
 
-        if (dbRole.UserRoles.Count > 0)
-            return AppResponse.Fail(message: MessageConstants.Role.CannotDeleteWhenHasUsers);
+            var hasAssignedUsers = await roleRepository.AnyUserRolesAsync(
+                predicate: userRole => userRole.RoleId == dbRole.Id && userRole.User.DeletedAt == null,
+                cancellationToken: ct);
 
-        var result = await uow.ExecuteInTransactionAsync(
-           async ct =>
-           {
-               rolePolicyRepository.RemoveRange(dbRole.RolePolicies);
-               roleRepository.Remove(dbRole);
-               return await roleRepository.SaveChangesAsync(ct);
-           },
-           cancellationToken: cancellationToken
-       );
+            if (hasAssignedUsers)
+                return AppResponse.Fail(message: MessageConstants.Role.CannotDeleteWhenHasUsers);
 
-        return result >= 0 ? AppResponse.Success() : AppResponse.Fail();
-    }
+            rolePolicyRepository.RemoveRange(dbRole.RolePolicies);
+            roleRepository.Remove(dbRole);
+            return AppResponse.Success();
+        }, cancellationToken: cancellationToken);
 }
 
