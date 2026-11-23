@@ -1,4 +1,5 @@
-﻿using Application.Common.Models;
+﻿using Application.Common.Constants;
+using Application.Common.Models;
 using Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
@@ -36,7 +37,7 @@ public class AccessTokenBlacklistMiddleware
                     {
                         Result = false,
                         StatusCode = 401,
-                        Message = "Unauthorized",
+                        Message = MessageConstants.Http.Unauthorized,
                         Exception = null,
                         TraceId = context.TraceIdentifier
                     };

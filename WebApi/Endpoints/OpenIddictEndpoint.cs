@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using Application.Common.Constants;
 using Application.Interfaces.Repositories.System;
 using Domain.Entities.System;
 using Microsoft.AspNetCore;
@@ -55,9 +54,11 @@ public class OpenIddictEndpoint : IEndpoint
             if (user == null || string.IsNullOrEmpty(request.Password) ||
                 !await userManager.CheckPasswordAsync(user, request.Password))
             {
+                // OAuth error descriptions use ASCII. AuthService localizes messages for API callers.
                 return Results.Json(new OpenIddictResponse
                 {
-                    ErrorDescription = MessageConstants.User.InvalidEmailorPassword
+                    Error = OpenIddictConstants.Errors.InvalidGrant,
+                    ErrorDescription = "The email or password is incorrect."
                 }, statusCode: StatusCodes.Status400BadRequest);
             }
 
@@ -133,7 +134,7 @@ public class OpenIddictEndpoint : IEndpoint
         return Results.Json(new OpenIddictResponse
         {
             Error = OpenIddictConstants.Errors.UnsupportedGrantType,
-            ErrorDescription = "Grant type khong duoc ho tro."
+            ErrorDescription = "The grant type is not supported."
         }, statusCode: StatusCodes.Status400BadRequest);
     }
 

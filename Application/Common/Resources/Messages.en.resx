@@ -1367,4 +1367,181 @@
   <data name="Industry_CreatedSuccessfully" xml:space="preserve"><value>Industry created successfully.</value></data>
   <data name="Industry_UpdatedSuccessfully" xml:space="preserve"><value>Industry updated successfully.</value></data>
   <data name="Industry_DeletedSuccessfully" xml:space="preserve"><value>Industry deleted successfully.</value></data>
+  <data name="Http_Error" xml:space="preserve">
+    <value>An error occurred</value>
+  </data>
+  <data name="Http_RequestFailed" xml:space="preserve">
+    <value>The request could not be processed.</value>
+  </data>
+  <data name="Http_BadRequest" xml:space="preserve">
+    <value>Bad Request</value>
+  </data>
+  <data name="Http_Unauthorized" xml:space="preserve">
+    <value>Unauthorized</value>
+  </data>
+  <data name="Http_AuthenticationRequired" xml:space="preserve">
+    <value>Authentication is required.</value>
+  </data>
+  <data name="Http_Forbidden" xml:space="preserve">
+    <value>Forbidden</value>
+  </data>
+  <data name="Http_PermissionRequired" xml:space="preserve">
+    <value>You do not have permission to access this resource.</value>
+  </data>
+  <data name="Http_NotFound" xml:space="preserve">
+    <value>Not Found</value>
+  </data>
+  <data name="Http_MethodNotAllowed" xml:space="preserve">
+    <value>Method Not Allowed</value>
+  </data>
+  <data name="Http_Conflict" xml:space="preserve">
+    <value>Conflict</value>
+  </data>
+  <data name="Http_ContentTooLarge" xml:space="preserve">
+    <value>Payload Too Large</value>
+  </data>
+  <data name="Http_UnsupportedMediaType" xml:space="preserve">
+    <value>Unsupported Media Type</value>
+  </data>
+  <data name="Http_UnprocessableEntity" xml:space="preserve">
+    <value>Unprocessable Entity</value>
+  </data>
+  <data name="Http_TooManyRequests" xml:space="preserve">
+    <value>Too Many Requests</value>
+  </data>
+  <data name="Http_InternalServerError" xml:space="preserve">
+    <value>Internal Server Error</value>
+  </data>
+  <data name="Http_DuplicateData" xml:space="preserve">
+    <value>Duplicate data detected.</value>
+  </data>
+  <data name="Validation_Failed" xml:space="preserve">
+    <value>One or more validation errors occurred.</value>
+  </data>
+  <data name="Validation_PageOutOfRange" xml:space="preserve">
+    <value>The requested page exceeds the supported pagination range.</value>
+  </data>
+  <data name="Validation_DuplicateIndustryIds" xml:space="preserve">
+    <value>IndustryIds must not contain duplicate IDs.</value>
+  </data>
+  <data name="Validation_InvalidDemoUrl" xml:space="preserve">
+    <value>DemoUrl must be an absolute HTTP or HTTPS URL.</value>
+  </data>
+  <data name="Validation_DuplicatePartnerLinks" xml:space="preserve">
+    <value>Items must not contain duplicate PartnerId and RelationType pairs.</value>
+  </data>
+  <data name="Validation_DuplicateProductLinks" xml:space="preserve">
+    <value>Items must not contain duplicate ProductId and RelationType pairs.</value>
+  </data>
+  <data name="Validation_NoNullCharacters" xml:space="preserve">
+    <value>{0} must not contain null characters.</value>
+  </data>
+  <data name="Validation_InvalidPartnerSortBy" xml:space="preserve">
+    <value>SortBy must be name, code, createdAt or updatedAt.</value>
+  </data>
+  <data name="Validation_InvalidProjectSortBy" xml:space="preserve">
+    <value>SortBy must be updatedAt, code, name, progressPercent, startDate, plannedAcceptanceDate, contractRevenue, plannedPnL or budgetUsagePercent.</value>
+  </data>
+  <data name="Validation_InvalidSortDirection" xml:space="preserve">
+    <value>SortDir must be asc or desc.</value>
+  </data>
+  <data name="Validation_FilesRequired" xml:space="preserve">
+    <value>Files cannot be empty.</value>
+  </data>
+  <data name="FileAttachment_InvalidExtension" xml:space="preserve">
+    <value>Invalid extension for file {0}. Supported extensions: {1}.</value>
+  </data>
+  <data name="FileAttachment_InvalidMimeType" xml:space="preserve">
+    <value>Unsupported MIME type for file {0}.</value>
+  </data>
+  <data name="FileAttachment_UnsafeSvg" xml:space="preserve">
+    <value>SVG file {0} does not meet the safety requirements.</value>
+  </data>
+  <data name="FileAttachment_MimeTypeMismatch" xml:space="preserve">
+    <value>The MIME type of file {0} does not match its extension.</value>
+  </data>
+  <data name="FileAttachment_ProcessedFiles" xml:space="preserve">
+    <value>Processed {0} files.</value>
+  </data>
+  <data name="Notification_InvalidCursor" xml:space="preserve">
+    <value>Invalid cursor.</value>
+  </data>
+  <data name="Notification_SystemCreatorName" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="AuditLog_DeletedLogs" xml:space="preserve">
+    <value>Deleted {0} audit logs.</value>
+  </data>
+  <data name="Auth_UnsupportedGrantType" xml:space="preserve">
+    <value>The grant type is not supported.</value>
+  </data>
+  <data name="Auth_IdentityServerUnavailable" xml:space="preserve">
+    <value>Cannot connect to the identity server.</value>
+  </data>
+  <data name="Auth_LogoutFailed" xml:space="preserve">
+    <value>Could not log out. Please try again.</value>
+  </data>
+  <data name="User_ChangePasswordFailed" xml:space="preserve">
+    <value>Could not change the password. Please try again.</value>
+  </data>
+  <data name="Order_StatusUpdatedSuccessfully" xml:space="preserve">
+    <value>Order status updated successfully.</value>
+  </data>
+  <data name="Order_StoreCurrentlyClosed" xml:space="preserve">
+    <value>The store is currently closed. Please place your order during opening hours.</value>
+  </data>
+  <data name="Project_AlreadyExists" xml:space="preserve">
+    <value>The project code already exists.</value>
+  </data>
+  <data name="Project_IndustryNotFound" xml:space="preserve">
+    <value>One or more industries were not found.</value>
+  </data>
+  <data name="Project_NotFound" xml:space="preserve">
+    <value>Project not found.</value>
+  </data>
+  <data name="Project_PartnerNotFound" xml:space="preserve">
+    <value>One or more partners were not found.</value>
+  </data>
+  <data name="Store_AddressAlreadyExists" xml:space="preserve">
+    <value>The store address already exists.</value>
+  </data>
+  <data name="Store_AddressRequired" xml:space="preserve">
+    <value>The store address is required.</value>
+  </data>
+  <data name="Store_NameAlreadyExists" xml:space="preserve">
+    <value>The store name already exists.</value>
+  </data>
+  <data name="Store_PhoneNumberRequired" xml:space="preserve">
+    <value>The store phone number is required.</value>
+  </data>
+  <data name="Auth_AzureAdNotConfigured" xml:space="preserve">
+    <value>Azure AD authentication is not configured.</value>
+  </data>
+  <data name="Auth_CannotFindUser" xml:space="preserve">
+    <value>User not found.</value>
+  </data>
+  <data name="Auth_InvalidRefreshToken" xml:space="preserve">
+    <value>The refresh token is invalid or has expired.</value>
+  </data>
+  <data name="Auth_InvalidToken" xml:space="preserve">
+    <value>The authentication token is invalid.</value>
+  </data>
+  <data name="Auth_TokenIsValid" xml:space="preserve">
+    <value>The authentication token is valid.</value>
+  </data>
+  <data name="Auth_UserDisabled" xml:space="preserve">
+    <value>The account has been disabled.</value>
+  </data>
+  <data name="Common_InvalidValue" xml:space="preserve">
+    <value>Invalid value.</value>
+  </data>
+  <data name="Common_MaximumAllowedEachBase64FileSizeIs" xml:space="preserve">
+    <value>Each Base64 file must be at most {0} KB.</value>
+  </data>
+  <data name="Common_OneFileIsAllowed" xml:space="preserve">
+    <value>Only one file can be submitted.</value>
+  </data>
+  <data name="Common_OnlyExtensionsAreAllowed" xml:space="preserve">
+    <value>Only the following extensions are allowed: {0}.</value>
+  </data>
 </root>

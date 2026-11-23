@@ -12,15 +12,15 @@ public class UpdateUserCommandValidator : AbstractValidator<UpdateUserCommand>
         RuleFor(x => x.PhoneNumber)
             .Must(BeValidPhoneNumber)
             .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber))
-            .WithMessage(MessageConstants.User.InvalidPhoneNumber);
+            .WithMessage(_ => MessageConstants.User.InvalidPhoneNumber);
 
         RuleFor(x => x.Birthday)
             .Must(x => !x.HasValue || x.Value.Date <= DateTime.UtcNow.Date)
-            .WithMessage(MessageConstants.User.BirthdayInvalid);
+            .WithMessage(_ => MessageConstants.User.BirthdayInvalid);
 
         RuleFor(x => x.Gender)
             .Must(x => !x.HasValue || Enum.IsDefined(x.Value))
-            .WithMessage(MessageConstants.User.GenderInvalid);
+            .WithMessage(_ => MessageConstants.User.GenderInvalid);
 
         RuleFor(x => x.Cccd)
             .MaximumLength(32)

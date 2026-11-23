@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Net;
+using Application.Common.Constants;
 
 namespace Application.Common.Models;
 
@@ -20,7 +21,7 @@ public class AppResponse
         return new AppResponse
         {
             Result = true,
-            Message = message ?? statusCode.ToString(),
+            Message = message ?? MessageConstants.MessageResponse.Success,
             StatusCode = (int)statusCode
         };
     }
@@ -35,7 +36,7 @@ public class AppResponse
         {
             Result = false,
             Exception = exception?.StackTrace ?? null,
-            Message = message ?? exception?.Message ?? statusCode.ToString(),
+            Message = message ?? MessageConstants.Http.ErrorTitle((int)statusCode),
             StatusCode = (int)statusCode
         };
     }
@@ -55,7 +56,7 @@ public class AppResponse<T> : AppResponse
         {
             Data = data,
             Result = true,
-            Message = message ?? statusCode.ToString(),
+            Message = message ?? MessageConstants.MessageResponse.Success,
             StatusCode = (int)statusCode
         };
     }
@@ -72,7 +73,7 @@ public class AppResponse<T> : AppResponse
             Data = data,
             Result = false,
             Exception = exception?.StackTrace ?? null,
-            Message = message ?? exception?.Message ?? statusCode.ToString(),
+            Message = message ?? MessageConstants.Http.ErrorTitle((int)statusCode),
             StatusCode = (int)statusCode
         };
     }

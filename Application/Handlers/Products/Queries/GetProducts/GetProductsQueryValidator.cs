@@ -9,7 +9,7 @@ public class GetProductsQueryValidator : AbstractValidator<GetProductsQuery>
     {
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1)
             .Must((request, page) => (page - 1L) * request.PageSize <= int.MaxValue)
-            .WithMessage("The requested page exceeds the supported pagination range.");
+            .WithMessage(_ => MessageConstants.Validation.PageOutOfRange);
         RuleFor(x => x.PageSize).InclusiveBetween(1, AppConstants.MaxPageSize);
         RuleFor(x => x.Search).MaximumLength(2000);
         RuleFor(x => x.Status).MaximumLength(50);

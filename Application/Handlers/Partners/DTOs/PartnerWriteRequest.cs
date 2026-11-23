@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Domain.Entities.Business;
 using FluentValidation;
 
@@ -34,21 +35,21 @@ internal class PartnerWriteRequestValidator : AbstractValidator<PartnerWriteRequ
     public PartnerWriteRequestValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200)
-            .Must(HasNoNullCharacter).WithMessage("Name must not contain null characters.");
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Name"));
         RuleFor(x => x.PartnerType).NotEmpty().MaximumLength(50)
-            .Must(HasNoNullCharacter).WithMessage("PartnerType must not contain null characters.");
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("PartnerType"));
         RuleFor(x => x.ContactName).MaximumLength(200)
-            .Must(HasNoNullCharacter).WithMessage("ContactName must not contain null characters.");
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("ContactName"));
         RuleFor(x => x.Email).MaximumLength(254).EmailAddress()
-            .Must(HasNoNullCharacter).WithMessage("Email must not contain null characters.");
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Email"));
         RuleFor(x => x.Phone).MaximumLength(32)
-            .Must(HasNoNullCharacter).WithMessage("Phone must not contain null characters.");
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Phone"));
         RuleFor(x => x.Address).MaximumLength(500)
-            .Must(HasNoNullCharacter).WithMessage("Address must not contain null characters.");
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Address"));
         RuleFor(x => x.Notes).MaximumLength(2000)
-            .Must(HasNoNullCharacter).WithMessage("Notes must not contain null characters.");
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Notes"));
         RuleFor(x => x.Status).NotEmpty().MaximumLength(50)
-            .Must(HasNoNullCharacter).WithMessage("Status must not contain null characters.");
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Status"));
     }
 
     private static bool HasNoNullCharacter(string? value) => value?.Contains('\0') != true;

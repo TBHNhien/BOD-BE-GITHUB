@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Domain.Entities.Business;
 using FluentValidation;
 
@@ -35,6 +36,6 @@ internal class ProjectFinanceRequestValidator : AbstractValidator<ProjectFinance
         RuleFor(x => x.ForecastPnL).PrecisionScale(19, 2, true);
         RuleFor(x => x.Currency).Matches(@"\A[A-Z]{3}\z");
         RuleFor(x => x.Notes).MaximumLength(2000)
-            .Must(notes => notes == null || !notes.Contains('\0')).WithMessage("Notes must not contain null characters.");
+            .Must(notes => notes == null || !notes.Contains('\0')).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Notes"));
     }
 }

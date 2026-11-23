@@ -30,6 +30,6 @@ public class AuditLogEndpoint : IEndpoint
     {
         var result = await mediator.Send(request);
 
-        return AppResponse.Success($"Deleted {result.DeletedCount} audit logs").ToResult();
+        return AppResponse.Success(MessageConstants.AuditLog.DeletedLogs(result.DeletedCount)).ToResult();
     }
 }

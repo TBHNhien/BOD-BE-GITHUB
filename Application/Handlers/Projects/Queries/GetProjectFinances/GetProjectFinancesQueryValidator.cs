@@ -10,7 +10,7 @@ public class GetProjectFinancesQueryValidator : AbstractValidator<GetProjectFina
         RuleFor(x => x.Id).InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1)
             .Must((request, page) => (page - 1L) * request.PageSize <= int.MaxValue)
-            .WithMessage("The requested page exceeds the supported pagination range.");
+            .WithMessage(_ => MessageConstants.Validation.PageOutOfRange);
         RuleFor(x => x.PageSize).InclusiveBetween(1, AppConstants.MaxPageSize);
     }
 }

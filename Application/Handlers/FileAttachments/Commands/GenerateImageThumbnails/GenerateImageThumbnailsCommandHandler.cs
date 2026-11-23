@@ -1,4 +1,5 @@
-﻿using Application.Common.Models;
+﻿using Application.Common.Constants;
+using Application.Common.Models;
 using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
 using MediatR;
@@ -31,7 +32,7 @@ namespace Application.Handlers.FileAttachments.Commands.GenerateImageThumbnails
 
             await fileAttachmentRepository.SaveChangesAsync(cancellationToken);
 
-            return AppResponse.Success($"Processed {fileAttachments.Count} files.");
+            return AppResponse.Success(MessageConstants.FileAttachment.ProcessedFiles(fileAttachments.Count));
         }
     }
 }

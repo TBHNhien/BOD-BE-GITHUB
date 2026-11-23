@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Domain.Entities.Business;
 using FluentValidation;
 
@@ -22,9 +23,9 @@ internal class IndustryWriteRequestValidator : AbstractValidator<IndustryWriteRe
     public IndustryWriteRequestValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200)
-            .Must(HasNoNullCharacter).WithMessage("Name must not contain null characters.");
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Name"));
         RuleFor(x => x.Description).MaximumLength(2000)
-            .Must(HasNoNullCharacter).WithMessage("Description must not contain null characters.");
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Description"));
     }
 
     private static bool HasNoNullCharacter(string? value) => value?.Contains('\0') != true;

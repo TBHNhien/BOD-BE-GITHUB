@@ -13,6 +13,7 @@ using Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.RateLimiting;
@@ -73,6 +74,19 @@ public static class ConfigureServices
         });
         services.AddEndpointServices(typeof(Program));
         services.AddLocalization(options => options.ResourcesPath = "");
+        services.Configure<RequestLocalizationOptions>(options =>
+        {
+            string[] supportedCultures = ["vi", "en"];
+            options.SetDefaultCulture("vi")
+                .AddSupportedCultures(supportedCultures)
+                .AddSupportedUICultures(supportedCultures);
+            options.RequestCultureProviders =
+            [
+                new AcceptLanguageHeaderRequestCultureProvider(),
+                new QueryStringRequestCultureProvider(),
+                new CookieRequestCultureProvider()
+            ];
+        });
 
         var appConfig = configuration.GetSection(nameof(AppConfig)).Get<AppConfig>()!;
         var azureConfig = configuration.GetSection(nameof(AzureConfig)).Get<AzureConfig>()!;
@@ -280,11 +294,11 @@ public static class ConfigureServices
 
         using (var scope = app.Services.CreateScope())
         {
-            await app.UseAutoRunSeedCommand<SeedDefaultDataCommand>();
-            await app.UseAutoRunSeedCommand<SeedAddressDataCommand>();
-
             var localizer = scope.ServiceProvider.GetRequiredService<IStringLocalizer<Messages>>();
             L.SetLocalizer(localizer);
+
+            await app.UseAutoRunSeedCommand<SeedDefaultDataCommand>();
+            await app.UseAutoRunSeedCommand<SeedAddressDataCommand>();
         }
 
         app.UseForwardedHeaders();
@@ -321,15 +335,8 @@ public static class ConfigureServices
             );
         }
 
-        var supportedCultures = new[] { "vi", "en" };
-        var localizationOptions = new RequestLocalizationOptions()
-            .SetDefaultCulture(supportedCultures[0])
-            .AddSupportedCultures(supportedCultures)
-            .AddSupportedUICultures(supportedCultures);
-
         app.UseWebSockets();
         app.UseRouting();
-        app.UseRequestLocalization(localizationOptions);
         app.UseSerilogRequestLogging();
 
         app.UseAuthentication();
