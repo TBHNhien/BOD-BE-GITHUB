@@ -25,7 +25,7 @@ public class GetRolesQueryHandler(
             _ => 10
         };
 
-        var searchPredicate = SearchNormalizer.BuildTextSearchPredicate<ApplicationRole>(
+        var searchPredicate = SearchNormalizer.BuildVietnameseTextSearchPredicate<ApplicationRole>(
             request.Search,
             x => x.Name,
             x => x.NameEn,
