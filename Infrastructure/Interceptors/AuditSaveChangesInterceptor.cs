@@ -1,4 +1,5 @@
-﻿using Application.Interfaces.Services;
+﻿using Application.Common.Constants;
+using Application.Interfaces.Services;
 using Domain.Entities.Base;
 using Domain.Entities.System;
 using Microsoft.EntityFrameworkCore;
@@ -10,17 +11,45 @@ namespace Infrastructure.Interceptors;
 public class AuditSaveChangesInterceptor(
     ICurrentUserService currentUserService,
     ICurrentOperationService currentOperationService,
-    IDateTimeService dateTimeService
+    IDateTimeService dateTimeService,
+    IClientInfoService clientInfoService
 ) : SaveChangesInterceptor
 {
+    // Fields that only add noise. Who and when are already stored on each audit row.
+    private static readonly HashSet<string> IgnoredProperties = new(StringComparer.Ordinal)
+    {
+        nameof(ApplicationUser.SecurityStamp),
+        nameof(ApplicationUser.ConcurrencyStamp),
+        nameof(ApplicationUser.NormalizedUserName),
+        nameof(ApplicationUser.NormalizedEmail),
+        nameof(ApplicationRole.NormalizedName),
+        nameof(ApplicationUser.LastLogin),
+        nameof(ICreationAuditedEntity.CreatorId),
+        nameof(ICreationAuditedEntity.CreatedAt),
+        nameof(IModificationAuditedEntity.LastModifierId),
+        nameof(IModificationAuditedEntity.LastModifiedAt)
+    };
+
+    // Secrets are recorded as changed, but never with their value.
+    private static readonly string[] SensitiveNameParts = ["Password", "Secret", "Hash"];
+
+    // Tables that hold tokens or credentials and must never be copied into audit logs.
+    private static readonly HashSet<string> ExcludedTables = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "AspNetUserTokens"
+    };
+
     private readonly List<(AuditLog Log, EntityEntry Entry)> _pendingAddedLogs = new();
+
     public override InterceptionResult<int> SavingChanges(
         DbContextEventData eventData,
         InterceptionResult<int> result
     )
     {
+        EnsureAuditLogsAreAppendOnly(eventData.Context);
         UpdateEntities(eventData.Context);
         LogAllEntityChanges(eventData.Context);
+        PrepareAddedAuditLogs(eventData.Context);
         HandleHardDeleteCycles(eventData.Context);
 
         return base.SavingChanges(eventData, result);
@@ -32,11 +61,19 @@ public class AuditSaveChangesInterceptor(
         CancellationToken cancellationToken = default
     )
     {
+        EnsureAuditLogsAreAppendOnly(eventData.Context);
         UpdateEntities(eventData.Context);
         LogAllEntityChanges(eventData.Context);
+        PrepareAddedAuditLogs(eventData.Context);
         await HandleHardDeleteCyclesAsync(eventData.Context, cancellationToken);
 
         return await base.SavingChangesAsync(eventData, result, cancellationToken);
+    }
+
+    public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
+    {
+        FillPendingEntityIdsAsync(eventData.Context, false).GetAwaiter().GetResult();
+        return base.SavedChanges(eventData, result);
     }
 
     public override async ValueTask<int> SavedChangesAsync(
@@ -44,38 +81,14 @@ public class AuditSaveChangesInterceptor(
         int result,
         CancellationToken cancellationToken = default)
     {
-        // Now fill in real EntityIds for Added logs
-        if (_pendingAddedLogs.Count > 0 && eventData.Context != null)
-        {
-            foreach (var (log, entry) in _pendingAddedLogs)
-            {
-                var primaryKey = entry.Metadata.FindPrimaryKey();
-
-                if (primaryKey == null) continue;
-
-                var keyValues = primaryKey.Properties
-                .Select(p =>
-                {
-                    var val = entry.Property(p.Name).CurrentValue;
-
-                    return val switch
-                    {
-                        ulong ul => ul.ToString(),
-                        long l => l.ToString(),
-                        int i => i.ToString(),
-                        _ => val?.ToString()
-                    };
-                })
-                .Where(v => !string.IsNullOrEmpty(v));
-
-                log.EntityId = keyValues != null
-                    ? string.Join(",", keyValues)
-                    : string.Empty;
-            }
-            _pendingAddedLogs.Clear();
-        }
-
+        await FillPendingEntityIdsAsync(eventData.Context, true, cancellationToken);
         return await base.SavedChangesAsync(eventData, result, cancellationToken);
+    }
+
+    public override void SaveChangesFailed(DbContextErrorEventData eventData)
+    {
+        _pendingAddedLogs.Clear();
+        base.SaveChangesFailed(eventData);
     }
 
     public override Task SaveChangesFailedAsync(
@@ -84,6 +97,100 @@ public class AuditSaveChangesInterceptor(
     {
         _pendingAddedLogs.Clear();
         return base.SaveChangesFailedAsync(eventData, cancellationToken);
+    }
+
+    /// <summary>
+    /// Writes the generated keys of newly created entities into their audit rows.
+    /// The update runs directly so that it does not depend on a later SaveChanges call.
+    /// </summary>
+    private async Task FillPendingEntityIdsAsync(
+        DbContext? context, bool isAsync, CancellationToken cancellationToken = default)
+    {
+        if (_pendingAddedLogs.Count == 0) return;
+
+        var pending = _pendingAddedLogs.ToList();
+        _pendingAddedLogs.Clear();
+
+        if (context == null) return;
+
+        foreach (var group in pending.GroupBy(p => p.Entry))
+        {
+            var entityId = BuildEntityId(group.Key);
+            if (string.IsNullOrEmpty(entityId)) continue;
+
+            var logIds = group.Select(p => p.Log.Id).Where(id => id != 0).ToList();
+            if (logIds.Count == 0) continue;
+
+            var query = context.Set<AuditLog>().Where(l => logIds.Contains(l.Id) && l.EntityId == string.Empty);
+            if (isAsync)
+                await query.ExecuteUpdateAsync(s => s.SetProperty(l => l.EntityId, entityId), cancellationToken);
+            else
+                query.ExecuteUpdate(s => s.SetProperty(l => l.EntityId, entityId));
+
+            // Keep the tracked rows in sync without marking them as modified.
+            foreach (var (log, _) in group)
+            {
+                var property = context.Entry(log).Property(l => l.EntityId);
+                property.CurrentValue = entityId;
+                property.OriginalValue = entityId;
+                property.IsModified = false;
+            }
+        }
+    }
+
+    private static string BuildEntityId(EntityEntry entry)
+    {
+        var primaryKey = entry.Metadata.FindPrimaryKey();
+        if (primaryKey == null) return string.Empty;
+
+        return string.Join(",", primaryKey.Properties
+            .Select(p => entry.Property(p.Name).CurrentValue?.ToString())
+            .Where(v => !string.IsNullOrEmpty(v)));
+    }
+
+    private static bool HasTemporaryKey(EntityEntry entry)
+    {
+        var primaryKey = entry.Metadata.FindPrimaryKey();
+        return primaryKey != null && primaryKey.Properties.Any(p => entry.Property(p.Name).IsTemporary);
+    }
+
+    private static void EnsureAuditLogsAreAppendOnly(DbContext? context)
+    {
+        if (context == null) return;
+
+        var changedAuditLog = context.ChangeTracker.Entries<AuditLog>()
+            .Any(e => e.State is EntityState.Modified or EntityState.Deleted);
+
+        if (changedAuditLog)
+            throw new InvalidOperationException("Audit logs are append-only and cannot be updated or deleted.");
+    }
+
+    /// <summary>
+    /// Completes audit rows that are added directly, such as authentication events.
+    /// </summary>
+    private void PrepareAddedAuditLogs(DbContext? context)
+    {
+        if (context == null) return;
+
+        var addedLogs = context.ChangeTracker.Entries<AuditLog>()
+            .Where(e => e.State == EntityState.Added)
+            .Select(e => e.Entity)
+            .ToList();
+        if (addedLogs.Count == 0) return;
+
+        var ipAddress = clientInfoService.IpAddress;
+        var userAgent = clientInfoService.UserAgent;
+        var now = dateTimeService.UtcNow;
+
+        foreach (var log in addedLogs)
+        {
+            if (log.ChangeSetId == Guid.Empty)
+                log.ChangeSetId = currentOperationService.ChangeSetId ??= Guid.NewGuid();
+            log.CreatorId ??= currentUserService.UserId;
+            log.CreatedAt ??= now;
+            log.IpAddress ??= ipAddress;
+            log.UserAgent ??= userAgent;
+        }
     }
 
     private void UpdateEntities(DbContext? context)
@@ -95,6 +202,9 @@ public class AuditSaveChangesInterceptor(
 
         foreach (var entry in context.ChangeTracker.Entries())
         {
+            // Audit rows keep the actor that was set explicitly (for example, the user who logs in).
+            if (entry.Entity is AuditLog) continue;
+
             // ReSharper disable once MergeIntoPattern
             if (entry.State == EntityState.Deleted && entry.Entity is IDeletionAuditedEntity deleteEntity)
             {
@@ -136,6 +246,33 @@ public class AuditSaveChangesInterceptor(
         }
     }
 
+    private static bool IsAuditable(EntityEntry entry)
+    {
+        if (entry.Entity is AuditLog or JwtRefreshToken) return false;
+
+        // OpenIddict applications, authorizations and tokens contain secrets and token payloads.
+        if (entry.Metadata.ClrType.Namespace?.StartsWith("OpenIddict", StringComparison.Ordinal) == true)
+            return false;
+
+        var tableName = entry.Metadata.GetTableName();
+        return tableName == null || !ExcludedTables.Contains(tableName);
+    }
+
+    private static bool IsSensitive(EntityEntry entry, string propertyName)
+    {
+        if (entry.Entity is OtpToken && propertyName == nameof(OtpToken.Code)) return true;
+
+        return SensitiveNameParts.Any(part => propertyName.Contains(part, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool IsSoftDelete(EntityEntry entry)
+    {
+        if (entry.State != EntityState.Modified || entry.Entity is not IDeletionAuditedEntity) return false;
+
+        var deletedAt = entry.Property(nameof(IDeletionAuditedEntity.DeletedAt));
+        return deletedAt.IsModified && deletedAt.OriginalValue == null && deletedAt.CurrentValue != null;
+    }
+
     private void LogAllEntityChanges(DbContext? context)
     {
         if (context == null) return;
@@ -143,12 +280,13 @@ public class AuditSaveChangesInterceptor(
         var currentUserId = currentUserService.UserId;
         var now = dateTimeService.UtcNow;
         var changeSetId = currentOperationService.ChangeSetId ??= Guid.NewGuid();
+        var ipAddress = clientInfoService.IpAddress;
+        var userAgent = clientInfoService.UserAgent;
 
         var entries = context.ChangeTracker
             .Entries()
             .Where(e =>
-                e.Entity is not AuditLog &&
-                e.Entity is not JwtRefreshToken &&
+                IsAuditable(e) &&
                 (e.State == EntityState.Added ||
                  e.State == EntityState.Modified ||
                  e.State == EntityState.Deleted))
@@ -160,9 +298,10 @@ public class AuditSaveChangesInterceptor(
         {
             string action = entry.State switch
             {
-                EntityState.Added => "Create",
-                EntityState.Deleted => "Delete",
-                EntityState.Modified => "Update",
+                EntityState.Added => AuditLogConstants.Actions.Create,
+                EntityState.Deleted => AuditLogConstants.Actions.Delete,
+                EntityState.Modified when IsSoftDelete(entry) => AuditLogConstants.Actions.Delete,
+                EntityState.Modified => AuditLogConstants.Actions.Update,
                 _ => entry.State.ToString()
             };
 
@@ -217,15 +356,17 @@ public class AuditSaveChangesInterceptor(
                     {
                         EntityTable = "UserRole",
                         EntityId = userRole.UserId.ToString(),
-                        Action = oldRoleName == null ? "Create"
-                                : oldRoleName != null && newRoleName != null ? "Update"
-                                : "Delete",
+                        Action = oldRoleName == null ? AuditLogConstants.Actions.Create
+                                : newRoleName != null ? AuditLogConstants.Actions.Update
+                                : AuditLogConstants.Actions.Delete,
                         FieldName = "Role",
                         OldValue = oldRoleName,
                         NewValue = newRoleName,
                         ChangeSetId = changeSetId,
                         CreatorId = currentUserId,
-                        CreatedAt = now
+                        CreatedAt = now,
+                        IpAddress = ipAddress,
+                        UserAgent = userAgent
                     };
                     context.Set<AuditLog>().Add(log);
                 }
@@ -234,17 +375,16 @@ public class AuditSaveChangesInterceptor(
             }
 
             // -------------------
-            // Các entity khác dùng logic audit cũ
+            // Các entity khác: ghi từng trường thay đổi
             var entityName = entry.Metadata.ClrType.Name;
-            var primaryKey = entry.Metadata.FindPrimaryKey();
-            var keyValues = primaryKey?.Properties
-                .Select(p => entry.Property(p.Name).CurrentValue?.ToString())
-                .Where(v => v != null);
-            var entityId = keyValues != null ? string.Join(",", keyValues) : string.Empty;
+            // Database-generated keys are only known after saving; they are filled in SavedChanges.
+            var waitForGeneratedKey = entry.State == EntityState.Added && HasTemporaryKey(entry);
+            var entityId = waitForGeneratedKey ? string.Empty : BuildEntityId(entry);
 
             foreach (var property in entry.Properties)
             {
-                if (property.Metadata.IsPrimaryKey())
+                var propertyName = property.Metadata.Name;
+                if (property.Metadata.IsPrimaryKey() || IgnoredProperties.Contains(propertyName))
                     continue;
 
                 string? oldValue = null;
@@ -254,12 +394,12 @@ public class AuditSaveChangesInterceptor(
                 switch (entry.State)
                 {
                     case EntityState.Added:
-                        newValue = property.CurrentValue?.ToString();
+                        newValue = FormatValue(property.CurrentValue);
                         shouldLog = newValue != null;
                         break;
 
                     case EntityState.Deleted:
-                        oldValue = property.OriginalValue?.ToString();
+                        oldValue = FormatValue(property.OriginalValue);
                         shouldLog = oldValue != null;
                         break;
 
@@ -289,34 +429,46 @@ public class AuditSaveChangesInterceptor(
 
                 if (!shouldLog) continue;
 
+                if (IsSensitive(entry, propertyName))
+                {
+                    oldValue = oldValue == null ? null : AuditLogConstants.MaskedValue;
+                    newValue = newValue == null ? null : AuditLogConstants.MaskedValue;
+                }
+
                 var log = new AuditLog
                 {
                     EntityTable = entityName,
                     EntityId = entityId,
                     Action = action,
-                    FieldName = property.Metadata.Name,
+                    FieldName = propertyName,
                     OldValue = oldValue,
                     NewValue = newValue,
                     ChangeSetId = changeSetId,
                     CreatorId = currentUserId,
-                    CreatedAt = now
+                    CreatedAt = now,
+                    IpAddress = ipAddress,
+                    UserAgent = userAgent
                 };
                 context.Set<AuditLog>().Add(log);
-                if (entry.State == EntityState.Added)
+                if (waitForGeneratedKey)
                 {
                     _pendingAddedLogs.Add((log, entry));
                 }
             }
         }
     }
+
     private static string? FormatValue(object? value) => value switch
     {
         null => null,
         decimal d => d.ToString(System.Globalization.CultureInfo.InvariantCulture),
         float f => f.ToString(System.Globalization.CultureInfo.InvariantCulture),
         double dbl => dbl.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        DateTime dt => dt.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+        DateTimeOffset dto => dto.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
         _ => value.ToString()
     };
+
     private static List<ulong> GetHardDeletedUserIds(DbContext? context)
     {
         if (context == null) return [];
@@ -382,6 +534,8 @@ public class AuditSaveChangesInterceptor(
         foreach (var fk in foreignKeys)
         {
             if (!fk.Properties.All(p => p.IsNullable)) continue;
+            // Audit rows are append-only and keep their original actor.
+            if (fk.DeclaringEntityType.ClrType == typeof(AuditLog)) continue;
 
             var tableName = fk.DeclaringEntityType.GetTableName();
             var schema = fk.DeclaringEntityType.GetSchema();

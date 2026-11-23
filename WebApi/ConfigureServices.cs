@@ -24,8 +24,11 @@ using Microsoft.OpenApi;
 using OpenIddict.Abstractions;
 using Scalar.AspNetCore;
 using Serilog;
+using Serilog.Context;
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Reflection;
+using System.Security.Claims;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using WebApi.Extensions;
@@ -236,6 +239,7 @@ public static class ConfigureServices
 
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, CustomAuthorizationMiddlewareResultHandler>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<IClientInfoService, ClientInfoService>();
         services.AddSingleton<IUserIdProvider, CustomUserIdProvider>();
         services.AddScoped<INotificationSender, SignalRNotificationSender>();
         services.AddSingleton<IUserLanguageService, UserLanguageService>();
@@ -337,9 +341,38 @@ public static class ConfigureServices
 
         app.UseWebSockets();
         app.UseRouting();
-        app.UseSerilogRequestLogging();
+        app.UseSerilogRequestLogging(options =>
+        {
+            options.MessageTemplate =
+                "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms (UA: {UserAgent})";
+            options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+            {
+                var clientIp = httpContext.Connection.RemoteIpAddress?.ToString();
+                var userAgent = httpContext.Request.Headers.UserAgent.ToString();
+                var userId = httpContext.User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                             ?? httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                diagnosticContext.Set("ClientIp", string.IsNullOrWhiteSpace(clientIp) ? "-" : clientIp);
+                diagnosticContext.Set("UserAgent", string.IsNullOrWhiteSpace(userAgent) ? "-" : userAgent);
+                if (!string.IsNullOrWhiteSpace(userId))
+                    diagnosticContext.Set("UserId", userId);
+            };
+        });
 
         app.UseAuthentication();
+
+        app.Use(async (context, next) =>
+        {
+            var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "-";
+            var userId = context.User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                         ?? context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            using (LogContext.PushProperty("ClientIp", clientIp))
+            using (LogContext.PushProperty("UserId", string.IsNullOrWhiteSpace(userId) ? "anonymous" : userId))
+            {
+                await next();
+            }
+        });
 
         app.UseRateLimiter();
 

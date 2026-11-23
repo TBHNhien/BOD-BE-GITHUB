@@ -1,4 +1,5 @@
-﻿using Application.Handlers.AuditLogs.Commands.RemoveAuditLogBeforeDate;
+﻿using Application.Common.Constants;
+using Application.Handlers.AuditLogs.Commands.RemoveAuditLogBeforeDate;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Quartz;
@@ -10,16 +11,16 @@ public class RemoveAuditLogCarryJob : IJob
 {
     private readonly IMediator _mediator;
     private readonly ILogger<RemoveAuditLogCarryJob> _logger;
-    
+
     public RemoveAuditLogCarryJob(IMediator mediator, ILogger<RemoveAuditLogCarryJob> logger)
     {
         _mediator = mediator;
         _logger = logger;
     }
-    
+
     public async Task Execute(IJobExecutionContext context)
     {
-        var cutoffDate = DateTime.UtcNow.AddMonths(-2);
+        var cutoffDate = DateTime.UtcNow.AddMonths(-AuditLogConstants.RetentionMonths);
 
         _logger.LogInformation(
             "Start removing audit logs older than {CutoffDate}", cutoffDate);

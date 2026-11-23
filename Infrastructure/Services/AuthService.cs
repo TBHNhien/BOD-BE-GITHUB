@@ -64,8 +64,6 @@ public class AuthService(
         try
         {
             var response = await _httpClient.RequestTokenAsync(request, cancellationToken);
-            _logger.LogInformation("AccessToken: {AccessToken}", response.AccessToken);
-            _logger.LogInformation("Raw response: {Raw}", response.Raw);
 
             if (response.IsError)
             {

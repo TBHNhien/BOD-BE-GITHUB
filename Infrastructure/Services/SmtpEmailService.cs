@@ -22,7 +22,7 @@ public class SmtpEmailService(
             var fromEmail = emailData.FromEmail ?? _mailConfig.SenderEmail;
             var senderName = _mailConfig.SenderName;
 
-            logger.LogInformation("--- DEBUG: Send Email from: {FromEmail} via SMTP ({Host}:{Port}) ---", fromEmail, _mailConfig.Host, _mailConfig.Port);
+            logger.LogDebug("Sending email from {FromEmail} via SMTP ({Host}:{Port}).", fromEmail, _mailConfig.Host, _mailConfig.Port);
 
             string templateName = emailData.Template ?? "Raw";
             string templatePath = Path.Combine(AppContext.BaseDirectory, "EmailTemplates", $"{templateName}.html");

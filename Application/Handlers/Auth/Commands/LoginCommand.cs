@@ -40,6 +40,7 @@ public class LoginCommand(
     IAuthService authService,
     IUserRepository userRepository,
     IRoleRepository roleRepository,
+    IAuditLogRepository auditLogRepository,
     IDateTimeService dateTimeService,
     IOptions<JwtBearerConfig> jwtBearerConfigOptions
 ) : IRequestHandler<LoginRequest, AppResponse<LoginResponse>>
@@ -60,6 +61,13 @@ public class LoginCommand(
         if (tokenResult.IsT1)
         {
             var error = tokenResult.AsT1;
+            await RecordAuthAuditAsync(
+                AuditLogConstants.Actions.LoginFailed,
+                entityId: request.Email,
+                creatorId: null,
+                email: request.Email,
+                reason: error.Code,
+                cancellationToken);
             return AppResponse<LoginResponse>.Fail(error.Description);
         }
 
@@ -86,10 +94,28 @@ public class LoginCommand(
 
         var rejectionMessage = AccountLoginGuard.GetRejectionMessage(user);
         if (rejectionMessage != null)
+        {
+            await RecordAuthAuditAsync(
+                AuditLogConstants.Actions.LoginFailed,
+                entityId: user.Id.ToString(),
+                creatorId: user.Id,
+                email: user.Email ?? request.Email,
+                reason: "USER_DISABLED",
+                cancellationToken);
             return AppResponse<LoginResponse>.Fail(rejectionMessage, statusCode: HttpStatusCode.Forbidden);
+        }
 
         user.LastLogin = dateTimeService.UtcNow;
         userRepository.Update(user);
+        auditLogRepository.Add(new AuditLog
+        {
+            Action = AuditLogConstants.Actions.Login,
+            EntityTable = AuditLogConstants.AuthEntityTable,
+            EntityId = user.Id.ToString(),
+            FieldName = AuditLogConstants.Fields.Email,
+            NewValue = user.Email ?? request.Email,
+            CreatorId = user.Id
+        });
         await userRepository.SaveChangesAsync(cancellationToken);
 
         var roleId = user.UserRoles.FirstOrDefault()?.RoleId;
@@ -117,5 +143,46 @@ public class LoginCommand(
             Email = user.Email,
             AllowedRole = roleName
         });
+    }
+
+    private async Task RecordAuthAuditAsync(
+        string action,
+        string entityId,
+        ulong? creatorId,
+        string? email,
+        string? reason,
+        CancellationToken cancellationToken)
+    {
+        var changeSetId = Guid.NewGuid();
+
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            auditLogRepository.Add(new AuditLog
+            {
+                Action = action,
+                EntityTable = AuditLogConstants.AuthEntityTable,
+                EntityId = entityId,
+                FieldName = AuditLogConstants.Fields.Email,
+                NewValue = email,
+                ChangeSetId = changeSetId,
+                CreatorId = creatorId
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(reason))
+        {
+            auditLogRepository.Add(new AuditLog
+            {
+                Action = action,
+                EntityTable = AuditLogConstants.AuthEntityTable,
+                EntityId = entityId,
+                FieldName = AuditLogConstants.Fields.Reason,
+                NewValue = reason,
+                ChangeSetId = changeSetId,
+                CreatorId = creatorId
+            });
+        }
+
+        await auditLogRepository.SaveChangesAsync(cancellationToken);
     }
 }
