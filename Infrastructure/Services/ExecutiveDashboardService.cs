@@ -25,7 +25,7 @@ public class ExecutiveDashboardService(
         // 1. Retrieve current period financial data
         var currentFinances = await context.ProjectFinances
             .AsNoTracking()
-            .Where(f => f.RecordedAt >= fromUtc && f.RecordedAt <= toUtc)
+            .Where(f => f.RecordedAt >= fromUtc && f.RecordedAt <= toUtc && f.Project.DeletedAt == null)
             .ToListAsync(cancellationToken);
 
         decimal revenue = 0;
@@ -41,14 +41,16 @@ public class ExecutiveDashboardService(
 
             revenue = latestFinances.Sum(f => f.ContractRevenue);
             cost = latestFinances.Sum(f => f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost);
-            pnl = latestFinances.Sum(f => f.ForecastPnL ?? (f.ContractRevenue - (f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost)));
+            pnl = latestFinances.Sum(f => (f.ForecastPnL.HasValue && f.ForecastPnL.Value != 0)
+                ? f.ForecastPnL.Value
+                : (f.ContractRevenue - (f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost)));
         }
         else
         {
             // Fallback: Retrieve latest finances of active projects in the period
             var activeProjectFinances = await context.Projects
                 .AsNoTracking()
-                .Where(p => p.StartDate <= period.ToDate && (p.ActualEndDate == null || p.ActualEndDate >= period.FromDate))
+                .Where(p => p.StartDate <= period.ToDate && (p.ActualEndDate == null || p.ActualEndDate >= period.FromDate) && p.DeletedAt == null)
                 .SelectMany(p => p.Finances.OrderByDescending(f => f.RecordedAt).Take(1))
                 .ToListAsync(cancellationToken);
 
@@ -56,14 +58,16 @@ public class ExecutiveDashboardService(
             {
                 revenue = activeProjectFinances.Sum(f => f.ContractRevenue);
                 cost = activeProjectFinances.Sum(f => f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost);
-                pnl = activeProjectFinances.Sum(f => f.ForecastPnL ?? (f.ContractRevenue - (f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost)));
+                pnl = activeProjectFinances.Sum(f => (f.ForecastPnL.HasValue && f.ForecastPnL.Value != 0)
+                    ? f.ForecastPnL.Value
+                    : (f.ContractRevenue - (f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost)));
             }
         }
 
         // 2. Retrieve comparison period financial data
         var compareFinances = await context.ProjectFinances
             .AsNoTracking()
-            .Where(f => f.RecordedAt >= compareFromUtc && f.RecordedAt <= compareToUtc)
+            .Where(f => f.RecordedAt >= compareFromUtc && f.RecordedAt <= compareToUtc && f.Project.DeletedAt == null)
             .ToListAsync(cancellationToken);
 
         decimal compareRevenue = 0;
@@ -77,7 +81,9 @@ public class ExecutiveDashboardService(
                 .ToList();
 
             compareRevenue = latestCompareFinances.Sum(f => f.ContractRevenue);
-            comparePnl = latestCompareFinances.Sum(f => f.ForecastPnL ?? (f.ContractRevenue - (f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost)));
+            comparePnl = latestCompareFinances.Sum(f => (f.ForecastPnL.HasValue && f.ForecastPnL.Value != 0)
+                ? f.ForecastPnL.Value
+                : (f.ContractRevenue - (f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost)));
         }
 
         decimal revenueGrowth = compareRevenue > 0
@@ -120,12 +126,14 @@ public class ExecutiveDashboardService(
 
         var totalSaasProducts = await context.Products.CountAsync(cancellationToken);
         var revenueSaasProducts = await context.ProjectProducts
+            .Where(pp => pp.Project.DeletedAt == null)
             .Select(pp => pp.ProductId)
             .Distinct()
             .CountAsync(cancellationToken);
 
         // Calculate SaaS revenue growth compared to comparison period
         var currentSaasFinances = await context.ProjectProducts
+            .Where(pp => pp.Project.DeletedAt == null)
             .SelectMany(pp => pp.Project.Finances.Where(f => f.RecordedAt >= fromUtc && f.RecordedAt <= toUtc))
             .ToListAsync(cancellationToken);
 
@@ -135,6 +143,7 @@ public class ExecutiveDashboardService(
             .Sum(f => f.ContractRevenue);
 
         var compareSaasFinances = await context.ProjectProducts
+            .Where(pp => pp.Project.DeletedAt == null)
             .SelectMany(pp => pp.Project.Finances.Where(f => f.RecordedAt >= compareFromUtc && f.RecordedAt <= compareToUtc))
             .ToListAsync(cancellationToken);
 
@@ -323,7 +332,8 @@ public class ExecutiveDashboardService(
         var partners = await context.Partners
             .AsNoTracking()
             .Include(p => p.ProjectPartners)
-            .OrderByDescending(p => p.ProjectPartners.Count)
+                .ThenInclude(pp => pp.Project)
+            .OrderByDescending(p => p.ProjectPartners.Count(pp => pp.Project.DeletedAt == null))
             .Take(10)
             .ToListAsync(cancellationToken);
 
@@ -333,13 +343,14 @@ public class ExecutiveDashboardService(
             Code = p.Code,
             Name = p.Name,
             PartnerType = p.PartnerType ?? string.Empty,
-            LinkedProjectCount = p.ProjectPartners.Count
+            LinkedProjectCount = p.ProjectPartners.Count(pp => pp.Project != null && pp.Project.DeletedAt == null)
         }).ToList();
 
         // 4. Ecosystem coverage ratio
         var totalIndustries = await context.Industries.CountAsync(cancellationToken);
         var coveredIndustries = totalIndustries > 0
             ? await context.ProjectPartners
+                .Where(pp => pp.Project.DeletedAt == null)
                 .SelectMany(pp => pp.Project.ProjectIndustries.Where(pi => pi.Industry.DeletedAt == null).Select(pi => pi.IndustryId))
                 .Distinct()
                 .CountAsync(cancellationToken)
@@ -402,7 +413,7 @@ public class ExecutiveDashboardService(
 
             var monthFinances = await context.ProjectFinances
                 .AsNoTracking()
-                .Where(f => f.RecordedAt >= mStart && f.RecordedAt <= mEnd)
+                .Where(f => f.RecordedAt >= mStart && f.RecordedAt <= mEnd && f.Project.DeletedAt == null)
                 .ToListAsync(cancellationToken);
 
             var latestMonthFinances = monthFinances
@@ -412,7 +423,9 @@ public class ExecutiveDashboardService(
 
             decimal mRev = latestMonthFinances.Sum(f => f.ContractRevenue);
             decimal mCost = latestMonthFinances.Sum(f => f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost);
-            decimal mPnl = latestMonthFinances.Sum(f => f.ForecastPnL ?? (f.ContractRevenue - (f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost)));
+            decimal mPnl = latestMonthFinances.Sum(f => (f.ForecastPnL.HasValue && f.ForecastPnL.Value != 0)
+                ? f.ForecastPnL.Value
+                : (f.ContractRevenue - (f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost)));
 
             points.Add(new FinancialTrendPointDto
             {
