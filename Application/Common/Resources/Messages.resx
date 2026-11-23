@@ -651,6 +651,9 @@
   <data name="Role_CannotDeleteWhenHasUsers" xml:space="preserve">
     <value>Không thể xóa vai trò khi vẫn còn người dùng.</value>
   </data>
+  <data name="Role_CannotUpdateSuperAdministrator" xml:space="preserve">
+    <value>Không thể chỉnh sửa vai trò Quản trị viên hệ thống.</value>
+  </data>
   <data name="Lead_ValidName" xml:space="preserve">
     <value>Tên Lead không được quá 200 kí tự</value>
   </data>

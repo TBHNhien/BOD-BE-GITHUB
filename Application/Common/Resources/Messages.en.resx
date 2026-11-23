@@ -651,6 +651,9 @@
   <data name="Role_CannotDeleteWhenHasUsers" xml:space="preserve">
     <value>Cannot delete role while it still has assigned users.</value>
   </data>
+  <data name="Role_CannotUpdateSuperAdministrator" xml:space="preserve">
+    <value>Cannot update the Super Administrator role.</value>
+  </data>
   <data name="Lead_ValidName" xml:space="preserve">
     <value>Name must not exceed 200 characters</value>
   </data>
