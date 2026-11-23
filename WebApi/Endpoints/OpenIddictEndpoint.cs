@@ -116,8 +116,17 @@ public class OpenIddictEndpoint : IEndpoint
             var result = await httpContext.AuthenticateAsync(
                 OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
 
+            if (!result.Succeeded || result.Principal is null)
+            {
+                return Results.Json(new OpenIddictResponse
+                {
+                    Error = OpenIddictConstants.Errors.InvalidGrant,
+                    ErrorDescription = "The refresh token is no longer valid."
+                }, statusCode: StatusCodes.Status400BadRequest);
+            }
+
             return Results.SignIn(
-                result.Principal!,
+                result.Principal,
                 authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
 

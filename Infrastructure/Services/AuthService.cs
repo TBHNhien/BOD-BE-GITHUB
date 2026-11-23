@@ -32,7 +32,10 @@ public class AuthService(
     // ===============================
     private async ValueTask<OneOf<TokenResult, Error>> RequestTokenAsync(string grantType, Dictionary<string, string> parameters, CancellationToken cancellationToken)
     {
-        parameters.TryAdd("scope", _client.CoreClient.Scope);
+        if (grantType != OidcConstants.GrantTypes.RefreshToken)
+        {
+            parameters.TryAdd("scope", _client.CoreClient.Scope);
+        }
 
         var request = new TokenRequest
         {
