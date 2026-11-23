@@ -16,10 +16,6 @@ public class CreateRoleCommandValidator : AbstractValidator<CreateRoleCommand>
             .NotEmpty()
             .MaximumLength(AppConstants.MaxCommonLength);
 
-        RuleFor(x => x.Code)
-            .NotEmpty()
-            .MaximumLength(20);
-
         RuleFor(x => x.Description)
             .MaximumLength(AppConstants.MaxUncommonLength);
     }

@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -20,11 +21,8 @@ public class CreateProjectCommandHandler(
 {
     public Task<AppResponse> Handle(CreateProjectCommand request, CancellationToken cancellationToken)
     {
-        return unitOfWork.ExecuteInTransactionAsync(async ct =>
+        return unitOfWork.ExecuteWithCodeRetryAsync<Project, AppResponse>(async ct =>
         {
-            if (await projectRepository.CodeExistsAsync(request.Code, cancellationToken: ct))
-                return AppResponse.Fail(MessageConstants.Project.AlreadyExists, statusCode: HttpStatusCode.Conflict);
-
             if (request.ManagerUserId is { } managerId && !await userRepository.AnyAsync(x => x.Id == managerId, ct))
                 return AppResponse.Fail(MessageConstants.User.NotFound);
 
@@ -32,11 +30,16 @@ public class CreateProjectCommandHandler(
                 await projectRepository.CountIndustriesAsync(ids, ct) != ids.Length)
                 return AppResponse.Fail(MessageConstants.Project.IndustryNotFound);
 
+            var code = await EntityCodeGenerator.GenerateAsync(request.Name, "PROJECT", projectRepository.CodeExistsAsync, ct);
+            if (code == null)
+                return AppResponse.Fail(MessageConstants.Project.AlreadyExists, statusCode: HttpStatusCode.Conflict);
+
             var configuration = new ProjectConfiguration();
             request.Configuration!.ApplyTo(configuration);
 
             var project = new Project
             {
+                Code = code,
                 Status = nameof(ProjectStatus.PLANNED),
                 ScheduleStatus = nameof(ScheduleStatus.NOT_ASSESSED),
                 ProgressPercent = 0,

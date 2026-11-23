@@ -6,7 +6,6 @@ namespace Application.Handlers.Projects.DTOs;
 
 public class ProjectWriteRequest
 {
-    public string Code { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string Name { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string? Description { get; set => field = value?.Trim(); }
     public ulong? ManagerUserId { get; set; }
@@ -25,7 +24,6 @@ public class ProjectWriteRequest
 
     internal void ApplyTo(Project project)
     {
-        project.Code = Code;
         project.Name = Name;
         project.Description = Description;
         project.ManagerUserId = ManagerUserId;
@@ -62,7 +60,6 @@ internal class ProjectWriteRequestValidator : AbstractValidator<ProjectWriteRequ
 {
     public ProjectWriteRequestValidator()
     {
-        RuleFor(x => x.Code).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Description).MaximumLength(2000);
         RuleFor(x => x.ManagerUserId).InclusiveBetween(1UL, (ulong)long.MaxValue)

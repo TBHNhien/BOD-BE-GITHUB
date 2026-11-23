@@ -52,12 +52,10 @@ public class PartnerRepository(IDbContextResolver dbContextResolver)
             .ToListAsync(cancellationToken);
 
     public async Task<bool> CodeExistsAsync(
-        string code, ulong? excludingId = null, CancellationToken cancellationToken = default)
+        string code, CancellationToken cancellationToken = default)
     {
         using var scope = GetDbContext().DisableSoftDelete();
-        return await AnyAsync(
-            partner => partner.Code == code && (!excludingId.HasValue || partner.Id != excludingId.Value),
-            cancellationToken);
+        return await AnyAsync(partner => partner.Code == code, cancellationToken);
     }
 
     public Task<Partner?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken) =>

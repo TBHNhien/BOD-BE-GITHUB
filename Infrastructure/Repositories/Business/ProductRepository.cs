@@ -87,12 +87,10 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
         GetDbContext().Entry(product).Property(p => p.LastModifiedAt).IsModified = true;
 
     public async Task<bool> CodeExistsAsync(
-        string code, ulong? excludingId = null, CancellationToken cancellationToken = default)
+        string code, CancellationToken cancellationToken = default)
     {
         // The unique index also reserves codes belonging to soft-deleted products.
         using var scope = GetDbContext().DisableSoftDelete();
-        return await AnyAsync(
-            x => x.Code == code && (!excludingId.HasValue || x.Id != excludingId.Value),
-            cancellationToken);
+        return await AnyAsync(x => x.Code == code, cancellationToken);
     }
 }

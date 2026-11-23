@@ -61,6 +61,7 @@ public class PartnerEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Partner.Create)
             .WithName("Partner.Create")
             .WithSummary("Create a partner")
+            .WithDescription("The server generates the code from the name (up to 10 characters).")
             .Accepts<CreatePartnerCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
@@ -73,8 +74,7 @@ public class PartnerEndpoint : IEndpoint
             .Accepts<UpdatePartnerCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapDelete("/{id}", DeletePartnerAsync)
             .RequireAuthorization(Permissions.Partner.Delete)

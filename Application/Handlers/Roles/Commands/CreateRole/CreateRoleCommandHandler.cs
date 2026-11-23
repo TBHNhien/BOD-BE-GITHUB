@@ -1,8 +1,11 @@
+using System.Net;
 using Application.Common.Constants;
+using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.System;
 using Domain.Entities.System;
+using Domain.Enums;
 using Mapster;
 using MediatR;
 
@@ -15,21 +18,26 @@ public class CreateRoleCommandHandler(
     IPolicyRepository policyRepository
 ) : IRequestHandler<CreateRoleCommand, AppResponse>
 {
-    public async Task<AppResponse> Handle(CreateRoleCommand request, CancellationToken cancellationToken)
+    public Task<AppResponse> Handle(CreateRoleCommand request, CancellationToken cancellationToken)
     {
-        var dbRole = await roleRepository.FirstOrDefaultAsync(
-            predicate: x => x.Code == request.Code,
-            cancellationToken: cancellationToken
-        );
-
-        if (dbRole != null) return AppResponse.Fail(MessageConstants.Role.AlreadyExists);
-
-        dbRole = request.Adapt<ApplicationRole>();
-        dbRole.IsActive = true;
-
-        var result = await uow.ExecuteInTransactionAsync(
+        return uow.ExecuteInTransactionAsync(
             async ct =>
             {
+                await roleRepository.AcquireCodeAllocationLockAsync(ct);
+
+                var existingCodes = await roleRepository.GetAllAsync(
+                    role => role.Code!, predicate: role => role.Code != null, cancellationToken: ct);
+                var reservedCodes = new HashSet<string>(existingCodes, StringComparer.OrdinalIgnoreCase);
+                reservedCodes.UnionWith(Enum.GetNames<AppRoleEnum>());
+
+                var code = await EntityCodeGenerator.GenerateAsync(
+                    request.Name, "ROLE", (candidate, _) => Task.FromResult(reservedCodes.Contains(candidate)), ct);
+                if (code == null)
+                    return AppResponse.Fail(MessageConstants.Role.AlreadyExists, statusCode: HttpStatusCode.Conflict);
+
+                var dbRole = request.Adapt<ApplicationRole>();
+                dbRole.Code = code;
+                dbRole.IsActive = true;
                 roleRepository.Add(dbRole);
 
                 if (request.SelectedPolicyIds?.Count > 0)
@@ -48,11 +56,10 @@ public class CreateRoleCommandHandler(
                     rolePolicyRepository.AddRange(newPermissions);
                 }
 
-                return await roleRepository.SaveChangesAsync(ct);
+                var result = await roleRepository.SaveChangesAsync(ct);
+                return result >= 0 ? AppResponse.Success() : AppResponse.Fail();
             },
             cancellationToken: cancellationToken
         );
-
-        return result >= 0 ? AppResponse.Success() : AppResponse.Fail();
     }
 }

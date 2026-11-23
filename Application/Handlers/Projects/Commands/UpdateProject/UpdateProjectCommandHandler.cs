@@ -23,9 +23,6 @@ public class UpdateProjectCommandHandler(
             if (project == null)
                 return AppResponse.Fail(MessageConstants.Project.NotFound, statusCode: HttpStatusCode.NotFound);
 
-            if (await projectRepository.CodeExistsAsync(request.Code, project.Id, ct))
-                return AppResponse.Fail(MessageConstants.Project.AlreadyExists, statusCode: HttpStatusCode.Conflict);
-
             if (request.ManagerUserId is { } managerId && !await userRepository.AnyAsync(x => x.Id == managerId, ct))
                 return AppResponse.Fail(MessageConstants.User.NotFound);
 

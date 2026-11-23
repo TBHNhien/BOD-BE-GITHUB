@@ -9,7 +9,6 @@ public class CreateProductCommandValidator : AbstractValidator<CreateProductComm
     {
         RuleFor(x => x.Partners!).SetValidator(new ProductPartnerLinksValidator())
             .When(x => x.Partners != null);
-        RuleFor(x => x.Code).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Description).MaximumLength(2000);
         RuleFor(x => x.Status).NotEmpty().MaximumLength(50);

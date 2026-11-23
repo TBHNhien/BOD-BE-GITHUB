@@ -10,6 +10,19 @@ namespace Infrastructure.Repositories.System;
 public class RoleRepository(IDbContextResolver dbContextResolver)
     : BaseRepository<ApplicationRole>(dbContextResolver), IRoleRepository
 {
+    public async Task AcquireCodeAllocationLockAsync(CancellationToken cancellationToken)
+    {
+        var database = GetDbContext().Database;
+        if (database.CurrentTransaction is null)
+            throw new InvalidOperationException("Role code allocation requires an active transaction.");
+
+        // Shared by every application instance connected to this database.
+        const int lockNamespace = 0x424F44; // BOD
+        const int lockResource = 0x524F4C45; // ROLE
+        await database.ExecuteSqlAsync(
+            $"SELECT pg_advisory_xact_lock({lockNamespace}, {lockResource})", cancellationToken);
+    }
+
     public async Task<List<ulong>> GetAdminRoleIds(CancellationToken cancellationToken = default)
     {
         var adminRoleIds = await AsNoTracking()

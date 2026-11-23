@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -18,11 +19,8 @@ public class CreateProductCommandHandler(
 {
     public Task<AppResponse> Handle(CreateProductCommand request, CancellationToken cancellationToken)
     {
-        return unitOfWork.ExecuteInTransactionAsync(async ct =>
+        return unitOfWork.ExecuteWithCodeRetryAsync<Product, AppResponse>(async ct =>
         {
-            if (await productRepository.CodeExistsAsync(request.Code, cancellationToken: ct))
-                return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict);
-
             if (request.OwnerUserId.HasValue && !await userRepository.AnyAsync(
                     x => x.Id == request.OwnerUserId.Value, ct))
                 return AppResponse.Fail(MessageConstants.User.NotFound);
@@ -31,7 +29,12 @@ public class CreateProductCommandHandler(
                 await productRepository.CountIndustriesAsync(ids, ct) != ids.Length)
                 return AppResponse.Fail(MessageConstants.Product.IndustryNotFound);
 
+            var code = await EntityCodeGenerator.GenerateAsync(request.Name, "PRODUCT", productRepository.CodeExistsAsync, ct);
+            if (code == null)
+                return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict);
+
             var product = request.Adapt<Product>();
+            product.Code = code;
             if (request.Partners != null &&
                 !await productRepository.SyncPartnerLinksAsync(product, request.Partners, ct))
                 return AppResponse.Fail(MessageConstants.Partner.NotFound);

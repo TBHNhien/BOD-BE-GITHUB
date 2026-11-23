@@ -53,6 +53,7 @@ public class ProductEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Product.Create)
             .WithName("Product.Create")
             .WithSummary("Create product")
+            .WithDescription("The server generates the code from the name (up to 10 characters).")
             .Accepts<CreateProductCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
@@ -64,12 +65,11 @@ public class ProductEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Product.Update)
             .WithName("Product.Update")
             .WithSummary("Replace product")
-            .WithDescription("Replace editable fields. Code, name and status are required; null or omitted optional scalar fields are cleared. Omitted industryIds or partners preserves its links; [] clears them; null is invalid.")
+            .WithDescription("Name and status are required. The code stays fixed. Null or omitted optional scalar fields are cleared. Omit industryIds or partners to keep its links. An empty array clears the links. Null is invalid for these arrays.")
             .Accepts<UpdateProductCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
@@ -184,7 +184,7 @@ public class ProductEndpoint : IEndpoint
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
                { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_products_code" })
         {
-            // A concurrent write can pass the handler's uniqueness check.
+            // Return a conflict if code allocation exhausted its retries.
             return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException

@@ -24,9 +24,6 @@ public class UpdateProductCommandHandler(
             if (product == null)
                 return AppResponse.Fail(MessageConstants.Product.NotFound, statusCode: HttpStatusCode.NotFound);
 
-            if (await productRepository.CodeExistsAsync(request.Code, request.Id, ct))
-                return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict);
-
             if (request.OwnerUserId.HasValue && !await userRepository.AnyAsync(
                     x => x.Id == request.OwnerUserId.Value, ct))
                 return AppResponse.Fail(MessageConstants.User.NotFound);
@@ -41,7 +38,6 @@ public class UpdateProductCommandHandler(
 
             // PUT replaces editable fields, including clearing nullable values.
             // Explicit assignment also keeps server-managed audit fields unchanged.
-            product.Code = request.Code;
             product.Name = request.Name;
             product.Description = request.Description;
             product.Status = request.Status;

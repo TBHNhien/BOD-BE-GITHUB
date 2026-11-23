@@ -58,6 +58,7 @@ public class IndustryEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Industry.Create)
             .WithName("Industry.Create")
             .WithSummary("Create an industry")
+            .WithDescription("The server generates the code from the name (up to 10 characters).")
             .Accepts<CreateIndustryCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
@@ -70,8 +71,7 @@ public class IndustryEndpoint : IEndpoint
             .Accepts<UpdateIndustryCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapDelete("/{id}", DeleteIndustryAsync)
             .RequireAuthorization(Permissions.Industry.Delete)
