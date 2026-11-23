@@ -33,6 +33,7 @@
 using System.Text.Json.Serialization;
 using Application;
 using Application.Common.Configs;
+using Application.Common.Constants;
 using Infrastructure;
 using Mapster;
 using Microsoft.AspNetCore.Diagnostics;
@@ -102,6 +103,7 @@ try
     builder.Services.AddDistributedMemoryCache();
     var app = builder.Build();
 
+    app.UseRequestLocalization();
     app.UseExceptionHandler(errorApp =>
     {
         errorApp.Run(async context =>
@@ -117,7 +119,7 @@ try
 
                 await context.Response.WriteAsJsonAsync(new
                 {
-                    message = "Duplicate data detected."
+                    message = MessageConstants.Http.DuplicateData
                 });
 
                 return;

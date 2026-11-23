@@ -34,7 +34,11 @@ public class ChangePasswordCommandHandler(
         );
 
         if (!result.Succeeded)
-            return AppResponse.Fail(string.Join(", ", result.Errors.Select(x => x.Description)));
+        {
+            return AppResponse.Fail(result.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.PasswordMismatch))
+                ? MessageConstants.User.CurrentPassIncorrect
+                : MessageConstants.User.ChangePasswordFailed);
+        }
         
         await authService.LogoutAsync(request.RefreshToken, cancellationToken);
 

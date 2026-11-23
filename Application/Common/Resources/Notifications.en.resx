@@ -142,9 +142,9 @@
     <value>Task Reminder</value>
   </data>
 	<data name="NewOrderTitle" xml:space="preserve">
-    <value>Đơn hàng mới</value>
+    <value>New Order</value>
   </data>
 	<data name="NewOrderMessage" xml:space="preserve">
-    <value>Có đơn hàng mới: {0}</value>
+    <value>New order {0} has been placed.</value>
   </data>
 </root>

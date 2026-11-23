@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Microsoft.AspNetCore.Http;
 using System.IO;
 using System.Linq;
@@ -50,7 +51,7 @@ public static class FileSecurityHelper
         var fileExt = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (!ImageExt.Contains(fileExt))
         {
-            return $"File extension invalid: {file.FileName}. Supported .jpg, .jpeg, .png, .gif, .webp, .svg, .csv, .pdf";
+            return MessageConstants.FileAttachment.InvalidExtension(file.FileName, string.Join(", ", ImageExt));
         }
 
         using var stream = file.OpenReadStream();
@@ -62,12 +63,12 @@ public static class FileSecurityHelper
 
         if (!WhiteListMimeType.Contains(mimeType))
         {
-            return $"File not allowed (Invalid MIME Type): {file.FileName}";
+            return MessageConstants.FileAttachment.InvalidMimeType(file.FileName);
         }
 
         if (mimeType == "image/svg+xml" && !IsValidSvg(file))
         {
-            return $"File not allowed (Malicious SVG): {file.FileName}";
+            return MessageConstants.FileAttachment.UnsafeSvg(file.FileName);
         }
 
         if (MimeMapping.TryGetValue(fileExt, out var mappedMime) && mappedMime == mimeType)
@@ -75,7 +76,7 @@ public static class FileSecurityHelper
             return null; // Valid
         }
 
-        return $"File not allowed (MIME Type does not match extension): {file.FileName}";
+        return MessageConstants.FileAttachment.MimeTypeMismatch(file.FileName);
     }
 
     private static string GetMimeType(byte[] file, string fileName)

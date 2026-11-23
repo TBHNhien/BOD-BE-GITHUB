@@ -1,5 +1,4 @@
-﻿using System.Net;
-using Application.Common.Models;
+﻿using Application.Common.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Mvc;
@@ -19,16 +18,14 @@ public class CustomAuthorizationMiddlewareResultHandler : IAuthorizationMiddlewa
         if (authorizeResult.Challenged)
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            //context.Response.ContentType = "application/json";
             context.Response.ContentType = "application/problem+json";
             var problem = new ProblemDetails
             {
                 Status = StatusCodes.Status401Unauthorized,
-                Title = "Unauthorized",
-                Detail = "Authentication is required.",
+                Title = MessageConstants.Http.Unauthorized,
+                Detail = MessageConstants.Http.AuthenticationRequired,
                 Instance = context.Request.Path
             };
-            //var payload = AppResponse.Fail(statusCode: HttpStatusCode.Unauthorized);
             await context.Response.WriteAsJsonAsync(problem);
             return;
         }
@@ -36,16 +33,14 @@ public class CustomAuthorizationMiddlewareResultHandler : IAuthorizationMiddlewa
         if (authorizeResult.Forbidden)
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            //context.Response.ContentType = "application/json";
             context.Response.ContentType = "application/problem+json";
             var problem = new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,
-                Title = "Forbidden",
-                Detail = "You do not have permission to access this resource.",
+                Title = MessageConstants.Http.Forbidden,
+                Detail = MessageConstants.Http.PermissionRequired,
                 Instance = context.Request.Path
             };
-            //var payload = AppResponse.Fail(statusCode: HttpStatusCode.Forbidden);
             await context.Response.WriteAsJsonAsync(problem);
             return;
         }

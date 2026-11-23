@@ -11,7 +11,7 @@ public class GetProjectsQueryValidator : AbstractValidator<GetProjectsQuery>
     {
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1)
             .Must((request, page) => (page - 1L) * request.PageSize <= int.MaxValue)
-            .WithMessage("The requested page exceeds the supported pagination range.");
+            .WithMessage(_ => MessageConstants.Validation.PageOutOfRange);
         RuleFor(x => x.PageSize).InclusiveBetween(1, AppConstants.MaxPageSize);
         Include(new ProjectFiltersValidator());
         RuleFor(x => x.Status).IsEnumName(typeof(ProjectStatus));
@@ -22,9 +22,8 @@ public class GetProjectsQueryValidator : AbstractValidator<GetProjectsQuery>
         RuleFor(x => x.SortBy)
             .Must(value => value is "updatedat" or "code" or "name" or "progresspercent" or "startdate" or
                 "plannedacceptancedate" or "contractrevenue" or "plannedpnl" or "budgetusagepercent")
-            .WithMessage("SortBy must be updatedAt, code, name, progressPercent, startDate, plannedAcceptanceDate, " +
-                         "contractRevenue, plannedPnL or budgetUsagePercent.");
+            .WithMessage(_ => MessageConstants.Validation.InvalidProjectSortBy);
         RuleFor(x => x.SortDir).Must(value => value is "asc" or "desc")
-            .WithMessage("SortDir must be asc or desc.");
+            .WithMessage(_ => MessageConstants.Validation.InvalidSortDirection);
     }
 }

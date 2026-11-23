@@ -1,7 +1,5 @@
-using System.Net;
 using System.Text.Json;
 using Application.Common.Constants;
-using Application.Common.Models;
 using Domain.Exceptions;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
@@ -33,11 +31,11 @@ public class GlobalExceptionHandler(RequestDelegate next, ILogger<GlobalExceptio
 
                 context.Response.Clear();
 
-                var problemDetails = new Microsoft.AspNetCore.Mvc.ProblemDetails
+                var problemDetails = new ProblemDetails
                 {
                     Status = originalStatusCode,
-                    Title = "An error occurred",
-                    Detail = "The request could not be processed."
+                    Title = MessageConstants.Http.ErrorTitle(originalStatusCode),
+                    Detail = MessageConstants.Http.RequestFailed
                 };
                 
                 context.Response.StatusCode = originalStatusCode;
@@ -83,7 +81,7 @@ public class GlobalExceptionHandler(RequestDelegate next, ILogger<GlobalExceptio
                 var problemDetail = new ValidationProblemDetails(errors)
                 {
                     Status = StatusCodes.Status400BadRequest,
-                    Title = "One or more validation errors occurred.",
+                    Title = MessageConstants.Validation.Failed,
                     Detail = firstErrorMessage,
                     Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1",
                     Instance = context.Request.Path
@@ -109,15 +107,15 @@ public class GlobalExceptionHandler(RequestDelegate next, ILogger<GlobalExceptio
             var problemDetails = new ProblemDetails
             {
                 Status = httpStatusCode,
-                Title = exception switch
+                Title = MessageConstants.Http.ErrorTitle(httpStatusCode),
+                Detail = exception switch
                 {
-                    BadHttpRequestException => "Bad Request",
-                    InvalidAccessTokenException => "Unauthorized",
-                    InvalidPermissionsException => "Forbidden",
-                    AppException => "Bad Request",
-                    _ => "Internal Server Error"
+                    InvalidAccessTokenException => MessageConstants.Auth.InvalidToken,
+                    InvalidPermissionsException => MessageConstants.Http.PermissionRequired,
+                    InvalidRefreshTokenException => MessageConstants.Auth.InvalidRefreshToken,
+                    AppException => exception.Message,
+                    _ => MessageConstants.Http.RequestFailed
                 },
-                Detail = exception.Message,
                 Instance = context.Request.Path
             };
 

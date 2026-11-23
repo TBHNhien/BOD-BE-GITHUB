@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using FluentValidation;
 
 namespace Application.Handlers.Products.DTOs;
@@ -20,15 +21,15 @@ public class ProductPartnerLinksValidator : AbstractValidator<ProductPartnerLink
             .Must(items => items.OfType<ProductPartnerLinkRequest>()
                 .GroupBy(item => (item.PartnerId, item.RelationType))
                 .All(group => group.Count() == 1))
-            .WithMessage("Items must not contain duplicate PartnerId and RelationType pairs.");
+            .WithMessage(_ => MessageConstants.Validation.DuplicatePartnerLinks);
 
         RuleForEach(items => items).NotNull().ChildRules(item =>
         {
             item.RuleFor(x => x.PartnerId).InclusiveBetween(1UL, (ulong)long.MaxValue);
             item.RuleFor(x => x.RelationType).NotEmpty().MaximumLength(50)
-                .Must(type => !type.Contains('\0')).WithMessage("RelationType must not contain null characters.");
+                .Must(type => !type.Contains('\0')).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("RelationType"));
             item.RuleFor(x => x.Notes).MaximumLength(2000)
-                .Must(notes => notes == null || !notes.Contains('\0')).WithMessage("Notes must not contain null characters.");
+                .Must(notes => notes == null || !notes.Contains('\0')).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Notes"));
         });
     }
 }

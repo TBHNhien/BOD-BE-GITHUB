@@ -11,7 +11,7 @@ public class UpdateSettingsRequestValidator : AbstractValidator<UpdateSettingsRe
     {
         RuleFor(x => x.Files)
             .Must(files => files == null || files.Count <= 1)
-            .WithMessage(MessageConstants.Common.OneFileIsAllowed);
+            .WithMessage(_ => MessageConstants.Common.OneFileIsAllowed);
 
         RuleForEach(x => x.Files)
             .ChildRules(file =>
@@ -26,12 +26,12 @@ public class UpdateSettingsRequestValidator : AbstractValidator<UpdateSettingsRe
         RuleFor(x => x.Files)
             .Must(HaveAllowedExtensions)
             .When(x => x.Files != null)
-            .WithMessage(string.Format(MessageConstants.Common.OnlyExtensionsAreAllowed, AppConstants.AllowImageExtensions));
+            .WithMessage(_ => string.Format(MessageConstants.Common.OnlyExtensionsAreAllowed, AppConstants.AllowImageExtensions));
 
         RuleFor(x => x.Files)
             .Must(HaveValidSizes)
             .When(x => x.Files != null)
-            .WithMessage(string.Format(
+            .WithMessage(_ => string.Format(
                 MessageConstants.Common.MaximumAllowedEachBase64FileSizeIs,
                 AppConstants.MaxFileSizeInKiloBytes));
     }

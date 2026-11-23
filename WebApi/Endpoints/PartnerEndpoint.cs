@@ -166,7 +166,8 @@ public class PartnerEndpoint : IEndpoint
         {
             context.HttpContext.RequestServices.GetRequiredService<ILogger<PartnerEndpoint>>()
                 .LogError(exception, "Partner data access failed.");
-            return Results.Problem(statusCode: StatusCodes.Status500InternalServerError);
+            return Results.Problem(title: MessageConstants.Http.InternalServerError,
+                statusCode: StatusCodes.Status500InternalServerError);
         }
     }
 }

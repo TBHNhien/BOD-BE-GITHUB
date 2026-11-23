@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
@@ -16,9 +17,6 @@ public class GetNotificationsQueryHandler(
     IStringLocalizer<Application.Common.Resources.Notifications> localizer
 ) : IRequestHandler<GetNotificationsQuery, AppResponse<NotificationSliceResponse>>
 {
-    private const string InvalidCursorMessage = "Invalid cursor.";
-    private const string SystemCreatorName = "Hệ thống";
-
     public async Task<AppResponse<NotificationSliceResponse>> Handle(
         GetNotificationsQuery request,
         CancellationToken cancellationToken)
@@ -33,7 +31,7 @@ public class GetNotificationsQueryHandler(
         if (!TryDecodeCursor(request.Cursor, out var cursor))
         {
             return AppResponse<NotificationSliceResponse>.Fail(
-                message: InvalidCursorMessage,
+                message: MessageConstants.Notification.InvalidCursor,
                 statusCode: HttpStatusCode.BadRequest);
         }
 
@@ -104,7 +102,7 @@ public class GetNotificationsQueryHandler(
             CreatorId = notification.CreatorId,
             CreatorName = notification.Creator != null
                 ? $"{notification.Creator.LastName} {notification.Creator.FirstName}".Trim()
-                : SystemCreatorName,
+                : MessageConstants.Notification.SystemCreatorName,
             CreatorRole = notification.Creator != null
                 ? notification.Creator.UserRoles.Select(ur => ur.Role.Name).FirstOrDefault()
                 : string.Empty,

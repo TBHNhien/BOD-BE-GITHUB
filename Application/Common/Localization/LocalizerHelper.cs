@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Extensions.Localization;
 
 namespace Application.Common.Localization;
@@ -17,23 +16,8 @@ public static class L
         return _localizer?[key] ?? key;
     }
 
-    public static string GetVi(string key)
+    public static string Get(string key, params object[] arguments)
     {
-        var currentCulture = CultureInfo.CurrentCulture;
-        var currentUiCulture = CultureInfo.CurrentUICulture;
-
-        try
-        {
-            var viCulture = CultureInfo.GetCultureInfo("vi");
-            CultureInfo.CurrentCulture = viCulture;
-            CultureInfo.CurrentUICulture = viCulture;
-
-            return _localizer?[key] ?? key;
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = currentCulture;
-            CultureInfo.CurrentUICulture = currentUiCulture;
-        }
+        return _localizer?[key, arguments] ?? key;
     }
 }

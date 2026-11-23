@@ -1,4 +1,5 @@
 using Application.Common.Localization;
+using System.Net;
 
 namespace Application.Common.Constants;
 
@@ -8,6 +9,62 @@ public static class MessageConstants
     {
         public static string Success => L.Get("MessageResponse_Success");
         public static string Fail => L.Get("MessageResponse_Fail");
+    }
+
+    public static class Http
+    {
+        public static string Error => L.Get("Http_Error");
+        public static string RequestFailed => L.Get("Http_RequestFailed");
+        public static string BadRequest => L.Get("Http_BadRequest");
+        public static string Unauthorized => L.Get("Http_Unauthorized");
+        public static string AuthenticationRequired => L.Get("Http_AuthenticationRequired");
+        public static string Forbidden => L.Get("Http_Forbidden");
+        public static string PermissionRequired => L.Get("Http_PermissionRequired");
+        public static string NotFound => L.Get("Http_NotFound");
+        public static string MethodNotAllowed => L.Get("Http_MethodNotAllowed");
+        public static string Conflict => L.Get("Http_Conflict");
+        public static string ContentTooLarge => L.Get("Http_ContentTooLarge");
+        public static string UnsupportedMediaType => L.Get("Http_UnsupportedMediaType");
+        public static string UnprocessableEntity => L.Get("Http_UnprocessableEntity");
+        public static string TooManyRequests => L.Get("Http_TooManyRequests");
+        public static string InternalServerError => L.Get("Http_InternalServerError");
+        public static string DuplicateData => L.Get("Http_DuplicateData");
+
+        public static string ErrorTitle(int statusCode) => (HttpStatusCode)statusCode switch
+        {
+            HttpStatusCode.BadRequest => BadRequest,
+            HttpStatusCode.Unauthorized => Unauthorized,
+            HttpStatusCode.Forbidden => Forbidden,
+            HttpStatusCode.NotFound => NotFound,
+            HttpStatusCode.MethodNotAllowed => MethodNotAllowed,
+            HttpStatusCode.Conflict => Conflict,
+            HttpStatusCode.RequestEntityTooLarge => ContentTooLarge,
+            HttpStatusCode.UnsupportedMediaType => UnsupportedMediaType,
+            HttpStatusCode.UnprocessableEntity => UnprocessableEntity,
+            HttpStatusCode.TooManyRequests => TooManyRequests,
+            HttpStatusCode.InternalServerError => InternalServerError,
+            _ => Error
+        };
+    }
+
+    public static class Validation
+    {
+        public static string Failed => L.Get("Validation_Failed");
+        public static string PageOutOfRange => L.Get("Validation_PageOutOfRange");
+        public static string DuplicateIndustryIds => L.Get("Validation_DuplicateIndustryIds");
+        public static string InvalidDemoUrl => L.Get("Validation_InvalidDemoUrl");
+        public static string DuplicatePartnerLinks => L.Get("Validation_DuplicatePartnerLinks");
+        public static string DuplicateProductLinks => L.Get("Validation_DuplicateProductLinks");
+        public static string InvalidPartnerSortBy => L.Get("Validation_InvalidPartnerSortBy");
+        public static string InvalidProjectSortBy => L.Get("Validation_InvalidProjectSortBy");
+        public static string InvalidSortDirection => L.Get("Validation_InvalidSortDirection");
+        public static string FilesRequired => L.Get("Validation_FilesRequired");
+        public static string NoNullCharacters(string field) => L.Get("Validation_NoNullCharacters", field);
+    }
+
+    public static class AuditLog
+    {
+        public static string DeletedLogs(int count) => L.Get("AuditLog_DeletedLogs", count);
     }
 
     public static class Common
@@ -20,6 +77,9 @@ public static class MessageConstants
 
     public static class Auth
     {
+        public static string UnsupportedGrantType => L.Get("Auth_UnsupportedGrantType");
+        public static string IdentityServerUnavailable => L.Get("Auth_IdentityServerUnavailable");
+        public static string LogoutFailed => L.Get("Auth_LogoutFailed");
         public static string CannotFindUser => L.Get("Auth_CannotFindUser");
         public static string UserDisabled => L.Get("Auth_UserDisabled");
         public static string EmployeeResigned => L.Get("Auth_EmployeeResigned");
@@ -45,6 +105,7 @@ public static class MessageConstants
 
     public static class User
     {
+        public static string ChangePasswordFailed => L.Get("User_ChangePasswordFailed");
         public static string NotFound => L.Get("User_NotFound");
         public static string ConfirmPassword => L.Get("User_ConfirmPassword");
         public static string UserNameExists => L.Get("User_UserNameExists");
@@ -146,14 +207,14 @@ public static class MessageConstants
 
     public static class Device
     {
-        public static string NotFound => L.GetVi("Device_NotFound");
-        public static string CodeAlreadyExists => L.GetVi("Device_CodeAlreadyExists");
-        public static string CreatedSuccessfully => L.GetVi("Device_CreatedSuccessfully");
-        public static string UpdatedSuccessfully => L.GetVi("Device_UpdatedSuccessfully");
-        public static string CreatedFailed => L.GetVi("Device_CreatedFailed");
-        public static string UpdatedFailed => L.GetVi("Device_UpdatedFailed");
-        public static string RetrievedSuccessfully => L.GetVi("Device_RetrievedSuccessfully");
-        public static string ListRetrievedSuccessfully => L.GetVi("Device_ListRetrievedSuccessfully");
+        public static string NotFound => L.Get("Device_NotFound");
+        public static string CodeAlreadyExists => L.Get("Device_CodeAlreadyExists");
+        public static string CreatedSuccessfully => L.Get("Device_CreatedSuccessfully");
+        public static string UpdatedSuccessfully => L.Get("Device_UpdatedSuccessfully");
+        public static string CreatedFailed => L.Get("Device_CreatedFailed");
+        public static string UpdatedFailed => L.Get("Device_UpdatedFailed");
+        public static string RetrievedSuccessfully => L.Get("Device_RetrievedSuccessfully");
+        public static string ListRetrievedSuccessfully => L.Get("Device_ListRetrievedSuccessfully");
         public static string NotCamera => L.Get("Device_NotCamera");
         public static string CameraOffline => L.Get("Device_CameraOffline");
     }
@@ -237,6 +298,11 @@ public static class MessageConstants
 
     public static class FileAttachment
     {
+        public static string InvalidExtension(string fileName, string extensions) => L.Get("FileAttachment_InvalidExtension", fileName, extensions);
+        public static string InvalidMimeType(string fileName) => L.Get("FileAttachment_InvalidMimeType", fileName);
+        public static string UnsafeSvg(string fileName) => L.Get("FileAttachment_UnsafeSvg", fileName);
+        public static string MimeTypeMismatch(string fileName) => L.Get("FileAttachment_MimeTypeMismatch", fileName);
+        public static string ProcessedFiles(int count) => L.Get("FileAttachment_ProcessedFiles", count);
         public static string FileAttachmentAlreadyExists => L.Get("FileAttachment_FileAttachmentAlreadyExists");
         public static string FileAttachmentNotFound => L.Get("FileAttachment_FileAttachmentNotFound");
         public static string FileAttachmentCreatedSuccessfully => L.Get("FileAttachment_FileAttachmentCreatedSuccessfully");
@@ -304,6 +370,8 @@ public static class MessageConstants
     }
     public static class Notification
     {
+        public static string InvalidCursor => L.Get("Notification_InvalidCursor");
+        public static string SystemCreatorName => L.Get("Notification_SystemCreatorName");
         public static string Success => L.Get("Notification_Success");
         public static string Fail => L.Get("Notification_Fail");
         public static string NotFound => L.Get("Notification_NotFound");
@@ -413,10 +481,10 @@ public static class MessageConstants
 
     public static class Project
     {
-        public static string NotFound => L.GetVi("Project_NotFound");
-        public static string AlreadyExists => L.GetVi("Project_AlreadyExists");
-        public static string IndustryNotFound => L.GetVi("Project_IndustryNotFound");
-        public static string PartnerNotFound => L.GetVi("Project_PartnerNotFound");
+        public static string NotFound => L.Get("Project_NotFound");
+        public static string AlreadyExists => L.Get("Project_AlreadyExists");
+        public static string IndustryNotFound => L.Get("Project_IndustryNotFound");
+        public static string PartnerNotFound => L.Get("Project_PartnerNotFound");
     }
 
     public static class Industry
@@ -430,125 +498,125 @@ public static class MessageConstants
 
     public static class Partner
     {
-        public static string NotFound => L.GetVi("Partner_NotFound");
-        public static string AlreadyExists => L.GetVi("Partner_AlreadyExists");
-        public static string CreatedSuccessfully => L.GetVi("Partner_CreatedSuccessfully");
-        public static string UpdatedSuccessfully => L.GetVi("Partner_UpdatedSuccessfully");
-        public static string DeletedSuccessfully => L.GetVi("Partner_DeletedSuccessfully");
+        public static string NotFound => L.Get("Partner_NotFound");
+        public static string AlreadyExists => L.Get("Partner_AlreadyExists");
+        public static string CreatedSuccessfully => L.Get("Partner_CreatedSuccessfully");
+        public static string UpdatedSuccessfully => L.Get("Partner_UpdatedSuccessfully");
+        public static string DeletedSuccessfully => L.Get("Partner_DeletedSuccessfully");
     }
 
     public static class Product
     {
-        public static string IndustryNotFound => L.GetVi("Product_IndustryNotFound");
-        public static string NotFound => L.GetVi("Product_NotFound");
-        public static string OutOfStock => L.GetVi("Product_OutOfStock");
-        public static string Discontinued => L.GetVi("Product_Discontinued");
-        public static string Unavailable => L.GetVi("Product_Unavailable");
-        public static string AlreadyExists => L.GetVi("Product_AlreadyExists");
-        public static string CreatedSuccessfully => L.GetVi("Product_CreatedSuccessfully");
-        public static string CreatedFailed => L.GetVi("Product_CreatedFailed");
-        public static string SlugAlreadyExists => L.GetVi("Product_SlugAlreadyExists");
-        public static string UpdatedSuccessfully => L.GetVi("Product_UpdatedSuccessfully");
-        public static string DeletedSuccessfully => L.GetVi("Product_DeletedSuccessfully");
-        public static string CannotUpdateWhenHasOrderItems => L.GetVi("Product_CannotUpdateWhenHasOrderItems");
-        public static string CannotDeleteWhenHasOrderItems => L.GetVi("Product_CannotDeleteWhenHasOrderItems");
-        public static string AddOnCustomizationRequiresCustomizableBase => L.GetVi("Product_AddOnCustomizationRequiresCustomizableBase");
-        public static string HaveNoChaBoOptionWithCustomizableBase => L.GetVi("Product_HaveNoChaBoOptionWithCustomizableBase");
-        public static string CategoryNotFound => L.GetVi("Product_CategoryNotFound");
-        public static string InvalidCustomizationConfiguration => L.GetVi("Product_InvalidCustomizationConfiguration");
-        public static string CannotActivateWhenCategoryInactive => L.GetVi("Product_CannotActivateWhenCategoryInactive");
+        public static string IndustryNotFound => L.Get("Product_IndustryNotFound");
+        public static string NotFound => L.Get("Product_NotFound");
+        public static string OutOfStock => L.Get("Product_OutOfStock");
+        public static string Discontinued => L.Get("Product_Discontinued");
+        public static string Unavailable => L.Get("Product_Unavailable");
+        public static string AlreadyExists => L.Get("Product_AlreadyExists");
+        public static string CreatedSuccessfully => L.Get("Product_CreatedSuccessfully");
+        public static string CreatedFailed => L.Get("Product_CreatedFailed");
+        public static string SlugAlreadyExists => L.Get("Product_SlugAlreadyExists");
+        public static string UpdatedSuccessfully => L.Get("Product_UpdatedSuccessfully");
+        public static string DeletedSuccessfully => L.Get("Product_DeletedSuccessfully");
+        public static string CannotUpdateWhenHasOrderItems => L.Get("Product_CannotUpdateWhenHasOrderItems");
+        public static string CannotDeleteWhenHasOrderItems => L.Get("Product_CannotDeleteWhenHasOrderItems");
+        public static string AddOnCustomizationRequiresCustomizableBase => L.Get("Product_AddOnCustomizationRequiresCustomizableBase");
+        public static string HaveNoChaBoOptionWithCustomizableBase => L.Get("Product_HaveNoChaBoOptionWithCustomizableBase");
+        public static string CategoryNotFound => L.Get("Product_CategoryNotFound");
+        public static string InvalidCustomizationConfiguration => L.Get("Product_InvalidCustomizationConfiguration");
+        public static string CannotActivateWhenCategoryInactive => L.Get("Product_CannotActivateWhenCategoryInactive");
     }
 	public static class Store
 	{
-		public static string NotFound => L.GetVi("Store_NotFound");
-		public static string AlreadyExists => L.GetVi("Store_AlreadyExists");
-		public static string NameAlreadyExists => L.GetVi("Store_NameAlreadyExists");
-		public static string AddressAlreadyExists => L.GetVi("Store_AddressAlreadyExists");
+		public static string NotFound => L.Get("Store_NotFound");
+		public static string AlreadyExists => L.Get("Store_AlreadyExists");
+		public static string NameAlreadyExists => L.Get("Store_NameAlreadyExists");
+		public static string AddressAlreadyExists => L.Get("Store_AddressAlreadyExists");
 
-		public static string CreatedSuccessfully => L.GetVi("Store_CreatedSuccessfully");
-		public static string CreatedFailed => L.GetVi("Store_CreatedFailed");
+		public static string CreatedSuccessfully => L.Get("Store_CreatedSuccessfully");
+		public static string CreatedFailed => L.Get("Store_CreatedFailed");
 
-		public static string UpdatedSuccessfully => L.GetVi("Store_UpdatedSuccessfully");
-		public static string UpdatedFailed => L.GetVi("Store_UpdatedFailed");
+		public static string UpdatedSuccessfully => L.Get("Store_UpdatedSuccessfully");
+		public static string UpdatedFailed => L.Get("Store_UpdatedFailed");
 
-		public static string DeletedSuccessfully => L.GetVi("Store_DeletedSuccessfully");
-		public static string DeletedFailed => L.GetVi("Store_DeletedFailed");
+		public static string DeletedSuccessfully => L.Get("Store_DeletedSuccessfully");
+		public static string DeletedFailed => L.Get("Store_DeletedFailed");
 
-		public static string InvalidOpenCloseTime => L.GetVi("Store_InvalidOpenCloseTime");
+		public static string InvalidOpenCloseTime => L.Get("Store_InvalidOpenCloseTime");
 
-		public static string ProvinceNotFound => L.GetVi("Store_ProvinceNotFound");
-		public static string WardNotFound => L.GetVi("Store_WardNotFound");
+		public static string ProvinceNotFound => L.Get("Store_ProvinceNotFound");
+		public static string WardNotFound => L.Get("Store_WardNotFound");
 
-		public static string NameRequired => L.GetVi("Store_NameRequired");
-		public static string NameMaxLength => L.GetVi("Store_NameMaxLength");
+		public static string NameRequired => L.Get("Store_NameRequired");
+		public static string NameMaxLength => L.Get("Store_NameMaxLength");
 
-		public static string CodeRequired => L.GetVi("Store_CodeRequired");
-		public static string CodeMaxLength => L.GetVi("Store_CodeMaxLength");
-		public static string CodeAlreadyExists => L.GetVi("Store_CodeAlreadyExists");
+		public static string CodeRequired => L.Get("Store_CodeRequired");
+		public static string CodeMaxLength => L.Get("Store_CodeMaxLength");
+		public static string CodeAlreadyExists => L.Get("Store_CodeAlreadyExists");
 
-		public static string AddressRequired => L.GetVi("Store_AddressRequired");
-		public static string AddressMaxLength => L.GetVi("Store_AddressMaxLength");
+		public static string AddressRequired => L.Get("Store_AddressRequired");
+		public static string AddressMaxLength => L.Get("Store_AddressMaxLength");
 
-		public static string PhoneNumberRequired => L.GetVi("Store_PhoneNumberRequired");
-		public static string InvalidPhoneNumber => L.GetVi("Store_InvalidPhoneNumber");
+		public static string PhoneNumberRequired => L.Get("Store_PhoneNumberRequired");
+		public static string InvalidPhoneNumber => L.Get("Store_InvalidPhoneNumber");
 
-		public static string LatitudeInvalid => L.GetVi("Store_LatitudeInvalid");
-		public static string LongitudeInvalid => L.GetVi("Store_LongitudeInvalid");
+		public static string LatitudeInvalid => L.Get("Store_LatitudeInvalid");
+		public static string LongitudeInvalid => L.Get("Store_LongitudeInvalid");
 
-		public static string StoreNotFound => L.GetVi("Store_NotFound");
-		public static string StoreAlreadyDeleted => L.GetVi("Store_AlreadyDeleted");
-		public static string StoreDeletedSuccessfully => L.GetVi("Store_DeletedSuccessfully");
+		public static string StoreNotFound => L.Get("Store_NotFound");
+		public static string StoreAlreadyDeleted => L.Get("Store_AlreadyDeleted");
+		public static string StoreDeletedSuccessfully => L.Get("Store_DeletedSuccessfully");
 
-        public static string AlreadyDeleted => L.GetVi("Store_AlreadyDeleted");
-        public static string OpenTimeRequired => L.GetVi("Store_OpenTimeRequired");
-        public static string CloseTimeRequired => L.GetVi("Store_CloseTimeRequired");
+        public static string AlreadyDeleted => L.Get("Store_AlreadyDeleted");
+        public static string OpenTimeRequired => L.Get("Store_OpenTimeRequired");
+        public static string CloseTimeRequired => L.Get("Store_CloseTimeRequired");
 
     }
 
     public static class Order
     {
-        public static string NotFound => L.GetVi("Order_NotFound");
-        public static string CodeRequired => L.GetVi("Order_CodeRequired");
-        public static string CreatedSuccessfully => L.GetVi("Order_CreatedSuccessfully");
-        public static string StatusUpdatedSuccessfully => L.GetVi("Order_StatusUpdatedSuccessfully");
-        public static string CustomerNameRequired => L.GetVi("Order_CustomerNameRequired");
-        public static string CustomerPhoneRequired => L.GetVi("Order_CustomerPhoneRequired");
-        public static string InvalidProvince => L.GetVi("Order_InvalidProvince");
-        public static string InvalidWard => L.GetVi("Order_InvalidWard");
-        public static string InvalidCheckoutData => L.GetVi("Order_InvalidCheckoutData");
-        public static string DeliveryAddressRequired => L.GetVi("Order_DeliveryAddressRequired");
-        public static string DeliveryTypeInvalid => L.GetVi("Order_DeliveryTypeInvalid");
-        public static string InvalidScheduledAt => L.GetVi("Order_InvalidScheduledAt");
-        public static string InvalidItems => L.GetVi("Order_InvalidItems");
-        public static string MaxItemsPerOrder => L.GetVi("Order_MaxItemsPerOrder");
-        public static string DeliveryFeeInvalid => L.GetVi("Order_DeliveryFeeInvalid");
-        public static string DiscountAmountInvalid => L.GetVi("Order_DiscountAmountInvalid");
-        public static string ProductIdInvalid => L.GetVi("Order_ProductIdInvalid");
-        public static string QuantityInvalid => L.GetVi("Order_QuantityInvalid");
-        public static string CustomizationOptionIdInvalid => L.GetVi("Order_CustomizationOptionIdInvalid");
-        public static string PhoneAndOrderCodeRequired => L.GetVi("Order_PhoneAndOrderCodeRequired");
-        public static string TrackingTokenRequired => L.GetVi("Order_TrackingTokenRequired");
-        public static string PaymentTokenRequired => L.GetVi("Order_PaymentTokenRequired");
-        public static string LookupFound => L.GetVi("Order_LookupFound");
-        public static string TrackingLoaded => L.GetVi("Order_TrackingLoaded");
-        public static string ResultLoaded => L.GetVi("Order_ResultLoaded");
-        public static string CustomerNameAndPhoneRequired => L.GetVi("Order_CustomerNameAndPhoneRequired");
-        public static string ScheduledTimeRequired => L.GetVi("Order_ScheduledTimeRequired");
+        public static string NotFound => L.Get("Order_NotFound");
+        public static string CodeRequired => L.Get("Order_CodeRequired");
+        public static string CreatedSuccessfully => L.Get("Order_CreatedSuccessfully");
+        public static string StatusUpdatedSuccessfully => L.Get("Order_StatusUpdatedSuccessfully");
+        public static string CustomerNameRequired => L.Get("Order_CustomerNameRequired");
+        public static string CustomerPhoneRequired => L.Get("Order_CustomerPhoneRequired");
+        public static string InvalidProvince => L.Get("Order_InvalidProvince");
+        public static string InvalidWard => L.Get("Order_InvalidWard");
+        public static string InvalidCheckoutData => L.Get("Order_InvalidCheckoutData");
+        public static string DeliveryAddressRequired => L.Get("Order_DeliveryAddressRequired");
+        public static string DeliveryTypeInvalid => L.Get("Order_DeliveryTypeInvalid");
+        public static string InvalidScheduledAt => L.Get("Order_InvalidScheduledAt");
+        public static string InvalidItems => L.Get("Order_InvalidItems");
+        public static string MaxItemsPerOrder => L.Get("Order_MaxItemsPerOrder");
+        public static string DeliveryFeeInvalid => L.Get("Order_DeliveryFeeInvalid");
+        public static string DiscountAmountInvalid => L.Get("Order_DiscountAmountInvalid");
+        public static string ProductIdInvalid => L.Get("Order_ProductIdInvalid");
+        public static string QuantityInvalid => L.Get("Order_QuantityInvalid");
+        public static string CustomizationOptionIdInvalid => L.Get("Order_CustomizationOptionIdInvalid");
+        public static string PhoneAndOrderCodeRequired => L.Get("Order_PhoneAndOrderCodeRequired");
+        public static string TrackingTokenRequired => L.Get("Order_TrackingTokenRequired");
+        public static string PaymentTokenRequired => L.Get("Order_PaymentTokenRequired");
+        public static string LookupFound => L.Get("Order_LookupFound");
+        public static string TrackingLoaded => L.Get("Order_TrackingLoaded");
+        public static string ResultLoaded => L.Get("Order_ResultLoaded");
+        public static string CustomerNameAndPhoneRequired => L.Get("Order_CustomerNameAndPhoneRequired");
+        public static string ScheduledTimeRequired => L.Get("Order_ScheduledTimeRequired");
 
-        public static string EmailNotNull = L.GetVi("Order_EmailIsRequired");
-        public static string EmailMustBeFrom5To100Characters = L.GetVi("Order_EmailMustBeFrom5To100Characters");
-        public static string EmailNotValid = L.GetVi("Order_EmailNotValid");
-        public static string ScheduledSlotInvalidFormat = L.GetVi("Order_ScheduledSlotInvalidFormat");
-        public static string CustomerNameTooLong = L.GetVi("Order_CustomerNameTooLong");
-        public static string CustomerPhoneInvalid = L.GetVi("Order_CustomerPhoneInvalid");
-        public static string CustomerNameTooShort = L.GetVi("Order_CustomerNameTooShort");
-        public static string InvalidStatusTransition = L.GetVi("Order_InvalidStatusTransition");
-        public static string AlreadyCompletedOrCancelled = L.GetVi("Order_AlreadyCompletedOrCancelled");
-        public static string OnlyPaidOrdersCanAdvance = L.GetVi("Order_OnlyPaidOrdersCanAdvance");
-        public static string NoFurtherAdvanceStep = L.GetVi("Order_NoFurtherAdvanceStep");
-        public static string RevealTimeNotReached = L.GetVi("Order_RevealTimeNotReached");
+        public static string EmailNotNull = L.Get("Order_EmailIsRequired");
+        public static string EmailMustBeFrom5To100Characters = L.Get("Order_EmailMustBeFrom5To100Characters");
+        public static string EmailNotValid = L.Get("Order_EmailNotValid");
+        public static string ScheduledSlotInvalidFormat = L.Get("Order_ScheduledSlotInvalidFormat");
+        public static string CustomerNameTooLong = L.Get("Order_CustomerNameTooLong");
+        public static string CustomerPhoneInvalid = L.Get("Order_CustomerPhoneInvalid");
+        public static string CustomerNameTooShort = L.Get("Order_CustomerNameTooShort");
+        public static string InvalidStatusTransition = L.Get("Order_InvalidStatusTransition");
+        public static string AlreadyCompletedOrCancelled = L.Get("Order_AlreadyCompletedOrCancelled");
+        public static string OnlyPaidOrdersCanAdvance = L.Get("Order_OnlyPaidOrdersCanAdvance");
+        public static string NoFurtherAdvanceStep = L.Get("Order_NoFurtherAdvanceStep");
+        public static string RevealTimeNotReached = L.Get("Order_RevealTimeNotReached");
         public static string StoreRequired => L.Get("Order_StoreRequired");
-        public static string StoreCurrentlyClosed => L.GetVi("Order_StoreCurrentlyClosed");
+        public static string StoreCurrentlyClosed => L.Get("Order_StoreCurrentlyClosed");
         public static string StoreWillCloseWithin30Minutes => L.Get("Order_StoreWillCloseWithin30Minutes");
         public static string SelectedDeliverySlotOutsideOperatingHours => L.Get("Order_SelectedDeliverySlotOutsideOperatingHours");
         public static string SelectedDeliverySlotWithin30MinutesBeforeStoreClosing => L.Get("Order_SelectedDeliverySlotWithin30MinutesBeforeStoreClosing");
@@ -567,7 +635,7 @@ public static class MessageConstants
     }
     public static class Payment
     {
-        public static string InvalidMethod => L.GetVi("Payment_InvalidMethod");
+        public static string InvalidMethod => L.Get("Payment_InvalidMethod");
         public static string PublicTokenRequired => L.Get("Payment_PublicTokenRequired");
         public static string NotFound => L.Get("Payment_NotFound");
         public static string AlreadyCompleted => L.Get("Payment_AlreadyCompleted");
@@ -590,41 +658,41 @@ public static class MessageConstants
 
     public static class Ingredient
     {
-        public static string NotFound => L.GetVi("Ingredient_NotFound");
+        public static string NotFound => L.Get("Ingredient_NotFound");
     }
 
     public static class Cart
     {
-        public static string NotFound => L.GetVi("Cart_NotFound");
-        public static string ItemNotFound => L.GetVi("Cart_ItemNotFound");
-        public static string CustomizationNotFound => L.GetVi("Cart_CustomizationNotFound");
-        public static string CustomizationOptionIdInvalid => L.GetVi("Cart_CustomizationOptionIdInvalid");
-        public static string CustomNoteLength => L.GetVi("Cart_CustomNoteLength");
-        public static string InvalidQuantity => L.GetVi("Cart_InvalidQuantity");
-        public static string RequiredAddOnCustomization => L.GetVi("Cart_RequiredAddOnCustomization");
-        public static string UpdatedSuccessfully => L.GetVi("Cart_UpdatedSuccessfully");
-        public static string DeletedSuccessfully => L.GetVi("Cart_DeletedSuccessfully");
+        public static string NotFound => L.Get("Cart_NotFound");
+        public static string ItemNotFound => L.Get("Cart_ItemNotFound");
+        public static string CustomizationNotFound => L.Get("Cart_CustomizationNotFound");
+        public static string CustomizationOptionIdInvalid => L.Get("Cart_CustomizationOptionIdInvalid");
+        public static string CustomNoteLength => L.Get("Cart_CustomNoteLength");
+        public static string InvalidQuantity => L.Get("Cart_InvalidQuantity");
+        public static string RequiredAddOnCustomization => L.Get("Cart_RequiredAddOnCustomization");
+        public static string UpdatedSuccessfully => L.Get("Cart_UpdatedSuccessfully");
+        public static string DeletedSuccessfully => L.Get("Cart_DeletedSuccessfully");
     }
 
     public static class ProductCategory
     {
-        public static string CreatedSuccessfully => L.GetVi("ProductCategory_CreatedSuccessfully");
-        public static string UpdatedSuccessfully => L.GetVi("ProductCategory_UpdatedSuccessfully");
-        public static string DeletedSuccessfully => L.GetVi("ProductCategory_DeletedSuccessfully");
-        public static string ListRetrievedSuccessfully => L.GetVi("ProductCategory_ListRetrievedSuccessfully");
-        public static string NotFound => L.GetVi("ProductCategory_NotFound");
-        public static string CodeAlreadyExists => L.GetVi("ProductCategory_CodeAlreadyExists");
-        public static string CannotDeleteWhenHasProducts => L.GetVi("ProductCategory_CannotDeleteWhenHasProducts");
+        public static string CreatedSuccessfully => L.Get("ProductCategory_CreatedSuccessfully");
+        public static string UpdatedSuccessfully => L.Get("ProductCategory_UpdatedSuccessfully");
+        public static string DeletedSuccessfully => L.Get("ProductCategory_DeletedSuccessfully");
+        public static string ListRetrievedSuccessfully => L.Get("ProductCategory_ListRetrievedSuccessfully");
+        public static string NotFound => L.Get("ProductCategory_NotFound");
+        public static string CodeAlreadyExists => L.Get("ProductCategory_CodeAlreadyExists");
+        public static string CannotDeleteWhenHasProducts => L.Get("ProductCategory_CannotDeleteWhenHasProducts");
     }
 
     public static class CustomizationOption
     {
-        public static string NotFound => L.GetVi("CustomizationOption_NotFound");
-        public static string AlreadyExists => L.GetVi("CustomizationOption_AlreadyExists");
-        public static string CreatedSuccessfully => L.GetVi("CustomizationOption_CreatedSuccessfully");
-        public static string UpdatedSuccessfully => L.GetVi("CustomizationOption_UpdatedSuccessfully");
-        public static string DeletedSuccessfully => L.GetVi("CustomizationOption_DeletedSuccessfully");
-        public static string ListRetrievedSuccessfully => L.GetVi("CustomizationOption_ListRetrievedSuccessfully");
+        public static string NotFound => L.Get("CustomizationOption_NotFound");
+        public static string AlreadyExists => L.Get("CustomizationOption_AlreadyExists");
+        public static string CreatedSuccessfully => L.Get("CustomizationOption_CreatedSuccessfully");
+        public static string UpdatedSuccessfully => L.Get("CustomizationOption_UpdatedSuccessfully");
+        public static string DeletedSuccessfully => L.Get("CustomizationOption_DeletedSuccessfully");
+        public static string ListRetrievedSuccessfully => L.Get("CustomizationOption_ListRetrievedSuccessfully");
     }
 
     public static class WorkingHour
@@ -679,14 +747,14 @@ public static class MessageConstants
 
     public static class DashBoard
     {
-        public static string DateRangeRequired => L.GetVi("Dashboard_DateRangeRequired");
-        public static string InvalidDateRange => L.GetVi("Dashboard_InvalidDateRange");
+        public static string DateRangeRequired => L.Get("Dashboard_DateRangeRequired");
+        public static string InvalidDateRange => L.Get("Dashboard_InvalidDateRange");
     }
 
     public static class StoreOverview
     {
-        public static string DateRangeRequired => L.GetVi("StoreOverview_DateRangeRequired");
-        public static string InvalidDateRange => L.GetVi("StoreOverview_InvalidDateRange");
+        public static string DateRangeRequired => L.Get("StoreOverview_DateRangeRequired");
+        public static string InvalidDateRange => L.Get("StoreOverview_InvalidDateRange");
     }
 
 }

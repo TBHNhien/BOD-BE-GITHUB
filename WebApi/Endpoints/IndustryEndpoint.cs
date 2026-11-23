@@ -153,7 +153,8 @@ public class IndustryEndpoint : IEndpoint
         {
             context.HttpContext.RequestServices.GetRequiredService<ILogger<IndustryEndpoint>>()
                 .LogError(exception, "Industry data access failed.");
-            return Results.Problem(statusCode: StatusCodes.Status500InternalServerError);
+            return Results.Problem(title: MessageConstants.Http.InternalServerError,
+                statusCode: StatusCodes.Status500InternalServerError);
         }
     }
 }

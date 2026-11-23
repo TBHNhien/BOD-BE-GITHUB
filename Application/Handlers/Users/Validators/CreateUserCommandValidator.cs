@@ -12,62 +12,62 @@ public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
     {
         RuleFor(x => x.Email)
             .NotEmpty()
-            .WithMessage(MessageConstants.User.EmailRequired)
+            .WithMessage(_ => MessageConstants.User.EmailRequired)
             .EmailAddress()
-            .WithMessage(MessageConstants.User.EmailInvalid);
+            .WithMessage(_ => MessageConstants.User.EmailInvalid);
 
         RuleFor(x => x.Username)
             .NotEmpty()
-            .WithMessage(MessageConstants.User.UsernameRequired)
+            .WithMessage(_ => MessageConstants.User.UsernameRequired)
             .Matches(@"^[a-zA-Z0-9_]+$")
-            .WithMessage(MessageConstants.User.UsernameInvalid);
+            .WithMessage(_ => MessageConstants.User.UsernameInvalid);
 
         RuleFor(x => x.FirstName)
             .NotEmpty()
-            .WithMessage(MessageConstants.User.FirstNameRequired);
+            .WithMessage(_ => MessageConstants.User.FirstNameRequired);
 
         RuleFor(x => x.LastName)
             .NotEmpty()
-            .WithMessage(MessageConstants.User.LastNameRequired);
+            .WithMessage(_ => MessageConstants.User.LastNameRequired);
 
         RuleFor(x => x.Password)
             .NotEmpty()
-            .WithMessage(MessageConstants.User.PasswordRequired)
+            .WithMessage(_ => MessageConstants.User.PasswordRequired)
             .MinimumLength(CredentialValidationExtensions.MinPasswordLength)
             .WithMessage(_ => MessageConstants.Credentials.PasswordTooShort)
             .MaximumLength(CredentialValidationExtensions.MaxPasswordLength)
             .WithMessage(_ => MessageConstants.Credentials.PasswordTooLong)
             .Must(x => x != null && !x.Contains(' '))
-            .WithMessage(MessageConstants.User.PasswordNoWhitespace)
+            .WithMessage(_ => MessageConstants.User.PasswordNoWhitespace)
             .Matches(@"[A-Z]")
-            .WithMessage(MessageConstants.User.PasswordRequireUpper)
+            .WithMessage(_ => MessageConstants.User.PasswordRequireUpper)
             .Matches(@"[a-z]")
-            .WithMessage(MessageConstants.User.PasswordRequireLower)
+            .WithMessage(_ => MessageConstants.User.PasswordRequireLower)
             .Matches(@"\d")
-            .WithMessage(MessageConstants.User.PasswordRequireDigit)
+            .WithMessage(_ => MessageConstants.User.PasswordRequireDigit)
             .Matches(@"[\W_]")
-            .WithMessage(MessageConstants.User.PasswordRequireSpecial);
+            .WithMessage(_ => MessageConstants.User.PasswordRequireSpecial);
 
         RuleFor(x => x.ConfirmPassword)
             .NotEmpty()
-            .WithMessage(MessageConstants.User.ConfirmPasswordRequired)
+            .WithMessage(_ => MessageConstants.User.ConfirmPasswordRequired)
             .Equal(x => x.Password)
-            .WithMessage(MessageConstants.User.ConfirmPasswordNotMatch);
+            .WithMessage(_ => MessageConstants.User.ConfirmPasswordNotMatch);
 
         RuleFor(x => x.RoleIds)
             .NotEmpty()
-            .WithMessage(MessageConstants.User.RoleRequired)
+            .WithMessage(_ => MessageConstants.User.RoleRequired)
             .Must(x => x != null && x.Count == 1)
-            .WithMessage(MessageConstants.User.OnlyOneRole);
+            .WithMessage(_ => MessageConstants.User.OnlyOneRole);
 
         RuleFor(x => x.Status)
             .NotNull()
-            .WithMessage(MessageConstants.User.StatusRequired);
+            .WithMessage(_ => MessageConstants.User.StatusRequired);
 
         RuleFor(x => x.PhoneNumber)
             .Must(BeValidPhoneNumber)
             .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber))
-            .WithMessage(MessageConstants.User.InvalidPhoneNumber);
+            .WithMessage(_ => MessageConstants.User.InvalidPhoneNumber);
     }
 
     protected bool BeValidPhoneNumber(string? phoneNumber)

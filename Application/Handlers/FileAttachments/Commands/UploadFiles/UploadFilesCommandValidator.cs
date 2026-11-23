@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Common.Helpers;
 using FluentValidation;
 
@@ -10,7 +11,7 @@ public class UploadFilesCommandValidator : AbstractValidator<UploadFilesCommand>
         RuleFor(x => x.Files)
             .NotNull()
             .NotEmpty()
-            .WithMessage("Files cannot be empty.");
+            .WithMessage(_ => MessageConstants.Validation.FilesRequired);
 
         RuleForEach(x => x.Files).Custom((file, context) =>
         {

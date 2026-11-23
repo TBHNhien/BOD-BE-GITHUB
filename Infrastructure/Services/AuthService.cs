@@ -1,5 +1,8 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Text.Json;
 using Application.Common.Configs;
+using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Interfaces.Services;
 using IdentityModel;
@@ -74,14 +77,7 @@ public class AuthService(
                     ? "AUTH_FAILED"
                     : response.Error;
 
-                var description = string.IsNullOrWhiteSpace(response.Error)
-                    ? response.ErrorDescription
-                    : $"{response.Error}: {response.ErrorDescription}";
-
-                return new Error(
-                    error,
-                    description ?? "Authentication failed."
-                );
+                return new Error(error, GetTokenErrorMessage(grantType, response));
             }
 
             return new TokenResult(
@@ -94,8 +90,34 @@ public class AuthService(
         {
             _logger.LogError(ex, "Cannot connect to Identity Server");
 
-            return new Error("SERVER_ERROR", "Cannot connect to Identity Server");
+            return new Error("SERVER_ERROR", MessageConstants.Auth.IdentityServerUnavailable);
         }
+    }
+
+    private static string GetTokenErrorMessage(string grantType, TokenResponse response)
+    {
+        if (response.Error == OidcConstants.TokenErrors.InvalidGrant)
+        {
+            return grantType == OidcConstants.GrantTypes.RefreshToken
+                ? MessageConstants.Auth.InvalidRefreshToken
+                : MessageConstants.User.InvalidEmailorPassword;
+        }
+
+        if (response.Error == OidcConstants.TokenErrors.UnsupportedGrantType)
+        {
+            return MessageConstants.Auth.UnsupportedGrantType;
+        }
+
+        if (grantType == OidcConstants.GrantTypes.Password &&
+            response.HttpStatusCode == HttpStatusCode.BadRequest &&
+            response.Json is { ValueKind: JsonValueKind.Object } json &&
+            !json.TryGetProperty("error", out _) &&
+            json.TryGetProperty("error_description", out _))
+        {
+            return MessageConstants.User.InvalidEmailorPassword;
+        }
+
+        return MessageConstants.User.AuthenticationFailed;
     }
 
     // ===============================
@@ -151,7 +173,7 @@ public class AuthService(
         if (response.IsError)
         {
             _logger.LogWarning("Revoke failed: {Error}", response.Error);
-            return new Error("REVOKE_FAILED", response.Error ?? "Unknown error");
+            return new Error("REVOKE_FAILED", MessageConstants.Auth.LogoutFailed);
         }
 
         var httpContext = _contextAccessor.HttpContext;

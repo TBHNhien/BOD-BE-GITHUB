@@ -14,9 +14,11 @@ namespace WebApi.Extensions
                 var statusCode = result.StatusCode == 0 ? (int)HttpStatusCode.OK : result.StatusCode;
                 return Results.StatusCode(statusCode);
             }
+            var errorStatusCode = result.StatusCode == 0 ? StatusCodes.Status400BadRequest : result.StatusCode;
             return Results.Problem(
+                title: MessageConstants.Http.ErrorTitle(errorStatusCode),
                 detail: result.Message,
-                statusCode: result.StatusCode == 0 ? StatusCodes.Status400BadRequest : result.StatusCode,
+                statusCode: errorStatusCode,
                 instance: context?.Request.Path);
         }
 
@@ -30,6 +32,7 @@ namespace WebApi.Extensions
                 return Results.Json(result, statusCode: statusCode);
             }
             return Results.Problem(
+                title: MessageConstants.Http.ErrorTitle(statusCode),
                 detail: result.Message,
                 statusCode: statusCode,
                 instance: context?.Request.Path);
