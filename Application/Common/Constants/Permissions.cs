@@ -208,11 +208,6 @@ public static class Permissions
         ];
     }
 
-    public static string[] Merge(params string[][] arrays)
-    {
-        return arrays.SelectMany(a => a).ToArray();
-    }
-
     #endregion
 
     #region Matrix
@@ -226,19 +221,6 @@ public static class Permissions
                 GetAll()
                     .Select(p => p.Code)
                     .ToArray()
-            },
-            {
-                AppRoleEnum.Manager,
-                Merge(
-                    [Role.ReadAll, Dashboard.ExecutiveRead],
-                    User.Manage
-                )
-            },
-            {
-                AppRoleEnum.Staff,
-                [
-                    Role.ReadAll
-                ]
             }
         };
     }

@@ -36,11 +36,9 @@ public class SeedDefaultDataCommandHandler(
     }
 
     private static readonly Dictionary<string, (string vi, string en)> _map = new()
-{
-    { nameof(AppRoleEnum.SuperAdministrator), ("Quản trị viên hệ thống", "Super Administrator") },
-    { nameof(AppRoleEnum.Manager), ("Cửa hàng trưởng", "Manager") },
-    { nameof(AppRoleEnum.Staff), ("Nhân viên", "Staff") }
-};
+    {
+        { nameof(AppRoleEnum.SuperAdministrator), ("Quản trị viên hệ thống", "Super Administrator") }
+    };
 
     public string GetRoleName(string roleName, string lang)
     {
@@ -56,9 +54,11 @@ public class SeedDefaultDataCommandHandler(
     private async Task<Dictionary<string, ApplicationRole>> SeedRoles(CancellationToken ct)
     {
         var rolesInDb = await roleRepository.GetAllAsync(cancellationToken: ct);
+        var seededRoles = new Dictionary<string, ApplicationRole>();
 
-        foreach (var roleName in Enum.GetNames(typeof(AppRoleEnum)))
+        foreach (var role in Permissions.RolePermissionMatrix.Matrix.Keys)
         {
+            var roleName = role.ToString();
             var code = roleName.ToUpperInvariant();
             var normalizedName = normalizer.NormalizeName(roleName);
             // A custom role may share the display name of a system role.
@@ -79,6 +79,7 @@ public class SeedDefaultDataCommandHandler(
                 existingRole.IsActive = true;
 
                 roleRepository.Update(existingRole);
+                seededRoles.Add(code, existingRole);
             }
             else
             {
@@ -92,17 +93,13 @@ public class SeedDefaultDataCommandHandler(
                 };
 
                 roleRepository.Add(newRole);
-                rolesInDb.Add(newRole);
+                seededRoles.Add(code, newRole);
             }
         }
 
         await roleRepository.SaveChangesAsync(ct);
 
-        var updatedRoles = rolesInDb
-           .Where(x => !string.IsNullOrEmpty(x.Code))
-           .ToDictionary(x => x.Code!, x => x);
-
-        return updatedRoles;
+        return seededRoles;
     }
     #endregion
 
@@ -263,7 +260,7 @@ public class SeedDefaultDataCommandHandler(
         Dictionary<string, ApplicationRole> roles,
         CancellationToken ct)
     {
-        await AssignUserRole(users["root"], roles[nameof(AppRoleEnum.SuperAdministrator).ToUpper()], ct);
+        await AssignUserRole(users["root"], roles[nameof(AppRoleEnum.SuperAdministrator).ToUpperInvariant()], ct);
 
         await userRepository.SaveChangesAsync();
     }
