@@ -59,7 +59,7 @@ public class RoleEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Role.Update)
             .WithName("Role.Update")
             .WithSummary("Update role")
-            .WithDescription("Update an existing role and optionally replace its policies.")
+            .WithDescription("Update an existing role. Use selectedPolicyIds to replace its policies or send an empty array to clear them. Omit the field or send null to keep the current policies.")
             .Accepts<UpdateRoleCommand>("application/json")
             .Produces<AppResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest);

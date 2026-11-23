@@ -38,14 +38,16 @@ public class UpdateRoleCommandHandler(
         var result = await uow.ExecuteInTransactionAsync(
             async ct =>
             {
-                var newIds = request.SelectedPolicyIds?.Distinct().ToHashSet();
+                var newIds = request.SelectedPolicyIds?.ToHashSet();
                 var currentIds = dbRole.RolePolicies.Select(x => x.PolicyId).ToHashSet();
 
-                if (newIds?.Count > 0 && !currentIds.SetEquals(newIds))
+                if (newIds is not null && !currentIds.SetEquals(newIds))
                 {
-                    var policies = await policyRepository.GetAllAsync(
-                   predicate: x => newIds.Contains(x.Id),
-                   cancellationToken: ct);
+                    List<Policy> policies = newIds.Count == 0
+                        ? []
+                        : await policyRepository.GetAllAsync(
+                            predicate: x => newIds.Contains(x.Id),
+                            cancellationToken: ct);
 
                     var newPermissions = policies.Select(policy => new RolePolicy
                     {
