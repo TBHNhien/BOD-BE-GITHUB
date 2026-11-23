@@ -10,6 +10,15 @@ namespace Infrastructure.Repositories.System;
 public class RoleRepository(IDbContextResolver dbContextResolver)
     : BaseRepository<ApplicationRole>(dbContextResolver), IRoleRepository
 {
+    public Task<ApplicationRole?> GetForDeleteAsync(ulong id, CancellationToken cancellationToken) =>
+        GetDbContext().Set<ApplicationRole>()
+            // Lock the role while checking assignments so new foreign-key references cannot be added.
+            .FromSql($"""SELECT * FROM "AspNetRoles" WHERE id = {checked((long)id)} FOR UPDATE""")
+            .Include(role => role.RolePolicies)
+            .Include(role => role.UserRoles)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task AcquireCodeAllocationLockAsync(CancellationToken cancellationToken)
     {
         var database = GetDbContext().Database;
