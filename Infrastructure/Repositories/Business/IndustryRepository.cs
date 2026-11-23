@@ -27,12 +27,10 @@ public class IndustryRepository(IDbContextResolver dbContextResolver)
     }
 
     public async Task<bool> CodeExistsAsync(
-        string code, ulong? excludingId = null, CancellationToken cancellationToken = default)
+        string code, CancellationToken cancellationToken = default)
     {
         using var scope = GetDbContext().DisableSoftDelete();
-        return await AnyAsync(
-            industry => industry.Code == code && (!excludingId.HasValue || industry.Id != excludingId.Value),
-            cancellationToken);
+        return await AnyAsync(industry => industry.Code == code, cancellationToken);
     }
 
     public Task<Industry?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken) =>

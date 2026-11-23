@@ -78,6 +78,14 @@ public class AuditSaveChangesInterceptor(
         return await base.SavedChangesAsync(eventData, result, cancellationToken);
     }
 
+    public override Task SaveChangesFailedAsync(
+        DbContextErrorEventData eventData,
+        CancellationToken cancellationToken = default)
+    {
+        _pendingAddedLogs.Clear();
+        return base.SaveChangesFailedAsync(eventData, cancellationToken);
+    }
+
     private void UpdateEntities(DbContext? context)
     {
         if (context == null) return;

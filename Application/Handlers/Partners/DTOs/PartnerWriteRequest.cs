@@ -5,7 +5,6 @@ namespace Application.Handlers.Partners.DTOs;
 
 public class PartnerWriteRequest
 {
-    public string Code { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string Name { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string PartnerType { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string? ContactName { get; set => field = TrimOptional(value); }
@@ -17,7 +16,6 @@ public class PartnerWriteRequest
 
     internal void ApplyTo(Partner partner)
     {
-        partner.Code = Code;
         partner.Name = Name;
         partner.PartnerType = PartnerType;
         partner.ContactName = ContactName;
@@ -35,8 +33,6 @@ internal class PartnerWriteRequestValidator : AbstractValidator<PartnerWriteRequ
 {
     public PartnerWriteRequestValidator()
     {
-        RuleFor(x => x.Code).NotEmpty().MaximumLength(100)
-            .Must(HasNoNullCharacter).WithMessage("Code must not contain null characters.");
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200)
             .Must(HasNoNullCharacter).WithMessage("Name must not contain null characters.");
         RuleFor(x => x.PartnerType).NotEmpty().MaximumLength(50)

@@ -59,9 +59,13 @@ public class SeedDefaultDataCommandHandler(
 
         foreach (var roleName in Enum.GetNames(typeof(AppRoleEnum)))
         {
-            var code = roleName.ToUpper();
+            var code = roleName.ToUpperInvariant();
+            var normalizedName = normalizer.NormalizeName(roleName);
+            // A custom role may share the display name of a system role.
             var existingRole = rolesInDb.FirstOrDefault(x =>
-                x.Name == roleName || x.Code == code);
+                string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase))
+                ?? rolesInDb.FirstOrDefault(x => x.NormalizedName == normalizedName ||
+                    (string.IsNullOrEmpty(x.Code) && x.Name == roleName));
 
             var name = GetRoleName(roleName, "vi");
             var nameEn = GetRoleName(roleName, "en");
@@ -71,7 +75,7 @@ public class SeedDefaultDataCommandHandler(
                 existingRole.Code = code;
                 existingRole.Name = name;
                 existingRole.NameEn = nameEn;
-                existingRole.NormalizedName = normalizer.NormalizeName(roleName);
+                existingRole.NormalizedName = normalizedName;
                 existingRole.IsActive = true;
 
                 roleRepository.Update(existingRole);
@@ -83,7 +87,7 @@ public class SeedDefaultDataCommandHandler(
                     Code = code,
                     Name = name,
                     NameEn = nameEn,
-                    NormalizedName = normalizer.NormalizeName(roleName),
+                    NormalizedName = normalizedName,
                     IsActive = true
                 };
 

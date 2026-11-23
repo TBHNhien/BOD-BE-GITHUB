@@ -50,10 +50,11 @@ public class RoleEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Role.Create)
             .WithName("Role.Create")
             .WithSummary("Create role")
-            .WithDescription("Create a new role and optionally assign policies.")
+            .WithDescription("The server generates the code from the name (up to 10 characters). Policies are optional.")
             .Accepts<CreateRoleCommand>("application/json")
             .Produces<AppResponse>(StatusCodes.Status200OK)
-            .ProducesValidationProblem(StatusCodes.Status400BadRequest);
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPatch("/{id}", UpdateRoleAsync)
             .RequireAuthorization(Permissions.Role.Update)

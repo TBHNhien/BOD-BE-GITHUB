@@ -15,4 +15,10 @@ public interface IUnitOfWork
         IsolationLevel isolation = IsolationLevel.ReadCommitted,
         CancellationToken cancellationToken = default
     );
+
+    // The action generates a fresh code and stages all related writes on every attempt.
+    Task<TResult> ExecuteWithCodeRetryAsync<TEntity, TResult>(
+        Func<CancellationToken, Task<TResult>> action,
+        CancellationToken cancellationToken = default
+    ) where TEntity : class;
 }

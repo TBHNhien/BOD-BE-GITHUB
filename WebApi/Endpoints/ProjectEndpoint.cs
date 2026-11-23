@@ -73,6 +73,7 @@ public class ProjectEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Project.Create)
             .WithName("Project.Create")
             .WithSummary("Create a project with its configuration and optional initial finance")
+            .WithDescription("The server generates the code from the name (up to 10 characters).")
             .Accepts<CreateProjectCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
@@ -82,12 +83,11 @@ public class ProjectEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Project.Update)
             .WithName("Project.Update")
             .WithSummary("Update a project")
-            .WithDescription("Send configuration or industryIds to update them. An empty industryIds array clears the links.")
+            .WithDescription("The code stays fixed. Send configuration or industryIds to update them. An empty industryIds array clears the links.")
             .Accepts<UpdateProjectCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPatch("/{id}/status", UpdateProjectStatusAsync)
             .RequireAuthorization(Permissions.Project.Update)

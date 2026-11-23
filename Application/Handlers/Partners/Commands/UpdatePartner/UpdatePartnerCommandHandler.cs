@@ -17,9 +17,6 @@ public class UpdatePartnerCommandHandler(IPartnerRepository partnerRepository, I
             if (partner == null)
                 return AppResponse.Fail(MessageConstants.Partner.NotFound, statusCode: HttpStatusCode.NotFound);
 
-            if (partner.Code != request.Code && await partnerRepository.CodeExistsAsync(request.Code, request.Id, ct))
-                return AppResponse.Fail(MessageConstants.Partner.AlreadyExists, statusCode: HttpStatusCode.Conflict);
-
             request.ApplyTo(partner);
             return AppResponse.Success(MessageConstants.Partner.UpdatedSuccessfully);
         }, cancellationToken: cancellationToken);

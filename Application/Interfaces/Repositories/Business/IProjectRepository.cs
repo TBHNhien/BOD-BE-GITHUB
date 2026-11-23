@@ -7,7 +7,7 @@ namespace Application.Interfaces.Repositories.Business;
 
 public interface IProjectRepository : IBaseRepository<Project>
 {
-    Task<bool> CodeExistsAsync(string code, ulong? excludingId = null, CancellationToken cancellationToken = default);
+    Task<bool> CodeExistsAsync(string code, CancellationToken cancellationToken = default);
     Task<Project?> GetForUpdateAsync(
         ulong id, bool includeConfiguration, bool includeIndustries, CancellationToken cancellationToken);
     Task<int> CountIndustriesAsync(ulong[] ids, CancellationToken cancellationToken);

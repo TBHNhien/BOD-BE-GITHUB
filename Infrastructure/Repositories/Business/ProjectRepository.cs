@@ -13,12 +13,11 @@ public class ProjectRepository(IDbContextResolver dbContextResolver)
     : BaseRepository<Project>(dbContextResolver), IProjectRepository
 {
     public async Task<bool> CodeExistsAsync(
-        string code, ulong? excludingId = null, CancellationToken cancellationToken = default)
+        string code, CancellationToken cancellationToken = default)
     {
         // The unique index reserves codes of soft-deleted projects too.
         using var scope = GetDbContext().DisableSoftDelete();
-        return await AnyAsync(x => x.Code == code && (!excludingId.HasValue || x.Id != excludingId.Value),
-            cancellationToken);
+        return await AnyAsync(x => x.Code == code, cancellationToken);
     }
 
     public async Task<Project?> GetForUpdateAsync(

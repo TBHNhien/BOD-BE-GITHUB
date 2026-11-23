@@ -7,6 +7,8 @@ public interface IRoleRepository : IBaseRepository<ApplicationRole>
 {
     public Task<List<ulong>> GetAdminRoleIds(CancellationToken cancellationToken = default);
 
+    Task AcquireCodeAllocationLockAsync(CancellationToken cancellationToken);
+
     #region UserRoles
 
     public Task<bool> AnyUserRolesAsync(
