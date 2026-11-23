@@ -25,7 +25,6 @@ public class UpdateUserCommand : IRequest<AppResponse>
     public GenderEnum? Gender { get; set; }
     public MaritalStatusEnum? MaritalStatus { get; set; }
     public bool Status { get; set; } = true;
-    public ulong? ManagerId { get; set; }
     public List<ulong>? RoleIds { get; set; }
     [JsonIgnore]
     public bool IsCurrentUser { get; set; }
