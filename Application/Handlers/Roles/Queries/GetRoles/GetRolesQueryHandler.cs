@@ -3,6 +3,7 @@ using Application.Common.Extensions;
 using Application.Common.Models;
 using Application.Interfaces.Paginate;
 using Application.Interfaces.Repositories.System;
+using Application.Interfaces.Services;
 using Domain.Entities.System;
 using Domain.Enums;
 using MediatR;
@@ -10,7 +11,8 @@ using MediatR;
 namespace Application.Handlers.Roles.Queries.GetRoles;
 
 public class GetRolesQueryHandler(
-    IRoleRepository roleRepository
+    IRoleRepository roleRepository,
+    ICurrentUserService currentUserService
 ) : IRequestHandler<GetRolesQuery, AppResponse<IPaginate<GetRolesResponse>>>
 {
     public async Task<AppResponse<IPaginate<GetRolesResponse>>> Handle(
@@ -29,9 +31,11 @@ public class GetRolesQueryHandler(
             x => x.NameEn,
             x => x.Code);
 
+        var superAdministratorCode = nameof(AppRoleEnum.SuperAdministrator).ToUpperInvariant();
+        var currentRoleIds = currentUserService.RoleIds;
         var roles = await roleRepository.GetPagingListAsync<GetRolesResponse>(
             predicate: searchPredicate.AndAlso(x =>
-                x.Code != nameof(AppRoleEnum.SuperAdministrator)
+                (x.Code != superAdministratorCode || currentRoleIds.Contains(x.Id))
                 && (!request.IsActive.HasValue || x.IsActive == request.IsActive.Value)),
 
             orderBy: x => x.OrderBy(x => x.Id).ThenBy(x => x.Code),

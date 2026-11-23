@@ -102,6 +102,7 @@ public static class MessageConstants
         public static string AlreadyExists => L.Get("Role_AlreadyExists");
         public static string CannotDeactivateWhenHasUsers => L.Get("Role_CannotDeactivateWhenHasUsers");
         public static string CannotDeleteWhenHasUsers => L.Get("Role_CannotDeleteWhenHasUsers");
+        public static string CannotUpdateSuperAdministrator => L.Get("Role_CannotUpdateSuperAdministrator");
     }
 
     public static class Deal

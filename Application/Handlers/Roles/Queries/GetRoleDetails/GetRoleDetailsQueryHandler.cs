@@ -5,13 +5,15 @@ namespace Application.Handlers.Roles.Queries.GetRoleDetails;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Interfaces.Repositories.System;
+using Application.Interfaces.Services;
 using Domain.Enums;
 using MediatR;
 using System.Net;
 
 public class GetRoleDetailsQueryHandler(
     IRoleRepository roleRepository,
-    IRolePolicyRepository rolePolicyRepository
+    IRolePolicyRepository rolePolicyRepository,
+    ICurrentUserService currentUserService
 ) : IRequestHandler<GetRoleDetailsQuery, AppResponse<GetRoleDetailsResponse>>
 {
     public async Task<AppResponse<GetRoleDetailsResponse>> Handle(
@@ -19,9 +21,11 @@ public class GetRoleDetailsQueryHandler(
         CancellationToken cancellationToken
     )
     {
+        var superAdministratorCode = nameof(AppRoleEnum.SuperAdministrator).ToUpperInvariant();
+        var hasRequestedRole = currentUserService.RoleIds.Contains(request.Id);
         var dbRole = await roleRepository.FirstOrDefaultAsync(
-            predicate: x => x.Code != nameof(AppRoleEnum.SuperAdministrator).ToUpper()
-                         && x.Id == request.Id,
+            predicate: x => x.Id == request.Id
+                         && (x.Code != superAdministratorCode || hasRequestedRole),
             cancellationToken: cancellationToken
         );
 
@@ -51,7 +55,8 @@ public class GetRoleDetailsQueryHandler(
                 .Select(x => new PolicyDTO
                 {
                     Name = x.Policy!.Name,
-                    Code = x.Policy.Code
+                    Code = x.Policy.Code,
+                    Description = x.Policy.Description
                 })
                 .ToList()
         };

@@ -3,6 +3,7 @@ using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.System;
 using Domain.Entities.System;
+using Domain.Enums;
 using Mapster;
 using MediatR;
 using System.Net;
@@ -29,6 +30,13 @@ public class UpdateRoleCommandHandler(
 
         if (dbRole == null)
             return AppResponse.Fail(message: MessageConstants.Role.NotFound, statusCode: HttpStatusCode.NotFound);
+
+        if (string.Equals(dbRole.Code, nameof(AppRoleEnum.SuperAdministrator), StringComparison.OrdinalIgnoreCase))
+        {
+            return AppResponse.Fail(
+                message: MessageConstants.Role.CannotUpdateSuperAdministrator,
+                statusCode: HttpStatusCode.Forbidden);
+        }
 
         if (request.IsActive == false && dbRole.UserRoles.Count > 0)
             return AppResponse.Fail(message: MessageConstants.Role.CannotDeactivateWhenHasUsers);

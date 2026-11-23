@@ -59,10 +59,11 @@ public class RoleEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Role.Update)
             .WithName("Role.Update")
             .WithSummary("Update role")
-            .WithDescription("Update an existing role. Use selectedPolicyIds to replace its policies or send an empty array to clear them. Omit the field or send null to keep the current policies.")
+            .WithDescription("Update an existing role. Use selectedPolicyIds to replace its policies or send an empty array to clear them. Omit the field or send null to keep the current policies. The Super Administrator role is read-only.")
             .Accepts<UpdateRoleCommand>("application/json")
             .Produces<AppResponse>(StatusCodes.Status200OK)
-            .ProducesValidationProblem(StatusCodes.Status400BadRequest);
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         group.MapDelete("/{id}", DeleteRoleAsync)
             .RequireAuthorization(Permissions.Role.Delete)
