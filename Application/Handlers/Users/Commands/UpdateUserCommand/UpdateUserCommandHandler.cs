@@ -84,22 +84,6 @@ public class UpdateUserCommandHandler(
                     message: HttpStatusCode.Forbidden.ToString(),
                     statusCode: HttpStatusCode.Forbidden);
             }
-            
-            if (request.ManagerId == null || request.ManagerId == 0) 
-                return AppResponse.Fail(MessageConstants.User.ManagerRequired);
-            
-            if (request.ManagerId == dbUser.Id)
-                return AppResponse.Fail(MessageConstants.User.CannotBeOwnManager);
-
-            var managerExists = await userRepository.AnyAsync(
-                predicate: x => x.Id == request.ManagerId,
-                cancellationToken: cancellationToken
-            );
-            
-            if (!managerExists)
-                return AppResponse.Fail(MessageConstants.User.ManagerNotFound);
-
-            dbUser.ManagerId = request.ManagerId;
         }
 
         var result = await uow.ExecuteInTransactionAsync(

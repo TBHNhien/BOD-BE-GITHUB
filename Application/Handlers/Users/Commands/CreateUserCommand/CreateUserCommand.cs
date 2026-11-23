@@ -11,7 +11,6 @@ public class CreateUserCommand : IRequest<AppResponse>
     public required string Username { get; set; }
     public string? Password { get; set; }
     public string? ConfirmPassword { get; set;  }
-    public ulong? ManagerId { get; set; }
     [MaxLength(AppConstants.MaxCommonLength)]
     public string? Email { get; set; }
 

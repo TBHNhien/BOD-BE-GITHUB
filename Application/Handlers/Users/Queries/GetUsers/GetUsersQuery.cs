@@ -24,6 +24,9 @@ public class UserReponse : ModificationAuditedEntity
     public UserStatusEnum Status { get; set; }
     public FileAttachmentResponse? Avatar { get; set; }
     public IList<RoleReponse> UserRoles { get; set; } = [];
+    public string? RoleName => UserRoles
+        .Where(role => !string.IsNullOrWhiteSpace(role.Name))
+        .MinBy(role => role.Id)?.Name;
     public DateTime? LastLogin { get; set; }
 
     private class Mapping : IRegister

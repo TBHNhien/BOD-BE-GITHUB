@@ -60,10 +60,6 @@ public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
             .Must(x => x != null && x.Count == 1)
             .WithMessage(MessageConstants.User.OnlyOneRole);
 
-        RuleFor(x => x.ManagerId)
-            .NotEmpty()
-            .WithMessage(MessageConstants.User.ManagerRequired);
-
         RuleFor(x => x.Status)
             .NotNull()
             .WithMessage(MessageConstants.User.StatusRequired);
