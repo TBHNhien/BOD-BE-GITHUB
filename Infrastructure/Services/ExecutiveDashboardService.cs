@@ -122,7 +122,7 @@ public class ExecutiveDashboardService(
             .CountAsync(p => p.ScheduleStatus == nameof(ScheduleStatus.ON_TRACK), cancellationToken);
 
         var projectsAdded = await context.Projects
-            .CountAsync(p => p.CreatedAt >= fromUtc && p.CreatedAt <= toUtc, cancellationToken);
+            .CountAsync(p => p.StartDate >= period.FromDate && p.StartDate <= period.ToDate && p.DeletedAt == null, cancellationToken);
 
         var totalSaasProducts = await context.Products.CountAsync(cancellationToken);
         var revenueSaasProducts = await context.ProjectProducts
@@ -235,7 +235,8 @@ public class ExecutiveDashboardService(
             .Include(p => p.ProjectIndustries)
                 .ThenInclude(pi => pi.Industry)
             .Include(p => p.Finances)
-            .OrderByDescending(p => p.CreatedAt)
+            .Where(p => p.StartDate >= period.FromDate && p.StartDate <= period.ToDate && p.DeletedAt == null)
+            .OrderByDescending(p => p.StartDate)
             .Take(30)
             .ToListAsync(cancellationToken);
 
@@ -272,7 +273,8 @@ public class ExecutiveDashboardService(
         int notAssessedCount = projectItems.Count(p => p.ScheduleStatus == nameof(ScheduleStatus.NOT_ASSESSED));
         int highRiskCount = atRiskCount + delayedCount;
 
-        int totalProjectCount = await context.Projects.CountAsync(cancellationToken);
+        int totalProjectCount = await context.Projects
+            .CountAsync(p => p.StartDate >= period.FromDate && p.StartDate <= period.ToDate && p.DeletedAt == null, cancellationToken);
 
         // 2. Retrieve SaaS products performance
         var products = await context.Products
@@ -403,20 +405,65 @@ public class ExecutiveDashboardService(
         CancellationToken cancellationToken)
     {
         var points = new List<FinancialTrendPointDto>();
+        List<(int Year, int Month)> targetMonths = [];
 
-        // Retrieve 6 most recent monthly data points up to ToDate (simulating T1 -> T6)
-        for (int i = 5; i >= 0; i--)
+        if (period.PeriodType == nameof(DashboardPeriodType.Year))
         {
-            var targetMonth = period.ToDate.AddMonths(-i);
-            var mStart = new DateOnly(targetMonth.Year, targetMonth.Month, 1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            var mEnd = new DateOnly(targetMonth.Year, targetMonth.Month, DateTime.DaysInMonth(targetMonth.Year, targetMonth.Month)).ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+            // Trả đủ 12 tháng từ T1 -> T12 của năm đó
+            int year = period.ToDate.Year;
+            for (int m = 1; m <= 12; m++)
+            {
+                targetMonths.Add((year, m));
+            }
+        }
+        else if (period.PeriodType == nameof(DashboardPeriodType.Quarter))
+        {
+            // Trả đúng các tháng của Quý đó (Q1: 1..3; Q2: 4..6; Q3: 7..9; Q4: 10..12)
+            int qYear = period.FromDate.Year;
+            for (int m = period.FromDate.Month; m <= period.ToDate.Month; m++)
+            {
+                targetMonths.Add((qYear, m));
+            }
+        }
+        else if (period.PeriodType == nameof(DashboardPeriodType.Month))
+        {
+            // Đúng 1 cột duy nhất của tháng đang lọc
+            targetMonths.Add((period.ToDate.Year, period.ToDate.Month));
+        }
+        else
+        {
+            // Custom hoặc Day: lấy tất cả các tháng nằm trong khoảng FromDate -> ToDate
+            var cur = new DateOnly(period.FromDate.Year, period.FromDate.Month, 1);
+            while (cur <= period.ToDate)
+            {
+                targetMonths.Add((cur.Year, cur.Month));
+                cur = cur.AddMonths(1);
+            }
+        }
 
-            var monthFinances = await context.ProjectFinances
-                .AsNoTracking()
-                .Where(f => f.RecordedAt >= mStart && f.RecordedAt <= mEnd && f.Project.DeletedAt == null)
-                .ToListAsync(cancellationToken);
+        if (targetMonths.Count == 0)
+        {
+            return points;
+        }
 
-            var latestMonthFinances = monthFinances
+        // Truy vấn 1 lần duy nhất cho toàn bộ khoảng thời gian
+        var firstMonth = targetMonths.First();
+        var lastMonth = targetMonths.Last();
+        var minDate = new DateOnly(firstMonth.Year, firstMonth.Month, 1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var maxDate = new DateOnly(lastMonth.Year, lastMonth.Month, DateTime.DaysInMonth(lastMonth.Year, lastMonth.Month)).ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+
+        var allFinances = await context.ProjectFinances
+            .AsNoTracking()
+            .Where(f => f.RecordedAt >= minDate && f.RecordedAt <= maxDate && f.Project.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var (year, month) in targetMonths)
+        {
+            var mStart = new DateOnly(year, month, 1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            var mEnd = new DateOnly(year, month, DateTime.DaysInMonth(year, month)).ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+
+            var latestMonthFinances = allFinances
+                .Where(f => f.RecordedAt >= mStart && f.RecordedAt <= mEnd)
                 .GroupBy(f => f.ProjectId)
                 .Select(g => g.OrderByDescending(f => f.RecordedAt).First())
                 .ToList();
@@ -429,7 +476,7 @@ public class ExecutiveDashboardService(
 
             points.Add(new FinancialTrendPointDto
             {
-                Label = $"T{targetMonth.Month}",
+                Label = $"T{month}",
                 Revenue = mRev,
                 Cost = mCost,
                 PnL = mPnl
@@ -477,9 +524,9 @@ public class ExecutiveDashboardService(
             case DashboardPeriodType.Quarter:
             {
                 int year = filter.Year ?? (filter.ToDate?.Year ?? now.Year);
-                int quarter = filter.Quarter ?? (filter.ToDate.HasValue
+                int quarter = Math.Clamp(filter.Quarter ?? (filter.ToDate.HasValue
                     ? (filter.ToDate.Value.Month - 1) / 3 + 1
-                    : (now.Month - 1) / 3 + 1);
+                    : (now.Month - 1) / 3 + 1), 1, 4);
 
                 int startMonth = (quarter - 1) * 3 + 1;
                 int endMonth = startMonth + 2;
@@ -519,7 +566,7 @@ public class ExecutiveDashboardService(
             default:
             {
                 int year = filter.Year ?? (filter.ToDate?.Year ?? now.Year);
-                int month = filter.Month ?? (filter.ToDate?.Month ?? now.Month);
+                int month = Math.Clamp(filter.Month ?? (filter.ToDate?.Month ?? now.Month), 1, 12);
 
                 fromDate = new DateOnly(year, month, 1);
                 toDate = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
