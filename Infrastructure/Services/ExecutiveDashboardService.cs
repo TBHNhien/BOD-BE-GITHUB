@@ -4,7 +4,6 @@ using Domain.Entities.Business;
 using Domain.Enums;
 using Infrastructure.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.Services;
 
@@ -19,148 +18,139 @@ public class ExecutiveDashboardService(
         var period = ResolvePeriod(filter);
         var fromUtc = period.FromDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var toUtc = period.ToDate.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
-        var compareFromUtc = period.CompareFromDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var compareToUtc = period.CompareToDate.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
 
-        // 1. Retrieve current period financial data
-        var currentFinances = await context.ProjectFinances
+        // 1. Retrieve current period projects (by StartDate) and calculate financial performance (excluding CANCELLED)
+        var currentProjects = await context.Projects
             .AsNoTracking()
-            .Where(f => f.RecordedAt >= fromUtc && f.RecordedAt <= toUtc && f.Project.DeletedAt == null)
+            .Include(p => p.Finances)
+            .Where(p => p.StartDate >= period.FromDate && p.StartDate <= period.ToDate && p.DeletedAt == null)
             .ToListAsync(cancellationToken);
+
+        var currentFinancialProjects = currentProjects
+            .Where(p => p.Status != nameof(ProjectStatus.CANCELLED))
+            .ToList();
 
         decimal revenue = 0;
         decimal cost = 0;
         decimal pnl = 0;
 
-        if (currentFinances.Count > 0)
+        foreach (var p in currentFinancialProjects)
         {
-            var latestFinances = currentFinances
-                .GroupBy(f => f.ProjectId)
-                .Select(g => g.OrderByDescending(f => f.RecordedAt).First())
-                .ToList();
-
-            revenue = latestFinances.Sum(f => f.ContractRevenue);
-            cost = latestFinances.Sum(f => f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost);
-            pnl = latestFinances.Sum(f => (f.ForecastPnL.HasValue && f.ForecastPnL.Value != 0)
-                ? f.ForecastPnL.Value
-                : (f.ContractRevenue - (f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost)));
-        }
-        else
-        {
-            // Fallback: Retrieve latest finances of active projects in the period
-            var activeProjectFinances = await context.Projects
-                .AsNoTracking()
-                .Where(p => p.StartDate <= period.ToDate && (p.ActualEndDate == null || p.ActualEndDate >= period.FromDate) && p.DeletedAt == null)
-                .SelectMany(p => p.Finances.OrderByDescending(f => f.RecordedAt).Take(1))
-                .ToListAsync(cancellationToken);
-
-            if (activeProjectFinances.Count > 0)
+            var latestFinance = p.Finances.OrderByDescending(f => f.RecordedAt).FirstOrDefault();
+            if (latestFinance != null)
             {
-                revenue = activeProjectFinances.Sum(f => f.ContractRevenue);
-                cost = activeProjectFinances.Sum(f => f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost);
-                pnl = activeProjectFinances.Sum(f => (f.ForecastPnL.HasValue && f.ForecastPnL.Value != 0)
-                    ? f.ForecastPnL.Value
-                    : (f.ContractRevenue - (f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost)));
+                revenue += latestFinance.ContractRevenue;
+                decimal pCost = latestFinance.ActualCostCumulative > 0 ? latestFinance.ActualCostCumulative : latestFinance.BudgetCost;
+                cost += pCost;
+                pnl += (latestFinance.ForecastPnL.HasValue && latestFinance.ForecastPnL.Value != 0)
+                    ? latestFinance.ForecastPnL.Value
+                    : (latestFinance.ContractRevenue - pCost);
             }
         }
 
-        // 2. Retrieve comparison period financial data
-        var compareFinances = await context.ProjectFinances
+        // 2. Retrieve comparison period financial data based on non-cancelled projects starting in the comparison period
+        var compareProjects = await context.Projects
             .AsNoTracking()
-            .Where(f => f.RecordedAt >= compareFromUtc && f.RecordedAt <= compareToUtc && f.Project.DeletedAt == null)
+            .Include(p => p.Finances)
+            .Where(p => p.StartDate >= period.CompareFromDate
+                        && p.StartDate <= period.CompareToDate
+                        && p.DeletedAt == null
+                        && p.Status != nameof(ProjectStatus.CANCELLED))
             .ToListAsync(cancellationToken);
 
         decimal compareRevenue = 0;
         decimal comparePnl = 0;
 
-        if (compareFinances.Count > 0)
+        foreach (var p in compareProjects)
         {
-            var latestCompareFinances = compareFinances
-                .GroupBy(f => f.ProjectId)
-                .Select(g => g.OrderByDescending(f => f.RecordedAt).First())
-                .ToList();
-
-            compareRevenue = latestCompareFinances.Sum(f => f.ContractRevenue);
-            comparePnl = latestCompareFinances.Sum(f => (f.ForecastPnL.HasValue && f.ForecastPnL.Value != 0)
-                ? f.ForecastPnL.Value
-                : (f.ContractRevenue - (f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost)));
+            var latestFinance = p.Finances.OrderByDescending(f => f.RecordedAt).FirstOrDefault();
+            if (latestFinance != null)
+            {
+                compareRevenue += latestFinance.ContractRevenue;
+                decimal pCost = latestFinance.ActualCostCumulative > 0 ? latestFinance.ActualCostCumulative : latestFinance.BudgetCost;
+                comparePnl += (latestFinance.ForecastPnL.HasValue && latestFinance.ForecastPnL.Value != 0)
+                    ? latestFinance.ForecastPnL.Value
+                    : (latestFinance.ContractRevenue - pCost);
+            }
         }
 
         decimal revenueGrowth = compareRevenue > 0
             ? Math.Round(((revenue - compareRevenue) / compareRevenue) * 100, 1)
-            : 0;
+            : 0m;
 
         decimal pnlGrowth = comparePnl > 0
             ? Math.Round(((pnl - comparePnl) / comparePnl) * 100, 1)
-            : 0;
+            : 0m;
 
         decimal costRatio = revenue > 0
             ? Math.Round((cost / revenue) * 100, 1)
-            : 0;
+            : 0m;
 
         decimal netMargin = revenue > 0
             ? Math.Round((pnl / revenue) * 100, 1)
-            : 0;
+            : 0m;
 
         const decimal annualTargetMargin = 32.0m;
         decimal exceedTargetPoints = revenue > 0
             ? Math.Round(netMargin - annualTargetMargin, 1)
-            : 0;
+            : 0m;
 
-        decimal grossProfit = revenue > cost ? Math.Round(revenue - cost, 2) : 0;
-        decimal operatingCost = 0;
+        decimal grossProfit = Math.Round(revenue - cost, 2);
+        decimal operatingCost = 0m;
         decimal netProfit = pnl;
 
-        // 3. Financial trend data points
-        var monthlyTrend = await GenerateTrendPointsAsync(period, cancellationToken);
+        // 3. Financial trend data points (reusing currentFinancialProjects to guarantee exact match with FinancialPerformance)
+        var monthlyTrend = GenerateTrendPoints(period, currentFinancialProjects);
 
-        // 4. KPI cards summary
-        var totalActiveProjects = await context.Projects
-            .CountAsync(p => p.Status == nameof(ProjectStatus.IN_PROGRESS), cancellationToken);
+        // 4. KPI cards summary (ProjectsKpi scoped to StartDate in selected period)
+        var totalActiveProjects = currentProjects
+            .Count(p => p.Status == nameof(ProjectStatus.IN_PROGRESS));
 
-        var onScheduleProjects = await context.Projects
-            .CountAsync(p => p.ScheduleStatus == nameof(ScheduleStatus.ON_TRACK), cancellationToken);
+        var onScheduleProjects = currentProjects
+            .Count(p => p.Status == nameof(ProjectStatus.IN_PROGRESS)
+                        && p.ScheduleStatus == nameof(ScheduleStatus.ON_TRACK));
 
-        var projectsAdded = await context.Projects
-            .CountAsync(p => p.StartDate >= period.FromDate && p.StartDate <= period.ToDate && p.DeletedAt == null, cancellationToken);
+        var projectsAdded = currentProjects.Count;
 
         var totalSaasProducts = await context.Products.CountAsync(cancellationToken);
         var revenueSaasProducts = await context.ProjectProducts
-            .Where(pp => pp.Project.DeletedAt == null)
+            .Where(pp => pp.Project.DeletedAt == null
+                         && pp.Product.DeletedAt == null
+                         && pp.Project.Status != nameof(ProjectStatus.CANCELLED))
             .Select(pp => pp.ProductId)
             .Distinct()
             .CountAsync(cancellationToken);
 
-        // Calculate SaaS revenue growth compared to comparison period
-        var currentSaasFinances = await context.ProjectProducts
-            .Where(pp => pp.Project.DeletedAt == null)
-            .SelectMany(pp => pp.Project.Finances.Where(f => f.RecordedAt >= fromUtc && f.RecordedAt <= toUtc))
+        // Calculate SaaS revenue growth compared to comparison period based on non-cancelled projects starting in each period
+        var currentSaasProjects = await context.Projects
+            .AsNoTracking()
+            .Include(p => p.Finances)
+            .Where(p => p.DeletedAt == null
+                        && p.Status != nameof(ProjectStatus.CANCELLED)
+                        && p.StartDate >= period.FromDate
+                        && p.StartDate <= period.ToDate
+                        && p.ProjectProducts.Any(pp => pp.Product.DeletedAt == null))
             .ToListAsync(cancellationToken);
 
-        var currentSaasRevenue = currentSaasFinances
-            .GroupBy(f => f.ProjectId)
-            .Select(g => g.OrderByDescending(f => f.RecordedAt).First())
-            .Sum(f => f.ContractRevenue);
+        var currentSaasRevenue = currentSaasProjects
+            .Sum(p => p.Finances.OrderByDescending(f => f.RecordedAt).FirstOrDefault()?.ContractRevenue ?? 0);
 
-        var compareSaasFinances = await context.ProjectProducts
-            .Where(pp => pp.Project.DeletedAt == null)
-            .SelectMany(pp => pp.Project.Finances.Where(f => f.RecordedAt >= compareFromUtc && f.RecordedAt <= compareToUtc))
+        var compareSaasProjects = await context.Projects
+            .AsNoTracking()
+            .Include(p => p.Finances)
+            .Where(p => p.DeletedAt == null
+                        && p.Status != nameof(ProjectStatus.CANCELLED)
+                        && p.StartDate >= period.CompareFromDate
+                        && p.StartDate <= period.CompareToDate
+                        && p.ProjectProducts.Any(pp => pp.Product.DeletedAt == null))
             .ToListAsync(cancellationToken);
 
-        var compareSaasRevenue = compareSaasFinances
-            .GroupBy(f => f.ProjectId)
-            .Select(g => g.OrderByDescending(f => f.RecordedAt).First())
-            .Sum(f => f.ContractRevenue);
+        var compareSaasRevenue = compareSaasProjects
+            .Sum(p => p.Finances.OrderByDescending(f => f.RecordedAt).FirstOrDefault()?.ContractRevenue ?? 0);
 
-        decimal saasGrowthPercent = 0;
-        if (compareSaasRevenue > 0)
-        {
-            saasGrowthPercent = Math.Round(((currentSaasRevenue - compareSaasRevenue) / compareSaasRevenue) * 100, 1);
-        }
-        else if (currentSaasRevenue > 0)
-        {
-            saasGrowthPercent = 100m;
-        }
+        decimal saasGrowthPercent = compareSaasRevenue > 0
+            ? Math.Round(((currentSaasRevenue - compareSaasRevenue) / compareSaasRevenue) * 100, 1)
+            : 0m;
 
         var totalPartners = await context.Partners.CountAsync(cancellationToken);
         var newPartnersInPeriod = await context.Partners
@@ -224,27 +214,70 @@ public class ExecutiveDashboardService(
         CancellationToken cancellationToken = default)
     {
         var period = ResolvePeriod(filter);
-        var fromUtc = period.FromDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var toUtc = period.ToDate.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
-        var compareFromUtc = period.CompareFromDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var compareToUtc = period.CompareToDate.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
 
-        // 1. Retrieve projects portfolio
-        var projects = await context.Projects
+        // 1. Retrieve all projects starting in the period so Summary is accurate (not truncated by Take(30))
+        var allPeriodProjects = await context.Projects
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(p => p.ProjectIndustries)
                 .ThenInclude(pi => pi.Industry)
             .Include(p => p.Finances)
             .Where(p => p.StartDate >= period.FromDate && p.StartDate <= period.ToDate && p.DeletedAt == null)
             .OrderByDescending(p => p.StartDate)
-            .Take(30)
             .ToListAsync(cancellationToken);
 
-        var projectItems = projects.Select(p =>
+        decimal pipelineRevenue = 0;
+        decimal acceptedRevenue = 0;
+        int atRiskCount = 0;
+        int delayedCount = 0;
+        int onTrackCount = 0;
+        int notAssessedCount = 0;
+
+        foreach (var p in allPeriodProjects)
+        {
+            var latestFinance = p.Finances.OrderByDescending(f => f.RecordedAt).FirstOrDefault();
+            decimal rev = latestFinance?.ContractRevenue ?? 0;
+
+            if (p.Status != nameof(ProjectStatus.CANCELLED))
+            {
+                pipelineRevenue += rev;
+            }
+
+            if (p.Status == nameof(ProjectStatus.ACCEPTED))
+            {
+                acceptedRevenue += rev;
+            }
+
+            var scheduleStatus = string.IsNullOrWhiteSpace(p.ScheduleStatus)
+                ? nameof(ScheduleStatus.NOT_ASSESSED)
+                : p.ScheduleStatus;
+
+            switch (scheduleStatus)
+            {
+                case nameof(ScheduleStatus.AT_RISK):
+                    atRiskCount++;
+                    break;
+                case nameof(ScheduleStatus.DELAYED):
+                    delayedCount++;
+                    break;
+                case nameof(ScheduleStatus.ON_TRACK):
+                    onTrackCount++;
+                    break;
+                default:
+                    notAssessedCount++;
+                    break;
+            }
+        }
+
+        int highRiskCount = atRiskCount + delayedCount;
+        int totalProjectCount = allPeriodProjects.Count;
+
+        var projectItems = allPeriodProjects.Take(30).Select(p =>
         {
             var latestFinance = p.Finances.OrderByDescending(f => f.RecordedAt).FirstOrDefault();
             var industryNames = p.ProjectIndustries
-                .Select(pi => pi.Industry?.Name)
+                .Where(pi => pi.Industry != null && pi.Industry.DeletedAt == null)
+                .Select(pi => pi.Industry!.Name)
                 .Where(n => !string.IsNullOrWhiteSpace(n))
                 .ToList();
             var industryName = industryNames.Count > 0 ? string.Join(", ", industryNames) : string.Empty;
@@ -258,84 +291,73 @@ public class ExecutiveDashboardService(
                 ContractRevenue = latestFinance?.ContractRevenue ?? 0,
                 ProgressPercent = p.ProgressPercent,
                 ScheduleStatus = string.IsNullOrWhiteSpace(p.ScheduleStatus) ? nameof(ScheduleStatus.NOT_ASSESSED) : p.ScheduleStatus,
-                Status = string.IsNullOrWhiteSpace(p.Status) ? nameof(ProjectStatus.PLANNED) : p.Status
+                Status = string.IsNullOrWhiteSpace(p.Status) ? nameof(ProjectStatus.PLANNED) : p.Status,
+                StartDate = p.StartDate
             };
         }).ToList();
 
-        decimal pipelineRevenue = projectItems.Sum(p => p.ContractRevenue);
-        decimal acceptedRevenue = projects
-            .Where(p => p.Status == nameof(ProjectStatus.ACCEPTED))
-            .Sum(p => p.Finances.OrderByDescending(f => f.RecordedAt).FirstOrDefault()?.ContractRevenue ?? 0);
-
-        int atRiskCount = projectItems.Count(p => p.ScheduleStatus == nameof(ScheduleStatus.AT_RISK));
-        int delayedCount = projectItems.Count(p => p.ScheduleStatus == nameof(ScheduleStatus.DELAYED));
-        int onTrackCount = projectItems.Count(p => p.ScheduleStatus == nameof(ScheduleStatus.ON_TRACK));
-        int notAssessedCount = projectItems.Count(p => p.ScheduleStatus == nameof(ScheduleStatus.NOT_ASSESSED));
-        int highRiskCount = atRiskCount + delayedCount;
-
-        int totalProjectCount = await context.Projects
-            .CountAsync(p => p.StartDate >= period.FromDate && p.StartDate <= period.ToDate && p.DeletedAt == null, cancellationToken);
-
-        // 2. Retrieve SaaS products performance
+        // 2. Retrieve SaaS products performance (ARR & CustomerCount scoped to selected period, excluding CANCELLED)
         var products = await context.Products
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(p => p.ProjectProducts)
                 .ThenInclude(pp => pp.Project)
                     .ThenInclude(proj => proj.Finances)
-            .Take(20)
             .ToListAsync(cancellationToken);
 
         var saasItems = products.Select(prod =>
         {
             var linkedProjects = prod.ProjectProducts
                 .Select(pp => pp.Project)
-                .Where(p => p != null)
+                .Where(p => p != null && p.DeletedAt == null && p.Status != nameof(ProjectStatus.CANCELLED))
                 .GroupBy(p => p.Id)
                 .Select(g => g.First())
                 .ToList();
 
-            var arr = linkedProjects
+            var periodProjects = linkedProjects
+                .Where(p => p.StartDate >= period.FromDate && p.StartDate <= period.ToDate)
+                .ToList();
+
+            var currentArr = periodProjects
                 .Select(p => p.Finances.OrderByDescending(f => f.RecordedAt).FirstOrDefault())
                 .Where(f => f != null)
                 .Sum(f => f!.ContractRevenue);
 
-            var currentArr = linkedProjects
-                .Select(p => p.Finances
-                    .Where(f => f.RecordedAt >= fromUtc && f.RecordedAt <= toUtc)
-                    .OrderByDescending(f => f.RecordedAt)
-                    .FirstOrDefault())
-                .Where(f => f != null)
-                .Sum(f => f!.ContractRevenue);
-
             var compareArr = linkedProjects
-                .Select(p => p.Finances
-                    .Where(f => f.RecordedAt >= compareFromUtc && f.RecordedAt <= compareToUtc)
-                    .OrderByDescending(f => f.RecordedAt)
-                    .FirstOrDefault())
+                .Where(p => p.StartDate >= period.CompareFromDate && p.StartDate <= period.CompareToDate)
+                .Select(p => p.Finances.OrderByDescending(f => f.RecordedAt).FirstOrDefault())
                 .Where(f => f != null)
                 .Sum(f => f!.ContractRevenue);
 
             decimal growth = compareArr > 0
                 ? Math.Round(((currentArr - compareArr) / compareArr) * 100, 1)
-                : (currentArr > 0 ? 100m : 0m);
+                : 0m;
 
             return new SaasProductItemDto
             {
                 Id = prod.Id,
                 Code = prod.Code,
                 Name = prod.Name,
-                Arr = arr,
-                CustomerCount = linkedProjects.Count,
+                Arr = currentArr,
+                CustomerCount = periodProjects.Count,
                 GrowthPercent = growth
             };
-        }).ToList();
+        })
+        .OrderByDescending(x => x.Arr)
+        .ThenByDescending(x => x.CustomerCount)
+        .Take(20)
+        .ToList();
 
-        // 3. Retrieve featured ecosystem partners
+        // 3. Retrieve featured ecosystem partners (counting distinct non-deleted linked projects)
         var partners = await context.Partners
             .AsNoTracking()
             .Include(p => p.ProjectPartners)
                 .ThenInclude(pp => pp.Project)
-            .OrderByDescending(p => p.ProjectPartners.Count(pp => pp.Project.DeletedAt == null))
+            .OrderByDescending(p => p.ProjectPartners
+                .Where(pp => pp.Project.DeletedAt == null)
+                .Select(pp => pp.ProjectId)
+                .Distinct()
+                .Count())
             .Take(10)
             .ToListAsync(cancellationToken);
 
@@ -345,14 +367,18 @@ public class ExecutiveDashboardService(
             Code = p.Code,
             Name = p.Name,
             PartnerType = p.PartnerType ?? string.Empty,
-            LinkedProjectCount = p.ProjectPartners.Count(pp => pp.Project != null && pp.Project.DeletedAt == null)
+            LinkedProjectCount = p.ProjectPartners
+                .Where(pp => pp.Project != null && pp.Project.DeletedAt == null)
+                .Select(pp => pp.ProjectId)
+                .Distinct()
+                .Count()
         }).ToList();
 
-        // 4. Ecosystem coverage ratio
+        // 4. Ecosystem coverage ratio (excluding soft-deleted partners, projects, and industries)
         var totalIndustries = await context.Industries.CountAsync(cancellationToken);
         var coveredIndustries = totalIndustries > 0
             ? await context.ProjectPartners
-                .Where(pp => pp.Project.DeletedAt == null)
+                .Where(pp => pp.Project.DeletedAt == null && pp.Partner.DeletedAt == null)
                 .SelectMany(pp => pp.Project.ProjectIndustries.Where(pi => pi.Industry.DeletedAt == null).Select(pi => pi.IndustryId))
                 .Distinct()
                 .CountAsync(cancellationToken)
@@ -400,16 +426,16 @@ public class ExecutiveDashboardService(
         };
     }
 
-    private async Task<List<FinancialTrendPointDto>> GenerateTrendPointsAsync(
+    private static List<FinancialTrendPointDto> GenerateTrendPoints(
         ResolvedPeriod period,
-        CancellationToken cancellationToken)
+        List<Project> periodFinancialProjects)
     {
         var points = new List<FinancialTrendPointDto>();
         List<(int Year, int Month)> targetMonths = [];
 
         if (period.PeriodType == nameof(DashboardPeriodType.Year))
         {
-            // Trả đủ 12 tháng từ T1 -> T12 của năm đó
+            // Return all 12 months (T1 -> T12) of the selected year
             int year = period.ToDate.Year;
             for (int m = 1; m <= 12; m++)
             {
@@ -418,7 +444,7 @@ public class ExecutiveDashboardService(
         }
         else if (period.PeriodType == nameof(DashboardPeriodType.Quarter))
         {
-            // Trả đúng các tháng của Quý đó (Q1: 1..3; Q2: 4..6; Q3: 7..9; Q4: 10..12)
+            // Return the exact months of the selected quarter (Q1: 1..3; Q2: 4..6; Q3: 7..9; Q4: 10..12)
             int qYear = period.FromDate.Year;
             for (int m = period.FromDate.Month; m <= period.ToDate.Month; m++)
             {
@@ -427,14 +453,15 @@ public class ExecutiveDashboardService(
         }
         else if (period.PeriodType == nameof(DashboardPeriodType.Month))
         {
-            // Đúng 1 cột duy nhất của tháng đang lọc
+            // Return a single column for the selected month
             targetMonths.Add((period.ToDate.Year, period.ToDate.Month));
         }
         else
         {
-            // Custom hoặc Day: lấy tất cả các tháng nằm trong khoảng FromDate -> ToDate
+            // Custom or Day: return all months spanning from FromDate to ToDate
             var cur = new DateOnly(period.FromDate.Year, period.FromDate.Month, 1);
-            while (cur <= period.ToDate)
+            var endMonth = new DateOnly(period.ToDate.Year, period.ToDate.Month, 1);
+            while (cur <= endMonth)
             {
                 targetMonths.Add((cur.Year, cur.Month));
                 cur = cur.AddMonths(1);
@@ -446,37 +473,35 @@ public class ExecutiveDashboardService(
             return points;
         }
 
-        // Truy vấn 1 lần duy nhất cho toàn bộ khoảng thời gian
-        var firstMonth = targetMonths.First();
-        var lastMonth = targetMonths.Last();
-        var minDate = new DateOnly(firstMonth.Year, firstMonth.Month, 1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var maxDate = new DateOnly(lastMonth.Year, lastMonth.Month, DateTime.DaysInMonth(lastMonth.Year, lastMonth.Month)).ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
-
-        var allFinances = await context.ProjectFinances
-            .AsNoTracking()
-            .Where(f => f.RecordedAt >= minDate && f.RecordedAt <= maxDate && f.Project.DeletedAt == null)
-            .ToListAsync(cancellationToken);
+        bool spansMultipleYears = targetMonths.Select(x => x.Year).Distinct().Count() > 1;
 
         foreach (var (year, month) in targetMonths)
         {
-            var mStart = new DateOnly(year, month, 1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-            var mEnd = new DateOnly(year, month, DateTime.DaysInMonth(year, month)).ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
-
-            var latestMonthFinances = allFinances
-                .Where(f => f.RecordedAt >= mStart && f.RecordedAt <= mEnd)
-                .GroupBy(f => f.ProjectId)
-                .Select(g => g.OrderByDescending(f => f.RecordedAt).First())
+            var monthProjects = periodFinancialProjects
+                .Where(p => p.StartDate.Year == year && p.StartDate.Month == month)
                 .ToList();
 
-            decimal mRev = latestMonthFinances.Sum(f => f.ContractRevenue);
-            decimal mCost = latestMonthFinances.Sum(f => f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost);
-            decimal mPnl = latestMonthFinances.Sum(f => (f.ForecastPnL.HasValue && f.ForecastPnL.Value != 0)
-                ? f.ForecastPnL.Value
-                : (f.ContractRevenue - (f.ActualCostCumulative > 0 ? f.ActualCostCumulative : f.BudgetCost)));
+            decimal mRev = 0;
+            decimal mCost = 0;
+            decimal mPnl = 0;
+
+            foreach (var p in monthProjects)
+            {
+                var latestFinance = p.Finances.OrderByDescending(f => f.RecordedAt).FirstOrDefault();
+                if (latestFinance != null)
+                {
+                    mRev += latestFinance.ContractRevenue;
+                    decimal pCost = latestFinance.ActualCostCumulative > 0 ? latestFinance.ActualCostCumulative : latestFinance.BudgetCost;
+                    mCost += pCost;
+                    mPnl += (latestFinance.ForecastPnL.HasValue && latestFinance.ForecastPnL.Value != 0)
+                        ? latestFinance.ForecastPnL.Value
+                        : (latestFinance.ContractRevenue - pCost);
+                }
+            }
 
             points.Add(new FinancialTrendPointDto
             {
-                Label = $"T{month}",
+                Label = spansMultipleYears ? $"T{month}/{year % 100:D2}" : $"T{month}",
                 Revenue = mRev,
                 Cost = mCost,
                 PnL = mPnl
@@ -494,7 +519,8 @@ public class ExecutiveDashboardService(
         DateOnly compareToDate;
         string displayText;
 
-        var now = DateTime.UtcNow;
+        // Use Vietnam timezone (UTC+7) to avoid date shift between 00:00 and 06:59 local time
+        var now = DateTime.UtcNow.AddHours(7);
         var today = DateOnly.FromDateTime(now);
 
         // If PeriodType is omitted: auto-detect from parameters or default to today
@@ -523,7 +549,7 @@ public class ExecutiveDashboardService(
 
             case DashboardPeriodType.Quarter:
             {
-                int year = filter.Year ?? (filter.ToDate?.Year ?? now.Year);
+                int year = Math.Clamp(filter.Year ?? (filter.ToDate?.Year ?? now.Year), 2000, 2100);
                 int quarter = Math.Clamp(filter.Quarter ?? (filter.ToDate.HasValue
                     ? (filter.ToDate.Value.Month - 1) / 3 + 1
                     : (now.Month - 1) / 3 + 1), 1, 4);
@@ -541,7 +567,7 @@ public class ExecutiveDashboardService(
 
             case DashboardPeriodType.Year:
             {
-                int year = filter.Year ?? (filter.ToDate?.Year ?? now.Year);
+                int year = Math.Clamp(filter.Year ?? (filter.ToDate?.Year ?? now.Year), 2000, 2100);
                 fromDate = new DateOnly(year, 1, 1);
                 toDate = new DateOnly(year, 12, 31);
                 compareFromDate = fromDate.AddYears(-1);
@@ -555,6 +581,11 @@ public class ExecutiveDashboardService(
                 toDate = filter.ToDate ?? today;
                 fromDate = filter.FromDate ?? toDate.AddDays(-30);
 
+                if (fromDate > toDate)
+                {
+                    (fromDate, toDate) = (toDate, fromDate);
+                }
+
                 int daysSpan = toDate.DayNumber - fromDate.DayNumber + 1;
                 compareFromDate = fromDate.AddDays(-daysSpan);
                 compareToDate = toDate.AddDays(-daysSpan);
@@ -565,7 +596,7 @@ public class ExecutiveDashboardService(
             case DashboardPeriodType.Month:
             default:
             {
-                int year = filter.Year ?? (filter.ToDate?.Year ?? now.Year);
+                int year = Math.Clamp(filter.Year ?? (filter.ToDate?.Year ?? now.Year), 2000, 2100);
                 int month = Math.Clamp(filter.Month ?? (filter.ToDate?.Month ?? now.Month), 1, 12);
 
                 fromDate = new DateOnly(year, month, 1);

@@ -33,6 +33,7 @@ public class ProjectPortfolioItemDto
     public decimal ProgressPercent { get; set; }
     public string ScheduleStatus { get; set; } = string.Empty; // e.g. "ON_TRACK", "AT_RISK", "DELAYED", "NOT_ASSESSED"
     public string Status { get; set; } = string.Empty; // e.g. "PLANNED", "IN_PROGRESS", "ON_HOLD", "ACCEPTED", "CANCELLED"
+    public DateOnly StartDate { get; set; }
 }
 
 public class SaasProductItemDto
