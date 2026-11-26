@@ -277,6 +277,242 @@ namespace Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.ProductAiModel", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasDefaultValue("USD")
+                        .HasColumnName("currency");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("ExternalKey")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("external_key");
+
+                    b.Property<JsonElement?>("ExtraSettings")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("extra_settings");
+
+                    b.Property<decimal?>("InputPricePerMillion")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("input_price_per_million");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("ModelName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("model_name");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<decimal?>("OutputPricePerMillion")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("output_price_per_million");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_ai_models");
+
+                    b.HasIndex("ExternalKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_product_ai_models_external_key")
+                        .HasFilter("external_key IS NOT NULL AND deleted_at IS NULL");
+
+                    b.HasIndex("ProductId", "Status")
+                        .HasDatabaseName("ix_product_ai_models_product_id_status");
+
+                    b.HasIndex("ProductId", "Provider", "ModelName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_product_ai_models_product_id_provider_model_name")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("product_ai_models", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_product_ai_models_currency", "currency ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("ck_product_ai_models_external_key", "external_key IS NULL OR external_key ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_product_ai_models_input_price", "input_price_per_million IS NULL OR (input_price_per_million >= 0 AND input_price_per_million <> 'NaN'::numeric)");
+
+                            t.HasCheckConstraint("ck_product_ai_models_output_price", "output_price_per_million IS NULL OR (output_price_per_million >= 0 AND output_price_per_million <> 'NaN'::numeric)");
+
+                            t.HasCheckConstraint("ck_product_ai_models_required_text", "name ~ '[^[:space:]]' AND provider ~ '[^[:space:]]' AND model_name ~ '[^[:space:]]' AND status ~ '[^[:space:]]'");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProductAiUsage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CachedInputTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("cached_input_tokens");
+
+                    b.Property<decimal>("Cost")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("cost");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasDefaultValue("USD")
+                        .HasColumnName("currency");
+
+                    b.Property<int>("ErrorCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("error_count");
+
+                    b.Property<long>("InputTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("input_tokens");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<long>("OutputTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("output_tokens");
+
+                    b.Property<long>("ProductAiModelId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_ai_model_id");
+
+                    b.Property<int>("RequestCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("request_count");
+
+                    b.Property<string>("TaskName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("task_name");
+
+                    b.Property<DateOnly>("UsageDate")
+                        .HasColumnType("date")
+                        .HasColumnName("usage_date");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_ai_usages");
+
+                    b.HasIndex("UsageDate")
+                        .HasDatabaseName("ix_product_ai_usages_usage_date");
+
+                    b.HasIndex("ProductAiModelId", "UsageDate", "TaskName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_product_ai_usages_product_ai_model_id_usage_date_task_name");
+
+                    b.ToTable("product_ai_usages", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_product_ai_usages_cost", "cost >= 0 AND cost <> 'NaN'::numeric");
+
+                            t.HasCheckConstraint("ck_product_ai_usages_counts", "request_count >= 0 AND error_count >= 0");
+
+                            t.HasCheckConstraint("ck_product_ai_usages_currency", "currency ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("ck_product_ai_usages_task_name", "task_name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_product_ai_usages_tokens", "input_tokens >= 0 AND cached_input_tokens >= 0 AND output_tokens >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.ProductIndustry", b =>
                 {
                     b.Property<long>("ProductId")
@@ -2150,6 +2386,30 @@ namespace Infrastructure.Migrations
                     b.Navigation("OwnerUser");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.ProductAiModel", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.Product", "Product")
+                        .WithMany("AiModels")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_ai_models_products_product_id");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProductAiUsage", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.ProductAiModel", "ProductAiModel")
+                        .WithMany("Usages")
+                        .HasForeignKey("ProductAiModelId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_ai_usages_product_ai_models_product_ai_model_id");
+
+                    b.Navigation("ProductAiModel");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.ProductIndustry", b =>
                 {
                     b.HasOne("Domain.Entities.Business.Industry", "Industry")
@@ -2670,11 +2930,18 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.Product", b =>
                 {
+                    b.Navigation("AiModels");
+
                     b.Navigation("ProductIndustries");
 
                     b.Navigation("ProductPartners");
 
                     b.Navigation("ProjectProducts");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProductAiModel", b =>
+                {
+                    b.Navigation("Usages");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.Project", b =>

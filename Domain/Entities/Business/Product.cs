@@ -18,4 +18,5 @@ public class Product : DeletionAuditedEntity
     public IList<ProjectProduct> ProjectProducts { get; set; } = [];
     public IList<ProductIndustry> ProductIndustries { get; set; } = [];
     public IList<ProductPartner> ProductPartners { get; set; } = [];
+    public IList<ProductAiModel> AiModels { get; set; } = [];
 }

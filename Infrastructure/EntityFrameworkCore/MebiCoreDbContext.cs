@@ -181,6 +181,8 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<Partner> Partners { get; set; }
     public DbSet<ProjectPartner> ProjectPartners { get; set; }
     public DbSet<ProductPartner> ProductPartners { get; set; }
+    public DbSet<ProductAiModel> ProductAiModels { get; set; }
+    public DbSet<ProductAiUsage> ProductAiUsages { get; set; }
 
     #endregion
 }
