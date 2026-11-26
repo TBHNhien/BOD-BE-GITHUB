@@ -16,6 +16,8 @@ public class ProjectFinanceConfiguration : IEntityTypeConfiguration<ProjectFinan
                 "budget_cost >= 0 AND budget_cost <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_project_finances_actual_cost_cumulative",
                 "actual_cost_cumulative >= 0 AND actual_cost_cumulative <> 'NaN'::numeric");
+            table.HasCheckConstraint("ck_project_finances_estimated_remaining_cost",
+                "estimated_remaining_cost >= 0 AND estimated_remaining_cost <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_project_finances_forecast_pn_l", "forecast_pn_l <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_project_finances_currency", "currency ~ '^[A-Z]{3}$'");
         });
@@ -23,7 +25,8 @@ public class ProjectFinanceConfiguration : IEntityTypeConfiguration<ProjectFinan
         builder.Property(e => e.ContractRevenue).HasPrecision(19, 2);
         builder.Property(e => e.BudgetCost).HasPrecision(19, 2);
         builder.Property(e => e.ActualCostCumulative).HasPrecision(19, 2);
-        builder.Property(e => e.ForecastPnL).HasPrecision(19, 2);
+        builder.Property(e => e.EstimatedRemainingCost).HasPrecision(19, 2);
+        builder.Property(e => e.ForecastPnL).HasPrecision(20, 2);
         builder.Property(e => e.Currency).HasMaxLength(3).IsRequired().HasDefaultValue("VND");
         builder.Property(e => e.Notes).HasMaxLength(2000);
         builder.Property(e => e.RecordedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");

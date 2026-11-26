@@ -9,7 +9,7 @@ public class ProjectFinanceRequest
     public decimal? ContractRevenue { get; set; }
     public decimal? BudgetCost { get; set; }
     public decimal? ActualCostCumulative { get; set; }
-    public decimal? ForecastPnL { get; set; }
+    public decimal? EstimatedRemainingCost { get; set; }
     public string? Notes { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
 
     internal ProjectFinance ToSnapshot(ulong authorId, DateTime recordedAt) => new()
@@ -17,7 +17,8 @@ public class ProjectFinanceRequest
         ContractRevenue = ContractRevenue!.Value,
         BudgetCost = BudgetCost!.Value,
         ActualCostCumulative = ActualCostCumulative!.Value,
-        ForecastPnL = ForecastPnL,
+        EstimatedRemainingCost = EstimatedRemainingCost,
+        ForecastPnL = ContractRevenue!.Value - ActualCostCumulative!.Value - EstimatedRemainingCost,
         Notes = Notes,
         CreatedByUserId = authorId,
         RecordedAt = recordedAt.AddTicks(-(recordedAt.Ticks % TimeSpan.TicksPerMicrosecond))
@@ -31,7 +32,7 @@ internal class ProjectFinanceRequestValidator : AbstractValidator<ProjectFinance
         RuleFor(x => x.ContractRevenue).NotNull().GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
         RuleFor(x => x.BudgetCost).NotNull().GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
         RuleFor(x => x.ActualCostCumulative).NotNull().GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
-        RuleFor(x => x.ForecastPnL).PrecisionScale(19, 2, true);
+        RuleFor(x => x.EstimatedRemainingCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
         RuleFor(x => x.Notes).MaximumLength(2000)
             .Must(notes => notes == null || !notes.Contains('\0')).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Notes"));
     }

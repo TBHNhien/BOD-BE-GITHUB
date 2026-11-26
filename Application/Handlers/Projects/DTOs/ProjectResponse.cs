@@ -47,7 +47,8 @@ public class ProjectListItemResponse
                         .OrderByDescending(snapshot => snapshot.RecordedAt).ThenByDescending(snapshot => snapshot.Id)
                         .Select(snapshot => (ulong?)snapshot.Id).FirstOrDefault())
                     .Select(finance => new ProjectFinanceSummaryResponse(finance.ContractRevenue, finance.BudgetCost,
-                        finance.ActualCostCumulative, finance.ForecastPnL, finance.Currency, finance.RecordedAt))
+                        finance.ActualCostCumulative, finance.EstimatedRemainingCost, finance.ForecastPnL,
+                        finance.Currency, finance.RecordedAt))
                     .FirstOrDefault());
 
             config.NewConfig<Project, ProjectDetailResponse>()
