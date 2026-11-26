@@ -15,10 +15,13 @@ using Application.Handlers.Products.DTOs;
 using Application.Handlers.Products.Queries.GetProductAiModelDetails;
 using Application.Handlers.Products.Queries.GetProductAiModels;
 using Application.Handlers.Products.Queries.GetProductAiUsages;
+using Application.Handlers.Products.Queries.GetProductAnalytics;
 using Application.Handlers.Products.Queries.GetProductDetails;
+using Application.Handlers.Products.Queries.GetProductLookups;
 using Application.Handlers.Products.Queries.GetProductPartners;
 using Application.Handlers.Products.Queries.GetProducts;
 using Application.Interfaces.Paginate;
+using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -42,8 +45,26 @@ public class ProductEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Product.ReadAll)
             .WithName("Product.GetProducts")
             .WithSummary("Get products")
-            .WithDescription("Get paged products with industries. Search code, name and description; filter by status, pricing model, owner and industryId.")
+            .WithDescription("Get paged products with industries and partners. Search code, name and description; filter by status, pricing model, owner and industryId.")
             .Produces<AppResponse<IPaginate<ProductResponse>>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapGet("/lookups", GetProductLookupsAsync)
+            .RequireAuthorization(Permissions.Product.ReadAll)
+            .WithName("Product.GetLookups")
+            .WithSummary("Get product form options (owners, industries, partners)")
+            .Produces<AppResponse<ProductLookupsResponse>>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapGet("/analytics", GetProductAnalyticsAsync)
+            .RequireAuthorization(Permissions.Product.ReadAll)
+            .WithName("Product.GetAnalytics")
+            .WithSummary("Get chart-ready product portfolio and AI analytics")
+            .WithDescription("Return summary KPIs, full filtered product comparison items (business revenue, projects, partners, industries and AI metrics), time-series AI trend by product, status/industry/model distributions and top AI tasks.")
+            .Produces<AppResponse<ProductAnalyticsResponse>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
@@ -61,10 +82,10 @@ public class ProductEndpoint : IEndpoint
         group.MapPost("", CreateProductAsync)
             .RequireAuthorization(Permissions.Product.Create)
             .WithName("Product.Create")
-            .WithSummary("Create product")
-            .WithDescription("The server generates the code from the name (up to 10 characters).")
+            .WithSummary("Create product with optional industry and partner links")
+            .WithDescription("The server generates the code from the name (up to 10 characters). Link partners immediately via partners ([{ partnerId, relationType, notes }]) or partnerIds ([id...], defaults relationType to PARTNER).")
             .Accepts<CreateProductCommand>("application/json")
-            .Produces(StatusCodes.Status200OK)
+            .Produces<AppResponse<ProductResponse>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -241,6 +262,42 @@ public class ProductEndpoint : IEndpoint
         }, cancellationToken);
         return response.ToResult();
     }
+
+    private static async Task<IResult> GetProductLookupsAsync(
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        (await mediator.Send(new GetProductLookupsQuery(), cancellationToken)).ToResult();
+
+    private static async Task<IResult> GetProductAnalyticsAsync(
+        IMediator mediator,
+        CancellationToken cancellationToken,
+        [FromQuery] DashboardPeriodType? periodType = null,
+        [FromQuery] int? year = null,
+        [FromQuery] int? quarter = null,
+        [FromQuery] int? month = null,
+        [FromQuery] DateOnly? specificDay = null,
+        [FromQuery] DateOnly? fromDate = null,
+        [FromQuery] DateOnly? toDate = null,
+        [FromQuery] string? search = null,
+        [FromQuery] string? status = null,
+        [FromQuery] string? pricingModel = null,
+        [FromQuery] ulong? ownerUserId = null,
+        [FromQuery] ulong? industryId = null) =>
+        (await mediator.Send(new GetProductAnalyticsQuery
+        {
+            PeriodType = periodType,
+            Year = year,
+            Quarter = quarter,
+            Month = month,
+            SpecificDay = specificDay,
+            FromDate = fromDate,
+            ToDate = toDate,
+            Search = search,
+            Status = status,
+            PricingModel = pricingModel,
+            OwnerUserId = ownerUserId,
+            IndustryId = industryId
+        }, cancellationToken)).ToResult();
 
     private static async Task<IResult> GetProductDetailsAsync(
         [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)

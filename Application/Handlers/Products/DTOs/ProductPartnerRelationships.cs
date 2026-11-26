@@ -9,7 +9,11 @@ public record ProductPartnerResponse(
 public class ProductPartnerLinkRequest
 {
     public ulong PartnerId { get; set; }
-    public string RelationType { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
+    public string RelationType
+    {
+        get;
+        set => field = string.IsNullOrWhiteSpace(value) ? "PARTNER" : value.Trim();
+    } = "PARTNER";
     public string? Notes { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
 }
 
