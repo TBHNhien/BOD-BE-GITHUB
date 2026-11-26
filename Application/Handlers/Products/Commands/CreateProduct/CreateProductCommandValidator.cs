@@ -10,6 +10,10 @@ public class CreateProductCommandValidator : AbstractValidator<CreateProductComm
     {
         RuleFor(x => x.Partners!).SetValidator(new ProductPartnerLinksValidator())
             .When(x => x.Partners != null);
+        RuleFor(x => x.PartnerIds)
+            .Must(ids => ids == null || ids.Distinct().Count() == ids.Length)
+            .WithMessage(_ => MessageConstants.Validation.DuplicatePartnerLinks);
+        RuleForEach(x => x.PartnerIds).InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Description).MaximumLength(2000);
         RuleFor(x => x.Status).NotEmpty().MaximumLength(50);

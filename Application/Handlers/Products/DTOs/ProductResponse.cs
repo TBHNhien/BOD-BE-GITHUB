@@ -25,11 +25,13 @@ public class ProductResponse
         public void Register(TypeAdapterConfig config) =>
             config.NewConfig<Product, ProductResponse>()
                 .Map(dest => dest.Partners, src => src.ProductPartners
+                    .Where(link => link.Partner.DeletedAt == null)
                     .OrderBy(link => link.PartnerId).ThenBy(link => link.RelationType)
                     .Select(link => new ProductPartnerResponse(
                         link.PartnerId, link.Partner.Code, link.Partner.Name, link.RelationType, link.Notes))
                     .ToList())
                 .Map(dest => dest.Industries, src => src.ProductIndustries
+                    .Where(link => link.Industry.DeletedAt == null)
                     .OrderBy(link => link.IndustryId)
                     .Select(link => new ProductIndustryResponse(link.IndustryId, link.Industry.Code, link.Industry.Name))
                     .ToList());
