@@ -6,6 +6,8 @@ using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
+using FluentValidation;
+using FluentValidation.Results;
 using MediatR;
 
 namespace Application.Handlers.Projects.Commands.CreateProjectFinance;
@@ -37,6 +39,16 @@ public class CreateProjectFinanceCommandHandler(
             if (project == null)
                 return null;
 
+            var latestFinance = await projectRepository.GetLatestProjectFinanceAsync(project.Id, ct);
+            if (latestFinance != null &&
+                request.ActualCostCumulative!.Value < latestFinance.ActualCostCumulative &&
+                string.IsNullOrWhiteSpace(request.Notes))
+            {
+                throw new ValidationException([
+                    new ValidationFailure(nameof(request.Notes), MessageConstants.Validation.FinanceAdjustmentNotesRequired)
+                ]);
+            }
+
             var finance = request.ToSnapshot(author.Id, dateTime.UtcNow);
             project.Finances.Add(finance);
             return finance;
@@ -49,7 +61,8 @@ public class CreateProjectFinanceCommandHandler(
         var authorName = author.FullName;
         return AppResponse<ProjectFinanceResponse>.Success(new ProjectFinanceResponse(
             snapshot.Id, snapshot.ProjectId, snapshot.ContractRevenue, snapshot.BudgetCost,
-            snapshot.ActualCostCumulative, snapshot.ForecastPnL, snapshot.Currency, snapshot.Notes,
+            snapshot.ActualCostCumulative, snapshot.EstimatedRemainingCost, snapshot.ForecastPnL,
+            snapshot.Currency, snapshot.Notes,
             snapshot.CreatedByUserId, authorName.Length == 0 ? null : authorName, snapshot.RecordedAt));
     }
 }

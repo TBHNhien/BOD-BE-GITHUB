@@ -99,7 +99,8 @@ public class ProjectRepository(IDbContextResolver dbContextResolver)
             let fullName = ((author!.LastName ?? "") + " " + (author.FirstName ?? "")).Trim()
             select new ProjectFinanceResponse(
                 snapshot.Id, snapshot.ProjectId, snapshot.ContractRevenue, snapshot.BudgetCost,
-                snapshot.ActualCostCumulative, snapshot.ForecastPnL, snapshot.Currency, snapshot.Notes,
+                snapshot.ActualCostCumulative, snapshot.EstimatedRemainingCost, snapshot.ForecastPnL,
+                snapshot.Currency, snapshot.Notes,
                 snapshot.CreatedByUserId, fullName != "" ? fullName : author!.UserName ?? author.Email, snapshot.RecordedAt);
     }
 

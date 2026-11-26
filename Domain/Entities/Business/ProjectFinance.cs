@@ -9,6 +9,7 @@ public class ProjectFinance : BaseEntity
     public decimal ContractRevenue { get; set; }
     public decimal BudgetCost { get; set; }
     public decimal ActualCostCumulative { get; set; }
+    public decimal? EstimatedRemainingCost { get; set; }
     public decimal? ForecastPnL { get; set; }
     public string Currency { get; set; } = "VND";
     public string? Notes { get; set; }

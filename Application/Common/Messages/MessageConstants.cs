@@ -60,6 +60,7 @@ public static class MessageConstants
         public static string InvalidSortDirection => L.Get("Validation_InvalidSortDirection");
         public static string FilesRequired => L.Get("Validation_FilesRequired");
         public static string NoNullCharacters(string field) => L.Get("Validation_NoNullCharacters", field);
+        public static string FinanceAdjustmentNotesRequired => L.Get("Validation_FinanceAdjustmentNotesRequired");
     }
 
     public static class AuditLog

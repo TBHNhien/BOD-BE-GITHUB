@@ -1436,6 +1436,9 @@
   <data name="Validation_NoNullCharacters" xml:space="preserve">
     <value>{0} must not contain null characters.</value>
   </data>
+  <data name="Validation_FinanceAdjustmentNotesRequired" xml:space="preserve">
+    <value>Notes are required when reducing cumulative actual cost compared to the previous snapshot.</value>
+  </data>
   <data name="Validation_InvalidPartnerSortBy" xml:space="preserve">
     <value>SortBy must be name, code, createdAt or updatedAt.</value>
   </data>

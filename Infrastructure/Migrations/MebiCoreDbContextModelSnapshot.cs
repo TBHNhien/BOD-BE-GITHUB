@@ -549,9 +549,14 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue("VND")
                         .HasColumnName("currency");
 
-                    b.Property<decimal?>("ForecastPnL")
+                    b.Property<decimal?>("EstimatedRemainingCost")
                         .HasPrecision(19, 2)
                         .HasColumnType("numeric(19,2)")
+                        .HasColumnName("estimated_remaining_cost");
+
+                    b.Property<decimal?>("ForecastPnL")
+                        .HasPrecision(20, 2)
+                        .HasColumnType("numeric(20,2)")
                         .HasColumnName("forecast_pn_l");
 
                     b.Property<string>("Notes")
@@ -588,6 +593,8 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_project_finances_contract_revenue", "contract_revenue >= 0 AND contract_revenue <> 'NaN'::numeric");
 
                             t.HasCheckConstraint("ck_project_finances_currency", "currency ~ '^[A-Z]{3}$'");
+
+                            t.HasCheckConstraint("ck_project_finances_estimated_remaining_cost", "estimated_remaining_cost >= 0 AND estimated_remaining_cost <> 'NaN'::numeric");
 
                             t.HasCheckConstraint("ck_project_finances_forecast_pn_l", "forecast_pn_l <> 'NaN'::numeric");
                         });
