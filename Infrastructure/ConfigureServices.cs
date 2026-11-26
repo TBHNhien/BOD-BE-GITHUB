@@ -65,6 +65,8 @@ public static class ConfigureServices
 
         services.AddScoped<IUnitOfWork, EfUnitOfWork<MebiCoreDbContext>>();
         services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IProductAiModelRepository, ProductAiModelRepository>();
+        services.AddScoped<IProductAiUsageRepository, ProductAiUsageRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IPartnerRepository, PartnerRepository>();
         services.AddScoped<IIndustryRepository, IndustryRepository>();

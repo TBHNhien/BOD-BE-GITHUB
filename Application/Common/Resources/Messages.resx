@@ -1547,4 +1547,43 @@
   <data name="Common_OnlyExtensionsAreAllowed" xml:space="preserve">
     <value>Chỉ chấp nhận các phần mở rộng sau: {0}.</value>
   </data>
+  <data name="Validation_InvalidCurrencyCode" xml:space="preserve">
+    <value>Mã tiền tệ phải gồm 3 chữ cái in hoa (ví dụ: USD, VND).</value>
+  </data>
+  <data name="Validation_InvalidProductAiModelStatus" xml:space="preserve">
+    <value>Trạng thái AI không hợp lệ (chỉ chấp nhận ACTIVE, INACTIVE, DEPRECATED).</value>
+  </data>
+  <data name="ProductAiModel_NotFound" xml:space="preserve">
+    <value>Không tìm thấy cấu hình AI của sản phẩm.</value>
+  </data>
+  <data name="ProductAiModel_AlreadyExists" xml:space="preserve">
+    <value>Model AI này đã tồn tại trong sản phẩm.</value>
+  </data>
+  <data name="ProductAiModel_ExternalKeyAlreadyExists" xml:space="preserve">
+    <value>Mã liên kết ngoài (External Key) đã được sử dụng cho một AI khác.</value>
+  </data>
+  <data name="ProductAiModel_CreatedSuccessfully" xml:space="preserve">
+    <value>Thêm cấu hình AI cho sản phẩm thành công.</value>
+  </data>
+  <data name="ProductAiModel_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật cấu hình AI thành công.</value>
+  </data>
+  <data name="ProductAiModel_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa cấu hình AI thành công.</value>
+  </data>
+  <data name="ProductAiUsage_NotFound" xml:space="preserve">
+    <value>Không tìm thấy dữ liệu tiêu thụ AI.</value>
+  </data>
+  <data name="ProductAiUsage_AlreadyExists" xml:space="preserve">
+    <value>Dữ liệu tiêu thụ cho tác vụ này trong ngày đã tồn tại.</value>
+  </data>
+  <data name="ProductAiUsage_CreatedSuccessfully" xml:space="preserve">
+    <value>Thêm dữ liệu tiêu thụ AI thành công.</value>
+  </data>
+  <data name="ProductAiUsage_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật dữ liệu tiêu thụ AI thành công.</value>
+  </data>
+  <data name="ProductAiUsage_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa dữ liệu tiêu thụ AI thành công.</value>
+  </data>
 </root>

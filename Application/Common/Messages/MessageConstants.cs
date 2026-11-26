@@ -61,6 +61,8 @@ public static class MessageConstants
         public static string FilesRequired => L.Get("Validation_FilesRequired");
         public static string NoNullCharacters(string field) => L.Get("Validation_NoNullCharacters", field);
         public static string FinanceAdjustmentNotesRequired => L.Get("Validation_FinanceAdjustmentNotesRequired");
+        public static string InvalidCurrencyCode => L.Get("Validation_InvalidCurrencyCode");
+        public static string InvalidProductAiModelStatus => L.Get("Validation_InvalidProductAiModelStatus");
     }
 
     public static class AuditLog
@@ -526,6 +528,25 @@ public static class MessageConstants
         public static string CategoryNotFound => L.Get("Product_CategoryNotFound");
         public static string InvalidCustomizationConfiguration => L.Get("Product_InvalidCustomizationConfiguration");
         public static string CannotActivateWhenCategoryInactive => L.Get("Product_CannotActivateWhenCategoryInactive");
+    }
+
+    public static class ProductAiModel
+    {
+        public static string NotFound => L.Get("ProductAiModel_NotFound");
+        public static string AlreadyExists => L.Get("ProductAiModel_AlreadyExists");
+        public static string ExternalKeyAlreadyExists => L.Get("ProductAiModel_ExternalKeyAlreadyExists");
+        public static string CreatedSuccessfully => L.Get("ProductAiModel_CreatedSuccessfully");
+        public static string UpdatedSuccessfully => L.Get("ProductAiModel_UpdatedSuccessfully");
+        public static string DeletedSuccessfully => L.Get("ProductAiModel_DeletedSuccessfully");
+    }
+
+    public static class ProductAiUsage
+    {
+        public static string NotFound => L.Get("ProductAiUsage_NotFound");
+        public static string AlreadyExists => L.Get("ProductAiUsage_AlreadyExists");
+        public static string CreatedSuccessfully => L.Get("ProductAiUsage_CreatedSuccessfully");
+        public static string UpdatedSuccessfully => L.Get("ProductAiUsage_UpdatedSuccessfully");
+        public static string DeletedSuccessfully => L.Get("ProductAiUsage_DeletedSuccessfully");
     }
 	public static class Store
 	{
