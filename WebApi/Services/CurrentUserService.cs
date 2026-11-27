@@ -32,7 +32,7 @@ public class CurrentUserService : ICurrentUserService
     public bool IsSuperAdministrator =>
         _roleCodes.Contains(GetRoleCode(AppRoleEnum.SuperAdministrator));
 
-    public bool IsAdmin => IsSuperAdministrator;
+    public bool IsAdmin => IsSuperAdministrator || _roleCodes.Contains(GetRoleCode(AppRoleEnum.Admin));
 
     public bool IsManager =>
         _roleCodes.Contains(GetRoleCode(AppRoleEnum.Manager));

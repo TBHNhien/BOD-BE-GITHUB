@@ -1,5 +1,6 @@
 using Application.Common.Configs;
 using Application.Common.Constants;
+using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.System;
 using Domain.Entities.System;
 using Domain.Enums;
@@ -16,9 +17,15 @@ public class SeedDefaultDataCommandHandler(
     ISettingRepository settingRepository,
     IPolicyRepository policyRepository,
     IRolePolicyRepository rolePolicyRepository,
-    ILookupNormalizer normalizer
+    ILookupNormalizer normalizer,
+    IUnitOfWork unitOfWork
 ) : IRequestHandler<SeedDefaultDataCommand>
 {
+    private const string AdminUserName = "admin";
+    private const string AdminEmail = "admin@mebisoft.vn";
+    private const string AdminPasswordHash =
+        "AQAAAAIAAYagAAAAEOSEC+nVdNWGNGOyLZDhxjkArT4XREZfz3yAVkVi/7ADEfCy8U/p9cQ2uXTOqXcm4A==";
+
     private readonly AppConfig _appConfig = appConfigOptions.Value;
 
     public async Task Handle(SeedDefaultDataCommand request, CancellationToken cancellationToken)
@@ -33,6 +40,8 @@ public class SeedDefaultDataCommandHandler(
         await SeedUserRoles(users, roles, cancellationToken);
 
         await SeedDefaultSettings(cancellationToken);
+
+        await unitOfWork.ExecuteInTransactionAsync(SeedAdminUserAsync, cancellationToken: cancellationToken);
     }
 
     private static readonly Dictionary<string, (string vi, string en)> _map = new()
@@ -251,6 +260,65 @@ public class SeedDefaultDataCommandHandler(
         users["root"] = root;
 
         return users;
+    }
+
+    private async Task SeedAdminUserAsync(CancellationToken ct)
+    {
+        await roleRepository.AcquireCodeAllocationLockAsync(ct);
+
+        if (await userRepository.ExistsIncludingDeletedAsync(AdminUserName, AdminEmail, ct))
+            return;
+
+        const string adminRoleCode = "ADMIN";
+        var role = await roleRepository.FirstOrDefaultAsync(
+            predicate: x => x.Code != null && x.Code.ToUpper() == adminRoleCode,
+            cancellationToken: ct);
+        var permissionCodes = Permissions.RolePermissionMatrix.Matrix[AppRoleEnum.SuperAdministrator];
+        var policies = await policyRepository.GetAllAsync(
+            predicate: x => permissionCodes.Contains(x.Code),
+            cancellationToken: ct);
+
+        if (role == null)
+        {
+            role = new ApplicationRole
+            {
+                Code = adminRoleCode,
+                Name = "Quản trị viên",
+                NameEn = "Administrator",
+                NormalizedName = normalizer.NormalizeName(nameof(AppRoleEnum.Admin)),
+                IsActive = true
+            };
+
+            roleRepository.Add(role);
+            rolePolicyRepository.AddRange(policies.Select(policy => new RolePolicy
+            {
+                Role = role,
+                PolicyId = policy.Id
+            }));
+        }
+        else
+        {
+            var assignedPolicies = await rolePolicyRepository.GetAllAsync(
+                predicate: x => x.RoleId == role.Id,
+                cancellationToken: ct);
+            if (!role.IsActive || !policies.All(policy => assignedPolicies.Any(x => x.PolicyId == policy.Id)))
+                throw new InvalidOperationException("The existing ADMIN role is inactive or missing required policies.");
+        }
+
+        var admin = new ApplicationUser
+        {
+            UserName = AdminUserName,
+            NormalizedUserName = normalizer.NormalizeName(AdminUserName),
+            Email = AdminEmail,
+            NormalizedEmail = normalizer.NormalizeEmail(AdminEmail),
+            FirstName = "Admin",
+            SecurityStamp = Guid.NewGuid().ToString(),
+            Status = UserStatusEnum.Verified,
+            PasswordHash = AdminPasswordHash
+        };
+
+        userRepository.Add(admin);
+        roleRepository.AddUserRole(new ApplicationUserRole { User = admin, Role = role });
     }
     #endregion
 
