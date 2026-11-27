@@ -4,7 +4,7 @@ using Mapster;
 
 namespace Application.Handlers.Projects.DTOs;
 
-public class ProjectListItemResponse
+public class ProjectResponse
 {
     public ulong Id { get; set; }
     public string Code { get; set; } = string.Empty;
@@ -32,7 +32,7 @@ public class ProjectListItemResponse
     {
         public void Register(TypeAdapterConfig config)
         {
-            config.NewConfig<Project, ProjectListItemResponse>()
+            config.NewConfig<Project, ProjectResponse>()
                 .Map(dest => dest.UpdatedAt, src => src.LastModifiedAt)
                 .Map(dest => dest.ManagerName, src => src.ManagerUser == null ? null :
                     ((src.ManagerUser.LastName ?? "") + " " + (src.ManagerUser.FirstName ?? "")).Trim() != ""
@@ -51,8 +51,12 @@ public class ProjectListItemResponse
                         finance.Currency, finance.RecordedAt))
                     .FirstOrDefault());
 
+            config.NewConfig<Project, ProjectListItemResponse>()
+                .Inherits<Project, ProjectResponse>()
+                .Ignore(dest => dest.DurationMonths);
+
             config.NewConfig<Project, ProjectDetailResponse>()
-                .Inherits<Project, ProjectListItemResponse>()
+                .Inherits<Project, ProjectResponse>()
                 .Map(dest => dest.Configuration, src => src.Configuration == null ? null :
                     new ProjectConfigurationResponse(src.Configuration.ProgressMethod, src.Configuration.DelayWarningDays,
                         src.Configuration.NotificationEnabled, src.Configuration.ExtraSettings))
@@ -70,7 +74,15 @@ public class ProjectListItemResponse
     }
 }
 
-public class ProjectDetailResponse : ProjectListItemResponse
+public class ProjectListItemResponse : ProjectResponse
+{
+    /// <summary>
+    /// Elapsed calendar months, rounded to two decimal places. A closed project without an actual end date has an unknown duration.
+    /// </summary>
+    public decimal? DurationMonths { get; set; }
+}
+
+public class ProjectDetailResponse : ProjectResponse
 {
     public string Objective { get; set; } = string.Empty;
     public string BusinessValue { get; set; } = string.Empty;

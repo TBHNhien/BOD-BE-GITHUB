@@ -5,6 +5,7 @@ using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Paginate;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
+using Domain.Enums;
 using MediatR;
 
 namespace Application.Handlers.Projects.Queries.GetProjects;
@@ -34,7 +35,40 @@ public class GetProjectsQueryHandler(IProjectRepository projectRepository)
             size: request.PageSize,
             cancellationToken: cancellationToken);
 
+        // Vietnam uses UTC+7, including when the API runs on a UTC server.
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        foreach (var project in projects.Items)
+            project.DurationMonths = CalculateDurationMonths(project, today);
+
         return AppResponse<IPaginate<ProjectListItemResponse>>.Success(projects);
+    }
+
+    private static decimal? CalculateDurationMonths(ProjectListItemResponse project, DateOnly today)
+    {
+        if (project.ActualEndDate is null)
+        {
+            if (project.Status is nameof(ProjectStatus.PLANNED))
+                return 0;
+
+            if (project.Status is nameof(ProjectStatus.ACCEPTED) or nameof(ProjectStatus.CANCELLED))
+                return null;
+        }
+
+        var startDate = project.StartDate;
+        var endDate = project.ActualEndDate is { } actualEndDate && actualEndDate < today ? actualEndDate : today;
+        if (endDate <= startDate)
+            return 0;
+
+        var wholeMonths = (endDate.Year - startDate.Year) * 12 + endDate.Month - startDate.Month;
+        if (startDate.AddMonths(wholeMonths) > endDate)
+            wholeMonths--;
+
+        var lastAnniversary = startDate.AddMonths(wholeMonths);
+        var nextAnniversary = startDate.AddMonths(wholeMonths + 1);
+        var partialMonth = (decimal)(endDate.DayNumber - lastAnniversary.DayNumber) /
+            (nextAnniversary.DayNumber - lastAnniversary.DayNumber);
+
+        return Math.Round(wholeMonths + partialMonth, 2);
     }
 
     private static IOrderedQueryable<Project> OrderProjects(
