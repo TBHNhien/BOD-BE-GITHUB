@@ -13,6 +13,7 @@ public class ProductAiModel : DeletionAuditedEntity
     public string Status { get; set; } = string.Empty;
     public string? Description { get; set; }
     public decimal? InputPricePerMillion { get; set; }
+    public decimal? CachedInputPricePerMillion { get; set; }
     public decimal? OutputPricePerMillion { get; set; }
     public string Currency { get; set; } = "USD";
     public JsonElement? ExtraSettings { get; set; }

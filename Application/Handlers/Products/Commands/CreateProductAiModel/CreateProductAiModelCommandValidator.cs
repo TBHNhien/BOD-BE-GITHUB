@@ -23,6 +23,10 @@ public class CreateProductAiModelCommandValidator : AbstractValidator<CreateProd
             .GreaterThanOrEqualTo(0m)
             .PrecisionScale(19, 6, true)
             .When(x => x.InputPricePerMillion.HasValue);
+        RuleFor(x => x.CachedInputPricePerMillion)
+            .GreaterThanOrEqualTo(0m)
+            .PrecisionScale(19, 6, true)
+            .When(x => x.CachedInputPricePerMillion.HasValue);
         RuleFor(x => x.OutputPricePerMillion)
             .GreaterThanOrEqualTo(0m)
             .PrecisionScale(19, 6, true)

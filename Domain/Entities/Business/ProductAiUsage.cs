@@ -12,6 +12,9 @@ public class ProductAiUsage : ModificationAuditedEntity
     public long InputTokens { get; set; }
     public long CachedInputTokens { get; set; }
     public long OutputTokens { get; set; }
+    public decimal InputCost { get; set; }
+    public decimal CachedInputCost { get; set; }
+    public decimal OutputCost { get; set; }
     public decimal Cost { get; set; }
     public string Currency { get; set; } = "USD";
     public string? Notes { get; set; }

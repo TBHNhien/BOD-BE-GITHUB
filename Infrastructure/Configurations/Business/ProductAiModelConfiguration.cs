@@ -20,6 +20,9 @@ public class ProductAiModelConfiguration : IEntityTypeConfiguration<ProductAiMod
                 "ck_product_ai_models_input_price",
                 "input_price_per_million IS NULL OR (input_price_per_million >= 0 AND input_price_per_million <> 'NaN'::numeric)");
             table.HasCheckConstraint(
+                "ck_product_ai_models_cached_input_price",
+                "cached_input_price_per_million IS NULL OR (cached_input_price_per_million >= 0 AND cached_input_price_per_million <> 'NaN'::numeric)");
+            table.HasCheckConstraint(
                 "ck_product_ai_models_output_price",
                 "output_price_per_million IS NULL OR (output_price_per_million >= 0 AND output_price_per_million <> 'NaN'::numeric)");
             table.HasCheckConstraint(
@@ -34,6 +37,7 @@ public class ProductAiModelConfiguration : IEntityTypeConfiguration<ProductAiMod
         builder.Property(e => e.Status).HasMaxLength(50).IsRequired();
         builder.Property(e => e.Description).HasMaxLength(2000);
         builder.Property(e => e.InputPricePerMillion).HasPrecision(19, 6);
+        builder.Property(e => e.CachedInputPricePerMillion).HasPrecision(19, 6);
         builder.Property(e => e.OutputPricePerMillion).HasPrecision(19, 6);
         builder.Property(e => e.Currency).HasMaxLength(3).IsRequired().HasDefaultValue("USD");
         builder.Property(e => e.ExtraSettings).HasColumnType("jsonb");

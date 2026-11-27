@@ -29,6 +29,7 @@ public class UpdateProductAiModelCommand : IRequest<AppResponse<ProductAiModelRe
         set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
     public decimal? InputPricePerMillion { get; set; }
+    public decimal? CachedInputPricePerMillion { get; set; }
     public decimal? OutputPricePerMillion { get; set; }
     public string Currency
     {

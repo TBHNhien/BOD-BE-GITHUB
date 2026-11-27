@@ -16,6 +16,7 @@ using Application.Handlers.Products.Queries.GetProductAiModelDetails;
 using Application.Handlers.Products.Queries.GetProductAiModels;
 using Application.Handlers.Products.Queries.GetProductAiUsages;
 using Application.Handlers.Products.Queries.GetProductAnalytics;
+using Application.Handlers.Products.Queries.GetProductDetailAiAnalytics;
 using Application.Handlers.Products.Queries.GetProductDetails;
 using Application.Handlers.Products.Queries.GetProductLookups;
 using Application.Handlers.Products.Queries.GetProductPartners;
@@ -131,6 +132,17 @@ public class ProductEndpoint : IEndpoint
             .WithSummary("Get AI models of a product")
             .WithDescription("Return AI models registered under the product along with aggregated usage totals, optionally filtered by status and date range.")
             .Produces<AppResponse<List<ProductAiModelResponse>>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapGet("/{id}/ai-analytics", GetProductDetailAiAnalyticsAsync)
+            .RequireAuthorization(Permissions.Product.Read)
+            .WithName("Product.GetDetailAiAnalytics")
+            .WithSummary("Get executive AI analytics charts for a product")
+            .WithDescription("Return time-filtered KPIs, 3-tier token & cost breakdown (Input, Cached Input, Output), per-model cost breakdown, per-task breakdown, and daily/monthly trend for the product's AI tab.")
+            .Produces<AppResponse<ProductDetailAiAnalyticsResponse>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -345,6 +357,31 @@ public class ProductEndpoint : IEndpoint
         {
             ProductId = id,
             Status = status,
+            FromDate = fromDate,
+            ToDate = toDate
+        }, cancellationToken)).ToResult();
+
+    private static async Task<IResult> GetProductDetailAiAnalyticsAsync(
+        [FromRoute] ulong id,
+        IMediator mediator,
+        CancellationToken cancellationToken,
+        [FromQuery] ulong? aiModelId = null,
+        [FromQuery] DashboardPeriodType? periodType = null,
+        [FromQuery] int? year = null,
+        [FromQuery] int? quarter = null,
+        [FromQuery] int? month = null,
+        [FromQuery] DateOnly? specificDay = null,
+        [FromQuery] DateOnly? fromDate = null,
+        [FromQuery] DateOnly? toDate = null) =>
+        (await mediator.Send(new GetProductDetailAiAnalyticsQuery
+        {
+            ProductId = id,
+            AiModelId = aiModelId,
+            PeriodType = periodType,
+            Year = year,
+            Quarter = quarter,
+            Month = month,
+            SpecificDay = specificDay,
             FromDate = fromDate,
             ToDate = toDate
         }, cancellationToken)).ToResult();

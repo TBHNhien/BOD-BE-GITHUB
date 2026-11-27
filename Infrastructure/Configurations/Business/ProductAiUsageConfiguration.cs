@@ -15,6 +15,9 @@ public class ProductAiUsageConfiguration : IEntityTypeConfiguration<ProductAiUsa
             table.HasCheckConstraint(
                 "ck_product_ai_usages_tokens",
                 "input_tokens >= 0 AND cached_input_tokens >= 0 AND output_tokens >= 0");
+            table.HasCheckConstraint(
+                "ck_product_ai_usages_tier_costs",
+                "input_cost >= 0 AND input_cost <> 'NaN'::numeric AND cached_input_cost >= 0 AND cached_input_cost <> 'NaN'::numeric AND output_cost >= 0 AND output_cost <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_product_ai_usages_cost", "cost >= 0 AND cost <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_product_ai_usages_currency", "currency ~ '^[A-Z]{3}$'");
         });
@@ -25,6 +28,9 @@ public class ProductAiUsageConfiguration : IEntityTypeConfiguration<ProductAiUsa
         builder.Property(e => e.InputTokens).HasDefaultValue(0L);
         builder.Property(e => e.CachedInputTokens).HasDefaultValue(0L);
         builder.Property(e => e.OutputTokens).HasDefaultValue(0L);
+        builder.Property(e => e.InputCost).HasPrecision(19, 6).HasDefaultValue(0m);
+        builder.Property(e => e.CachedInputCost).HasPrecision(19, 6).HasDefaultValue(0m);
+        builder.Property(e => e.OutputCost).HasPrecision(19, 6).HasDefaultValue(0m);
         builder.Property(e => e.Cost).HasPrecision(19, 6).HasDefaultValue(0m);
         builder.Property(e => e.Currency).HasMaxLength(3).IsRequired().HasDefaultValue("USD");
         builder.Property(e => e.Notes).HasMaxLength(2000);

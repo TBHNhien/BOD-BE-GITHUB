@@ -4,6 +4,12 @@ using Domain.Entities.Business;
 
 namespace Application.Handlers.Products.DTOs;
 
+public record ResolvedUsageCosts(
+    decimal InputCost,
+    decimal CachedInputCost,
+    decimal OutputCost,
+    decimal TotalCost);
+
 public static partial class ProductAiValidationRules
 {
     public static readonly HashSet<string> AllowedStatuses = new(StringComparer.Ordinal)
@@ -16,21 +22,78 @@ public static partial class ProductAiValidationRules
     [GeneratedRegex("^[A-Z]{3}$")]
     public static partial Regex CurrencyCodeRegex();
 
-    public static decimal ResolveUsageCost(
+    public static ResolvedUsageCosts ResolveUsageCosts(
         decimal? requestedCost,
         long inputTokens,
+        long cachedInputTokens,
         long outputTokens,
         ProductAiModel aiModel)
     {
-        if (requestedCost.HasValue)
-            return requestedCost.Value;
+        var rawIn = Math.Round(
+            inputTokens * (aiModel.InputPricePerMillion ?? 0m) / 1_000_000m,
+            6,
+            MidpointRounding.AwayFromZero);
+        var rawCached = Math.Round(
+            cachedInputTokens * (aiModel.CachedInputPricePerMillion ?? 0m) / 1_000_000m,
+            6,
+            MidpointRounding.AwayFromZero);
+        var rawOut = Math.Round(
+            outputTokens * (aiModel.OutputPricePerMillion ?? 0m) / 1_000_000m,
+            6,
+            MidpointRounding.AwayFromZero);
+        var rawTotal = rawIn + rawCached + rawOut;
 
-        if (!aiModel.InputPricePerMillion.HasValue && !aiModel.OutputPricePerMillion.HasValue)
+        if (!requestedCost.HasValue)
+            return new ResolvedUsageCosts(rawIn, rawCached, rawOut, rawTotal);
+
+        var total = Math.Round(requestedCost.Value, 6, MidpointRounding.AwayFromZero);
+        if (total <= 0m)
+            return new ResolvedUsageCosts(0m, 0m, 0m, 0m);
+
+        // Allocate manual cost proportionally by unit-price weights when available, else by token weights.
+        if (rawTotal > 0m)
+        {
+            var inCost = Math.Round(total * (rawIn / rawTotal), 6, MidpointRounding.AwayFromZero);
+            var cachedCost = Math.Round(total * (rawCached / rawTotal), 6, MidpointRounding.AwayFromZero);
+            return FinalizeThreeWayAllocation(total, inCost, cachedCost);
+        }
+
+        var totalTokens = inputTokens + cachedInputTokens + outputTokens;
+        if (totalTokens > 0)
+        {
+            var inCost = Math.Round(total * ((decimal)inputTokens / totalTokens), 6, MidpointRounding.AwayFromZero);
+            var cachedCost = Math.Round(total * ((decimal)cachedInputTokens / totalTokens), 6, MidpointRounding.AwayFromZero);
+            return FinalizeThreeWayAllocation(total, inCost, cachedCost);
+        }
+
+        return new ResolvedUsageCosts(total, 0m, 0m, total);
+    }
+
+    public static decimal CalculateEstimatedCacheSavings(
+        long cachedInputTokens,
+        decimal? inputPricePerMillion,
+        decimal? cachedInputPricePerMillion)
+    {
+        if (cachedInputTokens <= 0 || !inputPricePerMillion.HasValue)
             return 0m;
 
-        var inputCost = inputTokens * (aiModel.InputPricePerMillion ?? 0m) / 1_000_000m;
-        var outputCost = outputTokens * (aiModel.OutputPricePerMillion ?? 0m) / 1_000_000m;
-        return Math.Round(inputCost + outputCost, 6, MidpointRounding.AwayFromZero);
+        var diffPerMillion = inputPricePerMillion.Value - (cachedInputPricePerMillion ?? 0m);
+        return diffPerMillion > 0m
+            ? Math.Round(cachedInputTokens * diffPerMillion / 1_000_000m, 6, MidpointRounding.AwayFromZero)
+            : 0m;
+    }
+
+    private static ResolvedUsageCosts FinalizeThreeWayAllocation(
+        decimal total,
+        decimal inCost,
+        decimal cachedCost)
+    {
+        if (inCost > total)
+            inCost = total;
+        if (inCost + cachedCost > total)
+            cachedCost = total - inCost;
+        var outCost = total - inCost - cachedCost;
+        return new ResolvedUsageCosts(inCost, cachedCost, outCost, total);
     }
 }
 
@@ -41,10 +104,14 @@ public record ProductAiUsageSummaryDto(
     long TotalCachedInputTokens,
     long TotalOutputTokens,
     long TotalTokens,
+    decimal TotalInputCost,
+    decimal TotalCachedInputCost,
+    decimal TotalOutputCost,
     decimal TotalCost,
+    decimal EstimatedCacheSavings,
     int TaskCount)
 {
-    public static readonly ProductAiUsageSummaryDto Empty = new(0, 0, 0, 0, 0, 0, 0m, 0);
+    public static readonly ProductAiUsageSummaryDto Empty = new(0, 0, 0, 0, 0, 0, 0m, 0m, 0m, 0m, 0m, 0);
 }
 
 public class ProductAiModelResponse
@@ -58,6 +125,7 @@ public class ProductAiModelResponse
     public string Status { get; set; } = string.Empty;
     public string? Description { get; set; }
     public decimal? InputPricePerMillion { get; set; }
+    public decimal? CachedInputPricePerMillion { get; set; }
     public decimal? OutputPricePerMillion { get; set; }
     public string Currency { get; set; } = "USD";
     public JsonElement? ExtraSettings { get; set; }
@@ -79,6 +147,7 @@ public class ProductAiModelResponse
             Status = entity.Status,
             Description = entity.Description,
             InputPricePerMillion = entity.InputPricePerMillion,
+            CachedInputPricePerMillion = entity.CachedInputPricePerMillion,
             OutputPricePerMillion = entity.OutputPricePerMillion,
             Currency = entity.Currency,
             ExtraSettings = entity.ExtraSettings,
@@ -106,6 +175,9 @@ public class ProductAiUsageResponse
     public long CachedInputTokens { get; set; }
     public long OutputTokens { get; set; }
     public long TotalTokens => InputTokens + CachedInputTokens + OutputTokens;
+    public decimal InputCost { get; set; }
+    public decimal CachedInputCost { get; set; }
+    public decimal OutputCost { get; set; }
     public decimal Cost { get; set; }
     public string Currency { get; set; } = "USD";
     public string? Notes { get; set; }
@@ -130,6 +202,9 @@ public class ProductAiUsageResponse
             InputTokens = usage.InputTokens,
             CachedInputTokens = usage.CachedInputTokens,
             OutputTokens = usage.OutputTokens,
+            InputCost = usage.InputCost,
+            CachedInputCost = usage.CachedInputCost,
+            OutputCost = usage.OutputCost,
             Cost = usage.Cost,
             Currency = usage.Currency,
             Notes = usage.Notes,
