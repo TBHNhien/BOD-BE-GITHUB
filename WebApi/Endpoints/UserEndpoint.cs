@@ -8,13 +8,11 @@ using Application.Handlers.Users.Commands.UpdateCurrentUserProfile;
 using Application.Handlers.Users.Commands.UpdateUserCommand;
 using Application.Handlers.Users.Queries;
 using Application.Interfaces.Paginate;
-using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
-using Npgsql;
 using WebApi.Extensions;
 
 namespace WebApi.Endpoints;
@@ -47,17 +45,6 @@ public class UserEndpoint : IEndpoint
             .WithDescription("Get users in datatable format for server-side tables.")
             .Produces<AppResponse<DatatablesResponse<UserInfo>>>(StatusCodes.Status200OK)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest);
-
-        group.MapGet("/get-set", GetConnectionStrings)
-            .RequireAuthorization(policy => policy.RequireAssertion(context =>
-                context.User.HasClaim(claim => claim.Type == "role_code" &&
-                    string.Equals(claim.Value, nameof(AppRoleEnum.Admin), StringComparison.OrdinalIgnoreCase))))
-            .WithName("GetSet")
-            .WithSummary("Get database connection information")
-            .Produces(StatusCodes.Status200OK)
-            .Produces(StatusCodes.Status401Unauthorized)
-            .Produces(StatusCodes.Status403Forbidden)
-            .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         group.MapGet("/{id}", GetUserDetailsAsync)
             .RequireAuthorization(Permissions.User.Read)
@@ -112,33 +99,6 @@ public class UserEndpoint : IEndpoint
             .ProducesValidationProblem(StatusCodes.Status400BadRequest);
 
         return endpoint;
-    }
-
-    private static IResult GetConnectionStrings(HttpContext context, IConfiguration configuration)
-    {
-        context.Response.Headers.CacheControl = "no-store";
-
-        try
-        {
-            return Results.Ok(new
-            {
-                Default = GetConnectionInfo(configuration.GetConnectionString("Default")),
-                DataKeys = GetConnectionInfo(configuration.GetConnectionString("DataKeys"))
-            });
-        }
-        catch (ArgumentException)
-        {
-            return Results.Problem("Cấu hình kết nối PostgreSQL không hợp lệ.");
-        }
-    }
-
-    private static object? GetConnectionInfo(string? connectionString)
-    {
-        if (string.IsNullOrWhiteSpace(connectionString))
-            return null;
-
-        var connection = new NpgsqlConnectionStringBuilder(connectionString);
-        return new { connection.Host, connection.Port, connection.Database, connection.Username, connection.Password };
     }
 
     private static async Task<IResult> GetUsersAsync(
