@@ -50,6 +50,13 @@ public class UpdateProductAiUsageCommandHandler(
             return AppResponse<ProductAiUsageResponse>.Fail(
                 MessageConstants.ProductAiUsage.AlreadyExists, statusCode: HttpStatusCode.Conflict);
 
+        var resolvedCosts = ProductAiValidationRules.ResolveUsageCosts(
+            request.Cost,
+            request.InputTokens,
+            request.CachedInputTokens,
+            request.OutputTokens,
+            aiModel);
+
         usage.ProductAiModelId = request.ProductAiModelId;
         usage.UsageDate = request.UsageDate;
         usage.TaskName = request.TaskName;
@@ -58,8 +65,10 @@ public class UpdateProductAiUsageCommandHandler(
         usage.InputTokens = request.InputTokens;
         usage.CachedInputTokens = request.CachedInputTokens;
         usage.OutputTokens = request.OutputTokens;
-        usage.Cost = ProductAiValidationRules.ResolveUsageCost(
-            request.Cost, request.InputTokens, request.OutputTokens, aiModel);
+        usage.InputCost = resolvedCosts.InputCost;
+        usage.CachedInputCost = resolvedCosts.CachedInputCost;
+        usage.OutputCost = resolvedCosts.OutputCost;
+        usage.Cost = resolvedCosts.TotalCost;
         usage.Currency = request.Currency ?? aiModel.Currency;
         usage.Notes = request.Notes;
 

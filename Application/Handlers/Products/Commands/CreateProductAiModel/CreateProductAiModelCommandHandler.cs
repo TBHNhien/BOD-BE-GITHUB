@@ -44,6 +44,7 @@ public class CreateProductAiModelCommandHandler(
             Status = request.Status,
             Description = request.Description,
             InputPricePerMillion = request.InputPricePerMillion,
+            CachedInputPricePerMillion = request.CachedInputPricePerMillion,
             OutputPricePerMillion = request.OutputPricePerMillion,
             Currency = request.Currency,
             ExtraSettings = request.ExtraSettings

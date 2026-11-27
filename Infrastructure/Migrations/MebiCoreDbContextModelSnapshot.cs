@@ -286,6 +286,11 @@ namespace Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<decimal?>("CachedInputPricePerMillion")
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasColumnName("cached_input_price_per_million");
+
                     b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -388,6 +393,8 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("product_ai_models", null, t =>
                         {
+                            t.HasCheckConstraint("ck_product_ai_models_cached_input_price", "cached_input_price_per_million IS NULL OR (cached_input_price_per_million >= 0 AND cached_input_price_per_million <> 'NaN'::numeric)");
+
                             t.HasCheckConstraint("ck_product_ai_models_currency", "currency ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_product_ai_models_external_key", "external_key IS NULL OR external_key ~ '[^[:space:]]'");
@@ -408,6 +415,13 @@ namespace Infrastructure.Migrations
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("CachedInputCost")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("cached_input_cost");
 
                     b.Property<long>("CachedInputTokens")
                         .ValueGeneratedOnAdd()
@@ -444,6 +458,13 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue(0)
                         .HasColumnName("error_count");
 
+                    b.Property<decimal>("InputCost")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("input_cost");
+
                     b.Property<long>("InputTokens")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
@@ -462,6 +483,13 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("notes");
+
+                    b.Property<decimal>("OutputCost")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(19, 6)
+                        .HasColumnType("numeric(19,6)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("output_cost");
 
                     b.Property<long>("OutputTokens")
                         .ValueGeneratedOnAdd()
@@ -508,6 +536,8 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_product_ai_usages_currency", "currency ~ '^[A-Z]{3}$'");
 
                             t.HasCheckConstraint("ck_product_ai_usages_task_name", "task_name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_product_ai_usages_tier_costs", "input_cost >= 0 AND input_cost <> 'NaN'::numeric AND cached_input_cost >= 0 AND cached_input_cost <> 'NaN'::numeric AND output_cost >= 0 AND output_cost <> 'NaN'::numeric");
 
                             t.HasCheckConstraint("ck_product_ai_usages_tokens", "input_tokens >= 0 AND cached_input_tokens >= 0 AND output_tokens >= 0");
                         });

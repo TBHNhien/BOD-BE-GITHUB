@@ -52,6 +52,7 @@ public class UpdateProductAiModelCommandHandler(
         entity.Status = request.Status;
         entity.Description = request.Description;
         entity.InputPricePerMillion = request.InputPricePerMillion;
+        entity.CachedInputPricePerMillion = request.CachedInputPricePerMillion;
         entity.OutputPricePerMillion = request.OutputPricePerMillion;
         entity.Currency = request.Currency;
         entity.ExtraSettings = request.ExtraSettings;
