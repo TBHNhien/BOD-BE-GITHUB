@@ -33,10 +33,13 @@ public class AuditSaveChangesInterceptor(
     // Secrets are recorded as changed, but never with their value.
     private static readonly string[] SensitiveNameParts = ["Password", "Secret", "Hash"];
 
-    // Tables that hold tokens or credentials and must never be copied into audit logs.
+    // Tables that hold tokens, credentials, or externally synced HR mirrors (tracked via hr_sync_logs).
     private static readonly HashSet<string> ExcludedTables = new(StringComparer.OrdinalIgnoreCase)
     {
-        "AspNetUserTokens"
+        "AspNetUserTokens",
+        "hr_departments",
+        "hr_employees",
+        "hr_sync_logs"
     };
 
     private readonly List<(AuditLog Log, EntityEntry Entry)> _pendingAddedLogs = new();

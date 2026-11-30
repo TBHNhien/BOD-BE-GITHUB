@@ -23,6 +23,330 @@ namespace Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.Entities.Business.HrDepartment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("external_id");
+
+                    b.Property<string>("ExternalSource")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("external_source");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<DateTime>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_synced_at");
+
+                    b.Property<string>("ManagerExternalEmployeeId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("manager_external_employee_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("ParentExternalId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("parent_external_id");
+
+                    b.Property<DateTime>("SourceUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("source_updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_hr_departments");
+
+                    b.HasIndex("Code")
+                        .HasDatabaseName("ix_hr_departments_code");
+
+                    b.HasIndex("IsActive")
+                        .HasDatabaseName("ix_hr_departments_is_active");
+
+                    b.HasIndex("ExternalSource", "ExternalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_hr_departments_external_source_external_id");
+
+                    b.ToTable("hr_departments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_hr_departments_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_hr_departments_source_external_id", "external_source ~ '[^[:space:]]' AND external_id ~ '[^[:space:]]'");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.HrEmployee", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("DepartmentCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("department_code");
+
+                    b.Property<string>("DepartmentExternalId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("department_external_id");
+
+                    b.Property<long?>("DepartmentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("department_id");
+
+                    b.Property<string>("DepartmentName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("department_name");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("EmployeeCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("employee_code");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("external_id");
+
+                    b.Property<string>("ExternalSource")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("external_source");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("full_name");
+
+                    b.Property<bool>("IsDeletedAtSource")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted_at_source");
+
+                    b.Property<string>("JobTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("job_title");
+
+                    b.Property<DateOnly>("JoinDate")
+                        .HasColumnType("date")
+                        .HasColumnName("join_date");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<DateTime>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_synced_at");
+
+                    b.Property<string>("ManagerExternalEmployeeId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("manager_external_employee_id");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("phone");
+
+                    b.Property<DateOnly?>("ResignDate")
+                        .HasColumnType("date")
+                        .HasColumnName("resign_date");
+
+                    b.Property<DateTime>("SourceUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("source_updated_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_hr_employees");
+
+                    b.HasIndex("DepartmentId")
+                        .HasDatabaseName("ix_hr_employees_department_id");
+
+                    b.HasIndex("EmployeeCode")
+                        .HasDatabaseName("ix_hr_employees_employee_code");
+
+                    b.HasIndex("JoinDate")
+                        .HasDatabaseName("ix_hr_employees_join_date");
+
+                    b.HasIndex("ManagerExternalEmployeeId")
+                        .HasDatabaseName("ix_hr_employees_manager_external_employee_id");
+
+                    b.HasIndex("ResignDate")
+                        .HasDatabaseName("ix_hr_employees_resign_date");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_hr_employees_status");
+
+                    b.HasIndex("ExternalSource", "ExternalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_hr_employees_external_source_external_id");
+
+                    b.ToTable("hr_employees", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_hr_employees_code_name", "employee_code ~ '[^[:space:]]' AND full_name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_hr_employees_source_external_id", "external_source ~ '[^[:space:]]' AND external_id ~ '[^[:space:]]'");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.HrSyncLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTime?>("CursorUsedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cursor_used_utc");
+
+                    b.Property<int>("DepartmentsDeactivated")
+                        .HasColumnType("integer")
+                        .HasColumnName("departments_deactivated");
+
+                    b.Property<int>("DepartmentsUpserted")
+                        .HasColumnType("integer")
+                        .HasColumnName("departments_upserted");
+
+                    b.Property<int>("EmployeesUpserted")
+                        .HasColumnType("integer")
+                        .HasColumnName("employees_upserted");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("error_message");
+
+                    b.Property<string>("ExternalSource")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("external_source");
+
+                    b.Property<DateTime?>("NextCursorUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_cursor_utc");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("SyncType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("sync_type");
+
+                    b.Property<string>("TriggerSource")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("trigger_source");
+
+                    b.Property<long?>("TriggeredByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("triggered_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_hr_sync_logs");
+
+                    b.HasIndex("StartedAt")
+                        .HasDatabaseName("ix_hr_sync_logs_started_at");
+
+                    b.HasIndex("ExternalSource", "Status", "CompletedAt")
+                        .HasDatabaseName("ix_hr_sync_logs_external_source_status_completed_at");
+
+                    b.ToTable("hr_sync_logs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_hr_sync_logs_counts_non_negative", "departments_upserted >= 0 AND departments_deactivated >= 0 AND employees_upserted >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.Industry", b =>
                 {
                     b.Property<long>("Id")
@@ -2405,6 +2729,17 @@ namespace Infrastructure.Migrations
                     b.ToTable("OpenIddictTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.HrEmployee", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.HrDepartment", "Department")
+                        .WithMany("Employees")
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_hr_employees_hr_departments_department_id");
+
+                    b.Navigation("Department");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.Product", b =>
                 {
                     b.HasOne("Domain.Entities.System.ApplicationUser", "OwnerUser")
@@ -2942,6 +3277,11 @@ namespace Infrastructure.Migrations
                     b.Navigation("Application");
 
                     b.Navigation("Authorization");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.HrDepartment", b =>
+                {
+                    b.Navigation("Employees");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.Industry", b =>

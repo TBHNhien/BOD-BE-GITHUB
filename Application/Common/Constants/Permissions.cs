@@ -144,6 +144,18 @@ public static class Permissions
         public const string ExecutiveRead = "Dashboard.ExecutiveRead";
     }
 
+    public static class Hr
+    {
+        public const string Read = "Hr.Read";
+        public const string Sync = "Hr.Sync";
+
+        public static readonly string[] Manage =
+        [
+            Read,
+            Sync
+        ];
+    }
+
     #endregion
 
     #region Helper Methods
@@ -201,7 +213,10 @@ public static class Permissions
             new(Partner.Delete, "Xóa đối tác", "Partner"),
    
 
-            new(Dashboard.ExecutiveRead, "Xem tổng quan Dashboard", "Dashboard")
+            new(Dashboard.ExecutiveRead, "Xem tổng quan Dashboard", "Dashboard"),
+
+            new(Hr.Read, "Xem dữ liệu nhân sự đồng bộ", "Hr"),
+            new(Hr.Sync, "Đồng bộ dữ liệu nhân sự từ HR System", "Hr")
         ];
     }
 
