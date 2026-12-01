@@ -22,6 +22,8 @@ public class DeleteProjectPhaseCommandHandler(IProjectRepository projects, IUnit
             var phase = await projects.GetPhaseAsync(project.Id, request.PhaseId, ct, tracked: true);
             if (phase == null)
                 return AppResponse.Fail(MessageConstants.Project.PhaseNotFound, statusCode: HttpStatusCode.NotFound);
+            if (project.Status == nameof(ProjectStatus.ACCEPTED))
+                return AppResponse.Fail(MessageConstants.Project.AcceptedProjectPhaseLocked, statusCode: HttpStatusCode.Conflict);
             if (phase.Status != ProjectPhaseStatus.PLANNED || phase.ProgressPercent != 0 ||
                 phase.ActualStartDate != null || phase.ActualEndDate != null || phase.AcceptedDate != null ||
                 await projects.HasPhaseFinanceAsync(phase.Id, ct))

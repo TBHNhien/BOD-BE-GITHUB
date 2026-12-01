@@ -15,6 +15,7 @@ public class ProjectResponse
     public string? ManagerName { get; set; }
     public ulong? CustomerPartnerId { get; set; }
     public ProjectCustomerResponse? Customer { get; set; }
+    public ProjectContractSummaryResponse? Contract { get; set; }
     public string ArchitectureType { get; set; } = string.Empty;
     public string TechnologyStack { get; set; } = string.Empty;
     public int Headcount { get; set; }
@@ -40,6 +41,9 @@ public class ProjectResponse
                 .Map(dest => dest.Customer, src => src.CustomerPartner != null && src.CustomerPartner.IsCustomer
                     ? new ProjectCustomerResponse(src.CustomerPartner.Id, src.CustomerPartner.Code, src.CustomerPartner.Name)
                     : null)
+                .Map(dest => dest.Contract, src => src.Contract == null ? null :
+                    new ProjectContractSummaryResponse(src.Contract.ContractNumber, src.Contract.Name,
+                        src.Contract.ContractValue, src.Contract.TaxAmount, src.Contract.Currency, src.Contract.Status))
                 .Map(dest => dest.ManagerName, src => src.ManagerUser == null ? null :
                     ((src.ManagerUser.LastName ?? "") + " " + (src.ManagerUser.FirstName ?? "")).Trim() != ""
                         ? ((src.ManagerUser.LastName ?? "") + " " + (src.ManagerUser.FirstName ?? "")).Trim()
@@ -64,9 +68,6 @@ public class ProjectResponse
 
             config.NewConfig<Project, ProjectDetailResponse>()
                 .Inherits<Project, ProjectResponse>()
-                .Map(dest => dest.Contract, src => src.Contract == null ? null :
-                    new ProjectContractSummaryResponse(src.Contract.ContractNumber, src.Contract.Name,
-                        src.Contract.ContractValue, src.Contract.TaxAmount, src.Contract.Currency, src.Contract.Status))
                 .Map(dest => dest.PhaseCount, src => src.Phases.Count)
                 .Map(dest => dest.AcceptedPhaseCount, src => src.Phases.Count(p => p.Status == ProjectPhaseStatus.ACCEPTED))
                 .Map(dest => dest.InProgressPhaseCount, src => src.Phases.Count(p => p.Status == ProjectPhaseStatus.IN_PROGRESS))
@@ -97,7 +98,6 @@ public class ProjectListItemResponse : ProjectResponse
 
 public class ProjectDetailResponse : ProjectResponse
 {
-    public ProjectContractSummaryResponse? Contract { get; set; }
     public int PhaseCount { get; set; }
     public int AcceptedPhaseCount { get; set; }
     public int InProgressPhaseCount { get; set; }

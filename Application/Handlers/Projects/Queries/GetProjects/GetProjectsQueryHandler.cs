@@ -76,8 +76,9 @@ public class GetProjectsQueryHandler(IProjectRepository projectRepository)
     {
         // PostgreSQL sorts NULLs last for ASC and first for DESC by default.
         // Give missing values their own sort key so they stay last in either direction.
-        Expression<Func<Project, decimal?>>? financeMetric = sortBy switch
+        Expression<Func<Project, decimal?>>? metric = sortBy switch
         {
+            "contractvalue" => project => project.Contract == null ? null : project.Contract.ContractValue,
             "contractrevenue" => project => project.Finances
                 .OrderByDescending(finance => finance.RecordedAt).ThenByDescending(finance => finance.Id)
                 .Select(finance => (decimal?)finance.ContractRevenue).FirstOrDefault(),
@@ -90,15 +91,15 @@ public class GetProjectsQueryHandler(IProjectRepository projectRepository)
                     finance.ActualCostCumulative / finance.BudgetCost).FirstOrDefault(),
             _ => null
         };
-        if (financeMetric != null)
+        if (metric != null)
         {
             var missing = Expression.Lambda<Func<Project, bool>>(
-                Expression.Equal(financeMetric.Body, Expression.Constant(null, typeof(decimal?))),
-                financeMetric.Parameters);
+                Expression.Equal(metric.Body, Expression.Constant(null, typeof(decimal?))),
+                metric.Parameters);
             var orderedByPresence = projects.OrderBy(missing);
             return (sortDir == "asc"
-                    ? orderedByPresence.ThenBy(financeMetric)
-                    : orderedByPresence.ThenByDescending(financeMetric))
+                    ? orderedByPresence.ThenBy(metric)
+                    : orderedByPresence.ThenByDescending(metric))
                 .ThenBy(project => project.Id);
         }
 

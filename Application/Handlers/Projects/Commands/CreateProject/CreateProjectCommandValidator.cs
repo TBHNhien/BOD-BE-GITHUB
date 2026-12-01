@@ -11,6 +11,9 @@ public class CreateProjectCommandValidator : AbstractValidator<CreateProjectComm
         Include(new ProjectWriteRequestValidator());
         RuleFor(x => x.CustomerPartnerId).NotNull().WithMessage(_ => MessageConstants.Project.CustomerRequired);
         RuleFor(x => x.Configuration).NotNull();
-        RuleFor(x => x.InitialFinance!).SetValidator(new ProjectFinanceRequestValidator());
+        RuleFor(x => x.AdditionalFields)
+            .Must(fields => fields?.Keys.Contains("initialFinance", StringComparer.OrdinalIgnoreCase) != true)
+            .OverridePropertyName("initialFinance")
+            .WithMessage(_ => MessageConstants.Project.InitialFinanceRetired);
     }
 }

@@ -82,7 +82,8 @@ public class PartnerEndpoint : IEndpoint
             .WithSummary("Soft-delete a partner")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         return endpoint;
     }

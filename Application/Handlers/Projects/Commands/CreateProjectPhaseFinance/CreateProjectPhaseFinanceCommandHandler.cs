@@ -35,14 +35,18 @@ public class CreateProjectPhaseFinanceCommandHandler(
             var phase = await projects.GetPhaseAsync(project.Id, request.PhaseId, ct);
             if (phase == null)
                 return AppResponse<ProjectPhaseFinanceResponse>.Fail(MessageConstants.Project.PhaseNotFound, statusCode: HttpStatusCode.NotFound);
-            if (phase.Status == ProjectPhaseStatus.CANCELLED)
-                return AppResponse<ProjectPhaseFinanceResponse>.Fail(MessageConstants.Project.PhaseFinanceCancelled, statusCode: HttpStatusCode.Conflict);
-
             var contract = await projects.GetContractAsync(project.Id, ct);
             if (contract == null)
                 return AppResponse<ProjectPhaseFinanceResponse>.Fail(MessageConstants.Project.ContractRequired, statusCode: HttpStatusCode.Conflict);
 
             var previous = await projects.GetLatestPhaseFinanceAsync(phase.Id, ct);
+            var isCancelled = phase.Status == ProjectPhaseStatus.CANCELLED;
+            if (isCancelled && previous == null)
+                return AppResponse<ProjectPhaseFinanceResponse>.Fail(
+                    MessageConstants.Project.CancelledPhaseFinanceNotFound, statusCode: HttpStatusCode.Conflict);
+            if (isCancelled && !request.HasOnlyAllocationAdjustment())
+                return AppResponse<ProjectPhaseFinanceResponse>.Fail(MessageConstants.Project.CancelledPhaseAllocationOnly);
+
             var latestProjectAt = await projects.GetLatestProjectFinanceAtAsync(project.Id, ct);
             var now = ProjectFinanceRollup.ToDatabaseTime(clock.UtcNow);
             var recordedAt = ProjectFinanceRollup.ToDatabaseTime(request.RecordedAt?.UtcDateTime ?? now);
@@ -51,7 +55,9 @@ public class CreateProjectPhaseFinanceCommandHandler(
             if (previous != null && request.Decreases(previous) && request.Notes == null)
                 throw new ValidationException([new ValidationFailure(nameof(request.Notes), MessageConstants.Validation.FinanceAdjustmentNotesRequired)]);
 
-            var snapshot = request.ToSnapshot(phase.Id, userId, recordedAt);
+            var snapshot = isCancelled
+                ? request.ToAllocationAdjustment(previous!, userId, recordedAt)
+                : request.ToSnapshot(phase.Id, userId, recordedAt);
             projects.AddPhaseFinance(snapshot);
             await projects.SaveChangesAsync(ct);
             await rollup.AppendAsync(project, contract, userId, recordedAt, ct);

@@ -19,4 +19,11 @@ public class ProjectContract : ModificationAuditedEntity
     public string? Notes { get; set; }
 
     public Project Project { get; set; } = null!;
+
+    public bool IsValidOn(DateOnly date) =>
+        Status is ProjectContractStatus.SIGNED or ProjectContractStatus.EFFECTIVE &&
+        SignedDate is { } signedDate && signedDate <= date &&
+        (ExpiryDate == null || ExpiryDate >= date) &&
+        (EffectiveDate == null || EffectiveDate >= signedDate) &&
+        (Status != ProjectContractStatus.EFFECTIVE || EffectiveDate is { } effectiveDate && effectiveDate <= date);
 }

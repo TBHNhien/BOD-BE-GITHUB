@@ -21,7 +21,7 @@ public class GetProjectsQueryValidator : AbstractValidator<GetProjectsQuery>
             .When(x => x.MinContractRevenue.HasValue && x.MaxContractRevenue.HasValue, ApplyConditionTo.CurrentValidator);
         RuleFor(x => x.SortBy)
             .Must(value => value is "updatedat" or "code" or "name" or "progresspercent" or "startdate" or
-                "plannedacceptancedate" or "contractrevenue" or "plannedpnl" or "budgetusagepercent")
+                "plannedacceptancedate" or "contractvalue" or "contractrevenue" or "plannedpnl" or "budgetusagepercent")
             .WithMessage(_ => MessageConstants.Validation.InvalidProjectSortBy);
         RuleFor(x => x.SortDir).Must(value => value is "asc" or "desc")
             .WithMessage(_ => MessageConstants.Validation.InvalidSortDirection);

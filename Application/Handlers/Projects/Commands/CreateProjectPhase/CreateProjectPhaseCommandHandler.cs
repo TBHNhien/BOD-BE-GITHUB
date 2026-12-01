@@ -23,6 +23,9 @@ public class CreateProjectPhaseCommandHandler(
             var project = await projects.GetForUpdateAsync(request.ProjectId, false, false, ct);
             if (project == null)
                 return AppResponse<ProjectPhaseResponse>.Fail(MessageConstants.Project.NotFound, statusCode: HttpStatusCode.NotFound);
+            if (project.Status == nameof(ProjectStatus.ACCEPTED))
+                return AppResponse<ProjectPhaseResponse>.Fail(
+                    MessageConstants.Project.AcceptedProjectPhaseLocked, statusCode: HttpStatusCode.Conflict);
 
             var phase = new ProjectPhase { ProjectId = project.Id };
             request.ApplyTo(phase);
