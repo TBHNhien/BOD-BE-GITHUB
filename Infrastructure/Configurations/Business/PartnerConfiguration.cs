@@ -23,6 +23,23 @@ public class PartnerConfiguration : IEntityTypeConfiguration<Partner>
         builder.Property(e => e.Address).HasMaxLength(500);
         builder.Property(e => e.Notes).HasMaxLength(2000);
         builder.Property(e => e.Status).HasMaxLength(50).IsRequired();
+        builder.Property(e => e.TaxCode).HasMaxLength(50);
+        builder.Property(e => e.IsCustomer).HasDefaultValue(false).IsRequired();
+        builder.Property(e => e.OnboardedDate).HasColumnType("date");
+
         builder.HasIndex(e => e.Code).IsUnique();
+        builder.HasIndex(e => e.IsCustomer);
+        builder.HasIndex(e => e.IndustryId);
+        builder.HasIndex(e => e.OwnerUserId);
+
+        builder.HasOne(e => e.Industry)
+            .WithMany()
+            .HasForeignKey(e => e.IndustryId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(e => e.OwnerUser)
+            .WithMany()
+            .HasForeignKey(e => e.OwnerUserId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

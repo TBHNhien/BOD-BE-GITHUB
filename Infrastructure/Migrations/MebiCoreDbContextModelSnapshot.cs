@@ -23,6 +23,350 @@ namespace Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.Entities.Business.CrmLead", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("company_name");
+
+                    b.Property<string>("ContactName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("contact_name");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
+                    b.Property<long?>("IndustryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("industry_id");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("NeedDescription")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("need_description");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("notes");
+
+                    b.Property<long?>("OwnerUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<long?>("PartnerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("partner_id");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("priority");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_crm_leads");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_crm_leads_code");
+
+                    b.HasIndex("Email")
+                        .HasDatabaseName("ix_crm_leads_email");
+
+                    b.HasIndex("IndustryId")
+                        .HasDatabaseName("ix_crm_leads_industry_id");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_crm_leads_owner_user_id");
+
+                    b.HasIndex("PartnerId")
+                        .HasDatabaseName("ix_crm_leads_partner_id");
+
+                    b.HasIndex("Priority")
+                        .HasDatabaseName("ix_crm_leads_priority");
+
+                    b.HasIndex("Source")
+                        .HasDatabaseName("ix_crm_leads_source");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_crm_leads_status");
+
+                    b.ToTable("crm_leads", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_crm_leads_code_company_name", "code ~ '[^[:space:]]' AND company_name ~ '[^[:space:]]'");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.CrmOpportunity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateOnly?>("ClosedAt")
+                        .HasColumnType("date")
+                        .HasColumnName("closed_at");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<DateOnly?>("ExpectedCloseDate")
+                        .HasColumnType("date")
+                        .HasColumnName("expected_close_date");
+
+                    b.Property<decimal>("ExpectedValue")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("expected_value");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<long?>("LeadId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("lead_id");
+
+                    b.Property<string>("LostReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("lost_reason");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("OpportunityType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("opportunity_type");
+
+                    b.Property<long?>("OwnerUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<long?>("PartnerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("partner_id");
+
+                    b.Property<int>("Probability")
+                        .HasColumnType("integer")
+                        .HasColumnName("probability");
+
+                    b.Property<long?>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("stage");
+
+                    b.HasKey("Id")
+                        .HasName("pk_crm_opportunities");
+
+                    b.HasIndex("ClosedAt")
+                        .HasDatabaseName("ix_crm_opportunities_closed_at");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_crm_opportunities_code");
+
+                    b.HasIndex("ExpectedCloseDate")
+                        .HasDatabaseName("ix_crm_opportunities_expected_close_date");
+
+                    b.HasIndex("LeadId")
+                        .HasDatabaseName("ix_crm_opportunities_lead_id");
+
+                    b.HasIndex("OpportunityType")
+                        .HasDatabaseName("ix_crm_opportunities_opportunity_type");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_crm_opportunities_owner_user_id");
+
+                    b.HasIndex("PartnerId")
+                        .HasDatabaseName("ix_crm_opportunities_partner_id");
+
+                    b.HasIndex("ProjectId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_crm_opportunities_project_id")
+                        .HasFilter("project_id IS NOT NULL AND deleted_at IS NULL");
+
+                    b.HasIndex("Stage")
+                        .HasDatabaseName("ix_crm_opportunities_stage");
+
+                    b.ToTable("crm_opportunities", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_crm_opportunities_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_crm_opportunities_expected_value_non_negative", "expected_value >= 0");
+
+                            t.HasCheckConstraint("ck_crm_opportunities_probability_range", "probability BETWEEN 0 AND 100");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.CrmOpportunityStageHistory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long?>("ChangedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("changed_by_user_id");
+
+                    b.Property<decimal>("ExpectedValue")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("expected_value");
+
+                    b.Property<string>("FromStage")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("from_stage");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<long>("OpportunityId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("opportunity_id");
+
+                    b.Property<int>("Probability")
+                        .HasColumnType("integer")
+                        .HasColumnName("probability");
+
+                    b.Property<string>("ToStage")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("to_stage");
+
+                    b.HasKey("Id")
+                        .HasName("pk_crm_opportunity_stage_histories");
+
+                    b.HasIndex("ChangedByUserId")
+                        .HasDatabaseName("ix_crm_opportunity_stage_histories_changed_by_user_id");
+
+                    b.HasIndex("OpportunityId", "ChangedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_crm_opportunity_stage_histories_opportunity_id_changed_at");
+
+                    b.ToTable("crm_opportunity_stage_histories", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_crm_opportunity_stage_histories_expected_value_non_negative", "expected_value >= 0");
+
+                            t.HasCheckConstraint("ck_crm_opportunity_stage_histories_probability_range", "probability BETWEEN 0 AND 100");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.HrDepartment", b =>
                 {
                     b.Property<long>("Id")
@@ -462,6 +806,16 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(254)")
                         .HasColumnName("email");
 
+                    b.Property<long?>("IndustryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("industry_id");
+
+                    b.Property<bool>("IsCustomer")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_customer");
+
                     b.Property<DateTime?>("LastModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_modified_at");
@@ -481,6 +835,14 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("notes");
 
+                    b.Property<DateOnly?>("OnboardedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("onboarded_date");
+
+                    b.Property<long?>("OwnerUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("owner_user_id");
+
                     b.Property<string>("PartnerType")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -498,12 +860,26 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("status");
 
+                    b.Property<string>("TaxCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("tax_code");
+
                     b.HasKey("Id")
                         .HasName("pk_partners");
 
                     b.HasIndex("Code")
                         .IsUnique()
                         .HasDatabaseName("ix_partners_code");
+
+                    b.HasIndex("IndustryId")
+                        .HasDatabaseName("ix_partners_industry_id");
+
+                    b.HasIndex("IsCustomer")
+                        .HasDatabaseName("ix_partners_is_customer");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_partners_owner_user_id");
 
                     b.ToTable("partners", null, t =>
                         {
@@ -2729,6 +3105,87 @@ namespace Infrastructure.Migrations
                     b.ToTable("OpenIddictTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.CrmLead", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.Industry", "Industry")
+                        .WithMany()
+                        .HasForeignKey("IndustryId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_crm_leads_industries_industry_id");
+
+                    b.HasOne("Domain.Entities.System.ApplicationUser", "OwnerUser")
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_crm_leads_application_user_owner_user_id");
+
+                    b.HasOne("Domain.Entities.Business.Partner", "Partner")
+                        .WithMany("Leads")
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_crm_leads_partners_partner_id");
+
+                    b.Navigation("Industry");
+
+                    b.Navigation("OwnerUser");
+
+                    b.Navigation("Partner");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.CrmOpportunity", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.CrmLead", "Lead")
+                        .WithMany("Opportunities")
+                        .HasForeignKey("LeadId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_crm_opportunities_crm_leads_lead_id");
+
+                    b.HasOne("Domain.Entities.System.ApplicationUser", "OwnerUser")
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_crm_opportunities_application_user_owner_user_id");
+
+                    b.HasOne("Domain.Entities.Business.Partner", "Partner")
+                        .WithMany("Opportunities")
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_crm_opportunities_partners_partner_id");
+
+                    b.HasOne("Domain.Entities.Business.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_crm_opportunities_projects_project_id");
+
+                    b.Navigation("Lead");
+
+                    b.Navigation("OwnerUser");
+
+                    b.Navigation("Partner");
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.CrmOpportunityStageHistory", b =>
+                {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", "ChangedByUser")
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_crm_opportunity_stage_histories_application_user_changed_by");
+
+                    b.HasOne("Domain.Entities.Business.CrmOpportunity", "Opportunity")
+                        .WithMany("StageHistories")
+                        .HasForeignKey("OpportunityId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .HasConstraintName("fk_crm_opportunity_stage_histories_crm_opportunities_opportuni");
+
+                    b.Navigation("ChangedByUser");
+
+                    b.Navigation("Opportunity");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.HrEmployee", b =>
                 {
                     b.HasOne("Domain.Entities.Business.HrDepartment", "Department")
@@ -2738,6 +3195,25 @@ namespace Infrastructure.Migrations
                         .HasConstraintName("fk_hr_employees_hr_departments_department_id");
 
                     b.Navigation("Department");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.Partner", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.Industry", "Industry")
+                        .WithMany()
+                        .HasForeignKey("IndustryId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_partners_industries_industry_id");
+
+                    b.HasOne("Domain.Entities.System.ApplicationUser", "OwnerUser")
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_partners_application_user_owner_user_id");
+
+                    b.Navigation("Industry");
+
+                    b.Navigation("OwnerUser");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.Product", b =>
@@ -3279,6 +3755,16 @@ namespace Infrastructure.Migrations
                     b.Navigation("Authorization");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.CrmLead", b =>
+                {
+                    b.Navigation("Opportunities");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.CrmOpportunity", b =>
+                {
+                    b.Navigation("StageHistories");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.HrDepartment", b =>
                 {
                     b.Navigation("Employees");
@@ -3293,6 +3779,10 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.Partner", b =>
                 {
+                    b.Navigation("Leads");
+
+                    b.Navigation("Opportunities");
+
                     b.Navigation("ProductPartners");
 
                     b.Navigation("ProjectPartners");
