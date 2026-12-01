@@ -1,6 +1,6 @@
 # Ngữ cảnh dự án Source-BOD
 
-**Đối chiếu mã nguồn ngày 01/12/2026** · nhánh `feat/seed`, commit `9031be3`. Solution `CoreApi.sln` là backend **ASP.NET Core Minimal API trên .NET 10**, tổ chức theo **Clean Architecture** với bốn project. Tên `CoreApi` và `MebiCore` còn xuất hiện trong tên solution, DbContext và cấu hình. Backend có nền tảng tài khoản, xác thực, phân quyền, danh mục địa chỉ và các chức năng dùng chung. BOD Dashboard có API quản lý dự án, sản phẩm, lĩnh vực, đối tác và dashboard điều hành. Dùng Products làm mẫu tổ chức thư mục cho use case mới và chọn mẫu nghiệp vụ ở mục 5.
+**Đối chiếu mã nguồn ngày 01/12/2026** · nhánh `update/project`, gồm thay đổi Project Base trong workspace. Solution `CoreApi.sln` là backend **ASP.NET Core Minimal API trên .NET 10**, tổ chức theo **Clean Architecture** với bốn project. Tên `CoreApi` và `MebiCore` còn xuất hiện trong tên solution, DbContext và cấu hình. Backend có nền tảng tài khoản, xác thực, phân quyền, danh mục địa chỉ và các chức năng dùng chung. BOD Dashboard có API quản lý dự án, sản phẩm, lĩnh vực, đối tác và dashboard điều hành. Dùng Products làm mẫu tổ chức thư mục cho use case mới và chọn mẫu nghiệp vụ ở mục 5.
 
 ## 1. Cấu trúc và hướng phụ thuộc
 
@@ -110,6 +110,7 @@ HTTP → Minimal API (IEndpoint) → IMediator.Send(request)
 | Người dùng | `/users`, `/users/datatable`, `/users/{id}`, `/users/me`, `/users/me/change-password` | [UserEndpoint](WebApi/Endpoints/UserEndpoint.cs) · [Handlers/Users](Application/Handlers/Users) · [UserAccountService](Infrastructure/Services/UserAccountService.cs) |
 | Vai trò và quyền | `/roles`, `/roles/{id}`, `/roles/policy` | [RoleEndpoint](WebApi/Endpoints/RoleEndpoint.cs) · [Handlers/Roles](Application/Handlers/Roles) |
 | Dự án | CRUD dưới `/api/projects`, cùng `/lookups` và `/status-counts`. Dưới `/{id}` có `/status`, `/progress-reports`, `/finances`, `/finances/latest`, `/products` và `/partners`. | [ProjectEndpoint](WebApi/Endpoints/ProjectEndpoint.cs) · [Handlers/Projects](Application/Handlers/Projects) |
+| Project Base | Dưới `/api/projects/{id}` có `/contract`, `/phases`, `/phases/{phaseId}` và các route `/phases/{phaseId}/finances`, `/phases/{phaseId}/finances/latest`. | [Route Project Base](WebApi/Endpoints/ProjectEndpoint.ProjectBase.cs) · [Contract FE](FE_PROJECT_FINANCE_CONTRACT.md#5-project-base) |
 | Sản phẩm | CRUD dưới `/api/products`, cùng `/lookups` và `/analytics`. Dưới `/{id}` có `/partners`, `/ai-models`, `/ai-usages` và `/ai-analytics`. | [ProductEndpoint](WebApi/Endpoints/ProductEndpoint.cs) · [Handlers/Products](Application/Handlers/Products) |
 | Lĩnh vực | CRUD dưới `/api/industries`, cùng `GET /api/industries/management` | [IndustryEndpoint](WebApi/Endpoints/IndustryEndpoint.cs) · [Handlers/Industries](Application/Handlers/Industries) |
 | Đối tác | CRUD dưới `/api/partners`, cùng `GET /api/partners/{id}/products` | [PartnerEndpoint](WebApi/Endpoints/PartnerEndpoint.cs) · [Handlers/Partners](Application/Handlers/Partners) |
@@ -121,6 +122,12 @@ HTTP → Minimal API (IEndpoint) → IMediator.Send(request)
 | Thông báo | `/notifications` và các route đánh dấu đã đọc/xóa. SignalR ở `/notification-hub`. | [NotificationEndpoint](WebApi/Endpoints/NotificationEndpoint.cs) · [NotificationHub](WebApi/Hubs/NotificationHub.cs) |
 | Cấu hình | `GET`/`POST /common/settings`, `GET /admin/mail/config` | [CommonEndpoint](WebApi/Endpoints/CommonEndpoint.cs) · [MailEndpoint](WebApi/Endpoints/MailEndpoint.cs) |
 | Vận hành API | `/health`, OpenAPI `/openapi/v1.json` và Scalar `/scalar/v1`. OpenAPI/Scalar được map trong Development, Testing và Staging. | [WebApi/ConfigureServices.cs](WebApi/ConfigureServices.cs) |
+
+### Project Base
+
+- **Khách hàng chính.** Project mới yêu cầu `customerPartnerId` của Partner có `IsCustomer = true` và chưa xóa mềm. Project cũ thiếu khách hàng vẫn có thể đọc và bổ sung lần đầu. Khóa việc thay khách hàng sau khi hợp đồng đã ký hoặc có Finance. `project_partners` tiếp tục lưu các bên tham gia. Danh sách và `/status-counts` cùng hỗ trợ lọc `customerPartnerId`. [Tạo Project](Application/Handlers/Projects/Commands/CreateProject/CreateProjectCommandHandler.cs) · [Sửa Project](Application/Handlers/Projects/Commands/UpdateProject/UpdateProjectCommandHandler.cs) · [Bộ lọc](Application/Handlers/Projects/DTOs/ProjectFilters.cs)
+- **Triển khai và nghiệm thu.** Chuyển Project sang `IN_PROGRESS` cần khách hàng hợp lệ, hợp đồng `SIGNED` hoặc `EFFECTIVE` đủ điều kiện ngày và ít nhất một Phase chưa hủy. Khi chuyển Project có Phase sang `ACCEPTED`, tổng phân bổ phải đầy đủ và khớp giá trị hợp đồng. Phase có tiến độ và vòng đời riêng. Chi tiết Project trả tóm tắt hợp đồng, số Phase và snapshot tài chính mới nhất. [Handler đổi trạng thái](Application/Handlers/Projects/Commands/UpdateProjectStatus/UpdateProjectStatusCommandHandler.cs) · [Quy tắc Phase](Application/Handlers/Projects/DTOs/ProjectPhaseRequest.cs) · [DTO Project](Application/Handlers/Projects/DTOs/ProjectResponse.cs)
+- **Route và quyền.** PUT hợp đồng cập nhật tài nguyên duy nhất của Project, ghi audit và khóa tiền tệ sau khi có Finance. Các route đọc Contract, Phase và Phase Finance dùng `Project.Read`, còn ghi dùng `Project.Update`. Danh sách Project, thống kê trạng thái và lookup dùng `Project.ReadAll`. Lookup trả mã enum và Partner đủ điều kiện làm khách hàng. [Route Project Base](WebApi/Endpoints/ProjectEndpoint.ProjectBase.cs) · [Lookup](Application/Handlers/Projects/Queries/GetProjectLookups/GetProjectLookupsQueryHandler.cs)
 
 ### Xác thực, token và kiểm tra quyền
 
@@ -150,7 +157,7 @@ Khi thêm API cần phân quyền, chọn `Module.Action` theo tài nguyên và 
 
 `MebiCoreDbContext` dùng **EF Core + Npgsql**, kế thừa `IdentityDbContext<…>` và đăng ký model OpenIddict. Cấu hình EF dùng tên cột `snake_case`, giữ tên bảng `AspNet*` và `OpenIddict*`. Convention của context ánh xạ ID `ulong` sang PostgreSQL `bigint`, lưu enum dưới dạng chuỗi và đặt `DateTimeKind.Utc` khi đọc. Entity triển khai `IDeletionAuditedEntity` dùng filter `DeletedAt == null`. [DbContext](Infrastructure/EntityFrameworkCore/MebiCoreDbContext.cs) · [Mapping](Infrastructure/Configurations/System)
 
-Mã nguồn tại mốc đối chiếu có **9 migration**, từ `20261117020848_InitialCreate` đến `20261127072821_AddProductAiTierCosts`. Sau migration tạo các bảng BOD ban đầu, schema bổ sung chuẩn hóa lịch sử tiến độ, soft delete cho lĩnh vực, liên kết sản phẩm–đối tác, thông tin client và index cho audit, chi phí ước tính còn lại của dự án và dữ liệu AI của sản phẩm. [Danh sách migration](Infrastructure/Migrations) · [Model snapshot](Infrastructure/Migrations/MebiCoreDbContextModelSnapshot.cs)
+Migration bắt đầu từ `20261117020848_InitialCreate`. Hai migration Project Base trong mã nguồn là `20261201080005_ExpandProjectBase` và `20261201083549_StandardizeProjectBaseFinance`. Mỗi mã có file chứa `Up`/`Down` và file `.Designer.cs` chứa metadata của cùng migration. [Danh sách migration](Infrastructure/Migrations) · [Model snapshot](Infrastructure/Migrations/MebiCoreDbContextModelSnapshot.cs)
 
 ### Số liệu DB local ghi nhận ngày 17–18/11/2026
 
@@ -191,14 +198,17 @@ erDiagram
 
 ### Schema nghiệp vụ BOD Dashboard
 
-14 entity nằm trong `Domain/Entities/Business`. `MebiCoreDbContext` khai báo 14 `DbSet` tương ứng và đăng ký mapping từ `Infrastructure/Configurations/Business` qua `ApplyConfigurationsFromAssembly`. [Entity nghiệp vụ](Domain/Entities/Business) · [Mapping nghiệp vụ](Infrastructure/Configurations/Business) · [DbContext](Infrastructure/EntityFrameworkCore/MebiCoreDbContext.cs)
+`MebiCoreDbContext` khai báo `DbSet` cho các entity nghiệp vụ và đăng ký mapping qua `ApplyConfigurationsFromAssembly`. [Entity nghiệp vụ](Domain/Entities/Business) · [Mapping nghiệp vụ](Infrastructure/Configurations/Business) · [DbContext](Infrastructure/EntityFrameworkCore/MebiCoreDbContext.cs)
 
 | Bảng | Quan hệ và khóa |
 | --- | --- |
-| `projects` | `code` unique. `manager_user_id` tham chiếu `AspNetUsers.id`, nullable. `status` và `schedule_status` lưu riêng. |
+| `projects` | `code` unique. `manager_user_id` tham chiếu `AspNetUsers.id`. `customer_partner_id` tham chiếu `partners.id` và có index riêng. Cả hai FK đều nullable. `status` và `schedule_status` lưu riêng. |
 | `project_configurations` | Tối đa một cấu hình mỗi Project. `project_id` là PK kiêm FK. `extra_settings` là `jsonb`, nullable. |
 | `project_progress_histories` | Project 1–N lần ghi nhận. `updated_by_user_id` bắt buộc. Index `(project_id, recorded_at DESC)`. |
-| `project_finances` | Project 1–N snapshot. `created_by_user_id` bắt buộc. Index `(project_id, recorded_at DESC, id DESC)`. |
+| `project_contracts` | `project_id` là PK kiêm FK cho hợp đồng chính duy nhất. Lưu giá trị chưa thuế, thuế, tiền tệ, trạng thái và audit tạo/sửa. |
+| `project_phases` | Project 1–N Phase. Unique theo `(project_id, code)` và `(project_id, sequence)`. Có ràng buộc ngày, thứ tự và tiến độ. |
+| `project_phase_finances` | Phase 1–N snapshot append-only. FK người ghi tới `AspNetUsers`. Index `(phase_id, recorded_at DESC, id DESC)`. Các khoản tiền có thể là `NULL`. |
+| `project_finances` | Project 1–N snapshot append-only nguồn `LEGACY_MANUAL` hoặc `PHASE_ROLLUP`. FK người ghi tới `AspNetUsers`. Index `(project_id, recorded_at DESC, id DESC)`. |
 | `products` | `code` unique. `owner_user_id` tham chiếu `AspNetUsers.id`, nullable. |
 | `project_products` | Project N–N Product. PK `(project_id, product_id, relation_type)`. |
 | `industries` | Danh mục lĩnh vực dùng chung, `code` unique và hỗ trợ soft delete. |
@@ -211,8 +221,9 @@ erDiagram
 | `product_ai_usages` | AI model 1–N bản ghi sử dụng. Unique index trên `(product_ai_model_id, usage_date, task_name)`. Lưu token và chi phí theo ba loại tương ứng. |
 
 - **Audit và soft delete.** `Project`, `Product`, `Partner`, `Industry` và `ProductAiModel` kế thừa `DeletionAuditedEntity`. Unique index trên `code` của dự án, sản phẩm, đối tác và lĩnh vực áp dụng cho cả bản ghi đã xóa mềm. Các unique index theo model và external key của `ProductAiModel` có điều kiện `deleted_at IS NULL`. FK nghiệp vụ dùng `ulong` trong C# và `bigint` ở PostgreSQL. Quan hệ dùng `ClientNoAction` hoặc `Restrict`, giữ lịch sử và bảng nối khi xóa mềm. Khi cần tải lịch sử kèm Project hoặc tác giả đã xóa mềm, dùng scope `DisableSoftDelete()`. Với filter mặc định, `Include` navigation bắt buộc có thể lọc bản ghi con theo entity được tham chiếu. [DbContext](Infrastructure/EntityFrameworkCore/MebiCoreDbContext.cs) · [Mapping AI model](Infrastructure/Configurations/Business/ProductAiModelConfiguration.cs) · [Audit interceptor](Infrastructure/Interceptors/AuditSaveChangesInterceptor.cs)
-- **Tạo Project.** `CreateProjectCommandHandler` lưu dự án, cấu hình, liên kết lĩnh vực và snapshot tài chính ban đầu nếu được gửi trong cùng transaction. Khóa chính dùng chung giới hạn số cấu hình mỗi dự án ở mức một. [Handler tạo Project](Application/Handlers/Projects/Commands/CreateProject/CreateProjectCommandHandler.cs) · [Mapping cấu hình Project](Infrastructure/Configurations/Business/ProjectConfigurationConfiguration.cs)
-- **Lịch sử tài chính.** Thêm snapshot mới mỗi lần ghi. Trigger `project_finances_append_only` chặn `UPDATE` và `DELETE`. Số liệu hiện tại lấy từ snapshot đầu tiên theo `RecordedAt DESC, Id DESC` của dự án. Tầng ứng dụng tính `PlannedPnL = ContractRevenue - BudgetCost`. Khi `BudgetCost > 0`, tính `BudgetUsagePercent = ActualCostCumulative / BudgetCost * 100`. Với snapshot mới, tính `ForecastPnL = ContractRevenue - ActualCostCumulative - EstimatedRemainingCost` khi có ước tính chi phí còn lại. Giá trị dự báo của snapshot cũ được giữ nguyên. [Migration tạo trigger](Infrastructure/Migrations/20261118072426_AddBodDashboardTables.cs) · [Request tài chính](Application/Handlers/Projects/DTOs/ProjectFinanceRequest.cs) · [Response tài chính](Application/Handlers/Projects/DTOs/ProjectFinanceResponse.cs)
+- **Tạo Project.** `CreateProjectCommandHandler` lưu dự án, cấu hình, liên kết lĩnh vực và `initialFinance` nếu được gửi trong cùng transaction. Snapshot ban đầu dùng nguồn `LEGACY_MANUAL`. Khóa chính dùng chung giới hạn số cấu hình mỗi dự án ở mức một. [Handler tạo Project](Application/Handlers/Projects/Commands/CreateProject/CreateProjectCommandHandler.cs) · [Mapping cấu hình Project](Infrastructure/Configurations/Business/ProjectConfigurationConfiguration.cs)
+- **Lịch sử tài chính.** Hai trigger `project_finances_append_only` và `project_phase_finances_append_only` chặn `UPDATE` và `DELETE`. API lấy bản mới nhất theo `RecordedAt DESC, Id DESC`. `initialFinance` và ghi thủ công yêu cầu chi phí dự toán, chi phí thực tế. Luồng ghi thủ công bị khóa khi Project có Phase hoặc đã từng có `PHASE_ROLLUP`. Dashboard điều hành vẫn dùng nguồn `LEGACY_MANUAL`. [Mapping Finance Project](Infrastructure/Configurations/Business/ProjectFinanceConfiguration.cs) · [Response tài chính](Application/Handlers/Projects/DTOs/ProjectFinanceResponse.cs) · [Nguồn Finance của Dashboard](Infrastructure/Services/ExecutiveDashboardService.cs)
+- **Tổng hợp Finance.** Handler khóa dòng Project qua `GetForUpdateAsync`. Trong cùng transaction, `ProjectFinanceRollup` chọn đúng một snapshot mới nhất cho mỗi Phase tại mốc ghi, giữ số liệu của Phase đã hủy nếu có snapshot và lấy doanh thu hợp đồng, tiền tệ từ hợp đồng chính. Mỗi khoản tổng hợp thiếu dữ liệu được lưu `NULL`. Ghi Finance Phase, sửa giá trị hoặc tiền tệ hợp đồng khi Project đã có Phase, và các thay đổi Phase ảnh hưởng tới bản tổng hợp đang dùng có thể tạo snapshot `PHASE_ROLLUP`. [Repository Project Base](Infrastructure/Repositories/Business/ProjectRepository.ProjectBase.cs) · [Service tổng hợp](Application/Handlers/Projects/Services/ProjectFinanceRollup.cs)
 - **Kiểu dữ liệu và validation.** Ngày dự án dùng `date`. `RecordedAt` dùng `timestamp with time zone`. Tiến độ dùng `numeric(5,2)` trong khoảng 0–100, man-month dùng `numeric(12,2)`, và các khoản tiền đầu vào dùng `numeric(19,2)`. Số nhân sự, ngưỡng ngày cảnh báo, man-month, doanh thu hợp đồng và các khoản chi phí có ràng buộc không âm. `ForecastPnL` lưu bằng `numeric(20,2)` để chứa kết quả trừ hai khoản chi phí, có thể âm và cho phép `NULL`. `Currency` mặc định `VND`. Mã trạng thái, phương pháp tiến độ và loại quan hệ là chuỗi có giới hạn độ dài. [Mapping nghiệp vụ](Infrastructure/Configurations/Business)
 
 ## 4. Khởi động và làm việc với migration
@@ -254,12 +265,22 @@ Pop-Location
 dotnet ef migrations add <TênMigration> --project Infrastructure/Infrastructure.csproj --startup-project WebApi/WebApi.csproj --context MebiCoreDbContext
 ```
 
+### Migration Project Base
+
+| Migration | Thay đổi |
+| --- | --- |
+| [`20261201080005_ExpandProjectBase`](Infrastructure/Migrations/20261201080005_ExpandProjectBase.cs) | Thêm FK khách hàng nullable, bảng hợp đồng chính, Phase và lịch sử Finance Phase. Thêm nguồn và bốn khoản lũy kế cho Finance Project. |
+| [`20261201083549_StandardizeProjectBaseFinance`](Infrastructure/Migrations/20261201083549_StandardizeProjectBaseFinance.cs) | Chuẩn hóa mã trạng thái Contract/Phase. Cho phép chi phí dự toán và thực tế là `NULL` ở snapshot tổng hợp, giữ hai khoản bắt buộc đối với nguồn thủ công. Down dừng nếu còn snapshot có chi phí `NULL`, để bảo toàn dữ liệu. |
+
+Lần đối chiếu chỉ đọc ngày 01/12/2026 thấy `local_dob` đã áp dụng `ExpandProjectBase`. Migration bổ sung đã được kiểm tra Up, Up lặp lại và Down trên PostgreSQL 18.6 cô lập. Model EF khớp snapshot. Build thành công và 117 ca HTTP với xác thực kiểm thử đã qua, gồm ghi Finance đồng thời, audit hợp đồng và trigger append-only.
+
 ## 5. Điểm bắt đầu theo loại thay đổi
 
 | Nếu task liên quan tới | Đọc theo thứ tự |
 | --- | --- |
 | Thêm API CRUD, tìm kiếm hoặc phân trang | Dùng [ProductEndpoint](WebApi/Endpoints/ProductEndpoint.cs) và [Handlers/Products](Application/Handlers/Products) để lần từ route và policy đến request, validator, handler, DTO và interface repository/service. Đối chiếu hợp đồng của module cần thay đổi. |
 | Ghi nhiều entity hoặc bảng nối trong một thao tác | Xem [CreateProjectCommandHandler](Application/Handlers/Projects/Commands/CreateProject/CreateProjectCommandHandler.cs) cho tạo aggregate trong transaction và [ProductPartnerConfiguration](Infrastructure/Configurations/Business/ProductPartnerConfiguration.cs) cho khóa ghép của bảng nối. |
+| Đổi nghiệp vụ Project Base hoặc tổng hợp Finance | Lần từ route đến handler, khóa dòng Project và service tổng hợp. Đối chiếu quy tắc snapshot và hợp đồng FE. [Route Project Base](WebApi/Endpoints/ProjectEndpoint.ProjectBase.cs) · [Service tổng hợp](Application/Handlers/Projects/Services/ProjectFinanceRollup.cs) · [Contract FE](FE_PROJECT_FINANCE_CONTRACT.md) |
 | Thêm số liệu tổng hợp hoặc biểu đồ | Bắt đầu từ [Handlers/Dashboard](Application/Handlers/Dashboard) hoặc [GetProductDetailAiAnalytics](Application/Handlers/Products/Queries/GetProductDetailAiAnalytics) để xác định nguồn dữ liệu, phạm vi thời gian, công thức và quyền của truy vấn. |
 | Thêm entity hoặc quan hệ | `Domain/Entities` → `Infrastructure/Configurations` và `MebiCoreDbContext` → migration và snapshot. Đối chiếu kiểu ID, soft delete và hành vi khóa ngoại. |
 | Đổi quyền hoặc vai trò | `Permissions.cs` → metadata `RequireAuthorization` của endpoint → `PolicyRepository` và `PermissionAuthorizationHandler` → seed matrix và luồng tạo claim tương ứng. |
