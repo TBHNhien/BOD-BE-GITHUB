@@ -1,0 +1,89 @@
+using System.Net;
+using Application.Common.Models;
+using Application.Handlers.CrmOpportunities.DTOs;
+using Application.Interfaces.Repositories.Business;
+using Domain.Enums;
+using MediatR;
+
+namespace Application.Handlers.CrmOpportunities.Queries.GetCrmOpportunityDetails;
+
+public class GetCrmOpportunityDetailsQueryHandler(
+    ICrmOpportunityRepository opportunityRepository,
+    ICrmOpportunityStageHistoryRepository stageHistoryRepository
+) : IRequestHandler<GetCrmOpportunityDetailsQuery, AppResponse<CrmOpportunityDetailResponse>>
+{
+    public async Task<AppResponse<CrmOpportunityDetailResponse>> Handle(
+        GetCrmOpportunityDetailsQuery request,
+        CancellationToken cancellationToken)
+    {
+        var detail = await opportunityRepository.FirstOrDefaultAsync(
+            selector: x => new CrmOpportunityDetailResponse
+            {
+                Id = x.Id,
+                Code = x.Code,
+                Name = x.Name,
+                LeadId = x.LeadId,
+                LeadCode = x.Lead != null ? x.Lead.Code : null,
+                LeadCompanyName = x.Lead != null ? x.Lead.CompanyName : null,
+                PartnerId = x.PartnerId,
+                PartnerCode = x.Partner != null ? x.Partner.Code : null,
+                PartnerName = x.Partner != null ? x.Partner.Name : null,
+                ProjectId = x.ProjectId,
+                ProjectCode = x.Project != null ? x.Project.Code : null,
+                ProjectName = x.Project != null ? x.Project.Name : null,
+                OpportunityType = x.OpportunityType.ToString(),
+                Stage = x.Stage.ToString(),
+                ExpectedValue = x.ExpectedValue,
+                WeightedValue = Math.Round(x.ExpectedValue * x.Probability / 100m, 2),
+                Probability = x.Probability,
+                ExpectedCloseDate = x.ExpectedCloseDate,
+                ClosedAt = x.ClosedAt,
+                LostReason = x.LostReason,
+                OwnerUserId = x.OwnerUserId,
+                OwnerName = x.OwnerUser != null
+                    ? (((x.OwnerUser.LastName ?? "") + " " + (x.OwnerUser.FirstName ?? "")).Trim() != ""
+                        ? ((x.OwnerUser.LastName ?? "") + " " + (x.OwnerUser.FirstName ?? "")).Trim()
+                        : (x.OwnerUser.UserName ?? x.OwnerUser.Email))
+                    : null,
+                Notes = x.Notes,
+                CreatedAt = x.CreatedAt,
+                UpdatedAt = x.LastModifiedAt
+            },
+            predicate: x => x.Id == request.Id,
+            asNoTracking: true,
+            cancellationToken: cancellationToken);
+
+        if (detail == null)
+            return AppResponse<CrmOpportunityDetailResponse>.Fail("Không tìm thấy Opportunity.", statusCode: HttpStatusCode.NotFound);
+
+        if (Enum.TryParse<CrmPipelineStage>(detail.Stage, out var parsed))
+        {
+            detail.StageLabel = parsed.GetDisplayLabel();
+            detail.WorkflowStep = parsed.ToWorkflowStep().ToString();
+        }
+
+        detail.StageHistories = await stageHistoryRepository.GetAllAsync(
+            selector: h => new CrmOpportunityStageHistoryResponse
+            {
+                Id = h.Id,
+                FromStage = h.FromStage != null ? h.FromStage.ToString() : null,
+                ToStage = h.ToStage.ToString(),
+                ExpectedValue = h.ExpectedValue,
+                Probability = h.Probability,
+                ChangedByUserId = h.ChangedByUserId,
+                ChangedByName = h.ChangedByUser != null
+                    ? (((h.ChangedByUser.LastName ?? "") + " " + (h.ChangedByUser.FirstName ?? "")).Trim() != ""
+                        ? ((h.ChangedByUser.LastName ?? "") + " " + (h.ChangedByUser.FirstName ?? "")).Trim()
+                        : (h.ChangedByUser.UserName ?? h.ChangedByUser.Email))
+                    : null,
+                ChangedAt = h.ChangedAt,
+                Notes = h.Notes
+            },
+            predicate: h => h.OpportunityId == detail.Id,
+            orderBy: q => q.OrderByDescending(h => h.ChangedAt).ThenByDescending(h => h.Id),
+            asNoTracking: true,
+            cancellationToken: cancellationToken);
+
+        return AppResponse<CrmOpportunityDetailResponse>.Success(detail);
+    }
+}

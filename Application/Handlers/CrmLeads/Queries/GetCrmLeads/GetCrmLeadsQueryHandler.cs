@@ -1,0 +1,88 @@
+using Application.Common.Extensions;
+using Application.Common.Helpers;
+using Application.Common.Models;
+using Application.Handlers.CrmLeads.DTOs;
+using Application.Interfaces.Paginate;
+using Application.Interfaces.Repositories.Business;
+using Domain.Entities.Business;
+using MediatR;
+
+namespace Application.Handlers.CrmLeads.Queries.GetCrmLeads;
+
+public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
+    : IRequestHandler<GetCrmLeadsQuery, AppResponse<IPaginate<CrmLeadListItemResponse>>>
+{
+    public async Task<AppResponse<IPaginate<CrmLeadListItemResponse>>> Handle(
+        GetCrmLeadsQuery request,
+        CancellationToken cancellationToken)
+    {
+        var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<CrmLead>(
+            request.Q,
+            x => x.Code,
+            x => x.CompanyName,
+            x => x.ContactName,
+            x => x.Email,
+            x => x.NeedDescription);
+
+        var leads = await leadRepository.GetPagingListAsync(
+            selector: x => new CrmLeadListItemResponse
+            {
+                Id = x.Id,
+                Code = x.Code,
+                CompanyName = x.CompanyName,
+                ContactName = x.ContactName,
+                Email = x.Email,
+                Phone = x.Phone,
+                Source = x.Source.ToString(),
+                NeedDescription = x.NeedDescription,
+                IndustryId = x.IndustryId,
+                IndustryName = x.Industry != null ? x.Industry.Name : null,
+                Priority = x.Priority.ToString(),
+                Status = x.Status.ToString(),
+                OwnerUserId = x.OwnerUserId,
+                OwnerName = x.OwnerUser != null
+                    ? (((x.OwnerUser.LastName ?? "") + " " + (x.OwnerUser.FirstName ?? "")).Trim() != ""
+                        ? ((x.OwnerUser.LastName ?? "") + " " + (x.OwnerUser.FirstName ?? "")).Trim()
+                        : (x.OwnerUser.UserName ?? x.OwnerUser.Email))
+                    : null,
+                PartnerId = x.PartnerId,
+                PartnerCode = x.Partner != null ? x.Partner.Code : null,
+                PartnerName = x.Partner != null ? x.Partner.Name : null,
+                CreatedAt = x.CreatedAt,
+                UpdatedAt = x.LastModifiedAt
+            },
+            predicate: search.AndAlso(x =>
+                (!request.Priority.HasValue || x.Priority == request.Priority.Value) &&
+                (!request.Status.HasValue || x.Status == request.Status.Value) &&
+                (!request.Source.HasValue || x.Source == request.Source.Value) &&
+                (!request.IndustryId.HasValue || x.IndustryId == request.IndustryId.Value) &&
+                (!request.OwnerUserId.HasValue || x.OwnerUserId == request.OwnerUserId.Value) &&
+                (!request.PartnerId.HasValue || x.PartnerId == request.PartnerId.Value)),
+            orderBy: q => OrderLeads(q, request.SortBy, request.SortDir),
+            page: request.Page,
+            size: request.PageSize,
+            cancellationToken: cancellationToken);
+
+        return AppResponse<IPaginate<CrmLeadListItemResponse>>.Success(leads);
+    }
+
+    private static IOrderedQueryable<CrmLead> OrderLeads(IQueryable<CrmLead> query, string sortBy, string sortDir)
+    {
+        var dir = sortDir?.Trim().ToLowerInvariant();
+        var ordered = (sortBy?.Trim().ToLowerInvariant(), dir) switch
+        {
+            ("companyname", "asc") => query.OrderBy(x => x.CompanyName),
+            ("companyname", _) => query.OrderByDescending(x => x.CompanyName),
+            ("code", "asc") => query.OrderBy(x => x.Code),
+            ("code", _) => query.OrderByDescending(x => x.Code),
+            ("priority", "asc") => query.OrderBy(x => x.Priority),
+            ("priority", _) => query.OrderByDescending(x => x.Priority),
+            ("createdat", "asc") => query.OrderBy(x => x.CreatedAt == null).ThenBy(x => x.CreatedAt),
+            ("createdat", _) => query.OrderBy(x => x.CreatedAt == null).ThenByDescending(x => x.CreatedAt),
+            (_, "asc") => query.OrderBy(x => x.LastModifiedAt == null).ThenBy(x => x.LastModifiedAt),
+            _ => query.OrderBy(x => x.LastModifiedAt == null).ThenByDescending(x => x.LastModifiedAt)
+        };
+
+        return ordered.ThenBy(x => x.Id);
+    }
+}

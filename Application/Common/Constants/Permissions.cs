@@ -165,6 +165,38 @@ public static class Permissions
         ];
     }
 
+    public static class CrmLead
+    {
+        public const string Read = "CrmLead.Read";
+        public const string ReadAll = "CrmLead.ReadAll";
+        public const string Create = "CrmLead.Create";
+        public const string Update = "CrmLead.Update";
+        public const string Delete = "CrmLead.Delete";
+        public const string Convert = "CrmLead.Convert";
+    }
+
+    public static class CrmOpportunity
+    {
+        public const string Read = "CrmOpportunity.Read";
+        public const string ReadAll = "CrmOpportunity.ReadAll";
+        public const string Create = "CrmOpportunity.Create";
+        public const string Update = "CrmOpportunity.Update";
+        public const string Delete = "CrmOpportunity.Delete";
+        public const string Close = "CrmOpportunity.Close";
+    }
+
+    public static class CrmCustomer
+    {
+        public const string Read = "CrmCustomer.Read";
+        public const string ReadAll = "CrmCustomer.ReadAll";
+        public const string Update = "CrmCustomer.Update";
+    }
+
+    public static class CrmAnalytics
+    {
+        public const string FunnelRead = "CrmAnalytics.FunnelRead";
+    }
+
     #endregion
 
     #region Helper Methods
@@ -231,7 +263,27 @@ public static class Permissions
             new(Dashboard.ExecutiveRead, "Xem tổng quan Dashboard", "Dashboard"),
 
             new(Hr.Read, "Xem dữ liệu nhân sự đồng bộ", "Hr"),
-            new(Hr.Sync, "Đồng bộ dữ liệu nhân sự từ HR System", "Hr")
+            new(Hr.Sync, "Đồng bộ dữ liệu nhân sự từ HR System", "Hr"),
+
+            new(CrmLead.Read, "Xem chi tiết Lead CRM", "CrmLead"),
+            new(CrmLead.ReadAll, "Xem danh sách Lead CRM", "CrmLead"),
+            new(CrmLead.Create, "Tạo mới Lead CRM", "CrmLead"),
+            new(CrmLead.Update, "Cập nhật Lead CRM", "CrmLead"),
+            new(CrmLead.Delete, "Xóa Lead CRM", "CrmLead"),
+            new(CrmLead.Convert, "Chuyển đổi Lead sang Cơ hội", "CrmLead"),
+
+            new(CrmOpportunity.Read, "Xem chi tiết Cơ hội CRM", "CrmOpportunity"),
+            new(CrmOpportunity.ReadAll, "Xem danh sách & Pipeline Cơ hội CRM", "CrmOpportunity"),
+            new(CrmOpportunity.Create, "Tạo mới Cơ hội CRM", "CrmOpportunity"),
+            new(CrmOpportunity.Update, "Cập nhật Cơ hội CRM", "CrmOpportunity"),
+            new(CrmOpportunity.Delete, "Xóa Cơ hội CRM", "CrmOpportunity"),
+            new(CrmOpportunity.Close, "Chốt thắng/thất bại Cơ hội CRM", "CrmOpportunity"),
+
+            new(CrmCustomer.Read, "Xem hồ sơ Khách hàng 360", "CrmCustomer"),
+            new(CrmCustomer.ReadAll, "Xem danh mục Khách hàng", "CrmCustomer"),
+            new(CrmCustomer.Update, "Cập nhật thông tin Khách hàng", "CrmCustomer"),
+
+            new(CrmAnalytics.FunnelRead, "Xem phân tích phễu CRM Funnel", "CrmAnalytics")
         ];
     }
 
