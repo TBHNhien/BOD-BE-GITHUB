@@ -1,0 +1,20 @@
+using Application.Handlers.CrmAnalytics.DTOs;
+using Application.Handlers.CrmAnalytics.Queries.GetCrmFunnel;
+using Application.Handlers.CrmCustomers.Queries.GetCrmCustomerPortfolio;
+
+namespace Application.Interfaces.Services;
+
+public interface ICrmQueryService
+{
+    Task<CrmFunnelResponse> GetFunnelAsync(
+        GetCrmFunnelQuery query,
+        CancellationToken cancellationToken = default);
+
+    Task<CrmCustomerPortfolioResponse> GetCustomerPortfolioAsync(
+        GetCrmCustomerPortfolioQuery query,
+        CancellationToken cancellationToken = default);
+
+    Task<CrmCustomer360Response?> GetCustomer360Async(
+        ulong customerId,
+        CancellationToken cancellationToken = default);
+}

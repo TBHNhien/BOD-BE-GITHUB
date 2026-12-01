@@ -68,6 +68,7 @@ public static class ConfigureServices
         services.AddScoped<IExcelService, ExcelService>();
         services.AddScoped<IUserAccountService, UserAccountService>();
         services.AddScoped<IExecutiveDashboardService, ExecutiveDashboardService>();
+        services.AddScoped<ICrmQueryService, CrmQueryService>();
         services.AddScoped<IHrSyncService, HrSyncService>();
         // Use SmtpEmailService via SendGrid for all environments
         services.AddTransient<IEmailService, SmtpEmailService>();
@@ -83,6 +84,9 @@ public static class ConfigureServices
         services.AddScoped<IHrDepartmentRepository, HrDepartmentRepository>();
         services.AddScoped<IHrEmployeeRepository, HrEmployeeRepository>();
         services.AddScoped<IHrSyncLogRepository, HrSyncLogRepository>();
+        services.AddScoped<ICrmLeadRepository, CrmLeadRepository>();
+        services.AddScoped<ICrmOpportunityRepository, CrmOpportunityRepository>();
+        services.AddScoped<ICrmOpportunityStageHistoryRepository, CrmOpportunityStageHistoryRepository>();
         services.AddScoped<IFileAttachmentRepository, FileAttachmentRepository>();
         services.AddScoped<IJwtRefreshTokenRepository, JwtRefreshTokenRepository>();
         services.AddScoped<IOtpTokenRepository, OtpTokenRepository>();

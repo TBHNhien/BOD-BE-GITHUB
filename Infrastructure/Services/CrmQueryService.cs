@@ -1,0 +1,448 @@
+using Application.Common.Helpers;
+using Application.Handlers.CrmAnalytics.DTOs;
+using Application.Handlers.CrmAnalytics.Queries.GetCrmFunnel;
+using Application.Handlers.CrmCustomers.Queries.GetCrmCustomerPortfolio;
+using Application.Interfaces.Services;
+using Domain.Entities.Business;
+using Domain.Enums;
+using Infrastructure.EntityFrameworkCore;
+using Infrastructure.Paginate;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Services;
+
+public class CrmQueryService(
+    MebiCoreDbContext dbContext,
+    IDateTimeService dateTimeService
+) : ICrmQueryService
+{
+    public async Task<CrmFunnelResponse> GetFunnelAsync(
+        GetCrmFunnelQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        DateTime? fromUtc = query.FromDate?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        DateTime? toUtc = query.ToDate?.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+
+        var leadsQuery = dbContext.CrmLeads.AsNoTracking().AsQueryable();
+        if (fromUtc.HasValue) leadsQuery = leadsQuery.Where(x => x.CreatedAt >= fromUtc.Value);
+        if (toUtc.HasValue) leadsQuery = leadsQuery.Where(x => x.CreatedAt <= toUtc.Value);
+        if (query.OwnerUserId.HasValue) leadsQuery = leadsQuery.Where(x => x.OwnerUserId == query.OwnerUserId.Value);
+        if (query.IndustryId.HasValue) leadsQuery = leadsQuery.Where(x => x.IndustryId == query.IndustryId.Value);
+
+        var leadStatuses = await leadsQuery.Select(x => x.Status).ToListAsync(cancellationToken);
+        var leadCount = leadStatuses.Count;
+        var convertedLeadCount = leadStatuses.Count(s => s == CrmLeadStatus.CONVERTED);
+
+        var optysQuery = dbContext.CrmOpportunities.AsNoTracking().AsQueryable();
+        if (fromUtc.HasValue) optysQuery = optysQuery.Where(x => x.CreatedAt >= fromUtc.Value);
+        if (toUtc.HasValue) optysQuery = optysQuery.Where(x => x.CreatedAt <= toUtc.Value);
+        if (query.OwnerUserId.HasValue) optysQuery = optysQuery.Where(x => x.OwnerUserId == query.OwnerUserId.Value);
+        if (query.IndustryId.HasValue)
+        {
+            optysQuery = optysQuery.Where(x =>
+                (x.Partner != null && x.Partner.IndustryId == query.IndustryId.Value) ||
+                (x.Lead != null && x.Lead.IndustryId == query.IndustryId.Value));
+        }
+
+        var opportunities = await optysQuery
+            .Select(x => new { x.Stage, x.ExpectedValue, x.Probability })
+            .ToListAsync(cancellationToken);
+
+        var opportunityCount = opportunities.Count;
+        var wonOpportunities = opportunities.Where(o => o.Stage == CrmPipelineStage.CLOSED_WON).ToList();
+        var lostCount = opportunities.Count(o => o.Stage == CrmPipelineStage.CLOSED_LOST);
+        var openOpportunities = opportunities.Where(o => o.Stage.IsOpen()).ToList();
+
+        var customersQuery = dbContext.Partners.AsNoTracking().Where(p => p.IsCustomer);
+        if (query.OwnerUserId.HasValue) customersQuery = customersQuery.Where(p => p.OwnerUserId == query.OwnerUserId.Value);
+        if (query.IndustryId.HasValue) customersQuery = customersQuery.Where(p => p.IndustryId == query.IndustryId.Value);
+
+        var customerCount = await customersQuery.CountAsync(cancellationToken);
+
+        var newCustomerQuery = customersQuery;
+        if (query.FromDate.HasValue)
+            newCustomerQuery = newCustomerQuery.Where(p => p.OnboardedDate >= query.FromDate.Value);
+        if (query.ToDate.HasValue)
+            newCustomerQuery = newCustomerQuery.Where(p => p.OnboardedDate <= query.ToDate.Value);
+        var newCustomerCount = query.FromDate.HasValue || query.ToDate.HasValue
+            ? await newCustomerQuery.CountAsync(cancellationToken)
+            : customerCount;
+
+        var leadToOptyRate = leadCount > 0
+            ? Math.Round((decimal)convertedLeadCount / leadCount * 100m, 1)
+            : 0m;
+
+        var optyToCustomerRate = opportunityCount > 0
+            ? Math.Round((decimal)wonOpportunities.Count / opportunityCount * 100m, 1)
+            : 0m;
+
+        var stageBreakdowns = CrmPipelineStageExtensions.OpenStages
+            .Select(stage =>
+            {
+                var stageOptys = openOpportunities.Where(o => o.Stage == stage).ToList();
+                return new CrmFunnelStageDto
+                {
+                    Stage = stage.ToString(),
+                    StageLabel = stage.GetDisplayLabel(),
+                    WorkflowStep = stage.ToWorkflowStep().ToString(),
+                    Count = stageOptys.Count,
+                    TotalValue = stageOptys.Sum(o => o.ExpectedValue),
+                    WeightedValue = stageOptys.Sum(o => Math.Round(o.ExpectedValue * o.Probability / 100m, 2))
+                };
+            })
+            .ToList();
+
+        return new CrmFunnelResponse
+        {
+            FromDate = query.FromDate,
+            ToDate = query.ToDate,
+            LeadCount = leadCount,
+            ConvertedLeadCount = convertedLeadCount,
+            OpportunityCount = opportunityCount,
+            WonOpportunityCount = wonOpportunities.Count,
+            LostOpportunityCount = lostCount,
+            CustomerCount = customerCount,
+            NewCustomerCount = newCustomerCount,
+            LeadToOpportunityRate = leadToOptyRate,
+            OpportunityToCustomerRate = optyToCustomerRate,
+            OpenPipelineCount = openOpportunities.Count,
+            TotalPipelineValue = openOpportunities.Sum(o => o.ExpectedValue),
+            WeightedPipelineValue = openOpportunities.Sum(o => Math.Round(o.ExpectedValue * o.Probability / 100m, 2)),
+            WonValue = wonOpportunities.Sum(o => o.ExpectedValue),
+            StageBreakdowns = stageBreakdowns
+        };
+    }
+
+    public async Task<CrmCustomerPortfolioResponse> GetCustomerPortfolioAsync(
+        GetCrmCustomerPortfolioQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        var year = query.Year ?? dateTimeService.UtcNow.Year;
+        var yearStart = new DateOnly(year, 1, 1);
+        var yearEnd = new DateOnly(year, 12, 31);
+
+        var baseQuery = dbContext.Partners.AsNoTracking().Where(p => p.IsCustomer);
+        if (query.IndustryId.HasValue)
+            baseQuery = baseQuery.Where(p => p.IndustryId == query.IndustryId.Value);
+        if (query.OwnerUserId.HasValue)
+            baseQuery = baseQuery.Where(p => p.OwnerUserId == query.OwnerUserId.Value);
+        if (!string.IsNullOrWhiteSpace(query.Status))
+            baseQuery = baseQuery.Where(p => p.Status == query.Status.Trim());
+
+        var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<Partner>(
+            query.Q,
+            p => p.Code,
+            p => p.Name,
+            p => p.TaxCode,
+            p => p.Email);
+        baseQuery = baseQuery.Where(search);
+
+        var allFilteredCustomerIds = await baseQuery.Select(p => p.Id).ToListAsync(cancellationToken);
+        var totalCustomers = allFilteredCustomerIds.Count;
+        var newCustomersInPeriod = await baseQuery
+            .CountAsync(p => p.OnboardedDate != null && p.OnboardedDate >= yearStart && p.OnboardedDate <= yearEnd, cancellationToken);
+
+        // Compute annual revenue across all matching customers (Project latest finance + Non-project won opportunities in year).
+        var customerProjectLinks = allFilteredCustomerIds.Count == 0
+            ? []
+            : await dbContext.ProjectPartners
+                .AsNoTracking()
+                .Where(pp => allFilteredCustomerIds.Contains(pp.PartnerId)
+                             && pp.Project.DeletedAt == null
+                             && pp.Project.Status != nameof(ProjectStatus.CANCELLED))
+                .Select(pp => new { pp.PartnerId, pp.ProjectId, pp.Project.StartDate })
+                .ToListAsync(cancellationToken);
+
+        var allProjectIds = customerProjectLinks.Select(x => x.ProjectId).Distinct().ToList();
+        var latestRevenueByProject = allProjectIds.Count == 0
+            ? new Dictionary<ulong, decimal>()
+            : (await dbContext.ProjectFinances
+                .AsNoTracking()
+                .Where(f => allProjectIds.Contains(f.ProjectId))
+                .OrderByDescending(f => f.RecordedAt)
+                .ThenByDescending(f => f.Id)
+                .Select(f => new { f.ProjectId, f.ContractRevenue })
+                .ToListAsync(cancellationToken))
+                .GroupBy(f => f.ProjectId)
+                .ToDictionary(g => g.Key, g => g.First().ContractRevenue);
+
+        var wonNonProjectOptys = allFilteredCustomerIds.Count == 0
+            ? []
+            : await dbContext.CrmOpportunities
+                .AsNoTracking()
+                .Where(o => o.PartnerId != null
+                            && allFilteredCustomerIds.Contains(o.PartnerId.Value)
+                            && o.Stage == CrmPipelineStage.CLOSED_WON
+                            && o.ProjectId == null)
+                .Select(o => new { PartnerId = o.PartnerId!.Value, o.ExpectedValue, o.ClosedAt })
+                .ToListAsync(cancellationToken);
+
+        var openStages = CrmPipelineStageExtensions.OpenStages;
+        var openCrossSellCount = allFilteredCustomerIds.Count == 0
+            ? 0
+            : await dbContext.CrmOpportunities
+                .AsNoTracking()
+                .CountAsync(o => o.PartnerId != null
+                                 && allFilteredCustomerIds.Contains(o.PartnerId.Value)
+                                 && openStages.Contains(o.Stage)
+                                 && (o.OpportunityType == CrmOpportunityType.CROSS_SELL || o.OpportunityType == CrmOpportunityType.UPSELL),
+                    cancellationToken);
+
+        var annualProjectRevenue = customerProjectLinks
+            .Where(l => l.StartDate >= yearStart && l.StartDate <= yearEnd)
+            .Select(l => l.ProjectId)
+            .Distinct()
+            .Sum(pid => latestRevenueByProject.GetValueOrDefault(pid, 0m));
+
+        var annualNonProjectWon = wonNonProjectOptys
+            .Where(o => o.ClosedAt.HasValue && o.ClosedAt.Value >= yearStart && o.ClosedAt.Value <= yearEnd)
+            .Sum(o => o.ExpectedValue);
+
+        // Paged customer rows
+        var pagedPartners = await baseQuery
+            .OrderByDescending(p => p.OnboardedDate.HasValue)
+            .ThenByDescending(p => p.OnboardedDate)
+            .ThenBy(p => p.Name)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(p => new CrmCustomerPortfolioItemDto
+            {
+                Id = p.Id,
+                Code = p.Code,
+                Name = p.Name,
+                PartnerType = p.PartnerType,
+                TaxCode = p.TaxCode,
+                ContactName = p.ContactName,
+                Email = p.Email,
+                Phone = p.Phone,
+                Status = p.Status,
+                OnboardedDate = p.OnboardedDate,
+                IndustryId = p.IndustryId,
+                IndustryName = p.Industry != null ? p.Industry.Name : null,
+                OwnerUserId = p.OwnerUserId,
+                OwnerName = p.OwnerUser != null
+                    ? (((p.OwnerUser.LastName ?? "") + " " + (p.OwnerUser.FirstName ?? "")).Trim() != ""
+                        ? ((p.OwnerUser.LastName ?? "") + " " + (p.OwnerUser.FirstName ?? "")).Trim()
+                        : (p.OwnerUser.UserName ?? p.OwnerUser.Email))
+                    : null
+            })
+            .ToListAsync(cancellationToken);
+
+        var pageIds = pagedPartners.Select(p => p.Id).ToList();
+        if (pageIds.Count > 0)
+        {
+            var productCounts = (await dbContext.ProductPartners
+                .AsNoTracking()
+                .Where(pp => pageIds.Contains(pp.PartnerId) && pp.Product.DeletedAt == null)
+                .Select(pp => new { pp.PartnerId, pp.ProductId })
+                .Distinct()
+                .ToListAsync(cancellationToken))
+                .GroupBy(x => x.PartnerId)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            var openOptyCounts = (await dbContext.CrmOpportunities
+                .AsNoTracking()
+                .Where(o => o.PartnerId != null && pageIds.Contains(o.PartnerId.Value) && openStages.Contains(o.Stage))
+                .GroupBy(o => o.PartnerId!.Value)
+                .Select(g => new { PartnerId = g.Key, Count = g.Count() })
+                .ToListAsync(cancellationToken))
+                .ToDictionary(x => x.PartnerId, x => x.Count);
+
+            var projectsByPartner = customerProjectLinks
+                .Where(l => pageIds.Contains(l.PartnerId))
+                .GroupBy(l => l.PartnerId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.ProjectId).Distinct().ToList());
+
+            var wonByPartner = wonNonProjectOptys
+                .Where(o => pageIds.Contains(o.PartnerId))
+                .GroupBy(o => o.PartnerId)
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.ExpectedValue));
+
+            foreach (var item in pagedPartners)
+            {
+                projectsByPartner.TryGetValue(item.Id, out var projIds);
+                projIds ??= [];
+                item.ProjectCount = projIds.Count;
+                item.SaasProductCount = productCounts.GetValueOrDefault(item.Id, 0);
+                item.OpenOpportunityCount = openOptyCounts.GetValueOrDefault(item.Id, 0);
+                item.TotalRevenue = projIds.Sum(pid => latestRevenueByProject.GetValueOrDefault(pid, 0m))
+                                    + wonByPartner.GetValueOrDefault(item.Id, 0m);
+            }
+        }
+
+        var paginate = new Paginate<CrmCustomerPortfolioItemDto>
+        {
+            Page = query.Page,
+            Size = query.PageSize,
+            Total = totalCustomers,
+            TotalPages = (int)Math.Ceiling(totalCustomers / (double)query.PageSize),
+            Items = pagedPartners
+        };
+
+        return new CrmCustomerPortfolioResponse
+        {
+            Year = year,
+            TotalCustomers = totalCustomers,
+            NewCustomersInPeriod = newCustomersInPeriod,
+            AnnualRevenue = annualProjectRevenue + annualNonProjectWon,
+            OpenCrossSellCount = openCrossSellCount,
+            Customers = paginate
+        };
+    }
+
+    public async Task<CrmCustomer360Response?> GetCustomer360Async(
+        ulong customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var customer = await dbContext.Partners
+            .AsNoTracking()
+            .Where(p => p.Id == customerId)
+            .Select(p => new CrmCustomer360Response
+            {
+                Id = p.Id,
+                Code = p.Code,
+                Name = p.Name,
+                PartnerType = p.PartnerType,
+                IsCustomer = p.IsCustomer,
+                TaxCode = p.TaxCode,
+                ContactName = p.ContactName,
+                Email = p.Email,
+                Phone = p.Phone,
+                Address = p.Address,
+                Notes = p.Notes,
+                Status = p.Status,
+                OnboardedDate = p.OnboardedDate,
+                IndustryId = p.IndustryId,
+                IndustryName = p.Industry != null ? p.Industry.Name : null,
+                OwnerUserId = p.OwnerUserId,
+                OwnerName = p.OwnerUser != null
+                    ? (((p.OwnerUser.LastName ?? "") + " " + (p.OwnerUser.FirstName ?? "")).Trim() != ""
+                        ? ((p.OwnerUser.LastName ?? "") + " " + (p.OwnerUser.FirstName ?? "")).Trim()
+                        : (p.OwnerUser.UserName ?? p.OwnerUser.Email))
+                    : null
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (customer == null)
+            return null;
+
+        var projectLinks = await dbContext.ProjectPartners
+            .AsNoTracking()
+            .Where(pp => pp.PartnerId == customerId && pp.Project.DeletedAt == null)
+            .OrderByDescending(pp => pp.Project.StartDate)
+            .Select(pp => new CrmCustomerProjectDto
+            {
+                ProjectId = pp.ProjectId,
+                Code = pp.Project.Code,
+                Name = pp.Project.Name,
+                Status = pp.Project.Status,
+                ScheduleStatus = pp.Project.ScheduleStatus,
+                ProgressPercent = pp.Project.ProgressPercent,
+                RelationType = pp.RelationType,
+                StartDate = pp.Project.StartDate,
+                PlannedEndDate = pp.Project.PlannedEndDate
+            })
+            .ToListAsync(cancellationToken);
+
+        var projectIds = projectLinks.Select(p => p.ProjectId).Distinct().ToList();
+        if (projectIds.Count > 0)
+        {
+            var latestFinances = (await dbContext.ProjectFinances
+                .AsNoTracking()
+                .Where(f => projectIds.Contains(f.ProjectId))
+                .OrderByDescending(f => f.RecordedAt)
+                .ThenByDescending(f => f.Id)
+                .Select(f => new { f.ProjectId, f.ContractRevenue })
+                .ToListAsync(cancellationToken))
+                .GroupBy(f => f.ProjectId)
+                .ToDictionary(g => g.Key, g => g.First().ContractRevenue);
+
+            foreach (var proj in projectLinks)
+                proj.ContractRevenue = latestFinances.GetValueOrDefault(proj.ProjectId, 0m);
+        }
+
+        customer.Projects = projectLinks;
+
+        customer.SaasProducts = await dbContext.ProductPartners
+            .AsNoTracking()
+            .Where(pp => pp.PartnerId == customerId && pp.Product.DeletedAt == null)
+            .OrderBy(pp => pp.Product.Name)
+            .Select(pp => new CrmCustomerSaasProductDto
+            {
+                ProductId = pp.ProductId,
+                Code = pp.Product.Code,
+                Name = pp.Product.Name,
+                PricingModel = pp.Product.PricingModel,
+                Status = pp.Product.Status,
+                RelationType = pp.RelationType
+            })
+            .ToListAsync(cancellationToken);
+
+        var opportunities = await dbContext.CrmOpportunities
+            .AsNoTracking()
+            .Where(o => o.PartnerId == customerId)
+            .OrderByDescending(o => o.CreatedAt)
+            .ThenByDescending(o => o.Id)
+            .Select(o => new CrmCustomerOpportunityDto
+            {
+                Id = o.Id,
+                Code = o.Code,
+                Name = o.Name,
+                OpportunityType = o.OpportunityType.ToString(),
+                Stage = o.Stage.ToString(),
+                ExpectedValue = o.ExpectedValue,
+                Probability = o.Probability,
+                ExpectedCloseDate = o.ExpectedCloseDate,
+                ClosedAt = o.ClosedAt,
+                ProjectId = o.ProjectId
+            })
+            .ToListAsync(cancellationToken);
+
+        foreach (var opty in opportunities)
+        {
+            if (Enum.TryParse<CrmPipelineStage>(opty.Stage, out var parsed))
+                opty.StageLabel = parsed.GetDisplayLabel();
+        }
+        customer.Opportunities = opportunities;
+
+        customer.Leads = await dbContext.CrmLeads
+            .AsNoTracking()
+            .Where(l => l.PartnerId == customerId)
+            .OrderByDescending(l => l.CreatedAt)
+            .Select(l => new CrmCustomerLeadDto
+            {
+                Id = l.Id,
+                Code = l.Code,
+                CompanyName = l.CompanyName,
+                Source = l.Source.ToString(),
+                NeedDescription = l.NeedDescription,
+                Priority = l.Priority.ToString(),
+                Status = l.Status.ToString(),
+                CreatedAt = l.CreatedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        var projectRevenue = projectLinks
+            .Where(p => p.Status != nameof(ProjectStatus.CANCELLED))
+            .GroupBy(p => p.ProjectId)
+            .Sum(g => g.First().ContractRevenue);
+
+        var nonProjectWon = opportunities
+            .Where(o => o.Stage == nameof(CrmPipelineStage.CLOSED_WON) && !o.ProjectId.HasValue)
+            .Sum(o => o.ExpectedValue);
+
+        var openPipeline = opportunities
+            .Where(o => Enum.TryParse<CrmPipelineStage>(o.Stage, out var s) && s.IsOpen())
+            .Sum(o => o.ExpectedValue);
+
+        customer.RevenueSummary = new CrmCustomerRevenueSummaryDto
+        {
+            ProjectContractRevenue = projectRevenue,
+            NonProjectWonValue = nonProjectWon,
+            TotalRevenue = projectRevenue + nonProjectWon,
+            OpenPipelineValue = openPipeline
+        };
+
+        return customer;
+    }
+}
