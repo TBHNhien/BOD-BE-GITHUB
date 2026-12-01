@@ -28,7 +28,7 @@ using WebApi.Extensions;
 
 namespace WebApi.Endpoints;
 
-public class ProjectEndpoint : IEndpoint
+public partial class ProjectEndpoint : IEndpoint
 {
     public IServiceCollection AddServices(IServiceCollection service) => service;
 
@@ -183,6 +183,7 @@ public class ProjectEndpoint : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        MapProjectBaseRoutes(group);
         return endpoint;
     }
 
@@ -193,6 +194,7 @@ public class ProjectEndpoint : IEndpoint
         [FromQuery] string? status = null,
         [FromQuery] string? scheduleStatus = null,
         [FromQuery] ulong? managerUserId = null,
+        [FromQuery] ulong? customerPartnerId = null,
         [FromQuery] ulong? industryId = null,
         [FromQuery] DateOnly? fromDate = null,
         [FromQuery] DateOnly? toDate = null,
@@ -209,6 +211,7 @@ public class ProjectEndpoint : IEndpoint
             Status = status,
             ScheduleStatus = scheduleStatus,
             ManagerUserId = managerUserId,
+            CustomerPartnerId = customerPartnerId,
             IndustryId = industryId,
             FromDate = fromDate,
             ToDate = toDate,
@@ -235,6 +238,7 @@ public class ProjectEndpoint : IEndpoint
         [FromQuery] string? q = null,
         [FromQuery] string? scheduleStatus = null,
         [FromQuery] ulong? managerUserId = null,
+        [FromQuery] ulong? customerPartnerId = null,
         [FromQuery] ulong? industryId = null,
         [FromQuery] DateOnly? fromDate = null,
         [FromQuery] DateOnly? toDate = null)
@@ -244,6 +248,7 @@ public class ProjectEndpoint : IEndpoint
             Q = q,
             ScheduleStatus = scheduleStatus,
             ManagerUserId = managerUserId,
+            CustomerPartnerId = customerPartnerId,
             IndustryId = industryId,
             FromDate = fromDate,
             ToDate = toDate
@@ -388,6 +393,12 @@ public class ProjectEndpoint : IEndpoint
         {
             // A concurrent write can pass the handler's uniqueness check.
             return AppResponse.Fail(MessageConstants.Project.AlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+               { SqlState: PostgresErrorCodes.UniqueViolation,
+                 ConstraintName: "ix_project_phases_project_id_code" or "ix_project_phases_project_id_sequence" })
+        {
+            return AppResponse.Fail(MessageConstants.Project.PhaseConflict, statusCode: HttpStatusCode.Conflict).ToResult();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
                { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_projects_application_user_manager_user_id" })

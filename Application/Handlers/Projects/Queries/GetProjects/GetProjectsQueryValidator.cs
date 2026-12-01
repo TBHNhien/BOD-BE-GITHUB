@@ -14,7 +14,7 @@ public class GetProjectsQueryValidator : AbstractValidator<GetProjectsQuery>
             .WithMessage(_ => MessageConstants.Validation.PageOutOfRange);
         RuleFor(x => x.PageSize).InclusiveBetween(1, AppConstants.MaxPageSize);
         Include(new ProjectFiltersValidator());
-        RuleFor(x => x.Status).IsEnumName(typeof(ProjectStatus));
+        RuleFor(x => x.Status).IsEnumName(typeof(ProjectStatus), caseSensitive: true);
         RuleFor(x => x.MinContractRevenue).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
         RuleFor(x => x.MaxContractRevenue).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true)
             .GreaterThanOrEqualTo(x => x.MinContractRevenue)

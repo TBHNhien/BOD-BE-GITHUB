@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Domain.Entities.Business;
+using Domain.Enums;
 using Mapster;
 
 namespace Application.Handlers.Projects.DTOs;
@@ -12,6 +13,8 @@ public class ProjectResponse
     public string? Description { get; set; }
     public ulong? ManagerUserId { get; set; }
     public string? ManagerName { get; set; }
+    public ulong? CustomerPartnerId { get; set; }
+    public ProjectCustomerResponse? Customer { get; set; }
     public string ArchitectureType { get; set; } = string.Empty;
     public string TechnologyStack { get; set; } = string.Empty;
     public int Headcount { get; set; }
@@ -34,6 +37,9 @@ public class ProjectResponse
         {
             config.NewConfig<Project, ProjectResponse>()
                 .Map(dest => dest.UpdatedAt, src => src.LastModifiedAt)
+                .Map(dest => dest.Customer, src => src.CustomerPartner != null && src.CustomerPartner.IsCustomer
+                    ? new ProjectCustomerResponse(src.CustomerPartner.Id, src.CustomerPartner.Code, src.CustomerPartner.Name)
+                    : null)
                 .Map(dest => dest.ManagerName, src => src.ManagerUser == null ? null :
                     ((src.ManagerUser.LastName ?? "") + " " + (src.ManagerUser.FirstName ?? "")).Trim() != ""
                         ? ((src.ManagerUser.LastName ?? "") + " " + (src.ManagerUser.FirstName ?? "")).Trim()
@@ -48,7 +54,8 @@ public class ProjectResponse
                         .Select(snapshot => (ulong?)snapshot.Id).FirstOrDefault())
                     .Select(finance => new ProjectFinanceSummaryResponse(finance.ContractRevenue, finance.BudgetCost,
                         finance.ActualCostCumulative, finance.EstimatedRemainingCost, finance.ForecastPnL,
-                        finance.Currency, finance.RecordedAt))
+                        finance.Currency, finance.RecordedAt, finance.SnapshotSource, finance.AcceptedAmountCumulative,
+                        finance.RecognizedRevenueCumulative, finance.ReceivedAmountCumulative, finance.PaidCostCumulative))
                     .FirstOrDefault());
 
             config.NewConfig<Project, ProjectListItemResponse>()
@@ -57,6 +64,12 @@ public class ProjectResponse
 
             config.NewConfig<Project, ProjectDetailResponse>()
                 .Inherits<Project, ProjectResponse>()
+                .Map(dest => dest.Contract, src => src.Contract == null ? null :
+                    new ProjectContractSummaryResponse(src.Contract.ContractNumber, src.Contract.Name,
+                        src.Contract.ContractValue, src.Contract.TaxAmount, src.Contract.Currency, src.Contract.Status))
+                .Map(dest => dest.PhaseCount, src => src.Phases.Count)
+                .Map(dest => dest.AcceptedPhaseCount, src => src.Phases.Count(p => p.Status == ProjectPhaseStatus.ACCEPTED))
+                .Map(dest => dest.InProgressPhaseCount, src => src.Phases.Count(p => p.Status == ProjectPhaseStatus.IN_PROGRESS))
                 .Map(dest => dest.Configuration, src => src.Configuration == null ? null :
                     new ProjectConfigurationResponse(src.Configuration.ProgressMethod, src.Configuration.DelayWarningDays,
                         src.Configuration.NotificationEnabled, src.Configuration.ExtraSettings))
@@ -84,6 +97,10 @@ public class ProjectListItemResponse : ProjectResponse
 
 public class ProjectDetailResponse : ProjectResponse
 {
+    public ProjectContractSummaryResponse? Contract { get; set; }
+    public int PhaseCount { get; set; }
+    public int AcceptedPhaseCount { get; set; }
+    public int InProgressPhaseCount { get; set; }
     public string Objective { get; set; } = string.Empty;
     public string BusinessValue { get; set; } = string.Empty;
     public ProjectConfigurationResponse? Configuration { get; set; }
@@ -92,6 +109,7 @@ public class ProjectDetailResponse : ProjectResponse
 }
 
 public record ProjectIndustryResponse(ulong Id, string Code, string Name);
+public record ProjectCustomerResponse(ulong Id, string Code, string Name);
 
 public record ProjectConfigurationResponse(
     string ProgressMethod, int DelayWarningDays, bool NotificationEnabled, JsonElement? ExtraSettings);

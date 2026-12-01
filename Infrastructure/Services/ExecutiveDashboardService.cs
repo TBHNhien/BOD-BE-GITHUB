@@ -750,6 +750,8 @@ public class ExecutiveDashboardService(
 
     private static ProjectFinance? GetLatestFinance(Project project) =>
         project.Finances
+            // The existing executive report still consumes manual snapshots.
+            .Where(f => f.SnapshotSource == ProjectFinanceSnapshotSource.LEGACY_MANUAL)
             .OrderByDescending(f => f.RecordedAt)
             .ThenByDescending(f => f.Id)
             .FirstOrDefault();
@@ -757,10 +759,13 @@ public class ExecutiveDashboardService(
     private static (decimal Revenue, decimal Cost, decimal PnL) CalculateProjectFinancials(ProjectFinance finance)
     {
         decimal revenue = finance.ContractRevenue;
+        // The legacy snapshot format requires both cost values.
+        decimal budget = finance.BudgetCost!.Value;
+        decimal actual = finance.ActualCostCumulative!.Value;
 
         if (finance.EstimatedRemainingCost.HasValue)
         {
-            decimal estimatedTotalCost = finance.ActualCostCumulative + finance.EstimatedRemainingCost.Value;
+            decimal estimatedTotalCost = actual + finance.EstimatedRemainingCost.Value;
             decimal pnl = finance.ForecastPnL ?? (revenue - estimatedTotalCost);
             return (revenue, estimatedTotalCost, pnl);
         }
@@ -773,7 +778,7 @@ public class ExecutiveDashboardService(
         }
 
         // No forecast yet: fall back to budget cost, or actual cost if actual already exceeds budget
-        decimal cost = Math.Max(finance.BudgetCost, finance.ActualCostCumulative);
+        decimal cost = Math.Max(budget, actual);
         return (revenue, cost, revenue - cost);
     }
 

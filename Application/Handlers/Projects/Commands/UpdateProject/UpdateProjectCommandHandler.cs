@@ -5,6 +5,7 @@ using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Repositories.System;
 using Domain.Entities.Business;
+using Domain.Enums;
 using MediatR;
 
 namespace Application.Handlers.Projects.Commands.UpdateProject;
@@ -22,6 +23,20 @@ public class UpdateProjectCommandHandler(
                 request.Id, request.Configuration != null, request.IndustryIds != null, ct);
             if (project == null)
                 return AppResponse.Fail(MessageConstants.Project.NotFound, statusCode: HttpStatusCode.NotFound);
+
+            if (request.CustomerPartnerIdSpecified)
+            {
+                if (request.CustomerPartnerId == null && project.CustomerPartnerId != null)
+                    return AppResponse.Fail(MessageConstants.Project.CustomerRequired);
+                if (request.CustomerPartnerId is { } customerId &&
+                    !await projectRepository.LockCustomerAsync(customerId, ct))
+                    return AppResponse.Fail(MessageConstants.Project.CustomerInvalid);
+                if (project.CustomerPartnerId != null && project.CustomerPartnerId != request.CustomerPartnerId &&
+                    await projectRepository.AnyAsync(p => p.Id == project.Id &&
+                        ((p.Contract != null && p.Contract.Status != ProjectContractStatus.DRAFT) ||
+                         p.Finances.Any() || p.Phases.Any(phase => phase.Finances.Any())), ct))
+                    return AppResponse.Fail(MessageConstants.Project.CustomerLocked, statusCode: HttpStatusCode.Conflict);
+            }
 
             if (request.ManagerUserId is { } managerId && !await userRepository.AnyAsync(x => x.Id == managerId, ct))
                 return AppResponse.Fail(MessageConstants.User.NotFound);

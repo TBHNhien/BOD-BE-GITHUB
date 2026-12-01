@@ -22,7 +22,9 @@ public class GetProjectLookupsQueryHandler(IUserRepository userRepository, IProj
             cancellationToken: cancellationToken);
 
         var industries = await projectRepository.GetIndustryLookupsAsync(cancellationToken);
+        var customers = await projectRepository.GetCustomerLookupsAsync(cancellationToken);
         return AppResponse<ProjectLookupsResponse>.Success(new ProjectLookupsResponse(
-            managers, industries, Enum.GetNames<ProjectStatus>(), Enum.GetNames<ScheduleStatus>()));
+            managers, industries, Enum.GetNames<ProjectStatus>(), Enum.GetNames<ScheduleStatus>(), customers,
+            Enum.GetNames<ProjectPhaseStatus>(), Enum.GetNames<ProjectContractStatus>()));
     }
 }

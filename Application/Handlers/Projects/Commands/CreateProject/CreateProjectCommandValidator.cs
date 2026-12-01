@@ -1,4 +1,5 @@
 using Application.Handlers.Projects.DTOs;
+using Application.Common.Constants;
 using FluentValidation;
 
 namespace Application.Handlers.Projects.Commands.CreateProject;
@@ -8,6 +9,7 @@ public class CreateProjectCommandValidator : AbstractValidator<CreateProjectComm
     public CreateProjectCommandValidator()
     {
         Include(new ProjectWriteRequestValidator());
+        RuleFor(x => x.CustomerPartnerId).NotNull().WithMessage(_ => MessageConstants.Project.CustomerRequired);
         RuleFor(x => x.Configuration).NotNull();
         RuleFor(x => x.InitialFinance!).SetValidator(new ProjectFinanceRequestValidator());
     }
