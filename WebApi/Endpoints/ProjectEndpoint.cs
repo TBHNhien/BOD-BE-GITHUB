@@ -2,7 +2,6 @@ using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Projects.Commands.CreateProject;
-using Application.Handlers.Projects.Commands.CreateProjectFinance;
 using Application.Handlers.Projects.Commands.CreateProjectProgressReport;
 using Application.Handlers.Projects.Commands.DeleteProject;
 using Application.Handlers.Projects.Commands.UpdateProject;
@@ -72,10 +71,10 @@ public partial class ProjectEndpoint : IEndpoint
         group.MapPost("", CreateProjectAsync)
             .RequireAuthorization(Permissions.Project.Create)
             .WithName("Project.Create")
-            .WithSummary("Create a project with its configuration and optional initial finance")
+            .WithSummary("Create a project with its configuration")
             .WithDescription("The server generates the code from the name (up to 10 characters).")
             .Accepts<CreateProjectCommand>("application/json")
-            .Produces(StatusCodes.Status200OK)
+            .Produces<AppResponse<CreateProjectResponse>>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -129,15 +128,6 @@ public partial class ProjectEndpoint : IEndpoint
             .WithName("Project.GetLatestProjectFinance")
             .WithSummary("Get the latest project finance snapshot")
             .Produces<AppResponse<ProjectFinanceResponse?>>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound);
-
-        group.MapPost("/{id}/finances", CreateProjectFinanceAsync)
-            .RequireAuthorization(Permissions.Project.Update)
-            .WithName("Project.CreateProjectFinance")
-            .WithSummary("Append a project finance snapshot")
-            .Accepts<CreateProjectFinanceCommand>("application/json")
-            .Produces<AppResponse<ProjectFinanceResponse>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -203,7 +193,9 @@ public partial class ProjectEndpoint : IEndpoint
         [FromQuery] string sortBy = "updatedAt",
         [FromQuery] string sortDir = "desc",
         [FromQuery] decimal? minContractRevenue = null,
-        [FromQuery] decimal? maxContractRevenue = null)
+        [FromQuery] decimal? maxContractRevenue = null,
+        [FromQuery] decimal? minContractValue = null,
+        [FromQuery] decimal? maxContractValue = null)
     {
         var response = await mediator.Send(new GetProjectsQuery
         {
@@ -220,7 +212,9 @@ public partial class ProjectEndpoint : IEndpoint
             SortBy = sortBy,
             SortDir = sortDir,
             MinContractRevenue = minContractRevenue,
-            MaxContractRevenue = maxContractRevenue
+            MaxContractRevenue = maxContractRevenue,
+            MinContractValue = minContractValue,
+            MaxContractValue = maxContractValue
         }, cancellationToken);
         return response.ToResult();
     }
@@ -241,7 +235,9 @@ public partial class ProjectEndpoint : IEndpoint
         [FromQuery] ulong? customerPartnerId = null,
         [FromQuery] ulong? industryId = null,
         [FromQuery] DateOnly? fromDate = null,
-        [FromQuery] DateOnly? toDate = null)
+        [FromQuery] DateOnly? toDate = null,
+        [FromQuery] decimal? minContractValue = null,
+        [FromQuery] decimal? maxContractValue = null)
     {
         var response = await mediator.Send(new GetProjectStatusCountsQuery
         {
@@ -251,7 +247,9 @@ public partial class ProjectEndpoint : IEndpoint
             CustomerPartnerId = customerPartnerId,
             IndustryId = industryId,
             FromDate = fromDate,
-            ToDate = toDate
+            ToDate = toDate,
+            MinContractValue = minContractValue,
+            MaxContractValue = maxContractValue
         }, cancellationToken);
         return response.ToResult();
     }
@@ -266,7 +264,9 @@ public partial class ProjectEndpoint : IEndpoint
         [FromBody] CreateProjectCommand request, IMediator mediator, CancellationToken cancellationToken)
     {
         var response = await mediator.Send(request, cancellationToken);
-        return response.ToResult();
+        return response.Result
+            ? Results.CreatedAtRoute("Project.GetDetails", new { id = response.Data!.Id }, response)
+            : response.ToResult();
     }
 
     private static async Task<IResult> UpdateProjectAsync(
@@ -328,15 +328,6 @@ public partial class ProjectEndpoint : IEndpoint
     {
         var response = await mediator.Send(new GetLatestProjectFinanceQuery { Id = id },
             cancellationToken);
-        return response.ToResult();
-    }
-
-    private static async Task<IResult> CreateProjectFinanceAsync(
-        [FromRoute] ulong id, [FromBody] CreateProjectFinanceCommand request,
-        IMediator mediator, CancellationToken cancellationToken)
-    {
-        request.Id = id;
-        var response = await mediator.Send(request, cancellationToken);
         return response.ToResult();
     }
 

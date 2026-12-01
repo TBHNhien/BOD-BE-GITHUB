@@ -27,6 +27,11 @@ public class UpdateProjectPhaseCommandHandler(
             var phase = await projects.GetPhaseAsync(project.Id, request.PhaseId, ct, tracked: true);
             if (phase == null)
                 return AppResponse<ProjectPhaseResponse>.Fail(MessageConstants.Project.PhaseNotFound, statusCode: HttpStatusCode.NotFound);
+            if (project.Status == nameof(ProjectStatus.ACCEPTED) &&
+                (phase.Status is not (ProjectPhaseStatus.ACCEPTED or ProjectPhaseStatus.CANCELLED) ||
+                 request.Status != null && request.Status != phase.Status.ToString()))
+                return AppResponse<ProjectPhaseResponse>.Fail(
+                    MessageConstants.Project.AcceptedProjectPhaseLocked, statusCode: HttpStatusCode.Conflict);
 
             if ((request.Code != null && request.Code != phase.Code || request.Sequence.HasValue && request.Sequence != phase.Sequence) &&
                 await projects.HasPhaseConflictAsync(project.Id, phase.Id, request.Code ?? phase.Code, request.Sequence ?? phase.Sequence, ct))

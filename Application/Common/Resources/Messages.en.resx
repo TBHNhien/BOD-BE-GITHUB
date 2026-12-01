@@ -1443,7 +1443,7 @@
     <value>SortBy must be name, code, createdAt or updatedAt.</value>
   </data>
   <data name="Validation_InvalidProjectSortBy" xml:space="preserve">
-    <value>SortBy must be updatedAt, code, name, progressPercent, startDate, plannedAcceptanceDate, contractRevenue, plannedPnL or budgetUsagePercent.</value>
+    <value>SortBy must be updatedAt, code, name, progressPercent, startDate, plannedAcceptanceDate, contractValue, contractRevenue, plannedPnL or budgetUsagePercent.</value>
   </data>
   <data name="Validation_InvalidSortDirection" xml:space="preserve">
     <value>SortDir must be asc or desc.</value>
@@ -1610,9 +1610,6 @@
   <data name="Project_ContractCurrencyLocked" xml:space="preserve">
     <value>The currency cannot change after finance has been recorded.</value>
   </data>
-  <data name="Project_ContractRevenueMismatch" xml:space="preserve">
-    <value>Contract revenue must match the main contract value.</value>
-  </data>
   <data name="Project_PhaseNotFound" xml:space="preserve">
     <value>The phase was not found in this project.</value>
   </data>
@@ -1631,17 +1628,11 @@
   <data name="Project_PhaseDeleteConflict" xml:space="preserve">
     <value>Only phases that have not started and have no finance records can be deleted.</value>
   </data>
-  <data name="Project_PhaseFinanceCancelled" xml:space="preserve">
-    <value>Finance cannot be recorded for a cancelled phase.</value>
-  </data>
   <data name="Project_ExpectedPaymentPairRequired" xml:space="preserve">
     <value>Provide both expected payment date and amount, or leave both blank.</value>
   </data>
   <data name="Project_PhaseFinanceRecordedAt" xml:space="preserve">
     <value>The recording time must not be in the future or earlier than the latest finance snapshot for the project or phase.</value>
-  </data>
-  <data name="Project_ManualFinanceConflict" xml:space="preserve">
-    <value>This project uses phases. Record finance on the relevant phase.</value>
   </data>
   <data name="Project_AllocationExceedsContract" xml:space="preserve">
     <value>The total phase allocation exceeds the contract value.</value>
@@ -1651,5 +1642,26 @@
   </data>
   <data name="Project_RollupPrecisionExceeded" xml:space="preserve">
     <value>A financial total exceeds the supported storage precision.</value>
+  </data>
+  <data name="Project_AcceptanceContractRequired" xml:space="preserve">
+    <value>A valid main contract is required to accept the project.</value>
+  </data>
+  <data name="Project_AcceptancePhasesRequired" xml:space="preserve">
+    <value>At least one phase must remain, and every phase that is not cancelled must be accepted.</value>
+  </data>
+  <data name="Project_AcceptedProjectPhaseLocked" xml:space="preserve">
+    <value>Reopen the accepted project before changing its phase composition or phase statuses.</value>
+  </data>
+  <data name="Project_CancelledPhaseFinanceNotFound" xml:space="preserve">
+    <value>A cancelled phase must have a finance snapshot before its allocation can be adjusted.</value>
+  </data>
+  <data name="Project_CancelledPhaseAllocationOnly" xml:space="preserve">
+    <value>For a cancelled phase, supply only the allocated value and an explanation. The recording time is optional.</value>
+  </data>
+  <data name="Project_InitialFinanceRetired" xml:space="preserve">
+    <value>Record project finance through phase finance after creating the project.</value>
+  </data>
+  <data name="Partner_PrimaryCustomerInUse" xml:space="preserve">
+    <value>This partner is the primary customer for an active project.</value>
   </data>
 </root>

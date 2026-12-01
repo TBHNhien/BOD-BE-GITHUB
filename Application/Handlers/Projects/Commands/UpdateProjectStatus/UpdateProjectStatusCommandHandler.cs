@@ -31,11 +31,7 @@ public class UpdateProjectStatusCommandHandler(IProjectRepository projectReposit
                 var today = DateOnly.FromDateTime(clock.SeaNow);
                 if (project.CustomerPartnerId is not { } customerId ||
                     !await projectRepository.LockCustomerAsync(customerId, ct) ||
-                    contract?.Status is not (ProjectContractStatus.SIGNED or ProjectContractStatus.EFFECTIVE) ||
-                    contract.SignedDate is not { } signedDate || signedDate > today ||
-                    (contract.Status == ProjectContractStatus.EFFECTIVE &&
-                     (contract.EffectiveDate is not { } effectiveDate || effectiveDate > today)) ||
-                    contract.ExpiryDate < today ||
+                    contract?.IsValidOn(today) != true ||
                     !await projectRepository.AnyAsync(p => p.Id == project.Id &&
                         p.Phases.Any(phase => phase.Status != ProjectPhaseStatus.CANCELLED), ct))
                     return AppResponse.Fail(MessageConstants.Project.ProjectActivationRequirements,

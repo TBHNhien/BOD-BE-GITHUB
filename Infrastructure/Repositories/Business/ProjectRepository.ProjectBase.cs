@@ -1,7 +1,6 @@
 using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Paginate;
 using Domain.Entities.Business;
-using Domain.Enums;
 using Infrastructure.Paginate;
 using Microsoft.EntityFrameworkCore;
 
@@ -81,10 +80,6 @@ public partial class ProjectRepository
 
     public Task<bool> HasPhaseFinanceAsync(ulong phaseId, CancellationToken cancellationToken) =>
         GetDbContext().ProjectPhaseFinances.AnyAsync(f => f.PhaseId == phaseId, cancellationToken);
-
-    public Task<bool> HasRollupAsync(ulong projectId, CancellationToken cancellationToken) =>
-        GetDbContext().ProjectFinances.AnyAsync(
-            f => f.ProjectId == projectId && f.SnapshotSource == ProjectFinanceSnapshotSource.PHASE_ROLLUP, cancellationToken);
 
     public Task<DateTime?> GetLatestProjectFinanceAtAsync(ulong projectId, CancellationToken cancellationToken) =>
         GetDbContext().ProjectFinances.AsNoTracking().Where(f => f.ProjectId == projectId)

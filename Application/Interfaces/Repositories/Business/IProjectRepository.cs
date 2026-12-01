@@ -38,7 +38,6 @@ public interface IProjectRepository : IBaseRepository<Project>
     void AddPhase(ProjectPhase phase);
     void RemovePhase(ProjectPhase phase);
     Task<bool> HasPhaseFinanceAsync(ulong phaseId, CancellationToken cancellationToken);
-    Task<bool> HasRollupAsync(ulong projectId, CancellationToken cancellationToken);
     Task<DateTime?> GetLatestProjectFinanceAtAsync(ulong projectId, CancellationToken cancellationToken);
     Task<ProjectPhaseFinance?> GetLatestPhaseFinanceAsync(ulong phaseId, CancellationToken cancellationToken);
     Task<IPaginate<ProjectPhaseFinanceResponse>> GetPhaseFinancesAsync(

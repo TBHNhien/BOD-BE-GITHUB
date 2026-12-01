@@ -16,6 +16,8 @@ public class ProjectFilters
     public ulong? IndustryId { get; set; }
     public DateOnly? FromDate { get; set; }
     public DateOnly? ToDate { get; set; }
+    public decimal? MinContractValue { get; set; }
+    public decimal? MaxContractValue { get; set; }
 
     internal Expression<Func<Project, bool>> ToPredicate()
     {
@@ -26,7 +28,11 @@ public class ProjectFilters
             (CustomerPartnerId == null || p.CustomerPartnerId == CustomerPartnerId) &&
             (IndustryId == null || p.ProjectIndustries.Any(link => link.IndustryId == IndustryId && link.Industry.DeletedAt == null)) &&
             (FromDate == null || p.StartDate >= FromDate) &&
-            (ToDate == null || p.StartDate <= ToDate));
+            (ToDate == null || p.StartDate <= ToDate) &&
+            ((MinContractValue == null && MaxContractValue == null) ||
+             (p.Contract != null &&
+              (MinContractValue == null || p.Contract.ContractValue >= MinContractValue) &&
+              (MaxContractValue == null || p.Contract.ContractValue <= MaxContractValue))));
     }
 }
 
@@ -44,5 +50,9 @@ internal class ProjectFiltersValidator : AbstractValidator<ProjectFilters>
             .When(x => x.IndustryId.HasValue);
         RuleFor(x => x.ToDate).GreaterThanOrEqualTo(x => x.FromDate)
             .When(x => x.FromDate.HasValue && x.ToDate.HasValue);
+        RuleFor(x => x.MinContractValue).ProjectAmount();
+        RuleFor(x => x.MaxContractValue).ProjectAmount();
+        RuleFor(x => x.MaxContractValue).GreaterThanOrEqualTo(x => x.MinContractValue)
+            .When(x => x.MinContractValue.HasValue && x.MaxContractValue.HasValue);
     }
 }

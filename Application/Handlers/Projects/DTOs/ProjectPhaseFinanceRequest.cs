@@ -43,6 +43,31 @@ public class ProjectPhaseFinanceRequest
         RecognizedRevenueCumulative < previous.RecognizedRevenueCumulative ||
         ReceivedAmountCumulative < previous.ReceivedAmountCumulative ||
         PaidCostCumulative < previous.PaidCostCumulative;
+
+    internal bool HasOnlyAllocationAdjustment() =>
+        AllocatedValue.HasValue && Notes != null &&
+        BudgetCost == null && ActualCostCumulative == null && EstimatedRemainingCost == null &&
+        AcceptedAmountCumulative == null && RecognizedRevenueCumulative == null &&
+        ReceivedAmountCumulative == null && PaidCostCumulative == null &&
+        ExpectedPaymentDate == null && ExpectedPaymentAmount == null;
+
+    internal ProjectPhaseFinance ToAllocationAdjustment(ProjectPhaseFinance previous, ulong userId, DateTime recordedAt) => new()
+    {
+        PhaseId = previous.PhaseId,
+        AllocatedValue = AllocatedValue,
+        BudgetCost = previous.BudgetCost,
+        ActualCostCumulative = previous.ActualCostCumulative,
+        EstimatedRemainingCost = previous.EstimatedRemainingCost,
+        AcceptedAmountCumulative = previous.AcceptedAmountCumulative,
+        RecognizedRevenueCumulative = previous.RecognizedRevenueCumulative,
+        ReceivedAmountCumulative = previous.ReceivedAmountCumulative,
+        PaidCostCumulative = previous.PaidCostCumulative,
+        ExpectedPaymentDate = previous.ExpectedPaymentDate,
+        ExpectedPaymentAmount = previous.ExpectedPaymentAmount,
+        Notes = Notes,
+        CreatedByUserId = userId,
+        RecordedAt = recordedAt
+    };
 }
 
 internal class ProjectPhaseFinanceRequestValidator : AbstractValidator<ProjectPhaseFinanceRequest>

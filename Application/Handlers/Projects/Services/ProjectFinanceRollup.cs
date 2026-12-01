@@ -72,11 +72,15 @@ public class ProjectFinanceRollup(
 
     public async Task ValidateAcceptanceAsync(ulong projectId, CancellationToken cancellationToken)
     {
-        var phases = await projects.GetPhaseRollupInputsAsync(projectId, ToDatabaseTime(clock.UtcNow), cancellationToken);
-        if (phases.Count == 0)
-            return;
-
         var contract = await projects.GetContractAsync(projectId, cancellationToken);
+        if (contract?.IsValidOn(DateOnly.FromDateTime(clock.SeaNow)) != true)
+            throw new ValidationException([new ValidationFailure("Contract", MessageConstants.Project.AcceptanceContractRequired)]);
+
+        var phases = await projects.GetPhaseRollupInputsAsync(projectId, ToDatabaseTime(clock.UtcNow), cancellationToken);
+        if (!phases.Any(p => p.Status == ProjectPhaseStatus.ACCEPTED) ||
+            phases.Any(p => p.Status is not (ProjectPhaseStatus.ACCEPTED or ProjectPhaseStatus.CANCELLED)))
+            throw new ValidationException([new ValidationFailure("Phases", MessageConstants.Project.AcceptancePhasesRequired)]);
+
         var relevant = phases.Where(p => p.Status != ProjectPhaseStatus.CANCELLED || p.Finance != null)
             .Select(p => p.Finance).ToList();
         ValidateAllocation(contract, relevant, true);
