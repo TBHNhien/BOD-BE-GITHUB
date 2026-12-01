@@ -11,6 +11,7 @@ public class ExecutiveOverviewResponse
     public ProjectKpiDto ProjectsKpi { get; set; } = new();
     public SaasProductKpiDto SaasProductsKpi { get; set; } = new();
     public PartnerKpiDto PartnersKpi { get; set; } = new();
+    public HrKpiDto HrKpi { get; set; } = new();
 }
 
 public class DashboardPeriodInfoDto
@@ -74,4 +75,12 @@ public class PartnerKpiDto
     public int TotalCount { get; set; }
     public int NewInPeriodCount { get; set; }
     public int AddedComparedToLastPeriod { get; set; }
+}
+
+public class HrKpiDto
+{
+    public int TotalActiveEmployees { get; set; }
+    public int NewHiresInPeriod { get; set; }
+    public int ResignationsInPeriod { get; set; }
+    public DateTime? LastSyncedAt { get; set; }
 }

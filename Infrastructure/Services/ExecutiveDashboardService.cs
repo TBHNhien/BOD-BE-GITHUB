@@ -1,4 +1,5 @@
 using Application.Handlers.Dashboard.DTOs;
+using Application.Handlers.Hr.DTOs;
 using Application.Interfaces.Services;
 using Domain.Entities.Business;
 using Domain.Enums;
@@ -152,6 +153,34 @@ public class ExecutiveDashboardService(
         var newPartnersInPeriod = await context.Partners
             .CountAsync(p => p.CreatedAt >= fromUtc && p.CreatedAt <= toUtc, cancellationToken);
 
+        var headcountStatuses = HrEmployeeStatusExtensions.HeadcountStatuses;
+        var resignedStatuses = HrEmployeeStatusExtensions.ResignedStatuses;
+
+        var totalActiveEmployees = await context.HrEmployees
+            .AsNoTracking()
+            .CountAsync(e => !e.IsDeletedAtSource && headcountStatuses.Contains(e.Status), cancellationToken);
+
+        var newHiresInPeriod = await context.HrEmployees
+            .AsNoTracking()
+            .CountAsync(e => !e.IsDeletedAtSource
+                             && e.JoinDate >= period.FromDate
+                             && e.JoinDate <= period.ToDate, cancellationToken);
+
+        var resignationsInPeriod = await context.HrEmployees
+            .AsNoTracking()
+            .CountAsync(e => !e.IsDeletedAtSource
+                             && resignedStatuses.Contains(e.Status)
+                             && e.ResignDate != null
+                             && e.ResignDate >= period.FromDate
+                             && e.ResignDate <= period.ToDate, cancellationToken);
+
+        var lastHrSyncedAt = await context.HrSyncLogs
+            .AsNoTracking()
+            .Where(l => l.Status == HrSyncStatus.SUCCESS)
+            .OrderByDescending(l => l.CompletedAt)
+            .Select(l => l.CompletedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
         return new ExecutiveOverviewResponse
         {
             PeriodInfo = new DashboardPeriodInfoDto
@@ -201,8 +230,222 @@ public class ExecutiveDashboardService(
                 TotalCount = totalPartners,
                 NewInPeriodCount = newPartnersInPeriod,
                 AddedComparedToLastPeriod = newPartnersInPeriod
+            },
+            HrKpi = new HrKpiDto
+            {
+                TotalActiveEmployees = totalActiveEmployees,
+                NewHiresInPeriod = newHiresInPeriod,
+                ResignationsInPeriod = resignationsInPeriod,
+                LastSyncedAt = lastHrSyncedAt
             }
         };
+    }
+
+    public async Task<ExecutiveHrOverviewResponse> GetHrOverviewAsync(
+        ExecutiveDashboardFilterRequest filter,
+        CancellationToken cancellationToken = default)
+    {
+        var period = ResolvePeriod(filter);
+
+        var departments = await context.HrDepartments
+            .AsNoTracking()
+            .Where(d => d.IsActive)
+            .OrderBy(d => d.Name)
+            .ToListAsync(cancellationToken);
+
+        var employees = await context.HrEmployees
+            .AsNoTracking()
+            .Where(e => !e.IsDeletedAtSource)
+            .ToListAsync(cancellationToken);
+
+        var lastSyncedAt = await context.HrSyncLogs
+            .AsNoTracking()
+            .Where(l => l.Status == HrSyncStatus.SUCCESS)
+            .OrderByDescending(l => l.CompletedAt)
+            .Select(l => l.CompletedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var headcountEmployees = employees.Where(e => e.Status.CountsTowardHeadcount()).ToList();
+
+        var summary = new HrSummaryDto
+        {
+            TotalEmployees = headcountEmployees.Count,
+            NewHiresInPeriod = employees.Count(e => e.JoinDate >= period.FromDate && e.JoinDate <= period.ToDate),
+            ResignationsInPeriod = employees.Count(e =>
+                e.Status.IsResignedOrInactive()
+                && e.ResignDate.HasValue
+                && e.ResignDate.Value >= period.FromDate
+                && e.ResignDate.Value <= period.ToDate),
+            ActiveCount = employees.Count(e => e.Status == HrEmployeeStatus.ACTIVE),
+            OnboardingCount = employees.Count(e => e.Status == HrEmployeeStatus.ONBOARDING),
+            OffboardingCount = employees.Count(e => e.Status == HrEmployeeStatus.OFFBOARDING),
+            OnLeaveCount = employees.Count(e => e.Status == HrEmployeeStatus.ON_LEAVE),
+            TerminatedCount = employees.Count(e => e.Status == HrEmployeeStatus.TERMINATED),
+            InactiveCount = employees.Count(e => e.Status == HrEmployeeStatus.INACTIVE),
+            LastSyncedAt = lastSyncedAt
+        };
+
+        var employeesByDeptId = employees
+            .Where(e => e.DepartmentId.HasValue)
+            .GroupBy(e => e.DepartmentId!.Value)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var departmentBreakdowns = departments
+            .Select(d =>
+            {
+                employeesByDeptId.TryGetValue(d.Id, out var deptEmployees);
+                deptEmployees ??= [];
+
+                return new HrDepartmentHeadcountDto
+                {
+                    DepartmentId = d.Id,
+                    ExternalId = d.ExternalId,
+                    Code = d.Code,
+                    Name = d.Name,
+                    EmployeeCount = deptEmployees.Count(e => e.Status.CountsTowardHeadcount()),
+                    NewHiresInPeriod = deptEmployees.Count(e => e.JoinDate >= period.FromDate && e.JoinDate <= period.ToDate),
+                    ResignationsInPeriod = deptEmployees.Count(e =>
+                        e.Status.IsResignedOrInactive()
+                        && e.ResignDate.HasValue
+                        && e.ResignDate.Value >= period.FromDate
+                        && e.ResignDate.Value <= period.ToDate)
+                };
+            })
+            .OrderByDescending(d => d.EmployeeCount)
+            .ThenBy(d => d.Name)
+            .ToList();
+
+        var activeDeptIds = departments.Select(d => d.Id).ToHashSet();
+        var unassignedEmployees = employees
+            .Where(e => !e.DepartmentId.HasValue || !activeDeptIds.Contains(e.DepartmentId.Value))
+            .ToList();
+
+        if (unassignedEmployees.Any(e => e.Status.CountsTowardHeadcount()))
+        {
+            departmentBreakdowns.Add(new HrDepartmentHeadcountDto
+            {
+                DepartmentId = null,
+                ExternalId = null,
+                Code = "UNASSIGNED",
+                Name = "Chưa phân phòng ban",
+                EmployeeCount = unassignedEmployees.Count(e => e.Status.CountsTowardHeadcount()),
+                NewHiresInPeriod = unassignedEmployees.Count(e => e.JoinDate >= period.FromDate && e.JoinDate <= period.ToDate),
+                ResignationsInPeriod = unassignedEmployees.Count(e =>
+                    e.Status.IsResignedOrInactive()
+                    && e.ResignDate.HasValue
+                    && e.ResignDate.Value >= period.FromDate
+                    && e.ResignDate.Value <= period.ToDate)
+            });
+        }
+
+        var orgChart = BuildOrgChart(headcountEmployees);
+
+        return new ExecutiveHrOverviewResponse
+        {
+            PeriodInfo = new DashboardPeriodInfoDto
+            {
+                PeriodType = period.PeriodType,
+                FromDate = period.FromDate,
+                ToDate = period.ToDate,
+                CompareFromDate = period.CompareFromDate,
+                CompareToDate = period.CompareToDate,
+                DisplayText = period.DisplayText
+            },
+            Summary = summary,
+            Departments = departmentBreakdowns,
+            OrgChart = orgChart
+        };
+    }
+
+    private static List<HrOrgChartNodeDto> BuildOrgChart(List<HrEmployee> activeEmployees)
+    {
+        if (activeEmployees.Count == 0)
+            return [];
+
+        var byExternalId = activeEmployees
+            .GroupBy(e => e.ExternalId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+
+        var childrenByManager = new Dictionary<string, List<HrEmployee>>(StringComparer.OrdinalIgnoreCase);
+        var roots = new List<HrEmployee>();
+
+        foreach (var emp in activeEmployees.OrderBy(e => e.EmployeeCode).ThenBy(e => e.FullName))
+        {
+            var managerExtId = emp.ManagerExternalEmployeeId;
+            var hasActiveManager = !string.IsNullOrWhiteSpace(managerExtId)
+                                   && !string.Equals(managerExtId, emp.ExternalId, StringComparison.OrdinalIgnoreCase)
+                                   && byExternalId.ContainsKey(managerExtId);
+
+            if (hasActiveManager)
+            {
+                if (!childrenByManager.TryGetValue(managerExtId!, out var list))
+                {
+                    list = [];
+                    childrenByManager[managerExtId!] = list;
+                }
+                list.Add(emp);
+            }
+            else
+            {
+                roots.Add(emp);
+            }
+        }
+
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<HrOrgChartNodeDto>();
+
+        foreach (var root in roots)
+        {
+            if (visited.Contains(root.ExternalId))
+                continue;
+            result.Add(BuildOrgNode(root, childrenByManager, visited));
+        }
+
+        // Guard against disconnected cycles where every node in a cycle points to another active node.
+        foreach (var emp in activeEmployees.OrderBy(e => e.EmployeeCode))
+        {
+            if (!visited.Contains(emp.ExternalId))
+                result.Add(BuildOrgNode(emp, childrenByManager, visited));
+        }
+
+        return result
+            .OrderByDescending(n => n.TotalSubordinateCount)
+            .ThenBy(n => n.EmployeeCode)
+            .ToList();
+    }
+
+    private static HrOrgChartNodeDto BuildOrgNode(
+        HrEmployee employee,
+        Dictionary<string, List<HrEmployee>> childrenByManager,
+        HashSet<string> visited)
+    {
+        visited.Add(employee.ExternalId);
+
+        var node = new HrOrgChartNodeDto
+        {
+            Id = employee.Id,
+            ExternalId = employee.ExternalId,
+            EmployeeCode = employee.EmployeeCode,
+            FullName = employee.FullName,
+            JobTitle = employee.JobTitle,
+            DepartmentCode = employee.DepartmentCode,
+            DepartmentName = employee.DepartmentName,
+            Status = employee.Status.ToString()
+        };
+
+        if (childrenByManager.TryGetValue(employee.ExternalId, out var directReports))
+        {
+            foreach (var child in directReports)
+            {
+                if (visited.Contains(child.ExternalId))
+                    continue;
+                node.Children.Add(BuildOrgNode(child, childrenByManager, visited));
+            }
+        }
+
+        node.DirectReportCount = node.Children.Count;
+        node.TotalSubordinateCount = node.Children.Sum(c => 1 + c.TotalSubordinateCount);
+        return node;
     }
 
     public async Task<ExecutivePortfolioResponse> GetPortfolioAsync(

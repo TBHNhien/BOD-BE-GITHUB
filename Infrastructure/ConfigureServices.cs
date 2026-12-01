@@ -47,6 +47,14 @@ public static class ConfigureServices
         services.Configure<FacebookConfig>(configuration.GetSection(nameof(FacebookConfig)));
         services.Configure<OpenIddictConfig>(configuration.GetSection(nameof(OpenIddictConfig)));
         services.Configure<AzureConfig>(configuration.GetSection(nameof(AzureConfig)));
+        services.Configure<HrSyncConfig>(configuration.GetSection(HrSyncConfig.SectionName));
+
+        services.AddHttpClient<IHrSystemClient, HrSystemClient>((sp, client) =>
+        {
+            var hrConfig = configuration.GetSection(HrSyncConfig.SectionName).Get<HrSyncConfig>() ?? new HrSyncConfig();
+            var timeoutSeconds = hrConfig.TimeoutSeconds > 0 ? hrConfig.TimeoutSeconds : 30;
+            client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
+        });
 
         services.AddSingleton<IDateTimeService, DateTimeService>();
         services.AddSingleton<IMemoryCachingService, MemoryCachingService>();
@@ -60,6 +68,7 @@ public static class ConfigureServices
         services.AddScoped<IExcelService, ExcelService>();
         services.AddScoped<IUserAccountService, UserAccountService>();
         services.AddScoped<IExecutiveDashboardService, ExecutiveDashboardService>();
+        services.AddScoped<IHrSyncService, HrSyncService>();
         // Use SmtpEmailService via SendGrid for all environments
         services.AddTransient<IEmailService, SmtpEmailService>();
 
@@ -70,6 +79,9 @@ public static class ConfigureServices
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IPartnerRepository, PartnerRepository>();
         services.AddScoped<IIndustryRepository, IndustryRepository>();
+        services.AddScoped<IHrDepartmentRepository, HrDepartmentRepository>();
+        services.AddScoped<IHrEmployeeRepository, HrEmployeeRepository>();
+        services.AddScoped<IHrSyncLogRepository, HrSyncLogRepository>();
         services.AddScoped<IFileAttachmentRepository, FileAttachmentRepository>();
         services.AddScoped<IJwtRefreshTokenRepository, JwtRefreshTokenRepository>();
         services.AddScoped<IOtpTokenRepository, OtpTokenRepository>();

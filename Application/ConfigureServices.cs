@@ -1,3 +1,4 @@
+using Application.Common.Configs;
 using Application.Jobs;
 using FluentValidation;
 using FluentValidation.AspNetCore;
@@ -40,7 +41,7 @@ public static class ConfigureServices
                 });
                 store.UseNewtonsoftJsonSerializer();
             });
-            cfg.AddTaskSchedulers();
+            cfg.AddTaskSchedulers(configuration);
         });
         services.AddQuartzHostedService(options => { options.WaitForJobsToComplete = true; });
 
@@ -49,13 +50,24 @@ public static class ConfigureServices
         services.AddHostedService<AddressSearchNormalizationBackfillService>();
     }
 
-    private static void AddTaskSchedulers(this IServiceCollectionQuartzConfigurator cfg)
+    private static void AddTaskSchedulers(this IServiceCollectionQuartzConfigurator cfg, IConfiguration configuration)
     {
         //================= AUDIT LOG ============================
         cfg.ScheduleJob<RemoveAuditLogCarryJob>(trigger => trigger
             .WithIdentity(nameof(RemoveAuditLogCarryJob))
             .WithCronSchedule("0 0 2 * * ?") // run every day at 02:00
             .WithDescription("Cleanup audit logs older than 2 months")
+        );
+
+        //================= HR SYSTEM SYNC =======================
+        var hrCron = configuration.GetSection(HrSyncConfig.SectionName).GetValue<string>(nameof(HrSyncConfig.CronExpression));
+        if (string.IsNullOrWhiteSpace(hrCron))
+            hrCron = "0 0/15 * * * ?";
+
+        cfg.ScheduleJob<SyncHrDataJob>(trigger => trigger
+            .WithIdentity(nameof(SyncHrDataJob))
+            .WithCronSchedule(hrCron, x => x.WithMisfireHandlingInstructionDoNothing())
+            .WithDescription("Sync departments and employees from HR System")
         );
     }
 }
