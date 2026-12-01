@@ -86,3 +86,21 @@ public class CloseWonCrmOpportunityResultDto
     public decimal FinalValue { get; set; }
     public DateOnly ClosedAt { get; set; }
 }
+
+public class UpdateCrmOpportunityStageResultDto
+{
+    public ulong OpportunityId { get; set; }
+    public string OpportunityCode { get; set; } = string.Empty;
+    public string Stage { get; set; } = string.Empty;
+    public string StageLabel { get; set; } = string.Empty;
+    public string WorkflowStep { get; set; } = string.Empty;
+    public decimal ExpectedValue { get; set; }
+    public int Probability { get; set; }
+    public DateOnly? ClosedAt { get; set; }
+    public ulong? PartnerId { get; set; }
+    public string? PartnerCode { get; set; }
+    public string? PartnerName { get; set; }
+    public bool PartnerCreated { get; set; }
+    public ulong? ProjectId { get; set; }
+    public string? LostReason { get; set; }
+}
