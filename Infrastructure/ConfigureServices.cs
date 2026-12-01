@@ -77,6 +77,7 @@ public static class ConfigureServices
         services.AddScoped<IProductAiModelRepository, ProductAiModelRepository>();
         services.AddScoped<IProductAiUsageRepository, ProductAiUsageRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
+        services.AddScoped<ICompanyExpenseRepository, CompanyExpenseRepository>();
         services.AddScoped<IPartnerRepository, PartnerRepository>();
         services.AddScoped<IIndustryRepository, IndustryRepository>();
         services.AddScoped<IHrDepartmentRepository, HrDepartmentRepository>();
