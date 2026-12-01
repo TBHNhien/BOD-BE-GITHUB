@@ -23,6 +23,85 @@ namespace Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.Entities.Business.CompanyExpense", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start");
+
+                    b.Property<string>("PeriodType")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("period_type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_company_expenses");
+
+                    b.HasIndex("PeriodType", "PeriodStart", "Category")
+                        .IsUnique()
+                        .HasDatabaseName("ix_company_expenses_period_type_period_start_category")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.ToTable("company_expenses", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_company_expenses_amount", "amount >= 0 AND amount <> 'NaN'::numeric");
+
+                            t.HasCheckConstraint("ck_company_expenses_category", "category IN ('PERSONNEL', 'INFRASTRUCTURE_CLOUD', 'EQUIPMENT_IOT', 'OPERATIONS', 'OTHER')");
+
+                            t.HasCheckConstraint("ck_company_expenses_other_notes", "category <> 'OTHER' OR amount IS NULL OR amount = 0 OR COALESCE(notes, '') ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_company_expenses_period", "isfinite(period_start) AND EXTRACT(DAY FROM period_start) = 1 AND (period_type = 'MONTH' OR (period_type = 'YEAR' AND EXTRACT(MONTH FROM period_start) = 1))");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.CrmLead", b =>
                 {
                     b.Property<long>("Id")

@@ -121,6 +121,15 @@ public static class Permissions
         public const string Delete = "Project.Delete";
     }
 
+    public static class CompanyExpense
+    {
+        public const string Read = "CompanyExpense.Read";
+        public const string ReadAll = "CompanyExpense.ReadAll";
+        public const string Create = "CompanyExpense.Create";
+        public const string Update = "CompanyExpense.Update";
+        public const string Delete = "CompanyExpense.Delete";
+    }
+
     public static class Industry
     {
         public const string Read = "Industry.Read";
@@ -199,6 +208,12 @@ public static class Permissions
             new(Project.Create, "Tạo dự án", "Project"),
             new(Project.Update, "Cập nhật dự án", "Project"),
             new(Project.Delete, "Xóa dự án", "Project"),
+
+            new(CompanyExpense.Read, "Xem chi tiết chi phí doanh nghiệp", "CompanyExpense"),
+            new(CompanyExpense.ReadAll, "Xem danh sách và tổng hợp chi phí doanh nghiệp", "CompanyExpense"),
+            new(CompanyExpense.Create, "Nhập chi phí doanh nghiệp", "CompanyExpense"),
+            new(CompanyExpense.Update, "Cập nhật chi phí doanh nghiệp", "CompanyExpense"),
+            new(CompanyExpense.Delete, "Xóa chi phí doanh nghiệp", "CompanyExpense"),
 
             new(Industry.Read, "Xem lĩnh vực", "Industry"),
             new(Industry.ReadAll, "Xem danh sách lĩnh vực", "Industry"),
