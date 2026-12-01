@@ -488,6 +488,28 @@ public static class MessageConstants
         public static string AlreadyExists => L.Get("Project_AlreadyExists");
         public static string IndustryNotFound => L.Get("Project_IndustryNotFound");
         public static string PartnerNotFound => L.Get("Project_PartnerNotFound");
+        public static string CustomerRequired => L.Get("Project_CustomerRequired");
+        public static string CustomerInvalid => L.Get("Project_CustomerInvalid");
+        public static string CustomerLocked => L.Get("Project_CustomerLocked");
+        public static string ProjectActivationRequirements => L.Get("Project_ProjectActivationRequirements");
+        public static string ContractRequired => L.Get("Project_ContractRequired");
+        public static string ContractSignedDateRequired => L.Get("Project_ContractSignedDateRequired");
+        public static string ContractDraftConflict => L.Get("Project_ContractDraftConflict");
+        public static string ContractCurrencyLocked => L.Get("Project_ContractCurrencyLocked");
+        public static string ContractRevenueMismatch => L.Get("Project_ContractRevenueMismatch");
+        public static string PhaseNotFound => L.Get("Project_PhaseNotFound");
+        public static string PhaseConflict => L.Get("Project_PhaseConflict");
+        public static string PhaseInitialStatus => L.Get("Project_PhaseInitialStatus");
+        public static string PhaseStatusTransition => L.Get("Project_PhaseStatusTransition");
+        public static string PhaseProgressLocked => L.Get("Project_PhaseProgressLocked");
+        public static string PhaseDeleteConflict => L.Get("Project_PhaseDeleteConflict");
+        public static string PhaseFinanceCancelled => L.Get("Project_PhaseFinanceCancelled");
+        public static string ExpectedPaymentPairRequired => L.Get("Project_ExpectedPaymentPairRequired");
+        public static string PhaseFinanceRecordedAt => L.Get("Project_PhaseFinanceRecordedAt");
+        public static string ManualFinanceConflict => L.Get("Project_ManualFinanceConflict");
+        public static string AllocationExceedsContract => L.Get("Project_AllocationExceedsContract");
+        public static string AllocationIncomplete => L.Get("Project_AllocationIncomplete");
+        public static string RollupPrecisionExceeded => L.Get("Project_RollupPrecisionExceeded");
     }
 
     public static class Industry

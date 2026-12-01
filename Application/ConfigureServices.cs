@@ -9,6 +9,7 @@ using Quartz;
 using System.Reflection;
 using Application.Handlers.Auth.Commands;
 using Application.Common.Behaviors;
+using Application.Handlers.Projects.Services;
 namespace Application;
 
 public static class ConfigureServices
@@ -27,6 +28,8 @@ public static class ConfigureServices
             options.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
             options.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
+
+        services.AddScoped<ProjectFinanceRollup>();
 
         services.AddQuartz(cfg =>
         {

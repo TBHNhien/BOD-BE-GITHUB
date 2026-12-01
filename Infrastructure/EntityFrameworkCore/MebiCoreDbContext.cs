@@ -173,6 +173,9 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<ProjectConfiguration> ProjectConfigurations { get; set; }
     public DbSet<ProjectProgressHistory> ProjectProgressHistories { get; set; }
     public DbSet<ProjectFinance> ProjectFinances { get; set; }
+    public DbSet<ProjectContract> ProjectContracts { get; set; }
+    public DbSet<ProjectPhase> ProjectPhases { get; set; }
+    public DbSet<ProjectPhaseFinance> ProjectPhaseFinances { get; set; }
     public DbSet<Product> Products { get; set; }
     public DbSet<ProjectProduct> ProjectProducts { get; set; }
     public DbSet<Industry> Industries { get; set; }

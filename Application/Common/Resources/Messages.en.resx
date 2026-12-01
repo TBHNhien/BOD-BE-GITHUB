@@ -1586,4 +1586,70 @@
   <data name="ProductAiUsage_DeletedSuccessfully" xml:space="preserve">
     <value>Product AI usage record deleted successfully.</value>
   </data>
+  <data name="Project_CustomerRequired" xml:space="preserve">
+    <value>Select a primary customer for the project.</value>
+  </data>
+  <data name="Project_CustomerInvalid" xml:space="preserve">
+    <value>The primary customer must be an existing partner marked as a customer.</value>
+  </data>
+  <data name="Project_CustomerLocked" xml:space="preserve">
+    <value>The primary customer cannot change after a contract is signed or finance has been recorded.</value>
+  </data>
+  <data name="Project_ProjectActivationRequirements" xml:space="preserve">
+    <value>To start a project, provide a valid customer, a signed or effective contract, and at least one phase that is not cancelled.</value>
+  </data>
+  <data name="Project_ContractRequired" xml:space="preserve">
+    <value>A main contract is required before recording phase finance.</value>
+  </data>
+  <data name="Project_ContractSignedDateRequired" xml:space="preserve">
+    <value>A signed date is required for a contract beyond draft.</value>
+  </data>
+  <data name="Project_ContractDraftConflict" xml:space="preserve">
+    <value>A contract that has been signed cannot return to draft.</value>
+  </data>
+  <data name="Project_ContractCurrencyLocked" xml:space="preserve">
+    <value>The currency cannot change after finance has been recorded.</value>
+  </data>
+  <data name="Project_ContractRevenueMismatch" xml:space="preserve">
+    <value>Contract revenue must match the main contract value.</value>
+  </data>
+  <data name="Project_PhaseNotFound" xml:space="preserve">
+    <value>The phase was not found in this project.</value>
+  </data>
+  <data name="Project_PhaseConflict" xml:space="preserve">
+    <value>The phase code or sequence is already used in this project.</value>
+  </data>
+  <data name="Project_PhaseInitialStatus" xml:space="preserve">
+    <value>A new phase must have the PLANNED status.</value>
+  </data>
+  <data name="Project_PhaseStatusTransition" xml:space="preserve">
+    <value>The phase cannot transition to the selected status.</value>
+  </data>
+  <data name="Project_PhaseProgressLocked" xml:space="preserve">
+    <value>Progress must stay unchanged when putting a phase on hold, cancelling it, or editing a cancelled phase.</value>
+  </data>
+  <data name="Project_PhaseDeleteConflict" xml:space="preserve">
+    <value>Only phases that have not started and have no finance records can be deleted.</value>
+  </data>
+  <data name="Project_PhaseFinanceCancelled" xml:space="preserve">
+    <value>Finance cannot be recorded for a cancelled phase.</value>
+  </data>
+  <data name="Project_ExpectedPaymentPairRequired" xml:space="preserve">
+    <value>Provide both expected payment date and amount, or leave both blank.</value>
+  </data>
+  <data name="Project_PhaseFinanceRecordedAt" xml:space="preserve">
+    <value>The recording time must not be in the future or earlier than the latest finance snapshot for the project or phase.</value>
+  </data>
+  <data name="Project_ManualFinanceConflict" xml:space="preserve">
+    <value>This project uses phases. Record finance on the relevant phase.</value>
+  </data>
+  <data name="Project_AllocationExceedsContract" xml:space="preserve">
+    <value>The total phase allocation exceeds the contract value.</value>
+  </data>
+  <data name="Project_AllocationIncomplete" xml:space="preserve">
+    <value>To accept the project, complete the phase allocations and make sure their total matches the contract value.</value>
+  </data>
+  <data name="Project_RollupPrecisionExceeded" xml:space="preserve">
+    <value>A financial total exceeds the supported storage precision.</value>
+  </data>
 </root>

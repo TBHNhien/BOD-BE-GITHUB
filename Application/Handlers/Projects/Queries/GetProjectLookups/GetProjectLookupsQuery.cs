@@ -12,6 +12,9 @@ public record ProjectLookupsResponse(
     List<ProjectManagerOption> Managers,
     List<ProjectIndustryResponse> Industries,
     string[] ProjectStatuses,
-    string[] ScheduleStatuses);
+    string[] ScheduleStatuses,
+    List<ProjectCustomerResponse> Customers,
+    string[] ProjectPhaseStatuses,
+    string[] ProjectContractStatuses);
 
 public record ProjectManagerOption(ulong Id, string Name);

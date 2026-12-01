@@ -27,4 +27,22 @@ public interface IProjectRepository : IBaseRepository<Project>
         Expression<Func<Project, bool>> predicate, CancellationToken cancellationToken);
     void RemoveIndustryLinks(IEnumerable<ProjectIndustry> links);
     void MarkUpdated(Project project);
+    Task<bool> LockCustomerAsync(ulong id, CancellationToken cancellationToken);
+    Task<List<ProjectCustomerResponse>> GetCustomerLookupsAsync(CancellationToken cancellationToken);
+    Task<ProjectContract?> GetContractAsync(ulong projectId, CancellationToken cancellationToken, bool tracked = false);
+    void AddContract(ProjectContract contract);
+    Task<ProjectPhase?> GetPhaseAsync(ulong projectId, ulong phaseId, CancellationToken cancellationToken, bool tracked = false);
+    Task<List<ProjectPhaseResponse>> GetPhasesAsync(ulong projectId, CancellationToken cancellationToken);
+    Task<ProjectPhaseResponse?> GetPhaseResponseAsync(ulong projectId, ulong phaseId, CancellationToken cancellationToken);
+    Task<bool> HasPhaseConflictAsync(ulong projectId, ulong? phaseId, string code, int sequence, CancellationToken cancellationToken);
+    void AddPhase(ProjectPhase phase);
+    void RemovePhase(ProjectPhase phase);
+    Task<bool> HasPhaseFinanceAsync(ulong phaseId, CancellationToken cancellationToken);
+    Task<bool> HasRollupAsync(ulong projectId, CancellationToken cancellationToken);
+    Task<DateTime?> GetLatestProjectFinanceAtAsync(ulong projectId, CancellationToken cancellationToken);
+    Task<ProjectPhaseFinance?> GetLatestPhaseFinanceAsync(ulong phaseId, CancellationToken cancellationToken);
+    Task<IPaginate<ProjectPhaseFinanceResponse>> GetPhaseFinancesAsync(
+        ulong phaseId, string? currency, int page, int pageSize, CancellationToken cancellationToken);
+    void AddPhaseFinance(ProjectPhaseFinance finance);
+    Task<List<ProjectPhaseRollupInput>> GetPhaseRollupInputsAsync(ulong projectId, DateTime cutoff, CancellationToken cancellationToken);
 }

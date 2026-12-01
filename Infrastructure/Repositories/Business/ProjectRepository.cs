@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories.Business;
 
-public class ProjectRepository(IDbContextResolver dbContextResolver)
+public partial class ProjectRepository(IDbContextResolver dbContextResolver)
     : BaseRepository<Project>(dbContextResolver), IProjectRepository
 {
     public async Task<bool> CodeExistsAsync(
@@ -101,7 +101,9 @@ public class ProjectRepository(IDbContextResolver dbContextResolver)
                 snapshot.Id, snapshot.ProjectId, snapshot.ContractRevenue, snapshot.BudgetCost,
                 snapshot.ActualCostCumulative, snapshot.EstimatedRemainingCost, snapshot.ForecastPnL,
                 snapshot.Currency, snapshot.Notes,
-                snapshot.CreatedByUserId, fullName != "" ? fullName : author!.UserName ?? author.Email, snapshot.RecordedAt);
+                snapshot.CreatedByUserId, fullName != "" ? fullName : author!.UserName ?? author.Email, snapshot.RecordedAt,
+                snapshot.SnapshotSource, snapshot.AcceptedAmountCumulative, snapshot.RecognizedRevenueCumulative,
+                snapshot.ReceivedAmountCumulative, snapshot.PaidCostCumulative);
     }
 
     public Task<List<ProjectProductResponse>> GetProjectProductsAsync(

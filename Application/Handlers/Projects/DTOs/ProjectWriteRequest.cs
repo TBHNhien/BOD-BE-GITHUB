@@ -1,5 +1,6 @@
 using Application.Common.Constants;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Domain.Entities.Business;
 using FluentValidation;
 
@@ -10,6 +11,17 @@ public class ProjectWriteRequest
     public string Name { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string? Description { get; set => field = value?.Trim(); }
     public ulong? ManagerUserId { get; set; }
+    public ulong? CustomerPartnerId
+    {
+        get;
+        set
+        {
+            field = value;
+            CustomerPartnerIdSpecified = true;
+        }
+    }
+    [JsonIgnore]
+    public bool CustomerPartnerIdSpecified { get; private set; }
     public string ArchitectureType { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string TechnologyStack { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string Objective { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
@@ -28,6 +40,8 @@ public class ProjectWriteRequest
         project.Name = Name;
         project.Description = Description;
         project.ManagerUserId = ManagerUserId;
+        if (CustomerPartnerIdSpecified)
+            project.CustomerPartnerId = CustomerPartnerId;
         project.ArchitectureType = ArchitectureType;
         project.TechnologyStack = TechnologyStack;
         project.Objective = Objective;
@@ -65,6 +79,8 @@ internal class ProjectWriteRequestValidator : AbstractValidator<ProjectWriteRequ
         RuleFor(x => x.Description).MaximumLength(2000);
         RuleFor(x => x.ManagerUserId).InclusiveBetween(1UL, (ulong)long.MaxValue)
             .When(x => x.ManagerUserId.HasValue);
+        RuleFor(x => x.CustomerPartnerId).InclusiveBetween(1UL, (ulong)long.MaxValue)
+            .When(x => x.CustomerPartnerId.HasValue);
         RuleFor(x => x.ArchitectureType).MaximumLength(100);
         RuleFor(x => x.TechnologyStack).MaximumLength(1000);
         RuleFor(x => x.Objective).MaximumLength(2000);

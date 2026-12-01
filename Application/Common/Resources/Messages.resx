@@ -1586,4 +1586,70 @@
   <data name="ProductAiUsage_DeletedSuccessfully" xml:space="preserve">
     <value>Xóa dữ liệu tiêu thụ AI thành công.</value>
   </data>
+  <data name="Project_CustomerRequired" xml:space="preserve">
+    <value>Cần chọn khách hàng chính cho dự án.</value>
+  </data>
+  <data name="Project_CustomerInvalid" xml:space="preserve">
+    <value>Khách hàng chính phải là đối tác đang tồn tại và được đánh dấu là khách hàng.</value>
+  </data>
+  <data name="Project_CustomerLocked" xml:space="preserve">
+    <value>Không thể đổi khách hàng chính sau khi đã ký hợp đồng hoặc phát sinh tài chính.</value>
+  </data>
+  <data name="Project_ProjectActivationRequirements" xml:space="preserve">
+    <value>Cần khách hàng hợp lệ, hợp đồng đã ký hoặc có hiệu lực và ít nhất một giai đoạn chưa hủy để triển khai.</value>
+  </data>
+  <data name="Project_ContractRequired" xml:space="preserve">
+    <value>Cần hợp đồng chính trước khi ghi tài chính giai đoạn.</value>
+  </data>
+  <data name="Project_ContractSignedDateRequired" xml:space="preserve">
+    <value>Cần ngày ký cho hợp đồng đã qua giai đoạn bản nháp.</value>
+  </data>
+  <data name="Project_ContractDraftConflict" xml:space="preserve">
+    <value>Không thể đưa hợp đồng đã ký về bản nháp.</value>
+  </data>
+  <data name="Project_ContractCurrencyLocked" xml:space="preserve">
+    <value>Không thể đổi tiền tệ sau khi đã phát sinh tài chính.</value>
+  </data>
+  <data name="Project_ContractRevenueMismatch" xml:space="preserve">
+    <value>Giá trị doanh thu hợp đồng phải khớp với hợp đồng chính.</value>
+  </data>
+  <data name="Project_PhaseNotFound" xml:space="preserve">
+    <value>Không tìm thấy giai đoạn thuộc dự án này.</value>
+  </data>
+  <data name="Project_PhaseConflict" xml:space="preserve">
+    <value>Mã hoặc thứ tự giai đoạn đã được sử dụng trong dự án.</value>
+  </data>
+  <data name="Project_PhaseInitialStatus" xml:space="preserve">
+    <value>Giai đoạn mới phải ở trạng thái PLANNED.</value>
+  </data>
+  <data name="Project_PhaseStatusTransition" xml:space="preserve">
+    <value>Không thể chuyển giai đoạn sang trạng thái đã chọn.</value>
+  </data>
+  <data name="Project_PhaseProgressLocked" xml:space="preserve">
+    <value>Tiến độ phải giữ nguyên khi tạm dừng, hủy hoặc chỉnh sửa giai đoạn đã hủy.</value>
+  </data>
+  <data name="Project_PhaseDeleteConflict" xml:space="preserve">
+    <value>Chỉ có thể xóa giai đoạn chưa triển khai và chưa có dữ liệu tài chính.</value>
+  </data>
+  <data name="Project_PhaseFinanceCancelled" xml:space="preserve">
+    <value>Không thể ghi tài chính mới cho giai đoạn đã hủy.</value>
+  </data>
+  <data name="Project_ExpectedPaymentPairRequired" xml:space="preserve">
+    <value>Cần nhập cả ngày và số tiền dự kiến thu, hoặc để trống cả hai.</value>
+  </data>
+  <data name="Project_PhaseFinanceRecordedAt" xml:space="preserve">
+    <value>Thời điểm ghi không được ở tương lai hoặc trước snapshot tài chính mới nhất của dự án hoặc giai đoạn.</value>
+  </data>
+  <data name="Project_ManualFinanceConflict" xml:space="preserve">
+    <value>Dự án đã sử dụng giai đoạn. Hãy ghi tài chính theo giai đoạn.</value>
+  </data>
+  <data name="Project_AllocationExceedsContract" xml:space="preserve">
+    <value>Tổng phân bổ các giai đoạn vượt giá trị hợp đồng.</value>
+  </data>
+  <data name="Project_AllocationIncomplete" xml:space="preserve">
+    <value>Để nghiệm thu dự án, cần xác định đầy đủ phân bổ giai đoạn và tổng phân bổ phải khớp giá trị hợp đồng.</value>
+  </data>
+  <data name="Project_RollupPrecisionExceeded" xml:space="preserve">
+    <value>Tổng giá trị của một chỉ tiêu tài chính vượt giới hạn lưu trữ.</value>
+  </data>
 </root>

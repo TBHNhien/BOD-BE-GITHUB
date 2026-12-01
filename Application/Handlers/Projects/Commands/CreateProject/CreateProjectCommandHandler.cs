@@ -23,6 +23,10 @@ public class CreateProjectCommandHandler(
     {
         return unitOfWork.ExecuteWithCodeRetryAsync<Project, AppResponse>(async ct =>
         {
+            if (request.CustomerPartnerId is not { } customerId ||
+                !await projectRepository.LockCustomerAsync(customerId, ct))
+                return AppResponse.Fail(MessageConstants.Project.CustomerInvalid);
+
             if (request.ManagerUserId is { } managerId && !await userRepository.AnyAsync(x => x.Id == managerId, ct))
                 return AppResponse.Fail(MessageConstants.User.NotFound);
 

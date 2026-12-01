@@ -30,10 +30,16 @@ public class ProjectEntityConfiguration : IEntityTypeConfiguration<Project>
         builder.Property(e => e.EstimatedManMonths).HasPrecision(12, 2);
         builder.Property(e => e.ProgressPercent).HasPrecision(5, 2);
         builder.HasIndex(e => e.Code).IsUnique();
+        builder.HasIndex(e => e.CustomerPartnerId);
 
         builder.HasOne(e => e.ManagerUser)
             .WithMany()
             .HasForeignKey(e => e.ManagerUserId)
+            .OnDelete(DeleteBehavior.ClientNoAction);
+
+        builder.HasOne(e => e.CustomerPartner)
+            .WithMany()
+            .HasForeignKey(e => e.CustomerPartnerId)
             .OnDelete(DeleteBehavior.ClientNoAction);
     }
 }

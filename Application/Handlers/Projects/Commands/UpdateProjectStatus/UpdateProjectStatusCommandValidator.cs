@@ -8,6 +8,6 @@ public class UpdateProjectStatusCommandValidator : AbstractValidator<UpdateProje
     public UpdateProjectStatusCommandValidator()
     {
         RuleFor(x => x.Id).InclusiveBetween(1UL, (ulong)long.MaxValue);
-        RuleFor(x => x.Status).IsEnumName(typeof(ProjectStatus));
+        RuleFor(x => x.Status).NotEmpty().IsEnumName(typeof(ProjectStatus), caseSensitive: true);
     }
 }

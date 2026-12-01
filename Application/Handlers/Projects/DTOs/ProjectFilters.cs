@@ -12,6 +12,7 @@ public class ProjectFilters
     public string? Q { get; set => field = value?.Trim(); }
     public string? ScheduleStatus { get; set => field = value?.Trim(); }
     public ulong? ManagerUserId { get; set; }
+    public ulong? CustomerPartnerId { get; set; }
     public ulong? IndustryId { get; set; }
     public DateOnly? FromDate { get; set; }
     public DateOnly? ToDate { get; set; }
@@ -22,6 +23,7 @@ public class ProjectFilters
         return search.AndAlso(p =>
             (ScheduleStatus == null || p.ScheduleStatus == ScheduleStatus) &&
             (ManagerUserId == null || p.ManagerUserId == ManagerUserId) &&
+            (CustomerPartnerId == null || p.CustomerPartnerId == CustomerPartnerId) &&
             (IndustryId == null || p.ProjectIndustries.Any(link => link.IndustryId == IndustryId && link.Industry.DeletedAt == null)) &&
             (FromDate == null || p.StartDate >= FromDate) &&
             (ToDate == null || p.StartDate <= ToDate));
@@ -33,9 +35,11 @@ internal class ProjectFiltersValidator : AbstractValidator<ProjectFilters>
     public ProjectFiltersValidator()
     {
         RuleFor(x => x.Q).MaximumLength(2000);
-        RuleFor(x => x.ScheduleStatus).IsEnumName(typeof(ScheduleStatus));
+        RuleFor(x => x.ScheduleStatus).IsEnumName(typeof(ScheduleStatus), caseSensitive: true);
         RuleFor(x => x.ManagerUserId).InclusiveBetween(1UL, (ulong)long.MaxValue)
             .When(x => x.ManagerUserId.HasValue);
+        RuleFor(x => x.CustomerPartnerId).InclusiveBetween(1UL, (ulong)long.MaxValue)
+            .When(x => x.CustomerPartnerId.HasValue);
         RuleFor(x => x.IndustryId).InclusiveBetween(1UL, (ulong)long.MaxValue)
             .When(x => x.IndustryId.HasValue);
         RuleFor(x => x.ToDate).GreaterThanOrEqualTo(x => x.FromDate)
