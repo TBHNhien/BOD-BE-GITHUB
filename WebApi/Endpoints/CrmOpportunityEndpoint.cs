@@ -74,9 +74,10 @@ public class CrmOpportunityEndpoint : IEndpoint
         group.MapPatch("/{id}/stage", UpdateStageAsync)
             .RequireAuthorization(Permissions.CrmOpportunity.Update)
             .WithName("CrmOpportunity.UpdateStage")
-            .WithSummary("Move an open CRM opportunity to another pipeline stage")
+            .WithSummary("Update CRM opportunity stage (supports open stages, CLOSED_WON, and CLOSED_LOST)")
+            .WithDescription("Move an open opportunity between stages. Setting stage to CLOSED_WON automatically activates or creates the customer on partners; setting CLOSED_LOST requires lostReason.")
             .Accepts<UpdateCrmOpportunityStageCommand>("application/json")
-            .Produces<AppResponse>(StatusCodes.Status200OK)
+            .Produces<AppResponse<UpdateCrmOpportunityStageResultDto>>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
