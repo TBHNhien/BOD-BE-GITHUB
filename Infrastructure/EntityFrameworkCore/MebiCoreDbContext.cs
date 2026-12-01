@@ -187,6 +187,9 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<HrDepartment> HrDepartments { get; set; }
     public DbSet<HrEmployee> HrEmployees { get; set; }
     public DbSet<HrSyncLog> HrSyncLogs { get; set; }
+    public DbSet<CrmLead> CrmLeads { get; set; }
+    public DbSet<CrmOpportunity> CrmOpportunities { get; set; }
+    public DbSet<CrmOpportunityStageHistory> CrmOpportunityStageHistories { get; set; }
 
     #endregion
 }
