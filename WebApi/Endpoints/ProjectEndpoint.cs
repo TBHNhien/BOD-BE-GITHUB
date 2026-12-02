@@ -10,6 +10,7 @@ using Application.Handlers.Projects.Commands.UpdateProjectProducts;
 using Application.Handlers.Projects.Commands.UpdateProjectStatus;
 using Application.Handlers.Projects.DTOs;
 using Application.Handlers.Projects.Queries.GetLatestProjectFinance;
+using Application.Handlers.Projects.Queries.GetProjectDashboard;
 using Application.Handlers.Projects.Queries.GetProjectDetails;
 using Application.Handlers.Projects.Queries.GetProjectFinances;
 using Application.Handlers.Projects.Queries.GetProjectLookups;
@@ -19,6 +20,7 @@ using Application.Handlers.Projects.Queries.GetProjectProgressReports;
 using Application.Handlers.Projects.Queries.GetProjectStatusCounts;
 using Application.Handlers.Projects.Queries.GetProjects;
 using Application.Interfaces.Paginate;
+using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -58,6 +60,14 @@ public partial class ProjectEndpoint : IEndpoint
             .WithName("Project.GetStatusCounts")
             .WithSummary("Count projects by lifecycle status")
             .Produces<AppResponse<ProjectStatusCountsResponse>>()
+            .ProducesValidationProblem();
+
+        group.MapGet("/dashboard", GetProjectDashboardAsync)
+            .RequireAuthorization(Permissions.Project.ReadAll)
+            .WithName("Project.GetDashboard")
+            .WithSummary("Get project portfolio dashboard overview")
+            .WithDescription("Return project KPI summary, industry breakdown, overall progress trend, portfolio financials, revenue-cost-profit trend, schedule health, and featured projects.")
+            .Produces<AppResponse<ProjectDashboardResponse>>()
             .ProducesValidationProblem();
 
         group.MapGet("/{id}", GetProjectDetailsAsync)
@@ -257,6 +267,44 @@ public partial class ProjectEndpoint : IEndpoint
     private static async Task<IResult> GetProjectLookupsAsync(IMediator mediator, CancellationToken cancellationToken)
     {
         var response = await mediator.Send(new GetProjectLookupsQuery(), cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> GetProjectDashboardAsync(
+        IMediator mediator,
+        CancellationToken cancellationToken,
+        [FromQuery] string? q = null,
+        [FromQuery] DashboardPeriodType? periodType = null,
+        [FromQuery] bool allTime = false,
+        [FromQuery] int? year = null,
+        [FromQuery] int? quarter = null,
+        [FromQuery] int? month = null,
+        [FromQuery] DateOnly? specificDay = null,
+        [FromQuery] DateOnly? fromDate = null,
+        [FromQuery] DateOnly? toDate = null,
+        [FromQuery] ulong? industryId = null,
+        [FromQuery] ulong? customerPartnerId = null,
+        [FromQuery] ulong? managerUserId = null,
+        [FromQuery] string? featuredTab = null,
+        [FromQuery] int featuredLimit = 12)
+    {
+        var response = await mediator.Send(new GetProjectDashboardQuery
+        {
+            Q = q,
+            PeriodType = periodType,
+            AllTime = allTime,
+            Year = year,
+            Quarter = quarter,
+            Month = month,
+            SpecificDay = specificDay,
+            FromDate = fromDate,
+            ToDate = toDate,
+            IndustryId = industryId,
+            CustomerPartnerId = customerPartnerId,
+            ManagerUserId = managerUserId,
+            FeaturedTab = featuredTab,
+            FeaturedLimit = featuredLimit
+        }, cancellationToken);
         return response.ToResult();
     }
 
