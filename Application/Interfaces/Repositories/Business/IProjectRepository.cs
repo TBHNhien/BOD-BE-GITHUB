@@ -44,4 +44,6 @@ public interface IProjectRepository : IBaseRepository<Project>
         ulong phaseId, string? currency, int page, int pageSize, CancellationToken cancellationToken);
     void AddPhaseFinance(ProjectPhaseFinance finance);
     Task<List<ProjectPhaseRollupInput>> GetPhaseRollupInputsAsync(ulong projectId, DateTime cutoff, CancellationToken cancellationToken);
+    Task<List<ProjectDashboardSourceItem>> GetDashboardProjectsAsync(
+        Expression<Func<Project, bool>> predicate, CancellationToken cancellationToken);
 }
