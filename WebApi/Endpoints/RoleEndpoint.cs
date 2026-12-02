@@ -36,7 +36,7 @@ public class RoleEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Role.ReadAll)
             .WithName("Role.GetPolicies")
             .WithSummary("Get role policies")
-            .WithDescription("Get all policies that can be assigned to roles.")
+            .WithDescription("Get all policies that can be assigned to roles, including Vietnamese/English permission and module names. Ordered by moduleOrder, module, then code.")
             .Produces<AppResponse<List<GetPoliciesResponse>>>(StatusCodes.Status200OK);
 
         group.MapGet("/{id}", GetRoleDetailsAsync)

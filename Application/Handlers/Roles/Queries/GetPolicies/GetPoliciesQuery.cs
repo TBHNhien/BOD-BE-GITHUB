@@ -10,9 +10,13 @@ public class GetPoliciesQuery : IRequest<AppResponse<List<GetPoliciesResponse>>>
 public class GetPoliciesResponse : ModificationAuditedEntity
 {
     public string Code { get; set; } = string.Empty;
+    public string NameEn { get; set; } = string.Empty;
+    public string ModuleName { get; set; } = string.Empty;
+    public string ModuleNameEn { get; set; } = string.Empty;
+    public int ModuleOrder { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public string? Module  { get; set; }
+    public string? Module { get; set; }
     public bool IsActive { get; set; }
     public bool IsSystemPolicy { get; set; }
     public List<RolePolicyDto> RolePolicies { get; set; } = [];

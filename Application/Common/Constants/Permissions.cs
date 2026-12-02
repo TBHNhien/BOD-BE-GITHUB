@@ -203,87 +203,114 @@ public static class Permissions
 
     public static List<PermissionDefinition> GetAll()
     {
+        // Keep module labels and display order in the backend permission catalog.
+        static PermissionDefinition Define(string code, string name, string nameEn, string module)
+        {
+            var (moduleName, moduleNameEn, moduleOrder) = module switch
+            {
+                "Role" => ("Vai trò", "Roles", 10),
+                "User" => ("Người dùng", "Users", 20),
+                "UserGroup" => ("Nhóm người dùng", "User groups", 30),
+                "AuditLog" => ("Nhật ký hệ thống", "Audit logs", 40),
+                "Setting" => ("Cấu hình hệ thống", "System settings", 50),
+                "Product" => ("Sản phẩm", "Products", 60),
+                "Project" => ("Dự án", "Projects", 70),
+                "CompanyExpense" => ("Chi phí doanh nghiệp", "Company expenses", 80),
+                "Industry" => ("Lĩnh vực", "Industries", 90),
+                "Partner" => ("Đối tác", "Partners", 100),
+                "Dashboard" => ("Tổng quan", "Dashboard", 110),
+                "Hr" => ("Nhân sự", "Human resources", 120),
+                "CrmLead" => ("Lead CRM", "CRM leads", 130),
+                "CrmOpportunity" => ("Cơ hội CRM", "CRM opportunities", 140),
+                "CrmCustomer" => ("Khách hàng CRM", "CRM customers", 150),
+                "CrmAnalytics" => ("Phân tích CRM", "CRM analytics", 160),
+                _ => throw new InvalidOperationException($"Missing permission module metadata: {module}")
+            };
+
+            return new(code, name, module, nameEn, moduleName, moduleNameEn, moduleOrder);
+        }
+
         return
         [
-            new(Role.Read, "Xem vai trò", "Role"),
-            new(Role.ReadAll, "Xem danh sách vai trò", "Role"),
-            new(Role.Create, "Tạo vai trò", "Role"),
-            new(Role.Update, "Cập nhật vai trò", "Role"),
-            new(Role.Delete, "Xóa vai trò", "Role"),
+            Define(Role.Read, "Xem vai trò", "View role", "Role"),
+            Define(Role.ReadAll, "Xem danh sách vai trò", "View roles", "Role"),
+            Define(Role.Create, "Tạo vai trò", "Create role", "Role"),
+            Define(Role.Update, "Cập nhật vai trò", "Update role", "Role"),
+            Define(Role.Delete, "Xóa vai trò", "Delete role", "Role"),
 
-            new(User.Read, "Xem người dùng", "User"),
-            new(User.ReadAll, "Xem danh sách người dùng", "User"),
-            new(User.Create, "Tạo người dùng", "User"),
-            new(User.Update, "Cập nhật người dùng", "User"),
-            new(User.Delete, "Xóa người dùng", "User"),
+            Define(User.Read, "Xem người dùng", "View user", "User"),
+            Define(User.ReadAll, "Xem danh sách người dùng", "View users", "User"),
+            Define(User.Create, "Tạo người dùng", "Create user", "User"),
+            Define(User.Update, "Cập nhật người dùng", "Update user", "User"),
+            Define(User.Delete, "Xóa người dùng", "Delete user", "User"),
 
-            new(UserGroup.Read, "Xem nhóm người dùng", "UserGroup"),
-            new(UserGroup.ReadAll, "Xem danh sách nhóm người dùng", "UserGroup"),
-            new(UserGroup.Create, "Tạo nhóm người dùng", "UserGroup"),
-            new(UserGroup.Update, "Cập nhật nhóm người dùng", "UserGroup"),
-            new(UserGroup.Delete, "Xóa nhóm người dùng", "UserGroup"),
+            Define(UserGroup.Read, "Xem nhóm người dùng", "View user group", "UserGroup"),
+            Define(UserGroup.ReadAll, "Xem danh sách nhóm người dùng", "View user groups", "UserGroup"),
+            Define(UserGroup.Create, "Tạo nhóm người dùng", "Create user group", "UserGroup"),
+            Define(UserGroup.Update, "Cập nhật nhóm người dùng", "Update user group", "UserGroup"),
+            Define(UserGroup.Delete, "Xóa nhóm người dùng", "Delete user group", "UserGroup"),
 
-            new(AuditLog.Read, "Xem nhật ký hệ thống", "AuditLog"),
-            new(AuditLog.ReadAll, "Xem danh sách nhật ký hệ thống", "AuditLog"),
+            Define(AuditLog.Read, "Xem nhật ký hệ thống", "View audit log", "AuditLog"),
+            Define(AuditLog.ReadAll, "Xem danh sách nhật ký hệ thống", "View audit logs", "AuditLog"),
 
-            new(Setting.Read, "Xem cấu hình hệ thống", "Setting"),
-            new(Setting.Update, "Cập nhật cấu hình hệ thống", "Setting"),
+            Define(Setting.Read, "Xem cấu hình hệ thống", "View system settings", "Setting"),
+            Define(Setting.Update, "Cập nhật cấu hình hệ thống", "Update system settings", "Setting"),
 
-            new(Product.Read, "Xem sản phẩm", "Product"),
-            new(Product.ReadAll, "Xem danh sách sản phẩm", "Product"),
-            new(Product.Create, "Tạo sản phẩm", "Product"),
-            new(Product.Update, "Cập nhật sản phẩm", "Product"),
-            new(Product.Delete, "Xóa sản phẩm", "Product"),
+            Define(Product.Read, "Xem sản phẩm", "View product", "Product"),
+            Define(Product.ReadAll, "Xem danh sách sản phẩm", "View products", "Product"),
+            Define(Product.Create, "Tạo sản phẩm", "Create product", "Product"),
+            Define(Product.Update, "Cập nhật sản phẩm", "Update product", "Product"),
+            Define(Product.Delete, "Xóa sản phẩm", "Delete product", "Product"),
 
-            new(Project.Read, "Xem dự án", "Project"),
-            new(Project.ReadAll, "Xem danh sách dự án", "Project"),
-            new(Project.Create, "Tạo dự án", "Project"),
-            new(Project.Update, "Cập nhật dự án", "Project"),
-            new(Project.Delete, "Xóa dự án", "Project"),
+            Define(Project.Read, "Xem dự án", "View project", "Project"),
+            Define(Project.ReadAll, "Xem danh sách dự án", "View projects", "Project"),
+            Define(Project.Create, "Tạo dự án", "Create project", "Project"),
+            Define(Project.Update, "Cập nhật dự án", "Update project", "Project"),
+            Define(Project.Delete, "Xóa dự án", "Delete project", "Project"),
 
-            new(CompanyExpense.Read, "Xem chi tiết chi phí doanh nghiệp", "CompanyExpense"),
-            new(CompanyExpense.ReadAll, "Xem danh sách và tổng hợp chi phí doanh nghiệp", "CompanyExpense"),
-            new(CompanyExpense.Create, "Nhập chi phí doanh nghiệp", "CompanyExpense"),
-            new(CompanyExpense.Update, "Cập nhật chi phí doanh nghiệp", "CompanyExpense"),
-            new(CompanyExpense.Delete, "Xóa chi phí doanh nghiệp", "CompanyExpense"),
+            Define(CompanyExpense.Read, "Xem chi tiết chi phí doanh nghiệp", "View company expense", "CompanyExpense"),
+            Define(CompanyExpense.ReadAll, "Xem danh sách và tổng hợp chi phí doanh nghiệp", "View company expenses and summaries", "CompanyExpense"),
+            Define(CompanyExpense.Create, "Nhập chi phí doanh nghiệp", "Enter company expense", "CompanyExpense"),
+            Define(CompanyExpense.Update, "Cập nhật chi phí doanh nghiệp", "Update company expense", "CompanyExpense"),
+            Define(CompanyExpense.Delete, "Xóa chi phí doanh nghiệp", "Delete company expense", "CompanyExpense"),
 
-            new(Industry.Read, "Xem lĩnh vực", "Industry"),
-            new(Industry.ReadAll, "Xem danh sách lĩnh vực", "Industry"),
-            new(Industry.Create, "Tạo lĩnh vực", "Industry"),
-            new(Industry.Update, "Cập nhật lĩnh vực", "Industry"),
-            new(Industry.Delete, "Xóa lĩnh vực", "Industry"),
+            Define(Industry.Read, "Xem lĩnh vực", "View industry", "Industry"),
+            Define(Industry.ReadAll, "Xem danh sách lĩnh vực", "View industries", "Industry"),
+            Define(Industry.Create, "Tạo lĩnh vực", "Create industry", "Industry"),
+            Define(Industry.Update, "Cập nhật lĩnh vực", "Update industry", "Industry"),
+            Define(Industry.Delete, "Xóa lĩnh vực", "Delete industry", "Industry"),
 
-            new(Partner.Read, "Xem đối tác", "Partner"),
-            new(Partner.ReadAll, "Xem danh sách đối tác", "Partner"),
-            new(Partner.Create, "Tạo đối tác", "Partner"),
-            new(Partner.Update, "Cập nhật đối tác", "Partner"),
-            new(Partner.Delete, "Xóa đối tác", "Partner"),
+            Define(Partner.Read, "Xem đối tác", "View partner", "Partner"),
+            Define(Partner.ReadAll, "Xem danh sách đối tác", "View partners", "Partner"),
+            Define(Partner.Create, "Tạo đối tác", "Create partner", "Partner"),
+            Define(Partner.Update, "Cập nhật đối tác", "Update partner", "Partner"),
+            Define(Partner.Delete, "Xóa đối tác", "Delete partner", "Partner"),
    
 
-            new(Dashboard.ExecutiveRead, "Xem tổng quan Dashboard", "Dashboard"),
+            Define(Dashboard.ExecutiveRead, "Xem tổng quan Dashboard", "View dashboard overview", "Dashboard"),
 
-            new(Hr.Read, "Xem dữ liệu nhân sự đồng bộ", "Hr"),
-            new(Hr.Sync, "Đồng bộ dữ liệu nhân sự từ HR System", "Hr"),
+            Define(Hr.Read, "Xem dữ liệu nhân sự đồng bộ", "View synchronized HR data", "Hr"),
+            Define(Hr.Sync, "Đồng bộ dữ liệu nhân sự từ HR System", "Synchronize data from HR System", "Hr"),
 
-            new(CrmLead.Read, "Xem chi tiết Lead CRM", "CrmLead"),
-            new(CrmLead.ReadAll, "Xem danh sách Lead CRM", "CrmLead"),
-            new(CrmLead.Create, "Tạo mới Lead CRM", "CrmLead"),
-            new(CrmLead.Update, "Cập nhật Lead CRM", "CrmLead"),
-            new(CrmLead.Delete, "Xóa Lead CRM", "CrmLead"),
-            new(CrmLead.Convert, "Chuyển đổi Lead sang Cơ hội", "CrmLead"),
+            Define(CrmLead.Read, "Xem chi tiết Lead CRM", "View CRM lead", "CrmLead"),
+            Define(CrmLead.ReadAll, "Xem danh sách Lead CRM", "View CRM leads", "CrmLead"),
+            Define(CrmLead.Create, "Tạo mới Lead CRM", "Create CRM lead", "CrmLead"),
+            Define(CrmLead.Update, "Cập nhật Lead CRM", "Update CRM lead", "CrmLead"),
+            Define(CrmLead.Delete, "Xóa Lead CRM", "Delete CRM lead", "CrmLead"),
+            Define(CrmLead.Convert, "Chuyển đổi Lead sang Cơ hội", "Convert lead to opportunity", "CrmLead"),
 
-            new(CrmOpportunity.Read, "Xem chi tiết Cơ hội CRM", "CrmOpportunity"),
-            new(CrmOpportunity.ReadAll, "Xem danh sách & Pipeline Cơ hội CRM", "CrmOpportunity"),
-            new(CrmOpportunity.Create, "Tạo mới Cơ hội CRM", "CrmOpportunity"),
-            new(CrmOpportunity.Update, "Cập nhật Cơ hội CRM", "CrmOpportunity"),
-            new(CrmOpportunity.Delete, "Xóa Cơ hội CRM", "CrmOpportunity"),
-            new(CrmOpportunity.Close, "Chốt thắng/thất bại Cơ hội CRM", "CrmOpportunity"),
+            Define(CrmOpportunity.Read, "Xem chi tiết Cơ hội CRM", "View CRM opportunity", "CrmOpportunity"),
+            Define(CrmOpportunity.ReadAll, "Xem danh sách & Pipeline Cơ hội CRM", "View CRM opportunities and pipeline", "CrmOpportunity"),
+            Define(CrmOpportunity.Create, "Tạo mới Cơ hội CRM", "Create CRM opportunity", "CrmOpportunity"),
+            Define(CrmOpportunity.Update, "Cập nhật Cơ hội CRM", "Update CRM opportunity", "CrmOpportunity"),
+            Define(CrmOpportunity.Delete, "Xóa Cơ hội CRM", "Delete CRM opportunity", "CrmOpportunity"),
+            Define(CrmOpportunity.Close, "Chốt thắng/thất bại Cơ hội CRM", "Close opportunity as won or lost", "CrmOpportunity"),
 
-            new(CrmCustomer.Read, "Xem hồ sơ Khách hàng 360", "CrmCustomer"),
-            new(CrmCustomer.ReadAll, "Xem danh mục Khách hàng", "CrmCustomer"),
-            new(CrmCustomer.Update, "Cập nhật thông tin Khách hàng", "CrmCustomer"),
+            Define(CrmCustomer.Read, "Xem hồ sơ Khách hàng 360", "View customer profile", "CrmCustomer"),
+            Define(CrmCustomer.ReadAll, "Xem danh mục Khách hàng", "View customers", "CrmCustomer"),
+            Define(CrmCustomer.Update, "Cập nhật thông tin Khách hàng", "Update customer profile", "CrmCustomer"),
 
-            new(CrmAnalytics.FunnelRead, "Xem phân tích phễu CRM Funnel", "CrmAnalytics")
+            Define(CrmAnalytics.FunnelRead, "Xem phân tích phễu CRM Funnel", "View CRM funnel analytics", "CrmAnalytics")
         ];
     }
 
@@ -308,6 +335,13 @@ public static class Permissions
 }
 
 /// <summary>
-/// DTO chứa thông tin Permission để seed database
+/// Backend catalog used to seed policies and supply display metadata to the API.
 /// </summary>
-public record PermissionDefinition(string Code, string Name, string Module);
+public record PermissionDefinition(
+    string Code,
+    string Name,
+    string Module,
+    string NameEn,
+    string ModuleName,
+    string ModuleNameEn,
+    int ModuleOrder);

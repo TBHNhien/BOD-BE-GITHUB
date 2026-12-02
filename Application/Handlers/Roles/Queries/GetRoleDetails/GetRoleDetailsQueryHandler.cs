@@ -39,6 +39,7 @@ public class GetRoleDetailsQueryHandler(
             cancellationToken: cancellationToken
         );
 
+        var definitions = Permissions.GetAll().ToDictionary(x => x.Code);
         var response = new GetRoleDetailsResponse
         {
             Id = dbRole.Id,
@@ -52,12 +53,25 @@ public class GetRoleDetailsQueryHandler(
 
             RolePolicies = rolePolicies
                 .Where(x => x.Policy != null)
-                .Select(x => new PolicyDTO
+                .Select(x =>
                 {
-                    Name = x.Policy!.Name,
-                    Code = x.Policy.Code,
-                    Description = x.Policy.Description
+                    var policy = x.Policy!;
+                    definitions.TryGetValue(policy.Code, out var definition);
+                    return new PolicyDTO
+                    {
+                        Name = policy.Name,
+                        NameEn = definition?.NameEn ?? policy.Name,
+                        Code = policy.Code,
+                        Description = policy.Description,
+                        Module = policy.Module,
+                        ModuleName = definition?.ModuleName ?? policy.Module ?? policy.Code,
+                        ModuleNameEn = definition?.ModuleNameEn ?? policy.Module ?? policy.Code,
+                        ModuleOrder = definition?.ModuleOrder ?? int.MaxValue
+                    };
                 })
+                .OrderBy(x => x.ModuleOrder)
+                .ThenBy(x => x.Module, StringComparer.Ordinal)
+                .ThenBy(x => x.Code, StringComparer.Ordinal)
                 .ToList()
         };
 

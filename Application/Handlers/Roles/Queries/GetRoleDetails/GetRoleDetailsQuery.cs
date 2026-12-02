@@ -1,4 +1,4 @@
-﻿using Application.Common.Models;
+using Application.Common.Models;
 using MediatR;
 
 namespace Application.Handlers.Roles.Queries.GetRoleDetails;
@@ -22,7 +22,12 @@ public class GetRoleDetailsResponse
 
 public class PolicyDTO
 {
+    public string? Module { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
+    public string NameEn { get; set; } = string.Empty;
+    public string ModuleName { get; set; } = string.Empty;
+    public string ModuleNameEn { get; set; } = string.Empty;
+    public int ModuleOrder { get; set; }
     public string? Description { get; set; }
 }
