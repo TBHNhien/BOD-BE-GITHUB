@@ -8,6 +8,7 @@ namespace Application.Handlers.Projects.Queries.GetProjectDashboard;
 public class GetProjectDashboardQuery : IRequest<AppResponse<ProjectDashboardResponse>>
 {
     public string? Q { get; set => field = value?.Trim(); }
+    public string? Currency { get; set => field = value?.Trim().ToUpperInvariant(); }
     public DashboardPeriodType? PeriodType { get; set; }
     public bool AllTime { get; set; }
     public int? Year { get; set; }

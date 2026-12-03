@@ -48,7 +48,7 @@ public class GlobalExceptionHandler(RequestDelegate next, ILogger<GlobalExceptio
         }
         catch (Exception exception)
         {
-            if (exception is BadHttpRequestException or ValidationException or AppException)
+            if (exception is BadHttpRequestException or ValidationException or AppException or ProjectDossierException)
             {
                 logger.LogWarning(exception, "Request {Method} {Path} failed: {ErrorMessage}",
                     context.Request.Method, context.Request.Path, exception.Message);
@@ -96,6 +96,7 @@ public class GlobalExceptionHandler(RequestDelegate next, ILogger<GlobalExceptio
 
             var httpStatusCode = exception switch
             {
+                ProjectDossierException dossierException => dossierException.StatusCode,
                 BadHttpRequestException badHttpRequestException => badHttpRequestException.StatusCode,
                 InvalidAccessTokenException => StatusCodes.Status401Unauthorized,
                 InvalidPermissionsException => StatusCodes.Status403Forbidden,
@@ -112,6 +113,7 @@ public class GlobalExceptionHandler(RequestDelegate next, ILogger<GlobalExceptio
                 Title = MessageConstants.Http.ErrorTitle(httpStatusCode),
                 Detail = exception switch
                 {
+                    ProjectDossierException dossierException => dossierException.Message,
                     InvalidAccessTokenException => MessageConstants.Auth.InvalidToken,
                     InvalidPermissionsException => MessageConstants.Http.PermissionRequired,
                     InvalidRefreshTokenException => MessageConstants.Auth.InvalidRefreshToken,

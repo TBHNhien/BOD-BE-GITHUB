@@ -14,7 +14,8 @@ using MediatR;
 namespace Application.Handlers.Projects.Commands.UpdateProjectPhase;
 
 public class UpdateProjectPhaseCommandHandler(
-    IProjectRepository projects, IUnitOfWork unitOfWork, ProjectFinanceRollup rollup, IDateTimeService clock)
+    IProjectRepository projects, IUnitOfWork unitOfWork, ProjectFinanceRollup rollup, IDateTimeService clock,
+    IProjectDossierRepository dossier, ICurrentUserService currentUser)
     : IRequestHandler<UpdateProjectPhaseCommand, AppResponse<ProjectPhaseResponse>>
 {
     public Task<AppResponse<ProjectPhaseResponse>> Handle(UpdateProjectPhaseCommand request, CancellationToken cancellationToken) =>
@@ -23,6 +24,7 @@ public class UpdateProjectPhaseCommandHandler(
             var project = await projects.GetForUpdateAsync(request.ProjectId, false, false, ct);
             if (project == null)
                 return AppResponse<ProjectPhaseResponse>.Fail(MessageConstants.Project.NotFound, statusCode: HttpStatusCode.NotFound);
+            Application.Common.Helpers.ProjectRevisionGuard.Check(project, request.ExpectedProjectRevision);
 
             var phase = await projects.GetPhaseAsync(project.Id, request.PhaseId, ct, tracked: true);
             if (phase == null)
@@ -38,8 +40,17 @@ public class UpdateProjectPhaseCommandHandler(
                 return AppResponse<ProjectPhaseResponse>.Fail(MessageConstants.Project.PhaseConflict, statusCode: HttpStatusCode.Conflict);
 
             var previousStatus = phase.Status;
+            if (request.Status == nameof(ProjectPhaseStatus.ACCEPTED) && previousStatus != ProjectPhaseStatus.ACCEPTED)
+                throw new Domain.Exceptions.ProjectDossierException(409, "Dùng nghiệp vụ nghiệm thu giai đoạn theo BBNT đã ký.");
+            if (previousStatus == ProjectPhaseStatus.ACCEPTED && request.Specifies(nameof(request.AcceptedDate)) && request.AcceptedDate != phase.AcceptedDate)
+                throw new Domain.Exceptions.ProjectDossierException(409, "Ngày nghiệm thu lấy từ BBNT hoàn tất, không sửa trực tiếp.");
             var previousProgress = phase.ProgressPercent;
             request.ApplyTo(phase);
+            if (phase.OwnerUserId.HasValue && !await dossier.UserExistsAsync(phase.OwnerUserId.Value, ct))
+                throw new Domain.Exceptions.ProjectDossierException(400, "Người phụ trách giai đoạn không tồn tại.");
+            if (request.Specifies(nameof(request.OwnerUserId)) || request.Specifies(nameof(request.BlockerSummary)) ||
+                request.Specifies(nameof(request.NextAction)) || request.Specifies(nameof(request.NextActionDueDate)))
+            { phase.SituationUpdatedAt = clock.UtcNow; phase.SituationUpdatedByUserId = currentUser.UserId; }
             if (!ProjectPhaseStateValidator.CanTransition(previousStatus, phase.Status))
                 throw new ValidationException([new ValidationFailure(nameof(request.Status), MessageConstants.Project.PhaseStatusTransition)]);
             if (phase.Status is ProjectPhaseStatus.ON_HOLD or ProjectPhaseStatus.CANCELLED &&
@@ -53,6 +64,7 @@ public class UpdateProjectPhaseCommandHandler(
 
             await projects.SaveChangesAsync(ct);
             var latest = await projects.GetLatestPhaseFinanceAsync(phase.Id, ct);
+            project.Revision++;
             return AppResponse<ProjectPhaseResponse>.Success(ProjectPhaseResponse.From(phase,
                 latest == null ? null : ProjectPhaseFinanceResponse.From(latest, contract?.Currency)));
         }, cancellationToken: cancellationToken);

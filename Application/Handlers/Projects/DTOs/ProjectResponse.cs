@@ -1,3 +1,4 @@
+using Application.Common.Helpers;
 using System.Text.Json;
 using Domain.Entities.Business;
 using Domain.Enums;
@@ -7,6 +8,7 @@ namespace Application.Handlers.Projects.DTOs;
 
 public class ProjectResponse
 {
+    public long ProjectRevision { get; set; }
     public ulong Id { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
@@ -37,13 +39,14 @@ public class ProjectResponse
         public void Register(TypeAdapterConfig config)
         {
             config.NewConfig<Project, ProjectResponse>()
+                .Map(dest => dest.ProjectRevision, src => src.Revision)
                 .Map(dest => dest.UpdatedAt, src => src.LastModifiedAt)
                 .Map(dest => dest.Customer, src => src.CustomerPartner != null && src.CustomerPartner.IsCustomer
                     ? new ProjectCustomerResponse(src.CustomerPartner.Id, src.CustomerPartner.Code, src.CustomerPartner.Name)
                     : null)
                 .Map(dest => dest.Contract, src => src.Contract == null ? null :
                     new ProjectContractSummaryResponse(src.Contract.ContractNumber, src.Contract.Name,
-                        src.Contract.ContractValue, src.Contract.TaxAmount, src.Contract.Currency, src.Contract.Status))
+                        ProjectContractFunctions.CurrentValue(src.Id)!.Value, ProjectContractFunctions.CurrentTax(src.Id), src.Contract.Currency, src.Contract.Status) { BaselineContractValue = src.Contract.ContractValue })
                 .Map(dest => dest.ManagerName, src => src.ManagerUser == null ? null :
                     ((src.ManagerUser.LastName ?? "") + " " + (src.ManagerUser.FirstName ?? "")).Trim() != ""
                         ? ((src.ManagerUser.LastName ?? "") + " " + (src.ManagerUser.FirstName ?? "")).Trim()
@@ -59,7 +62,9 @@ public class ProjectResponse
                     .Select(finance => new ProjectFinanceSummaryResponse(finance.ContractRevenue, finance.BudgetCost,
                         finance.ActualCostCumulative, finance.EstimatedRemainingCost, finance.ForecastPnL,
                         finance.Currency, finance.RecordedAt, finance.SnapshotSource, finance.AcceptedAmountCumulative,
-                        finance.RecognizedRevenueCumulative, finance.ReceivedAmountCumulative, finance.PaidCostCumulative))
+                        finance.RecognizedRevenueCumulative, finance.ReceivedAmountCumulative, finance.PaidCostCumulative)
+                        { UpdateOrigin = finance.UpdateOrigin, ChangeSetId = finance.ChangeSetId, ProjectRevision = finance.ProjectRevision,
+                            SourceAcceptanceId = finance.SourceAcceptanceId, SourceAddendumId = finance.SourceAddendumId, TermsAsOfDate = finance.TermsAsOfDate })
                     .FirstOrDefault());
 
             config.NewConfig<Project, ProjectListItemResponse>()

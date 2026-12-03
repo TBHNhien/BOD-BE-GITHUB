@@ -5,6 +5,16 @@ namespace Domain.Entities.Business;
 
 public class ProjectPhaseFinance : BaseEntity
 {
+    public ulong ProjectId { get; set; }
+    public string Currency { get; set; } = "VND";
+    public Domain.Enums.ProjectFinanceUpdateOrigin UpdateOrigin { get; set; }
+    public Guid? ChangeSetId { get; set; }
+    public long ProjectRevision { get; set; }
+    public ulong? SourceAcceptanceId { get; set; }
+    public ulong? SourceAddendumId { get; set; }
+    public DateTime? LastManualUpdatedAt { get; set; }
+    public ulong? LastManualUpdatedByUserId { get; set; }
+    public string? ExpectedPaymentCondition { get; set; }
     public ulong PhaseId { get; set; }
     public decimal? AllocatedValue { get; set; }
     public decimal? BudgetCost { get; set; }

@@ -8,6 +8,14 @@ public class ProjectPhaseConfiguration : IEntityTypeConfiguration<ProjectPhase>
 {
     public void Configure(EntityTypeBuilder<ProjectPhase> builder)
     {
+        builder.HasAlternateKey(e => new { e.ProjectId, e.Id });
+        builder.Property(e => e.Id).UseIdentityByDefaultColumn();
+        builder.Property(e => e.BlockerSummary).HasMaxLength(2000);
+        builder.Property(e => e.NextAction).HasMaxLength(2000);
+        builder.HasOne<Domain.Entities.System.ApplicationUser>().WithMany().HasForeignKey(e => e.OwnerUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Domain.Entities.System.ApplicationUser>().WithMany().HasForeignKey(e => e.SituationUpdatedByUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ProjectAcceptance>().WithMany().HasForeignKey(e => new { e.ProjectId, e.FinalAcceptanceId })
+            .HasPrincipalKey(e => new { e.ProjectId, e.Id }).OnDelete(DeleteBehavior.Restrict);
         builder.ToTable("project_phases", table =>
         {
             table.HasCheckConstraint("ck_project_phases_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");

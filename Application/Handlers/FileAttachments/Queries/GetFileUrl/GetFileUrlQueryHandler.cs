@@ -1,4 +1,4 @@
-﻿using Application.Interfaces.Repositories.System;
+using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
 using MediatR;
 using System;
@@ -20,7 +20,7 @@ namespace Application.Handlers.FileAttachments.Queries.GetFileUrl
                 cancellationToken: cancellationToken
             );
 
-            if (fileAttachment == null) return null;
+            if (fileAttachment == null || fileAttachment.AccessScope == Domain.Enums.FileAccessScope.PROJECT_PRIVATE) return null;
 
             var filePath = fileService.GetFileUrl(fileAttachment, false);
             var thumbnailPath = fileService.GetFileUrl(fileAttachment);

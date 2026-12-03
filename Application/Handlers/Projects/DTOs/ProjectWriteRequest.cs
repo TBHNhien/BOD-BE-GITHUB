@@ -8,6 +8,7 @@ namespace Application.Handlers.Projects.DTOs;
 
 public class ProjectWriteRequest
 {
+    public long ExpectedProjectRevision { get; set; }
     public string Name { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string? Description { get; set => field = value?.Trim(); }
     public ulong? ManagerUserId { get; set; }

@@ -7,6 +7,7 @@ namespace Application.Handlers.Projects.Commands.CreateProjectProgressReport;
 
 public class CreateProjectProgressReportCommand : IRequest<AppResponse<ProjectProgressReportResponse>>
 {
+    public long ExpectedProjectRevision { get; set; }
     [JsonIgnore]
     public ulong Id { get; set; }
     public decimal? ProgressPercent { get; set; }

@@ -25,6 +25,8 @@ public class FileService(
     public string GetFileUrl(FileAttachment? file, bool preferThumbnail = true)
     {
         if (file is null) return string.Empty;
+        if (file.AccessScope == FileAccessScope.PROJECT_PRIVATE)
+            return $"/api/projects/{file.OwnerProjectId}/document-files/{file.Id}/download";
 
         var path = preferThumbnail && !string.IsNullOrWhiteSpace(file.ThumbnailPath)
             ? file.ThumbnailPath

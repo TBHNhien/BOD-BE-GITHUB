@@ -17,9 +17,9 @@ namespace Application.Handlers.FileAttachments.Commands.GenerateImageThumbnails
         public async Task<AppResponse> Handle(GenerateImageThumbnailsCommand request, CancellationToken cancellationToken)
         {
             var fileAttachments = await fileAttachmentRepository.GetAllAsync(
-                predicate: x => request.GenerateAll ||
+                predicate: x => x.AccessScope != Domain.Enums.FileAccessScope.PROJECT_PRIVATE && (request.GenerateAll ||
                      request.FileAttachmentIds.Contains(x.Id) ||
-                     string.IsNullOrWhiteSpace(x.ThumbnailPath),
+                     string.IsNullOrWhiteSpace(x.ThumbnailPath)),
                 cancellationToken: cancellationToken
             );
 

@@ -5,6 +5,8 @@ namespace Domain.Entities.Business;
 
 public class Project : DeletionAuditedEntity
 {
+    public long Revision { get; set; }
+    public string? LastChangeReason { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }

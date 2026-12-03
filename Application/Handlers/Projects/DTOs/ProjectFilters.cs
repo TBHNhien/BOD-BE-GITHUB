@@ -31,8 +31,8 @@ public class ProjectFilters
             (ToDate == null || p.StartDate <= ToDate) &&
             ((MinContractValue == null && MaxContractValue == null) ||
              (p.Contract != null &&
-              (MinContractValue == null || p.Contract.ContractValue >= MinContractValue) &&
-              (MaxContractValue == null || p.Contract.ContractValue <= MaxContractValue))));
+              (MinContractValue == null || ProjectContractFunctions.CurrentValue(p.Id) >= MinContractValue) &&
+              (MaxContractValue == null || ProjectContractFunctions.CurrentValue(p.Id) <= MaxContractValue))));
     }
 }
 

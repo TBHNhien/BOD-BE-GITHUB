@@ -17,6 +17,12 @@ public record ProjectFinanceSummaryResponse(
     [property: JsonNumberHandling(JsonNumberHandling.WriteAsString)] decimal? ReceivedAmountCumulative,
     [property: JsonNumberHandling(JsonNumberHandling.WriteAsString)] decimal? PaidCostCumulative)
 {
+    public ProjectFinanceUpdateOrigin UpdateOrigin { get; init; }
+    public Guid? ChangeSetId { get; init; }
+    public long ProjectRevision { get; init; }
+    public ulong? SourceAcceptanceId { get; init; }
+    public ulong? SourceAddendumId { get; init; }
+    public DateOnly? TermsAsOfDate { get; init; }
     [JsonNumberHandling(JsonNumberHandling.WriteAsString)]
     public decimal? PlannedPnL => ContractRevenue - BudgetCost;
 
@@ -52,4 +58,12 @@ public record ProjectFinanceResponse(
     decimal? PaidCostCumulative)
     : ProjectFinanceSummaryResponse(ContractRevenue, BudgetCost, ActualCostCumulative,
         EstimatedRemainingCost, ForecastPnL, Currency, RecordedAt, SnapshotSource, AcceptedAmountCumulative,
-        RecognizedRevenueCumulative, ReceivedAmountCumulative, PaidCostCumulative);
+        RecognizedRevenueCumulative, ReceivedAmountCumulative, PaidCostCumulative)
+{
+    public static ProjectFinanceResponse From(Domain.Entities.Business.ProjectFinance f) => new(f.Id, f.ProjectId,
+        f.ContractRevenue, f.BudgetCost, f.ActualCostCumulative, f.EstimatedRemainingCost, f.ForecastPnL,
+        f.Currency, f.Notes, f.CreatedByUserId, null, f.RecordedAt, f.SnapshotSource, f.AcceptedAmountCumulative,
+        f.RecognizedRevenueCumulative, f.ReceivedAmountCumulative, f.PaidCostCumulative)
+    { UpdateOrigin = f.UpdateOrigin, ChangeSetId = f.ChangeSetId, ProjectRevision = f.ProjectRevision,
+        SourceAcceptanceId = f.SourceAcceptanceId, SourceAddendumId = f.SourceAddendumId, TermsAsOfDate = f.TermsAsOfDate };
+}

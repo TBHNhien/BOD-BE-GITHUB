@@ -1,3 +1,4 @@
+using Application.Common.Helpers;
 using System.Linq.Expressions;
 using Application.Common.Extensions;
 using Application.Common.Models;
@@ -78,7 +79,7 @@ public class GetProjectsQueryHandler(IProjectRepository projectRepository)
         // Give missing values their own sort key so they stay last in either direction.
         Expression<Func<Project, decimal?>>? metric = sortBy switch
         {
-            "contractvalue" => project => project.Contract == null ? null : project.Contract.ContractValue,
+            "contractvalue" => project => ProjectContractFunctions.CurrentValue(project.Id),
             "contractrevenue" => project => project.Finances
                 .OrderByDescending(finance => finance.RecordedAt).ThenByDescending(finance => finance.Id)
                 .Select(finance => (decimal?)finance.ContractRevenue).FirstOrDefault(),

@@ -23,6 +23,7 @@ public class UpdateProjectCommandHandler(
                 request.Id, request.Configuration != null, request.IndustryIds != null, ct);
             if (project == null)
                 return AppResponse.Fail(MessageConstants.Project.NotFound, statusCode: HttpStatusCode.NotFound);
+            Application.Common.Helpers.ProjectRevisionGuard.Check(project, request.ExpectedProjectRevision);
 
             if (request.CustomerPartnerIdSpecified)
             {
@@ -64,6 +65,7 @@ public class UpdateProjectCommandHandler(
             }
 
             projectRepository.MarkUpdated(project);
+            project.Revision++;
             return AppResponse.Success();
         }, cancellationToken: cancellationToken);
     }

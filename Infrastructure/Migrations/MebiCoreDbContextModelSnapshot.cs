@@ -1886,6 +1886,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("headcount");
 
+                    b.Property<string>("LastChangeReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("last_change_reason");
+
                     b.Property<DateTime?>("LastModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_modified_at");
@@ -1922,6 +1927,10 @@ namespace Infrastructure.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)")
                         .HasColumnName("progress_percent");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
 
                     b.Property<string>("ScheduleStatus")
                         .IsRequired()
@@ -1972,6 +1981,407 @@ namespace Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAcceptance", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateOnly?>("AcceptanceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("acceptance_date");
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<long?>("ConfirmedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("confirmed_by_user_id");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<string>("CustomerSignerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_signer_name");
+
+                    b.Property<string>("CustomerSignerTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_signer_title");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("MissingSignedCopyReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("missing_signed_copy_reason");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("normalized_number");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("number");
+
+                    b.Property<string>("OpenIssues")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("open_issues");
+
+                    b.Property<string>("OurSignerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("our_signer_name");
+
+                    b.Property<string>("OurSignerTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("our_signer_title");
+
+                    b.Property<long?>("OwnerUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.Property<long?>("ReplacesAcceptanceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("replaces_acceptance_id");
+
+                    b.Property<decimal?>("ReportedCumulativeAmount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("reported_cumulative_amount");
+
+                    b.Property<string>("ResultSummary")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("result_summary");
+
+                    b.Property<DateOnly?>("SignedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("signed_date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("summary");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("void_reason");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.Property<long?>("VoidedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("voided_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_project_acceptances");
+
+                    b.HasAlternateKey("ProjectId", "Id")
+                        .HasName("ak_project_acceptances_project_id_id");
+
+                    b.HasIndex("ConfirmedByUserId")
+                        .HasDatabaseName("ix_project_acceptances_confirmed_by_user_id");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_project_acceptances_owner_user_id");
+
+                    b.HasIndex("VoidedByUserId")
+                        .HasDatabaseName("ix_project_acceptances_voided_by_user_id");
+
+                    b.HasIndex("ProjectId", "NormalizedNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_project_acceptances_project_id_normalized_number");
+
+                    b.HasIndex("ProjectId", "ReplacesAcceptanceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_project_acceptances_project_id_replaces_acceptance_id")
+                        .HasFilter("status = 'SIGNED' AND replaces_acceptance_id IS NOT NULL");
+
+                    b.HasIndex("ProjectId", "Status", "AcceptanceDate")
+                        .HasDatabaseName("ix_project_acceptances_project_id_status_acceptance_date");
+
+                    b.ToTable("project_acceptances", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_acceptances_replacement", "replaces_acceptance_id IS NULL OR replaces_acceptance_id <> id");
+
+                            t.HasCheckConstraint("ck_acceptances_reported_amount", "reported_cumulative_amount IS NULL OR (reported_cumulative_amount >= 0 AND reported_cumulative_amount <> 'NaN'::numeric)");
+
+                            t.HasCheckConstraint("ck_acceptances_signed", "status <> 'SIGNED' OR (number IS NOT NULL AND btrim(number) <> '' AND signed_date IS NOT NULL AND acceptance_date IS NOT NULL AND confirmed_at IS NOT NULL AND confirmed_by_user_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_acceptances_status", "status IN ('DRAFT','PENDING_SIGNATURE','SIGNED','CANCELLED','VOIDED')");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAcceptanceAddendum", b =>
+                {
+                    b.Property<long>("AcceptanceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("acceptance_id");
+
+                    b.Property<long>("AddendumId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("addendum_id");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.HasKey("AcceptanceId", "AddendumId")
+                        .HasName("pk_project_acceptance_addenda");
+
+                    b.HasIndex("ProjectId", "AcceptanceId")
+                        .HasDatabaseName("ix_project_acceptance_addenda_project_id_acceptance_id");
+
+                    b.HasIndex("ProjectId", "AddendumId")
+                        .HasDatabaseName("ix_project_acceptance_addenda_project_id_addendum_id");
+
+                    b.ToTable("project_acceptance_addenda", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAcceptanceFile", b =>
+                {
+                    b.Property<long>("AcceptanceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("acceptance_id");
+
+                    b.Property<long>("FileAttachmentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("file_attachment_id");
+
+                    b.Property<DateTime>("AttachedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("attached_at");
+
+                    b.Property<long>("AttachedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("attached_by_user_id");
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("caption");
+
+                    b.Property<string>("FileRole")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("file_role");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.HasKey("AcceptanceId", "FileAttachmentId")
+                        .HasName("pk_project_acceptance_files");
+
+                    b.HasIndex("AttachedByUserId")
+                        .HasDatabaseName("ix_project_acceptance_files_attached_by_user_id");
+
+                    b.HasIndex("FileAttachmentId")
+                        .HasDatabaseName("ix_project_acceptance_files_file_attachment_id");
+
+                    b.HasIndex("ProjectId", "AcceptanceId")
+                        .HasDatabaseName("ix_project_acceptance_files_project_id_acceptance_id");
+
+                    b.ToTable("project_acceptance_files", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAcceptancePhase", b =>
+                {
+                    b.Property<long>("AcceptanceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("acceptance_id");
+
+                    b.Property<long>("PhaseId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("phase_id");
+
+                    b.Property<string>("AcceptedContent")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("accepted_content");
+
+                    b.Property<decimal?>("AcceptedValue")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("accepted_value");
+
+                    b.Property<bool>("CompletesPhaseScope")
+                        .HasColumnType("boolean")
+                        .HasColumnName("completes_phase_scope");
+
+                    b.Property<DateOnly?>("IssueDueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("issue_due_date");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("RemainingIssues")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("remaining_issues");
+
+                    b.Property<string>("ValueKind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("value_kind");
+
+                    b.HasKey("AcceptanceId", "PhaseId")
+                        .HasName("pk_project_acceptance_phases");
+
+                    b.HasAlternateKey("ProjectId", "AcceptanceId", "PhaseId")
+                        .HasName("ak_project_acceptance_phases_project_id_acceptance_id_phase_id");
+
+                    b.HasIndex("PhaseId")
+                        .HasDatabaseName("ix_project_acceptance_phases_phase_id");
+
+                    b.HasIndex("ProjectId", "PhaseId")
+                        .HasDatabaseName("ix_project_acceptance_phases_project_id_phase_id");
+
+                    b.ToTable("project_acceptance_phases", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_acceptance_phases_value", "(value_kind = 'TECHNICAL_ONLY' AND accepted_value IS NULL) OR (value_kind = 'MONETARY' AND accepted_value IS NOT NULL AND accepted_value >= 0 AND accepted_value <> 'NaN'::numeric)");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAcceptancePhaseSow", b =>
+                {
+                    b.Property<long>("AcceptanceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("acceptance_id");
+
+                    b.Property<long>("PhaseId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("phase_id");
+
+                    b.Property<long>("SowVersionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sow_version_id");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.HasKey("AcceptanceId", "PhaseId", "SowVersionId")
+                        .HasName("pk_project_acceptance_phase_sows");
+
+                    b.HasIndex("ProjectId", "AcceptanceId", "PhaseId")
+                        .HasDatabaseName("ix_project_acceptance_phase_sows_project_id_acceptance_id_phas");
+
+                    b.HasIndex("ProjectId", "SowVersionId", "PhaseId")
+                        .HasDatabaseName("ix_project_acceptance_phase_sows_project_id_sow_version_id_pha");
+
+                    b.ToTable("project_acceptance_phase_sows", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAddendumFile", b =>
+                {
+                    b.Property<long>("AddendumId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("addendum_id");
+
+                    b.Property<long>("FileAttachmentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("file_attachment_id");
+
+                    b.Property<DateTime>("AttachedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("attached_at");
+
+                    b.Property<long>("AttachedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("attached_by_user_id");
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("caption");
+
+                    b.Property<string>("FileRole")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("file_role");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.HasKey("AddendumId", "FileAttachmentId")
+                        .HasName("pk_project_addendum_files");
+
+                    b.HasIndex("AttachedByUserId")
+                        .HasDatabaseName("ix_project_addendum_files_attached_by_user_id");
+
+                    b.HasIndex("FileAttachmentId")
+                        .HasDatabaseName("ix_project_addendum_files_file_attachment_id");
+
+                    b.HasIndex("ProjectId", "AddendumId")
+                        .HasDatabaseName("ix_project_addendum_files_project_id_addendum_id");
+
+                    b.ToTable("project_addendum_files", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.ProjectConfiguration", b =>
                 {
                     b.Property<long>("ProjectId")
@@ -2013,6 +2423,14 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("project_id");
 
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<long?>("ConfirmedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("confirmed_by_user_id");
+
                     b.Property<string>("ContractNumber")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2040,6 +2458,16 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue("VND")
                         .HasColumnName("currency");
 
+                    b.Property<string>("CustomerSignerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_signer_name");
+
+                    b.Property<string>("CustomerSignerTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_signer_title");
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
@@ -2053,6 +2481,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("date")
                         .HasColumnName("expiry_date");
 
+                    b.Property<string>("LastCorrectionReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("last_correction_reason");
+
                     b.Property<DateTime?>("LastModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_modified_at");
@@ -2060,6 +2493,11 @@ namespace Infrastructure.Migrations
                     b.Property<long?>("LastModifierId")
                         .HasColumnType("bigint")
                         .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("MissingSignedCopyReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("missing_signed_copy_reason");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -2071,6 +2509,20 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("notes");
+
+                    b.Property<string>("OurSignerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("our_signer_name");
+
+                    b.Property<string>("OurSignerTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("our_signer_title");
+
+                    b.Property<long?>("OwnerUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("owner_user_id");
 
                     b.Property<string>("PaymentTerms")
                         .HasMaxLength(2000)
@@ -2095,6 +2547,12 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_project_contracts");
 
+                    b.HasIndex("ConfirmedByUserId")
+                        .HasDatabaseName("ix_project_contracts_confirmed_by_user_id");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_project_contracts_owner_user_id");
+
                     b.ToTable("project_contracts", null, t =>
                         {
                             t.HasCheckConstraint("ck_project_contracts_contract_value", "contract_value >= 0 AND contract_value <> 'NaN'::numeric");
@@ -2109,6 +2567,312 @@ namespace Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_project_contracts_tax_amount", "tax_amount >= 0 AND tax_amount <> 'NaN'::numeric");
                         });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectContractAddendum", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AffectedScope")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("affected_scope");
+
+                    b.Property<bool>("AffectsOther")
+                        .HasColumnType("boolean")
+                        .HasColumnName("affects_other");
+
+                    b.Property<bool>("AffectsPaymentTerms")
+                        .HasColumnType("boolean")
+                        .HasColumnName("affects_payment_terms");
+
+                    b.Property<bool>("AffectsSchedule")
+                        .HasColumnType("boolean")
+                        .HasColumnName("affects_schedule");
+
+                    b.Property<bool>("AffectsScope")
+                        .HasColumnType("boolean")
+                        .HasColumnName("affects_scope");
+
+                    b.Property<bool>("AffectsTax")
+                        .HasColumnType("boolean")
+                        .HasColumnName("affects_tax");
+
+                    b.Property<bool>("AffectsValue")
+                        .HasColumnType("boolean")
+                        .HasColumnName("affects_value");
+
+                    b.Property<int>("ApplicationOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("application_order");
+
+                    b.Property<string>("ChangeSummary")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("change_summary");
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<long?>("ConfirmedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("confirmed_by_user_id");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("CustomerSignerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_signer_name");
+
+                    b.Property<string>("CustomerSignerTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_signer_title");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<DateOnly?>("EffectiveDate")
+                        .HasColumnType("date")
+                        .HasColumnName("effective_date");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("MissingSignedCopyReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("missing_signed_copy_reason");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<DateOnly?>("NewExpiryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("new_expiry_date");
+
+                    b.Property<string>("NewPaymentTerms")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("new_payment_terms");
+
+                    b.Property<string>("NormalizedNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("normalized_number");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("number");
+
+                    b.Property<string>("OurSignerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("our_signer_name");
+
+                    b.Property<string>("OurSignerTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("our_signer_title");
+
+                    b.Property<long?>("OwnerUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.Property<long?>("ReplacesAddendumId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("replaces_addendum_id");
+
+                    b.Property<DateOnly?>("SignedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("signed_date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("summary");
+
+                    b.Property<decimal?>("TaxDelta")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("tax_delta");
+
+                    b.Property<decimal>("ValueDelta")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("value_delta");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("void_reason");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.Property<long?>("VoidedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("voided_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_project_contract_addenda");
+
+                    b.HasAlternateKey("ProjectId", "Id")
+                        .HasName("ak_project_contract_addenda_project_id_id");
+
+                    b.HasIndex("ConfirmedByUserId")
+                        .HasDatabaseName("ix_project_contract_addenda_confirmed_by_user_id");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_project_contract_addenda_owner_user_id");
+
+                    b.HasIndex("VoidedByUserId")
+                        .HasDatabaseName("ix_project_contract_addenda_voided_by_user_id");
+
+                    b.HasIndex("ProjectId", "ApplicationOrder")
+                        .IsUnique()
+                        .HasDatabaseName("ix_project_contract_addenda_project_id_application_order")
+                        .HasFilter("replaces_addendum_id IS NULL");
+
+                    b.HasIndex("ProjectId", "NormalizedNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_project_contract_addenda_project_id_normalized_number");
+
+                    b.HasIndex("ProjectId", "ReplacesAddendumId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_project_contract_addenda_project_id_replaces_addendum_id")
+                        .HasFilter("status = 'SIGNED' AND replaces_addendum_id IS NOT NULL");
+
+                    b.HasIndex("ProjectId", "Status", "EffectiveDate")
+                        .HasDatabaseName("ix_project_contract_addenda_project_id_status_effective_date");
+
+                    b.ToTable("project_contract_addenda", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_addenda_amounts", "value_delta <> 'NaN'::numeric AND (tax_delta IS NULL OR tax_delta <> 'NaN'::numeric) AND (affects_value OR value_delta = 0)");
+
+                            t.HasCheckConstraint("ck_addenda_replacement", "replaces_addendum_id IS NULL OR replaces_addendum_id <> id");
+
+                            t.HasCheckConstraint("ck_addenda_scope", "affected_scope IN ('WHOLE_PROJECT','SELECTED_PHASES')");
+
+                            t.HasCheckConstraint("ck_addenda_signed", "status <> 'SIGNED' OR (number IS NOT NULL AND btrim(number) <> '' AND signed_date IS NOT NULL AND effective_date IS NOT NULL AND confirmed_by_user_id IS NOT NULL AND confirmed_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_addenda_status", "status IN ('DRAFT','PENDING_SIGNATURE','SIGNED','CANCELLED','VOIDED')");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectContractAddendumPhase", b =>
+                {
+                    b.Property<long>("AddendumId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("addendum_id");
+
+                    b.Property<long>("PhaseId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("phase_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.HasKey("AddendumId", "PhaseId")
+                        .HasName("pk_project_contract_addendum_phases");
+
+                    b.HasIndex("PhaseId")
+                        .HasDatabaseName("ix_project_contract_addendum_phases_phase_id");
+
+                    b.HasIndex("ProjectId", "AddendumId")
+                        .HasDatabaseName("ix_project_contract_addendum_phases_project_id_addendum_id");
+
+                    b.HasIndex("ProjectId", "PhaseId")
+                        .HasDatabaseName("ix_project_contract_addendum_phases_project_id_phase_id");
+
+                    b.ToTable("project_contract_addendum_phases", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectContractFile", b =>
+                {
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.Property<long>("FileAttachmentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("file_attachment_id");
+
+                    b.Property<DateTime>("AttachedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("attached_at");
+
+                    b.Property<long>("AttachedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("attached_by_user_id");
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("caption");
+
+                    b.Property<string>("FileRole")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("file_role");
+
+                    b.HasKey("ProjectId", "FileAttachmentId")
+                        .HasName("pk_project_contract_files");
+
+                    b.HasIndex("AttachedByUserId")
+                        .HasDatabaseName("ix_project_contract_files_attached_by_user_id");
+
+                    b.HasIndex("FileAttachmentId")
+                        .HasDatabaseName("ix_project_contract_files_file_attachment_id");
+
+                    b.ToTable("project_contract_files", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.ProjectFinance", b =>
@@ -2134,6 +2898,10 @@ namespace Infrastructure.Migrations
                         .HasPrecision(19, 2)
                         .HasColumnType("numeric(19,2)")
                         .HasColumnName("budget_cost");
+
+                    b.Property<Guid?>("ChangeSetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("change_set_id");
 
                     b.Property<decimal>("ContractRevenue")
                         .HasPrecision(19, 2)
@@ -2176,6 +2944,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("project_id");
 
+                    b.Property<long>("ProjectRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_revision");
+
                     b.Property<decimal?>("ReceivedAmountCumulative")
                         .HasPrecision(19, 2)
                         .HasColumnType("numeric(19,2)")
@@ -2200,11 +2972,35 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue("LEGACY_MANUAL")
                         .HasColumnName("snapshot_source");
 
+                    b.Property<long?>("SourceAcceptanceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("source_acceptance_id");
+
+                    b.Property<long?>("SourceAddendumId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("source_addendum_id");
+
+                    b.Property<DateOnly?>("TermsAsOfDate")
+                        .HasColumnType("date")
+                        .HasColumnName("terms_as_of_date");
+
+                    b.Property<string>("UpdateOrigin")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("update_origin");
+
                     b.HasKey("Id")
                         .HasName("pk_project_finances");
 
                     b.HasIndex("CreatedByUserId")
                         .HasDatabaseName("ix_project_finances_created_by_user_id");
+
+                    b.HasIndex("ProjectId", "SourceAcceptanceId")
+                        .HasDatabaseName("ix_project_finances_project_id_source_acceptance_id");
+
+                    b.HasIndex("ProjectId", "SourceAddendumId")
+                        .HasDatabaseName("ix_project_finances_project_id_source_addendum_id");
 
                     b.HasIndex("ProjectId", "RecordedAt", "Id")
                         .IsDescending(false, true, true)
@@ -2316,6 +3112,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("date")
                         .HasColumnName("actual_start_date");
 
+                    b.Property<string>("BlockerSummary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("blocker_summary");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2335,6 +3136,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
+                    b.Property<long?>("FinalAcceptanceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("final_acceptance_id");
+
                     b.Property<DateTime?>("LastModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_modified_at");
@@ -2349,10 +3154,23 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
+                    b.Property<string>("NextAction")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("next_action");
+
+                    b.Property<DateOnly?>("NextActionDueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("next_action_due_date");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("notes");
+
+                    b.Property<long?>("OwnerUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("owner_user_id");
 
                     b.Property<DateOnly?>("PlannedEndDate")
                         .HasColumnType("date")
@@ -2375,6 +3193,14 @@ namespace Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("sequence");
 
+                    b.Property<DateTime?>("SituationUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("situation_updated_at");
+
+                    b.Property<long?>("SituationUpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("situation_updated_by_user_id");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -2384,9 +3210,21 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_project_phases");
 
+                    b.HasAlternateKey("ProjectId", "Id")
+                        .HasName("ak_project_phases_project_id_id");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_project_phases_owner_user_id");
+
+                    b.HasIndex("SituationUpdatedByUserId")
+                        .HasDatabaseName("ix_project_phases_situation_updated_by_user_id");
+
                     b.HasIndex("ProjectId", "Code")
                         .IsUnique()
                         .HasDatabaseName("ix_project_phases_project_id_code");
+
+                    b.HasIndex("ProjectId", "FinalAcceptanceId")
+                        .HasDatabaseName("ix_project_phases_project_id_final_acceptance_id");
 
                     b.HasIndex("ProjectId", "Sequence")
                         .IsUnique()
@@ -2439,9 +3277,19 @@ namespace Infrastructure.Migrations
                         .HasColumnType("numeric(19,2)")
                         .HasColumnName("budget_cost");
 
+                    b.Property<Guid?>("ChangeSetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("change_set_id");
+
                     b.Property<long>("CreatedByUserId")
                         .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
 
                     b.Property<decimal?>("EstimatedRemainingCost")
                         .HasPrecision(19, 2)
@@ -2453,9 +3301,22 @@ namespace Infrastructure.Migrations
                         .HasColumnType("numeric(19,2)")
                         .HasColumnName("expected_payment_amount");
 
+                    b.Property<string>("ExpectedPaymentCondition")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("expected_payment_condition");
+
                     b.Property<DateOnly?>("ExpectedPaymentDate")
                         .HasColumnType("date")
                         .HasColumnName("expected_payment_date");
+
+                    b.Property<DateTime?>("LastManualUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_manual_updated_at");
+
+                    b.Property<long?>("LastManualUpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_manual_updated_by_user_id");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
@@ -2470,6 +3331,14 @@ namespace Infrastructure.Migrations
                     b.Property<long>("PhaseId")
                         .HasColumnType("bigint")
                         .HasColumnName("phase_id");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.Property<long>("ProjectRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_revision");
 
                     b.Property<decimal?>("ReceivedAmountCumulative")
                         .HasPrecision(19, 2)
@@ -2487,11 +3356,37 @@ namespace Infrastructure.Migrations
                         .HasColumnName("recorded_at")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+                    b.Property<long?>("SourceAcceptanceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("source_acceptance_id");
+
+                    b.Property<long?>("SourceAddendumId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("source_addendum_id");
+
+                    b.Property<string>("UpdateOrigin")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("update_origin");
+
                     b.HasKey("Id")
                         .HasName("pk_project_phase_finances");
 
                     b.HasIndex("CreatedByUserId")
                         .HasDatabaseName("ix_project_phase_finances_created_by_user_id");
+
+                    b.HasIndex("LastManualUpdatedByUserId")
+                        .HasDatabaseName("ix_project_phase_finances_last_manual_updated_by_user_id");
+
+                    b.HasIndex("ProjectId", "PhaseId")
+                        .HasDatabaseName("ix_project_phase_finances_project_id_phase_id");
+
+                    b.HasIndex("ProjectId", "SourceAcceptanceId")
+                        .HasDatabaseName("ix_project_phase_finances_project_id_source_acceptance_id");
+
+                    b.HasIndex("ProjectId", "SourceAddendumId")
+                        .HasDatabaseName("ix_project_phase_finances_project_id_source_addendum_id");
 
                     b.HasIndex("PhaseId", "RecordedAt", "Id")
                         .IsDescending(false, true, true)
@@ -2617,6 +3512,369 @@ namespace Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_project_progress_histories_summary", "summary ~ '[^[:space:]]'");
                         });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectSow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<long?>("CurrentVersionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("current_version_id");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("NormalizedNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("normalized_number");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("number");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_project_sows");
+
+                    b.HasAlternateKey("ProjectId", "Id")
+                        .HasName("ak_project_sows_project_id_id");
+
+                    b.HasIndex("ProjectId", "CurrentVersionId")
+                        .HasDatabaseName("ix_project_sows_project_id_current_version_id");
+
+                    b.HasIndex("ProjectId", "NormalizedNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_project_sows_project_id_normalized_number");
+
+                    b.ToTable("project_sows", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectSowVersion", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AcceptanceCriteriaText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("acceptance_criteria_text");
+
+                    b.Property<long?>("BasisAddendumId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("basis_addendum_id");
+
+                    b.Property<DateOnly?>("ConfirmationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("confirmation_date");
+
+                    b.Property<string>("ConfirmationDescription")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("confirmation_description");
+
+                    b.Property<string>("ConfirmationMethod")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("confirmation_method");
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<long?>("ConfirmedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("confirmed_by_user_id");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("CustomerResponsibilitiesText")
+                        .HasColumnType("text")
+                        .HasColumnName("customer_responsibilities_text");
+
+                    b.Property<string>("CustomerSignerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_signer_name");
+
+                    b.Property<string>("CustomerSignerTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("customer_signer_title");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<string>("DeliverablesText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("deliverables_text");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("MissingSignedCopyReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("missing_signed_copy_reason");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("OurSignerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("our_signer_name");
+
+                    b.Property<string>("OurSignerTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("our_signer_title");
+
+                    b.Property<string>("OutOfScopeText")
+                        .HasColumnType("text")
+                        .HasColumnName("out_of_scope_text");
+
+                    b.Property<long?>("OwnerUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<DateOnly?>("PlannedEndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("planned_end_date");
+
+                    b.Property<DateOnly?>("PlannedStartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("planned_start_date");
+
+                    b.Property<long?>("PreviousVersionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("previous_version_id");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("ScopeText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("scope_text");
+
+                    b.Property<DateOnly?>("SignedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("signed_date");
+
+                    b.Property<long>("SowId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sow_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("summary");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_number");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("void_reason");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.Property<long?>("VoidedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("voided_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_project_sow_versions");
+
+                    b.HasAlternateKey("ProjectId", "Id")
+                        .HasName("ak_project_sow_versions_project_id_id");
+
+                    b.HasAlternateKey("ProjectId", "SowId", "Id")
+                        .HasName("ak_project_sow_versions_project_id_sow_id_id");
+
+                    b.HasIndex("ConfirmedByUserId")
+                        .HasDatabaseName("ix_project_sow_versions_confirmed_by_user_id");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_project_sow_versions_owner_user_id");
+
+                    b.HasIndex("SowId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_project_sow_versions_sow_id")
+                        .HasFilter("status IN ('DRAFT','PENDING_CONFIRMATION') AND deleted_at IS NULL");
+
+                    b.HasIndex("VoidedByUserId")
+                        .HasDatabaseName("ix_project_sow_versions_voided_by_user_id");
+
+                    b.HasIndex("ProjectId", "BasisAddendumId")
+                        .HasDatabaseName("ix_project_sow_versions_project_id_basis_addendum_id");
+
+                    b.HasIndex("SowId", "VersionNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_project_sow_versions_sow_id_version_number");
+
+                    b.HasIndex("ProjectId", "SowId", "PreviousVersionId")
+                        .HasDatabaseName("ix_project_sow_versions_project_id_sow_id_previous_version_id");
+
+                    b.ToTable("project_sow_versions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sow_versions_confirmed", "status <> 'CONFIRMED' OR (confirmation_method IN ('SIGNED_DOCUMENT','EMAIL','OTHER') AND confirmation_date IS NOT NULL AND confirmed_by_user_id IS NOT NULL AND confirmed_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_sow_versions_dates", "planned_start_date IS NULL OR planned_end_date IS NULL OR planned_start_date <= planned_end_date");
+
+                            t.HasCheckConstraint("ck_sow_versions_number", "version_number > 0");
+
+                            t.HasCheckConstraint("ck_sow_versions_status", "status IN ('DRAFT','PENDING_CONFIRMATION','CONFIRMED','CANCELLED','VOIDED')");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectSowVersionFile", b =>
+                {
+                    b.Property<long>("SowVersionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sow_version_id");
+
+                    b.Property<long>("FileAttachmentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("file_attachment_id");
+
+                    b.Property<DateTime>("AttachedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("attached_at");
+
+                    b.Property<long>("AttachedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("attached_by_user_id");
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("caption");
+
+                    b.Property<string>("FileRole")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("file_role");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.HasKey("SowVersionId", "FileAttachmentId")
+                        .HasName("pk_project_sow_version_files");
+
+                    b.HasIndex("AttachedByUserId")
+                        .HasDatabaseName("ix_project_sow_version_files_attached_by_user_id");
+
+                    b.HasIndex("FileAttachmentId")
+                        .HasDatabaseName("ix_project_sow_version_files_file_attachment_id");
+
+                    b.HasIndex("ProjectId", "SowVersionId")
+                        .HasDatabaseName("ix_project_sow_version_files_project_id_sow_version_id");
+
+                    b.ToTable("project_sow_version_files", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectSowVersionPhase", b =>
+                {
+                    b.Property<long>("SowVersionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sow_version_id");
+
+                    b.Property<long>("PhaseId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("phase_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.HasKey("SowVersionId", "PhaseId")
+                        .HasName("pk_project_sow_version_phases");
+
+                    b.HasAlternateKey("ProjectId", "SowVersionId", "PhaseId")
+                        .HasName("ak_project_sow_version_phases_project_id_sow_version_id_phase_");
+
+                    b.HasIndex("PhaseId")
+                        .HasDatabaseName("ix_project_sow_version_phases_phase_id");
+
+                    b.HasIndex("ProjectId", "PhaseId")
+                        .HasDatabaseName("ix_project_sow_version_phases_project_id_phase_id");
+
+                    b.ToTable("project_sow_version_phases", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.SaasSubscription", b =>
@@ -3104,6 +4362,12 @@ namespace Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("AccessScope")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("access_scope");
+
                     b.Property<string>("ContentType")
                         .HasColumnType("text")
                         .HasColumnName("content_type");
@@ -3126,6 +4390,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("file_path");
 
+                    b.Property<long?>("OwnerProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("owner_project_id");
+
                     b.Property<long>("Size")
                         .HasColumnType("bigint")
                         .HasColumnName("size");
@@ -3146,7 +4414,14 @@ namespace Infrastructure.Migrations
                     b.HasIndex("CreatorId")
                         .HasDatabaseName("ix_file_attachments_creator_id");
 
-                    b.ToTable("file_attachments", (string)null);
+                    b.HasIndex("OwnerProjectId", "Id")
+                        .IsUnique()
+                        .HasDatabaseName("ix_file_attachments_owner_project_id_id");
+
+                    b.ToTable("file_attachments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_file_attachments_scope", "(access_scope = 'SHARED' AND owner_project_id IS NULL) OR (access_scope = 'PROJECT_PRIVATE' AND owner_project_id IS NOT NULL AND storage_type = 'ProjectPrivate')");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.System.JwtRefreshToken", b =>
@@ -4373,6 +5648,164 @@ namespace Infrastructure.Migrations
                     b.Navigation("ManagerUser");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAcceptance", b =>
+                {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ConfirmedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_acceptances_asp_net_users_confirmed_by_user_id");
+
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_acceptances_asp_net_users_owner_user_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectContract", "Contract")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_acceptances_project_contracts_project_id");
+
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("VoidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_acceptances_asp_net_users_voided_by_user_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectAcceptance", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "ReplacesAcceptanceId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_acceptances_project_acceptances_project_id_replaces");
+
+                    b.Navigation("Contract");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAcceptanceAddendum", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.ProjectAcceptance", "Acceptance")
+                        .WithMany("Addenda")
+                        .HasForeignKey("ProjectId", "AcceptanceId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_acceptance_addenda_project_acceptances_project_id_a");
+
+                    b.HasOne("Domain.Entities.Business.ProjectContractAddendum", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "AddendumId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_acceptance_addenda_project_contract_addenda_project");
+
+                    b.Navigation("Acceptance");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAcceptanceFile", b =>
+                {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AttachedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_acceptance_files_asp_net_users_attached_by_user_id");
+
+                    b.HasOne("Domain.Entities.System.FileAttachment", "File")
+                        .WithMany()
+                        .HasForeignKey("FileAttachmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_acceptance_files_file_attachments_file_attachment_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectAcceptance", "Acceptance")
+                        .WithMany("Files")
+                        .HasForeignKey("ProjectId", "AcceptanceId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_acceptance_files_project_acceptances_project_id_acc");
+
+                    b.Navigation("Acceptance");
+
+                    b.Navigation("File");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAcceptancePhase", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.ProjectAcceptance", "Acceptance")
+                        .WithMany("Phases")
+                        .HasForeignKey("ProjectId", "AcceptanceId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_acceptance_phases_project_acceptances_project_id_ac");
+
+                    b.HasOne("Domain.Entities.Business.ProjectPhase", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "PhaseId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_acceptance_phases_project_phases_project_id_phase_id");
+
+                    b.Navigation("Acceptance");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAcceptancePhaseSow", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.ProjectAcceptancePhase", "AcceptancePhase")
+                        .WithMany("Sows")
+                        .HasForeignKey("ProjectId", "AcceptanceId", "PhaseId")
+                        .HasPrincipalKey("ProjectId", "AcceptanceId", "PhaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_acceptance_phase_sows_project_acceptance_phases_pro");
+
+                    b.HasOne("Domain.Entities.Business.ProjectSowVersionPhase", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "SowVersionId", "PhaseId")
+                        .HasPrincipalKey("ProjectId", "SowVersionId", "PhaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_acceptance_phase_sows_project_sow_version_phases_pr");
+
+                    b.Navigation("AcceptancePhase");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAddendumFile", b =>
+                {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AttachedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_addendum_files_asp_net_users_attached_by_user_id");
+
+                    b.HasOne("Domain.Entities.System.FileAttachment", "File")
+                        .WithMany()
+                        .HasForeignKey("FileAttachmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_addendum_files_file_attachments_file_attachment_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectContractAddendum", "Addendum")
+                        .WithMany("Files")
+                        .HasForeignKey("ProjectId", "AddendumId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_addendum_files_project_contract_addenda_project_id_");
+
+                    b.Navigation("Addendum");
+
+                    b.Navigation("File");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.ProjectConfiguration", b =>
                 {
                     b.HasOne("Domain.Entities.Business.Project", "Project")
@@ -4387,6 +5820,12 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.ProjectContract", b =>
                 {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ConfirmedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_contracts_asp_net_users_confirmed_by_user_id");
+
                     b.HasOne("Domain.Entities.Business.Project", "Project")
                         .WithOne("Contract")
                         .HasForeignKey("Domain.Entities.Business.ProjectContract", "Id")
@@ -4394,7 +5833,99 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_project_contracts_projects_project_id");
 
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_contracts_asp_net_users_owner_user_id");
+
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectContractAddendum", b =>
+                {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ConfirmedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_contract_addenda_asp_net_users_confirmed_by_user_id");
+
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_contract_addenda_asp_net_users_owner_user_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectContract", "Contract")
+                        .WithMany("Addenda")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_contract_addenda_project_contracts_project_id");
+
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("VoidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_contract_addenda_asp_net_users_voided_by_user_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectContractAddendum", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "ReplacesAddendumId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_contract_addenda_project_contract_addenda_project_i");
+
+                    b.Navigation("Contract");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectContractAddendumPhase", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.ProjectContractAddendum", "Addendum")
+                        .WithMany("Phases")
+                        .HasForeignKey("ProjectId", "AddendumId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_contract_addendum_phases_project_contract_addenda_p");
+
+                    b.HasOne("Domain.Entities.Business.ProjectPhase", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "PhaseId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_contract_addendum_phases_project_phases_project_id_");
+
+                    b.Navigation("Addendum");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectContractFile", b =>
+                {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AttachedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_contract_files_asp_net_users_attached_by_user_id");
+
+                    b.HasOne("Domain.Entities.System.FileAttachment", "File")
+                        .WithMany()
+                        .HasForeignKey("FileAttachmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_contract_files_file_attachments_file_attachment_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectContract", "Contract")
+                        .WithMany("Files")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_contract_files_project_contracts_project_id");
+
+                    b.Navigation("Contract");
+
+                    b.Navigation("File");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.ProjectFinance", b =>
@@ -4412,6 +5943,20 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.ClientNoAction)
                         .IsRequired()
                         .HasConstraintName("fk_project_finances_projects_project_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectAcceptance", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "SourceAcceptanceId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_finances_project_acceptances_project_id_source_acce");
+
+                    b.HasOne("Domain.Entities.Business.ProjectContractAddendum", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "SourceAddendumId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_finances_project_contract_addenda_project_id_source");
 
                     b.Navigation("CreatedByUser");
 
@@ -4462,12 +6007,31 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.ProjectPhase", b =>
                 {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_phases_asp_net_users_owner_user_id");
+
                     b.HasOne("Domain.Entities.Business.Project", "Project")
                         .WithMany("Phases")
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.ClientNoAction)
                         .IsRequired()
                         .HasConstraintName("fk_project_phases_projects_project_id");
+
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SituationUpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_phases_asp_net_users_situation_updated_by_user_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectAcceptance", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "FinalAcceptanceId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_phases_project_acceptances_project_id_final_accepta");
 
                     b.Navigation("Project");
                 });
@@ -4481,12 +6045,33 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_project_phase_finances_application_user_created_by_user_id");
 
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("LastManualUpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_phase_finances_asp_net_users_last_manual_updated_by_u");
+
                     b.HasOne("Domain.Entities.Business.ProjectPhase", "Phase")
                         .WithMany("Finances")
-                        .HasForeignKey("PhaseId")
+                        .HasForeignKey("ProjectId", "PhaseId")
+                        .HasPrincipalKey("ProjectId", "Id")
                         .OnDelete(DeleteBehavior.ClientNoAction)
                         .IsRequired()
-                        .HasConstraintName("fk_project_phase_finances_project_phases_phase_id");
+                        .HasConstraintName("fk_project_phase_finances_project_phases_project_id_phase_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectAcceptance", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "SourceAcceptanceId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_phase_finances_project_acceptances_project_id_sourc");
+
+                    b.HasOne("Domain.Entities.Business.ProjectContractAddendum", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "SourceAddendumId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_phase_finances_project_contract_addenda_project_id_");
 
                     b.Navigation("CreatedByUser");
 
@@ -4533,6 +6118,120 @@ namespace Infrastructure.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectSow", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.ProjectContract", "Contract")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_sows_project_contracts_project_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectSowVersion", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "CurrentVersionId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_sows_project_sow_versions_project_id_current_versio");
+
+                    b.Navigation("Contract");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectSowVersion", b =>
+                {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ConfirmedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_sow_versions_asp_net_users_confirmed_by_user_id");
+
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_sow_versions_asp_net_users_owner_user_id");
+
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("VoidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_sow_versions_asp_net_users_voided_by_user_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectContractAddendum", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "BasisAddendumId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_sow_versions_project_contract_addenda_project_id_ba");
+
+                    b.HasOne("Domain.Entities.Business.ProjectSow", "Sow")
+                        .WithMany("Versions")
+                        .HasForeignKey("ProjectId", "SowId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_sow_versions_project_sows_project_id_sow_id");
+
+                    b.HasOne("Domain.Entities.Business.ProjectSowVersion", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "SowId", "PreviousVersionId")
+                        .HasPrincipalKey("ProjectId", "SowId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_sow_versions_project_sow_versions_project_id_sow_id");
+
+                    b.Navigation("Sow");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectSowVersionFile", b =>
+                {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AttachedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_sow_version_files_asp_net_users_attached_by_user_id");
+
+                    b.HasOne("Domain.Entities.System.FileAttachment", "File")
+                        .WithMany()
+                        .HasForeignKey("FileAttachmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_sow_version_files_file_attachments_file_attachment_");
+
+                    b.HasOne("Domain.Entities.Business.ProjectSowVersion", "SowVersion")
+                        .WithMany("Files")
+                        .HasForeignKey("ProjectId", "SowVersionId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_sow_version_files_project_sow_versions_project_id_s");
+
+                    b.Navigation("File");
+
+                    b.Navigation("SowVersion");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectSowVersionPhase", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.ProjectPhase", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "PhaseId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_sow_version_phases_project_phases_project_id_phase_");
+
+                    b.HasOne("Domain.Entities.Business.ProjectSowVersion", "SowVersion")
+                        .WithMany("Phases")
+                        .HasForeignKey("ProjectId", "SowVersionId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_sow_version_phases_project_sow_versions_project_id_");
+
+                    b.Navigation("SowVersion");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.SaasSubscription", b =>
@@ -4633,6 +6332,12 @@ namespace Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("CreatorId")
                         .HasConstraintName("fk_file_attachments_asp_net_users_creator_id");
+
+                    b.HasOne("Domain.Entities.Business.Project", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_file_attachments_projects_owner_project_id");
 
                     b.Navigation("Creator");
                 });
@@ -4963,9 +6668,49 @@ namespace Infrastructure.Migrations
                     b.Navigation("ProjectProducts");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAcceptance", b =>
+                {
+                    b.Navigation("Addenda");
+
+                    b.Navigation("Files");
+
+                    b.Navigation("Phases");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectAcceptancePhase", b =>
+                {
+                    b.Navigation("Sows");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectContract", b =>
+                {
+                    b.Navigation("Addenda");
+
+                    b.Navigation("Files");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectContractAddendum", b =>
+                {
+                    b.Navigation("Files");
+
+                    b.Navigation("Phases");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.ProjectPhase", b =>
                 {
                     b.Navigation("Finances");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectSow", b =>
+                {
+                    b.Navigation("Versions");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectSowVersion", b =>
+                {
+                    b.Navigation("Files");
+
+                    b.Navigation("Phases");
                 });
 
             modelBuilder.Entity("Domain.Entities.System.ApplicationRole", b =>

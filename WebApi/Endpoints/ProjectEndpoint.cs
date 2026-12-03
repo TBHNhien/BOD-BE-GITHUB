@@ -184,6 +184,7 @@ public partial class ProjectEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         MapProjectBaseRoutes(group);
+        MapProjectDossierRoutes(group);
         return endpoint;
     }
 
@@ -286,7 +287,8 @@ public partial class ProjectEndpoint : IEndpoint
         [FromQuery] ulong? customerPartnerId = null,
         [FromQuery] ulong? managerUserId = null,
         [FromQuery] string? featuredTab = null,
-        [FromQuery] int featuredLimit = 12)
+        [FromQuery] int featuredLimit = 12,
+        [FromQuery] string? currency = null)
     {
         var response = await mediator.Send(new GetProjectDashboardQuery
         {
@@ -303,7 +305,8 @@ public partial class ProjectEndpoint : IEndpoint
             CustomerPartnerId = customerPartnerId,
             ManagerUserId = managerUserId,
             FeaturedTab = featuredTab,
-            FeaturedLimit = featuredLimit
+            FeaturedLimit = featuredLimit,
+            Currency = currency
         }, cancellationToken);
         return response.ToResult();
     }
@@ -414,9 +417,9 @@ public partial class ProjectEndpoint : IEndpoint
     }
 
     private static async Task<IResult> DeleteProjectAsync(
-        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken, [FromQuery] long expectedProjectRevision = 0)
     {
-        var response = await mediator.Send(new DeleteProjectCommand { Id = id }, cancellationToken);
+        var response = await mediator.Send(new DeleteProjectCommand { Id = id, ExpectedProjectRevision = expectedProjectRevision }, cancellationToken);
         return response.ToResult();
     }
 
@@ -448,6 +451,17 @@ public partial class ProjectEndpoint : IEndpoint
                { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_project_industries_industries_industry_id" })
         {
             return AppResponse.Fail(MessageConstants.Project.IndustryNotFound).ToResult();
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+               { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation })
+        {
+            return AppResponse.Fail("Hồ sơ trùng số, đang được tham chiếu hoặc có liên kết không hợp lệ. Hãy tải lại dữ liệu trước khi lưu.",
+                statusCode: HttpStatusCode.Conflict).ToResult();
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+               { SqlState: PostgresErrorCodes.CheckViolation })
+        {
+            return AppResponse.Fail("Dữ liệu hồ sơ không đáp ứng ràng buộc nghiệp vụ.").ToResult();
         }
     }
 }

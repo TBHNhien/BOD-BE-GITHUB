@@ -42,11 +42,19 @@ public class ProjectPhaseFinanceConfiguration : IEntityTypeConfiguration<Project
         builder.Property(e => e.ExpectedPaymentAmount).HasPrecision(19, 2);
         builder.Property(e => e.RecordedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         builder.Property(e => e.Notes).HasMaxLength(2000);
+        builder.Property(e => e.Currency).HasMaxLength(3);
+        builder.Property(e => e.ExpectedPaymentCondition).HasMaxLength(2000);
+        builder.HasOne<ProjectAcceptance>().WithMany().HasForeignKey(e => new { e.ProjectId, e.SourceAcceptanceId })
+            .HasPrincipalKey(e => new { e.ProjectId, e.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ProjectContractAddendum>().WithMany().HasForeignKey(e => new { e.ProjectId, e.SourceAddendumId })
+            .HasPrincipalKey(e => new { e.ProjectId, e.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Domain.Entities.System.ApplicationUser>().WithMany().HasForeignKey(e => e.LastManualUpdatedByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(e => new { e.PhaseId, e.RecordedAt, e.Id }).IsDescending(false, true, true);
 
         builder.HasOne(e => e.Phase)
             .WithMany(e => e.Finances)
-            .HasForeignKey(e => e.PhaseId)
+            .HasForeignKey(e => new { e.ProjectId, e.PhaseId })
+            .HasPrincipalKey(e => new { e.ProjectId, e.Id })
             .OnDelete(DeleteBehavior.ClientNoAction);
 
         builder.HasOne(e => e.CreatedByUser)

@@ -103,7 +103,9 @@ public partial class ProjectRepository(IDbContextResolver dbContextResolver)
                 snapshot.Currency, snapshot.Notes,
                 snapshot.CreatedByUserId, fullName != "" ? fullName : author!.UserName ?? author.Email, snapshot.RecordedAt,
                 snapshot.SnapshotSource, snapshot.AcceptedAmountCumulative, snapshot.RecognizedRevenueCumulative,
-                snapshot.ReceivedAmountCumulative, snapshot.PaidCostCumulative);
+                snapshot.ReceivedAmountCumulative, snapshot.PaidCostCumulative)
+                { UpdateOrigin = snapshot.UpdateOrigin, ChangeSetId = snapshot.ChangeSetId, ProjectRevision = snapshot.ProjectRevision,
+                    SourceAcceptanceId = snapshot.SourceAcceptanceId, SourceAddendumId = snapshot.SourceAddendumId, TermsAsOfDate = snapshot.TermsAsOfDate };
     }
 
     public Task<List<ProjectProductResponse>> GetProjectProductsAsync(

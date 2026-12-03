@@ -8,6 +8,21 @@ namespace Infrastructure.Repositories.Business;
 
 public partial class ProjectRepository
 {
+    public async Task<bool> HasPhaseDocumentsAsync(ulong phaseId, CancellationToken ct)
+    {
+        var db = GetDbContext();
+        return await db.ProjectContractAddendumPhases.AnyAsync(p => p.PhaseId == phaseId, ct) ||
+            await db.ProjectSowVersionPhases.AnyAsync(p => p.PhaseId == phaseId, ct) ||
+            await db.ProjectAcceptancePhases.AnyAsync(p => p.PhaseId == phaseId, ct);
+    }
+    public Task<decimal> GetAcceptedTotalAsync(ulong projectId, CancellationToken cancellationToken)
+    {
+        var db = GetDbContext();
+        return db.ProjectAcceptancePhases.Where(p => p.ProjectId == projectId &&
+            p.Acceptance.DeletedAt == null && p.Acceptance.Status == Domain.Enums.ProjectDocumentStatus.SIGNED &&
+            !db.ProjectAcceptances.Any(a => a.ProjectId == projectId && a.ReplacesAcceptanceId == p.AcceptanceId && a.Status == Domain.Enums.ProjectDocumentStatus.SIGNED))
+            .SumAsync(p => p.AcceptedValue ?? 0, cancellationToken);
+    }
     public async Task<bool> LockCustomerAsync(ulong id, CancellationToken cancellationToken) =>
         await GetDbContext().Partners
             .FromSql($"""
@@ -27,7 +42,7 @@ public partial class ProjectRepository
     public Task<ProjectContract?> GetContractAsync(ulong projectId, CancellationToken cancellationToken, bool tracked = false)
     {
         var contracts = GetDbContext().ProjectContracts;
-        return (tracked ? contracts.AsTracking() : contracts.AsNoTracking())
+        return (tracked ? contracts.AsTracking() : contracts.AsNoTracking()).Include(c => c.Addenda).Include(c => c.Files).ThenInclude(f => f.File).Include(c => c.Project)
             .FirstOrDefaultAsync(c => c.Id == projectId, cancellationToken);
     }
 
@@ -94,7 +109,11 @@ public partial class ProjectRepository
             .Select(f => new ProjectPhaseFinanceResponse(f.Id, f.PhaseId, f.AllocatedValue, f.BudgetCost,
                 f.ActualCostCumulative, f.EstimatedRemainingCost, f.AcceptedAmountCumulative, f.RecognizedRevenueCumulative,
                 f.ReceivedAmountCumulative, f.PaidCostCumulative, f.ExpectedPaymentDate, f.ExpectedPaymentAmount,
-                currency, f.RecordedAt, f.CreatedByUserId, f.Notes))
+                f.Currency, f.RecordedAt, f.CreatedByUserId, f.Notes)
+                { UpdateOrigin = f.UpdateOrigin, ChangeSetId = f.ChangeSetId, ProjectRevision = f.ProjectRevision,
+                    SourceAcceptanceId = f.SourceAcceptanceId, SourceAddendumId = f.SourceAddendumId,
+                    LastManualUpdatedAt = f.LastManualUpdatedAt, LastManualUpdatedByUserId = f.LastManualUpdatedByUserId,
+                    ExpectedPaymentCondition = f.ExpectedPaymentCondition })
             .ToPaginateAsync(page, pageSize, cancellationToken: cancellationToken);
 
     private IOrderedQueryable<ProjectPhaseFinance> PhaseSnapshots(ulong phaseId) =>

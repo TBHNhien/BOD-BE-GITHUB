@@ -1,3 +1,4 @@
+using Application.Common.Helpers;
 using System.Linq.Expressions;
 using Application.Handlers.Projects.DTOs;
 using Domain.Entities.Business;
@@ -38,7 +39,7 @@ public partial class ProjectRepository
                     : ((p.ManagerUser.LastName ?? "") + " " + (p.ManagerUser.FirstName ?? "")).Trim() != ""
                         ? ((p.ManagerUser.LastName ?? "") + " " + (p.ManagerUser.FirstName ?? "")).Trim()
                         : p.ManagerUser.UserName ?? p.ManagerUser.Email,
-                ContractValue = p.Contract != null ? p.Contract.ContractValue : null,
+                ContractValue = ProjectContractFunctions.CurrentValue(p.Id),
                 ContractCurrency = p.Contract != null ? p.Contract.Currency : null,
                 Industries = p.ProjectIndustries
                     .Where(link => link.Industry.DeletedAt == null)

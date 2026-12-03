@@ -16,6 +16,7 @@ public class ExecutiveOverviewResponse
 
 public class DashboardPeriodInfoDto
 {
+    public string FinancialBasis { get; set; } = "CUMULATIVE_AS_OF_PERIOD_END";
     public string PeriodType { get; set; } = string.Empty;
     public DateOnly FromDate { get; set; }
     public DateOnly ToDate { get; set; }
@@ -26,34 +27,37 @@ public class DashboardPeriodInfoDto
 
 public class FinancialPerformanceDto
 {
-    public decimal Revenue { get; set; }
-    public decimal RevenueGrowthPercent { get; set; }
-    public decimal Cost { get; set; }
-    public decimal CostRatioPercent { get; set; }
+    public bool IsComplete { get; set; }
+    public int MissingFinancialDataCount { get; set; }
+    public decimal? Revenue { get; set; }
+    public decimal? RevenueGrowthPercent { get; set; }
+    public decimal? Cost { get; set; }
+    public decimal? CostRatioPercent { get; set; }
     [JsonPropertyName("pnl")]
-    public decimal PnL { get; set; }
-    public decimal PnlGrowthPercent { get; set; }
+    public decimal? PnL { get; set; }
+    public decimal? PnlGrowthPercent { get; set; }
     public string Currency { get; set; } = "VND";
 }
 
 public class ProfitMarginDto
 {
-    public decimal NetMarginPercent { get; set; }
-    public decimal AnnualTargetMarginPercent { get; set; } = 32.0m;
-    public decimal ExceedTargetPoints { get; set; }
-    public decimal GrossProfit { get; set; }
-    public decimal OperatingCost { get; set; }
-    public decimal NetProfit { get; set; }
+    public decimal? NetMarginPercent { get; set; }
+    public decimal? AnnualTargetMarginPercent { get; set; } = 32.0m;
+    public decimal? ExceedTargetPoints { get; set; }
+    public decimal? GrossProfit { get; set; }
+    public decimal? OperatingCost { get; set; }
+    public decimal? NetProfit { get; set; }
     public string Currency { get; set; } = "VND";
 }
 
 public class FinancialTrendPointDto
 {
+    public bool IsCumulative { get; set; } = true;
     public string Label { get; set; } = string.Empty; // e.g. "T1", "T2", ...
-    public decimal Revenue { get; set; }
-    public decimal Cost { get; set; }
+    public decimal? Revenue { get; set; }
+    public decimal? Cost { get; set; }
     [JsonPropertyName("pnl")]
-    public decimal PnL { get; set; }
+    public decimal? PnL { get; set; }
 }
 
 public class ProjectKpiDto

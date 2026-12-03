@@ -72,18 +72,20 @@ public class GetProjectDashboardQueryHandler(
         var industryId = request.IndustryId;
         var customerPartnerId = request.CustomerPartnerId;
         var managerUserId = request.ManagerUserId;
+        var currency = request.Currency;
 
         return search.AndAlso(p =>
             (fromDate == null || p.StartDate >= fromDate) &&
             (toDate == null || p.StartDate <= toDate) &&
             (industryId == null || p.ProjectIndustries.Any(link => link.IndustryId == industryId && link.Industry.DeletedAt == null)) &&
             (customerPartnerId == null || p.CustomerPartnerId == customerPartnerId) &&
-            (managerUserId == null || p.ManagerUserId == managerUserId));
+            (managerUserId == null || p.ManagerUserId == managerUserId) &&
+            (string.IsNullOrEmpty(currency) || p.Contract != null && p.Contract.Currency == currency));
     }
 
     private static ProjectDashboardSummaryDto BuildSummary(
         List<ProjectDashboardSourceItem> projects,
-        decimal grossMarginPercent)
+        decimal? grossMarginPercent)
     {
         int inProgress = 0;
         int completed = 0;
@@ -283,99 +285,56 @@ public class GetProjectDashboardQueryHandler(
     }
 
     private static ProjectPortfolioFinancialOverviewDto BuildFinancialOverview(
-        List<ProjectDashboardSourceItem> nonCancelledProjects,
-        Dictionary<ulong, ProjectDashboardFinanceSnapshot?> latestFinanceByProject)
+        List<ProjectDashboardSourceItem> projects,
+        Dictionary<ulong, ProjectDashboardFinanceSnapshot?> latest)
     {
-        decimal totalContractValue = 0m;
-        decimal totalRecognizedRevenue = 0m;
-        decimal totalCost = 0m;
-        decimal totalBudgetCost = 0m;
-        var currencyCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var project in nonCancelledProjects)
+        var metrics = projects.Select(p => ComputeProjectFinancials(p, latest.GetValueOrDefault(p.Id))).ToList();
+        var groups = metrics.GroupBy(m => m.Currency).ToList();
+        ProjectPortfolioFinancialOverviewDto Summarize(List<ProjectFinancialMetrics> rows, string currency)
         {
-            latestFinanceByProject.TryGetValue(project.Id, out var latestFinance);
-            var metrics = ComputeProjectFinancials(project, latestFinance);
-
-            totalContractValue += metrics.ContractValue;
-            totalRecognizedRevenue += metrics.RecognizedRevenue;
-            totalCost += metrics.TotalCost;
-            totalBudgetCost += metrics.BudgetCost;
-
-            var currency = metrics.Currency;
-            currencyCounts[currency] = currencyCounts.TryGetValue(currency, out var count) ? count + 1 : 1;
+            decimal? Sum(Func<ProjectFinancialMetrics, decimal?> get) => rows.Any(m => get(m) == null) ? null : rows.Sum(m => get(m)!.Value);
+            var revenue = Sum(m => m.RecognizedRevenue); var cost = Sum(m => m.TotalCost);
+            var profit = revenue - cost;
+            return new()
+            {
+                Currency = currency, TotalContractValue = RoundMoney(Sum(m => m.ContractValue)),
+                TotalRecognizedRevenue = RoundMoney(revenue), TotalCost = RoundMoney(cost), TotalBudgetCost = RoundMoney(Sum(m => m.BudgetCost)),
+                GrossProfit = RoundMoney(profit), GrossMarginPercent = revenue > 0 && profit.HasValue ? Math.Round(profit.Value / revenue.Value * 100, 1) : null,
+                MissingFinancialDataCount = rows.Count(m => m.RecognizedRevenue == null || m.TotalCost == null),
+                IsComplete = rows.All(m => m.ContractValue.HasValue && m.RecognizedRevenue.HasValue && m.TotalCost.HasValue && m.BudgetCost.HasValue)
+            };
         }
-
-        var grossProfit = Math.Round(totalRecognizedRevenue - totalCost, 2, MidpointRounding.AwayFromZero);
-        var grossMarginPercent = totalRecognizedRevenue > 0m
-            ? Math.Round((grossProfit / totalRecognizedRevenue) * 100m, 1, MidpointRounding.AwayFromZero)
-            : 0m;
-
-        var primaryCurrency = currencyCounts.Count > 0
-            ? currencyCounts.OrderByDescending(x => x.Value).ThenBy(x => x.Key).First().Key
-            : "VND";
-
-        return new ProjectPortfolioFinancialOverviewDto
-        {
-            TotalContractValue = Math.Round(totalContractValue, 2, MidpointRounding.AwayFromZero),
-            TotalRecognizedRevenue = Math.Round(totalRecognizedRevenue, 2, MidpointRounding.AwayFromZero),
-            TotalCost = Math.Round(totalCost, 2, MidpointRounding.AwayFromZero),
-            TotalBudgetCost = Math.Round(totalBudgetCost, 2, MidpointRounding.AwayFromZero),
-            GrossProfit = grossProfit,
-            GrossMarginPercent = grossMarginPercent,
-            Currency = primaryCurrency
-        };
+        if (groups.Count <= 1) return Summarize(metrics, groups.FirstOrDefault()?.Key ?? "VND");
+        return new() { Currency = "MULTI", IsComplete = false,
+            MissingFinancialDataCount = metrics.Count(m => m.RecognizedRevenue == null || m.TotalCost == null),
+            ByCurrency = groups.OrderBy(g => g.Key).Select(g => Summarize(g.ToList(), g.Key)).ToList() };
     }
 
     private static List<ProjectFinancialTrendPointDto> BuildFinancialTrend(
-        List<ProjectDashboardSourceItem> nonCancelledProjects,
-        List<(int Year, int Month)> targetMonths,
-        Dictionary<ulong, ProjectDashboardFinanceSnapshot?> latestFinanceByProject,
-        DateOnly today)
+        List<ProjectDashboardSourceItem> projects, List<(int Year, int Month)> months,
+        Dictionary<ulong, ProjectDashboardFinanceSnapshot?> latest, DateOnly today)
     {
-        var points = new List<ProjectFinancialTrendPointDto>(targetMonths.Count);
-
-        foreach (var (year, month) in targetMonths)
+        var points = new List<ProjectFinancialTrendPointDto>();
+        foreach (var (year, month) in months)
         {
-            var monthEnd = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
-            var monthEndUtc = new DateTime(year, month, monthEnd.Day, 23, 59, 59, DateTimeKind.Utc).AddHours(-7);
-
-            decimal revenue = 0m;
-            decimal cost = 0m;
-
-            foreach (var project in nonCancelledProjects)
+            var end = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
+            decimal? revenue = 0m, cost = 0m;
+            var rows = projects.Where(p => p.StartDate <= end).ToList();
+            var mixed = rows.Select(p => p.ContractCurrency ?? "VND").Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
+            if (new DateOnly(year, month, 1) > today || mixed) { revenue = null; cost = null; }
+            else
             {
-                if (project.StartDate > monthEnd)
-                    continue;
-
-                var snapshot = GetFinanceAsOf(project.Finances, monthEndUtc);
-                if (snapshot == null && monthEnd >= today)
+                var cutoff = end < today ? end.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc).AddHours(-7) : DateTime.UtcNow;
+                foreach (var p in rows)
                 {
-                    latestFinanceByProject.TryGetValue(project.Id, out snapshot);
-                }
-
-                if (snapshot != null)
-                {
-                    var metrics = ComputeProjectFinancials(project, snapshot);
-                    revenue += metrics.RecognizedRevenue;
-                    cost += metrics.TotalCost;
+                    var f = GetFinanceAsOf(p.Finances, cutoff);
+                    revenue += f?.RecognizedRevenueCumulative;
+                    cost += f?.ActualCostCumulative;
                 }
             }
-
-            revenue = Math.Round(revenue, 2, MidpointRounding.AwayFromZero);
-            cost = Math.Round(cost, 2, MidpointRounding.AwayFromZero);
-
-            points.Add(new ProjectFinancialTrendPointDto
-            {
-                Label = FormatMonthLabel(year, month, targetMonths),
-                Year = year,
-                Month = month,
-                Revenue = revenue,
-                Cost = cost,
-                Profit = Math.Round(revenue - cost, 2, MidpointRounding.AwayFromZero)
-            });
+            points.Add(new() { Label = FormatMonthLabel(year, month, months), Year = year, Month = month,
+                Revenue = RoundMoney(revenue), Cost = RoundMoney(cost), Profit = RoundMoney(revenue - cost) });
         }
-
         return points;
     }
 
@@ -478,10 +437,9 @@ public class GetProjectDashboardQueryHandler(
             {
                 latestFinanceByProject.TryGetValue(project.Id, out var latestFinance);
                 var metrics = ComputeProjectFinancials(project, latestFinance);
-                var profit = Math.Round(metrics.RecognizedRevenue - metrics.TotalCost, 2, MidpointRounding.AwayFromZero);
-                var profitMargin = metrics.RecognizedRevenue > 0m
-                    ? Math.Round((profit / metrics.RecognizedRevenue) * 100m, 1, MidpointRounding.AwayFromZero)
-                    : 0m;
+                var profit = RoundMoney(metrics.RecognizedRevenue - metrics.TotalCost);
+                decimal? profitMargin = metrics.RecognizedRevenue > 0m && profit.HasValue
+                    ? Math.Round(profit.Value / metrics.RecognizedRevenue.Value * 100m, 1, MidpointRounding.AwayFromZero) : null;
 
                 return new ProjectDashboardFeaturedItemDto
                 {
@@ -500,9 +458,9 @@ public class GetProjectDashboardQueryHandler(
                     PlannedEndDate = project.PlannedEndDate,
                     ActualEndDate = project.ActualEndDate,
                     ProgressPercent = project.ProgressPercent,
-                    ContractValue = Math.Round(metrics.ContractValue, 2, MidpointRounding.AwayFromZero),
-                    RecognizedRevenue = Math.Round(metrics.RecognizedRevenue, 2, MidpointRounding.AwayFromZero),
-                    TotalCost = Math.Round(metrics.TotalCost, 2, MidpointRounding.AwayFromZero),
+                    ContractValue = RoundMoney(metrics.ContractValue),
+                    RecognizedRevenue = RoundMoney(metrics.RecognizedRevenue),
+                    TotalCost = RoundMoney(metrics.TotalCost),
                     Profit = profit,
                     ProfitMarginPercent = profitMargin,
                     Currency = metrics.Currency
@@ -530,14 +488,10 @@ public class GetProjectDashboardQueryHandler(
         ProjectDashboardSourceItem project,
         ProjectDashboardFinanceSnapshot? finance)
     {
-        var contractValue = project.ContractValue ?? finance?.ContractRevenue ?? 0m;
-        var recognizedRevenue = finance?.RecognizedRevenueCumulative
-            ?? finance?.ContractRevenue
-            ?? 0m;
-        var totalCost = finance?.ActualCostCumulative
-            ?? finance?.BudgetCost
-            ?? 0m;
-        var budgetCost = finance?.BudgetCost ?? 0m;
+        var contractValue = project.ContractValue;
+        var recognizedRevenue = finance?.RecognizedRevenueCumulative;
+        var totalCost = finance?.ActualCostCumulative;
+        var budgetCost = finance?.BudgetCost;
         var currency = !string.IsNullOrWhiteSpace(project.ContractCurrency)
             ? project.ContractCurrency
             : !string.IsNullOrWhiteSpace(finance?.Currency)
@@ -752,10 +706,12 @@ public class GetProjectDashboardQueryHandler(
 
     private record ResolvedPeriod(string PeriodType, DateOnly? FromDate, DateOnly? ToDate, string DisplayText);
 
+    private static decimal? RoundMoney(decimal? value) => value.HasValue ? Math.Round(value.Value, 2, MidpointRounding.AwayFromZero) : null;
+
     private record ProjectFinancialMetrics(
-        decimal ContractValue,
-        decimal RecognizedRevenue,
-        decimal TotalCost,
-        decimal BudgetCost,
+        decimal? ContractValue,
+        decimal? RecognizedRevenue,
+        decimal? TotalCost,
+        decimal? BudgetCost,
         string Currency);
 }

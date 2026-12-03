@@ -7,6 +7,7 @@ namespace Application.Handlers.Projects.DTOs;
 
 public class ProjectContractRequest
 {
+    public ulong? OwnerUserId { get; set; }
     public string ContractNumber { get; set => field = value?.Trim() ?? ""; } = "";
     public string Name { get; set => field = value?.Trim() ?? ""; } = "";
     public string? Description { get; set => field = value?.Trim(); }
@@ -23,6 +24,7 @@ public class ProjectContractRequest
     internal void ApplyTo(ProjectContract contract)
     {
         contract.ContractNumber = ContractNumber;
+        contract.OwnerUserId = OwnerUserId;
         contract.Name = Name;
         contract.Description = Description;
         contract.ContractValue = ContractValue!.Value;

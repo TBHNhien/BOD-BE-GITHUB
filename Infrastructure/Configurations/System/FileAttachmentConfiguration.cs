@@ -8,6 +8,10 @@ public class FileAttachmentConfiguration : IEntityTypeConfiguration<FileAttachme
 {
     public void Configure(EntityTypeBuilder<FileAttachment> builder)
     {
+        builder.HasIndex(e => new { e.OwnerProjectId, e.Id }).IsUnique();
+        builder.HasOne<Domain.Entities.Business.Project>().WithMany().HasForeignKey(e => e.OwnerProjectId).OnDelete(DeleteBehavior.Restrict);
+        builder.ToTable("file_attachments", t => t.HasCheckConstraint("ck_file_attachments_scope",
+            "(access_scope = 'SHARED' AND owner_project_id IS NULL) OR (access_scope = 'PROJECT_PRIVATE' AND owner_project_id IS NOT NULL AND storage_type = 'ProjectPrivate')"));
         builder.HasOne(e => e.Creator)
             .WithMany()
             .HasForeignKey(e => e.CreatorId)

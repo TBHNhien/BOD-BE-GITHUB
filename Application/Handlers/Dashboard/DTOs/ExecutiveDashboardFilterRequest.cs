@@ -17,4 +17,5 @@ public class ExecutiveDashboardFilterRequest
     /// Omitted keeps the original behaviour: the same period one year earlier.
     /// </summary>
     public DashboardCompareMode? CompareMode { get; set; }
+    public string? Currency { get; set => field = value?.Trim().ToUpperInvariant(); }
 }
