@@ -1,7 +1,9 @@
 using Application.Common.Configs;
 using Application.Common.Constants;
 using Application.Interfaces.Persistence;
+using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Repositories.System;
+using Domain.Entities.Business;
 using Domain.Entities.System;
 using Domain.Enums;
 using MediatR;
@@ -17,6 +19,7 @@ public class SeedDefaultDataCommandHandler(
     ISettingRepository settingRepository,
     IPolicyRepository policyRepository,
     IRolePolicyRepository rolePolicyRepository,
+    IOrgUnitRepository orgUnitRepository,
     ILookupNormalizer normalizer,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<SeedDefaultDataCommand>
@@ -40,6 +43,8 @@ public class SeedDefaultDataCommandHandler(
         await SeedUserRoles(users, roles, cancellationToken);
 
         await SeedDefaultSettings(cancellationToken);
+
+        await SeedDefaultOrgUnits(cancellationToken);
 
         await unitOfWork.ExecuteInTransactionAsync(SeedAdminUserAsync, cancellationToken: cancellationToken);
     }
@@ -371,6 +376,108 @@ public class SeedDefaultDataCommandHandler(
 
             await settingRepository.SaveChangesAsync(ct);
         }
+    }
+    #endregion
+
+    #region ORG UNITS
+    private async Task SeedDefaultOrgUnits(CancellationToken ct)
+    {
+        if (await orgUnitRepository.AnyIncludingDeletedAsync(ct))
+            return;
+
+        await unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            var bod = new OrgUnit
+            {
+                Code = "BOD",
+                Name = "Hội đồng quản trị",
+                NameEn = "Board of Directors",
+                Headcount = 0,
+                DisplayOrder = 1,
+                IsActive = true
+            };
+            orgUnitRepository.Add(bod);
+            await orgUnitRepository.SaveChangesAsync(token);
+
+            var ceo = new OrgUnit
+            {
+                Code = "CEO",
+                Name = "Giám đốc điều hành",
+                NameEn = "Chief Executive Officer",
+                ParentId = bod.Id,
+                Headcount = 0,
+                DisplayOrder = 1,
+                IsActive = true
+            };
+            orgUnitRepository.Add(ceo);
+            await orgUnitRepository.SaveChangesAsync(token);
+
+            orgUnitRepository.AddRange(
+            [
+                new OrgUnit
+                {
+                    Code = "BAN_DIEU_HANH",
+                    Name = "BAN ĐIỀU HÀNH",
+                    NameEn = "Executive Management",
+                    ParentId = ceo.Id,
+                    Headcount = 0,
+                    DisplayOrder = 1,
+                    IsActive = true
+                },
+                new OrgUnit
+                {
+                    Code = "KE_TOAN_HCNS_LEGAL",
+                    Name = "KẾ TOÁN & HCNS & LEGAL",
+                    NameEn = "Accounting, HR & Legal",
+                    ParentId = ceo.Id,
+                    Headcount = 0,
+                    DisplayOrder = 2,
+                    IsActive = true
+                },
+                new OrgUnit
+                {
+                    Code = "QLDA_PTSP",
+                    Name = "QUẢN LÝ DỰ ÁN VÀ PHÁT TRIỂN SẢN PHẨM",
+                    NameEn = "Project Management & Product Development",
+                    ParentId = ceo.Id,
+                    Headcount = 0,
+                    DisplayOrder = 3,
+                    IsActive = true
+                },
+                new OrgUnit
+                {
+                    Code = "PROJECT_BASE",
+                    Name = "PROJECT BASE (DỰ ÁN)",
+                    NameEn = "Project Base",
+                    ParentId = ceo.Id,
+                    Headcount = 0,
+                    DisplayOrder = 4,
+                    IsActive = true
+                },
+                new OrgUnit
+                {
+                    Code = "SAAS_MEBIOS",
+                    Name = "SAAS PRODUCT & MEBI-OS",
+                    NameEn = "SaaS Product & Mebi-OS",
+                    ParentId = ceo.Id,
+                    Headcount = 0,
+                    DisplayOrder = 5,
+                    IsActive = true
+                },
+                new OrgUnit
+                {
+                    Code = "KD_CDS_XA_PHUONG",
+                    Name = "Team kinh doanh & chuyển đổi số Xã/Phường",
+                    NameEn = "Sales & Commune/Ward Digital Transformation",
+                    ParentId = ceo.Id,
+                    Headcount = 0,
+                    DisplayOrder = 6,
+                    IsActive = true
+                }
+            ]);
+
+            await orgUnitRepository.SaveChangesAsync(token);
+        }, cancellationToken: ct);
     }
     #endregion
 }
