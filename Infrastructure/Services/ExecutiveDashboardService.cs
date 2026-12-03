@@ -353,8 +353,71 @@ public class ExecutiveDashboardService(
             },
             Summary = summary,
             Departments = departmentBreakdowns,
-            OrgChart = orgChart
+            OrgChart = orgChart,
+            Comparison = new HrComparisonDto
+            {
+                HeadcountAtPeriodEnd = CountEmployedOn(employees, period.ToDate),
+                HeadcountAtComparePeriodEnd = CountEmployedOn(employees, period.CompareToDate),
+                NewHiresInComparePeriod = CountHires(employees, period.CompareFromDate, period.CompareToDate),
+                ResignationsInComparePeriod = CountResignations(employees, period.CompareFromDate, period.CompareToDate)
+            },
+            Monthly = BuildHrMonthly(employees, period.FromDate, period.ToDate),
+            Tenures = BuildHrTenures(employees, period.ToDate)
         };
+    }
+
+    // Quân số theo ngày: vào làm trước hoặc đúng ngày đó và chưa nghỉ (nghỉ việc mà thiếu ngày nghỉ thì không tính).
+    private static bool WasEmployedOn(HrEmployee e, DateOnly day) =>
+        e.JoinDate <= day
+        && (e.ResignDate.HasValue ? e.ResignDate.Value > day : !e.Status.IsResignedOrInactive());
+
+    private static int CountEmployedOn(List<HrEmployee> employees, DateOnly day) =>
+        employees.Count(e => WasEmployedOn(e, day));
+
+    private static int CountHires(List<HrEmployee> employees, DateOnly from, DateOnly to) =>
+        employees.Count(e => e.JoinDate >= from && e.JoinDate <= to);
+
+    private static int CountResignations(List<HrEmployee> employees, DateOnly from, DateOnly to) =>
+        employees.Count(e => e.Status.IsResignedOrInactive()
+                             && e.ResignDate.HasValue
+                             && e.ResignDate.Value >= from
+                             && e.ResignDate.Value <= to);
+
+    private static List<HrMonthlyPointDto> BuildHrMonthly(List<HrEmployee> employees, DateOnly from, DateOnly to)
+    {
+        var points = new List<HrMonthlyPointDto>();
+        var cursor = new DateOnly(from.Year, from.Month, 1);
+        // Tối đa 24 tháng để khoảng tùy chọn rất dài không làm nặng truy vấn.
+        while (cursor <= to && points.Count < 24)
+        {
+            var monthEnd = new DateOnly(cursor.Year, cursor.Month, DateTime.DaysInMonth(cursor.Year, cursor.Month));
+            var opening = CountEmployedOn(employees, cursor.AddDays(-1));
+            var closing = CountEmployedOn(employees, monthEnd);
+            var resignations = CountResignations(employees, cursor, monthEnd);
+            var average = (opening + closing) / 2m;
+            points.Add(new HrMonthlyPointDto
+            {
+                Month = cursor,
+                Headcount = closing,
+                NewHires = CountHires(employees, cursor, monthEnd),
+                Resignations = resignations,
+                AttritionPercent = average > 0 ? Math.Round(resignations / average * 100m, 1) : 0m
+            });
+            cursor = cursor.AddMonths(1);
+        }
+        return points;
+    }
+
+    private static List<HrTenureBucketDto> BuildHrTenures(List<HrEmployee> employees, DateOnly asOf)
+    {
+        var present = employees.Where(e => WasEmployedOn(e, asOf)).ToList();
+        int Years(HrEmployee e) => asOf.DayNumber - e.JoinDate.DayNumber;
+        return
+        [
+            new HrTenureBucketDto { Code = "Over2Years", EmployeeCount = present.Count(e => Years(e) >= 730) },
+            new HrTenureBucketDto { Code = "From1To2Years", EmployeeCount = present.Count(e => Years(e) >= 365 && Years(e) < 730) },
+            new HrTenureBucketDto { Code = "Under1Year", EmployeeCount = present.Count(e => Years(e) < 365) }
+        ];
     }
 
     private static List<HrOrgChartNodeDto> BuildOrgChart(List<HrEmployee> activeEmployees)

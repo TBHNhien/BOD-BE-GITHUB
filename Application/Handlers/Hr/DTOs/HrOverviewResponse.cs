@@ -8,6 +8,36 @@ public class ExecutiveHrOverviewResponse
     public HrSummaryDto Summary { get; set; } = new();
     public List<HrDepartmentHeadcountDto> Departments { get; set; } = [];
     public List<HrOrgChartNodeDto> OrgChart { get; set; } = [];
+    public HrComparisonDto Comparison { get; set; } = new();
+    public List<HrMonthlyPointDto> Monthly { get; set; } = [];
+    public List<HrTenureBucketDto> Tenures { get; set; } = [];
+}
+
+/// <summary>Quân số cuối kỳ này / kỳ trước và tuyển mới, nghỉ việc của kỳ so sánh.</summary>
+public class HrComparisonDto
+{
+    public int HeadcountAtPeriodEnd { get; set; }
+    public int HeadcountAtComparePeriodEnd { get; set; }
+    public int NewHiresInComparePeriod { get; set; }
+    public int ResignationsInComparePeriod { get; set; }
+}
+
+/// <summary>Một tháng trong kỳ: quân số cuối tháng, tuyển mới, nghỉ việc, tỷ lệ nghỉ việc (%) theo quân số bình quân.</summary>
+public class HrMonthlyPointDto
+{
+    /// <summary>Ngày đầu tháng.</summary>
+    public DateOnly Month { get; set; }
+    public int Headcount { get; set; }
+    public int NewHires { get; set; }
+    public int Resignations { get; set; }
+    public decimal AttritionPercent { get; set; }
+}
+
+/// <summary>Nhóm thâm niên của nhân sự đang làm tại cuối kỳ: Under1Year, From1To2Years, Over2Years.</summary>
+public class HrTenureBucketDto
+{
+    public string Code { get; set; } = string.Empty;
+    public int EmployeeCount { get; set; }
 }
 
 public class HrSummaryDto
