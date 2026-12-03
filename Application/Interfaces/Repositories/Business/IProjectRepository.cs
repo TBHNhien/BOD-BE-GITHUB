@@ -37,6 +37,7 @@ public interface IProjectRepository : IBaseRepository<Project>
     Task<List<ProjectPhaseResponse>> GetPhasesAsync(ulong projectId, CancellationToken cancellationToken);
     Task<ProjectPhaseResponse?> GetPhaseResponseAsync(ulong projectId, ulong phaseId, CancellationToken cancellationToken);
     Task<bool> HasPhaseConflictAsync(ulong projectId, ulong? phaseId, string code, int sequence, CancellationToken cancellationToken);
+    Task<(string NextCode, int NextSequence)> GetNextPhaseIdentityAsync(ulong projectId, CancellationToken cancellationToken);
     void AddPhase(ProjectPhase phase);
     void RemovePhase(ProjectPhase phase);
     Task<bool> HasPhaseFinanceAsync(ulong phaseId, CancellationToken cancellationToken);

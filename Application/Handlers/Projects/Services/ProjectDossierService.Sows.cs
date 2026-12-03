@@ -17,6 +17,12 @@ public partial class ProjectDossierService
                     throw Conflict("Không đổi số SoW đã có phiên bản xác nhận.");
                 sow.Number = Text(r.Number); sow.NormalizedNumber = Number(r.Number);
             }
+            if (!r.SowId.HasValue && Text(sow.Number) == null)
+            {
+                var generated = await dossier.NextSowNumberAsync(s.Project.Id, token);
+                sow.Number = generated;
+                sow.NormalizedNumber = Number(generated);
+            }
             await CheckNumberAsync(ProjectDocumentKind.SOW_VERSION, s, sow.Number, r.SowId, token);
             if (!r.SowId.HasValue) { dossier.AddSow(sow); await dossier.SaveAsync(token); }
             ProjectSowVersion v;
@@ -93,6 +99,12 @@ public partial class ProjectDossierService
                 case ProjectDocumentOperation.CONFIRM:
                     if (v.Status is not (ProjectSowVersionStatus.DRAFT or ProjectSowVersionStatus.PENDING_CONFIRMATION))
                         throw Conflict("Phiên bản không ở trạng thái có thể xác nhận.");
+                    if (Text(sow.Number) == null)
+                    {
+                        var generated = await dossier.NextSowNumberAsync(s.Project.Id, token);
+                        sow.Number = generated;
+                        sow.NormalizedNumber = Number(generated);
+                    }
                     CheckNumberRequired(sow.Number);
                     if (Contract(s).Status is not (ProjectContractStatus.SIGNED or ProjectContractStatus.EFFECTIVE))
                         throw Conflict("Cần hợp đồng đã ký trước khi xác nhận SoW.");

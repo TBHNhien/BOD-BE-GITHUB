@@ -1,3 +1,4 @@
+using System.Globalization;
 using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
@@ -53,6 +54,35 @@ public class ProjectDossierRepository(MebiCoreDbContext db) : IProjectDossierRep
     {
         using var scope = db.DisableSoftDelete();
         return (await db.ProjectContractAddenda.Where(a => a.ProjectId == projectId).MaxAsync(a => (int?)a.ApplicationOrder, ct) ?? 0) + 1;
+    }
+    public async Task<string> NextSowNumberAsync(ulong projectId, CancellationToken ct)
+    {
+        using var scope = db.DisableSoftDelete();
+        var existing = await db.ProjectSows.AsNoTracking()
+            .Where(x => x.ProjectId == projectId && x.NormalizedNumber != null)
+            .Select(x => x.NormalizedNumber!)
+            .ToListAsync(ct);
+
+        var existingSet = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
+        var nextNumber = 1;
+        foreach (var number in existingSet)
+        {
+            if (number.StartsWith("SOW-", StringComparison.OrdinalIgnoreCase) &&
+                int.TryParse(number[4..], NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) &&
+                parsed >= nextNumber)
+            {
+                nextNumber = parsed + 1;
+            }
+        }
+
+        string candidate;
+        do
+        {
+            candidate = $"SOW-{nextNumber:D2}";
+            nextNumber++;
+        } while (existingSet.Contains(candidate));
+
+        return candidate;
     }
     public async Task<int> NextSowVersionNumberAsync(ulong sowId, CancellationToken ct)
     {
