@@ -830,8 +830,16 @@ public class ExecutiveDashboardService(
 
                 fromDate = new DateOnly(year, startMonth, 1);
                 toDate = new DateOnly(year, endMonth, DateTime.DaysInMonth(year, endMonth));
-                compareFromDate = fromDate.AddYears(-1);
-                compareToDate = toDate.AddYears(-1);
+                if (filter.CompareMode == DashboardCompareMode.PreviousPeriod)
+                {
+                    compareFromDate = fromDate.AddMonths(-3);
+                    compareToDate = fromDate.AddDays(-1);
+                }
+                else
+                {
+                    compareFromDate = fromDate.AddYears(-1);
+                    compareToDate = toDate.AddYears(-1);
+                }
                 displayText = $"Quý {quarter}/{year}";
                 break;
             }
@@ -873,8 +881,16 @@ public class ExecutiveDashboardService(
                 fromDate = new DateOnly(year, month, 1);
                 toDate = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
 
-                compareFromDate = new DateOnly(year - 1, month, 1);
-                compareToDate = new DateOnly(year - 1, month, DateTime.DaysInMonth(year - 1, month));
+                if (filter.CompareMode == DashboardCompareMode.PreviousPeriod)
+                {
+                    compareFromDate = fromDate.AddMonths(-1);
+                    compareToDate = fromDate.AddDays(-1);
+                }
+                else
+                {
+                    compareFromDate = new DateOnly(year - 1, month, 1);
+                    compareToDate = new DateOnly(year - 1, month, DateTime.DaysInMonth(year - 1, month));
+                }
                 displayText = $"Tháng {month:D2}/{year}";
                 break;
             }

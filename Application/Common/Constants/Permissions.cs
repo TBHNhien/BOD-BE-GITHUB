@@ -139,6 +139,38 @@ public static class Permissions
         public const string Delete = "CompanyExpenseCategory.Delete";
     }
 
+    /// <summary>Manual monthly figures (finance, accounting, HR, SaaS cost) that feed the executive dashboards.</summary>
+    public static class MonthlyMetric
+    {
+        public const string ReadAll = "MonthlyMetric.ReadAll";
+        public const string Update = "MonthlyMetric.Update";
+    }
+
+    public static class PlannedExpense
+    {
+        public const string ReadAll = "PlannedExpense.ReadAll";
+        public const string Create = "PlannedExpense.Create";
+        public const string Update = "PlannedExpense.Update";
+        public const string Delete = "PlannedExpense.Delete";
+        public const string Approve = "PlannedExpense.Approve";
+    }
+
+    public static class PaymentMilestone
+    {
+        public const string ReadAll = "PaymentMilestone.ReadAll";
+        public const string Create = "PaymentMilestone.Create";
+        public const string Update = "PaymentMilestone.Update";
+        public const string Delete = "PaymentMilestone.Delete";
+    }
+
+    public static class SaasSubscription
+    {
+        public const string ReadAll = "SaasSubscription.ReadAll";
+        public const string Create = "SaasSubscription.Create";
+        public const string Update = "SaasSubscription.Update";
+        public const string Delete = "SaasSubscription.Delete";
+    }
+
     public static class Industry
     {
         public const string Read = "Industry.Read";
@@ -242,6 +274,10 @@ public static class Permissions
                 "Project" => ("Dự án", "Projects", 70),
                 "CompanyExpense" => ("Chi phí doanh nghiệp", "Company expenses", 80),
                 "CompanyExpenseCategory" => ("Nhóm chi phí", "Expense categories", 85),
+                "MonthlyMetric" => ("Số liệu nhập theo tháng", "Monthly figures", 86),
+                "PlannedExpense" => ("Dự chi", "Planned expenses", 87),
+                "PaymentMilestone" => ("Lịch thu tiền", "Payment milestones", 88),
+                "SaasSubscription" => ("Thuê bao SaaS", "SaaS subscriptions", 89),
                 "Industry" => ("Lĩnh vực", "Industries", 90),
                 "Partner" => ("Đối tác", "Partners", 100),
                 "Dashboard" => ("Tổng quan", "Dashboard", 110),
@@ -306,6 +342,25 @@ public static class Permissions
             Define(CompanyExpenseCategory.Create, "Tạo nhóm chi phí", "Create expense category", "CompanyExpenseCategory"),
             Define(CompanyExpenseCategory.Update, "Cập nhật nhóm chi phí", "Update expense category", "CompanyExpenseCategory"),
             Define(CompanyExpenseCategory.Delete, "Xóa nhóm chi phí", "Delete expense category", "CompanyExpenseCategory"),
+
+            Define(MonthlyMetric.ReadAll, "Xem số liệu nhập theo tháng", "View monthly figures", "MonthlyMetric"),
+            Define(MonthlyMetric.Update, "Nhập và cập nhật số liệu theo tháng", "Enter and update monthly figures", "MonthlyMetric"),
+
+            Define(PlannedExpense.ReadAll, "Xem danh sách dự chi", "View planned expenses", "PlannedExpense"),
+            Define(PlannedExpense.Create, "Tạo khoản dự chi", "Create planned expense", "PlannedExpense"),
+            Define(PlannedExpense.Update, "Cập nhật khoản dự chi", "Update planned expense", "PlannedExpense"),
+            Define(PlannedExpense.Delete, "Xóa khoản dự chi", "Delete planned expense", "PlannedExpense"),
+            Define(PlannedExpense.Approve, "Duyệt hoặc từ chối khoản dự chi", "Approve or reject planned expense", "PlannedExpense"),
+
+            Define(PaymentMilestone.ReadAll, "Xem lịch thu tiền", "View payment milestones", "PaymentMilestone"),
+            Define(PaymentMilestone.Create, "Tạo đợt thu tiền", "Create payment milestone", "PaymentMilestone"),
+            Define(PaymentMilestone.Update, "Cập nhật đợt thu tiền", "Update payment milestone", "PaymentMilestone"),
+            Define(PaymentMilestone.Delete, "Xóa đợt thu tiền", "Delete payment milestone", "PaymentMilestone"),
+
+            Define(SaasSubscription.ReadAll, "Xem thuê bao SaaS", "View SaaS subscriptions", "SaasSubscription"),
+            Define(SaasSubscription.Create, "Tạo thuê bao SaaS", "Create SaaS subscription", "SaasSubscription"),
+            Define(SaasSubscription.Update, "Cập nhật thuê bao SaaS", "Update SaaS subscription", "SaasSubscription"),
+            Define(SaasSubscription.Delete, "Xóa thuê bao SaaS", "Delete SaaS subscription", "SaasSubscription"),
 
             Define(Industry.Read, "Xem lĩnh vực", "View industry", "Industry"),
             Define(Industry.ReadAll, "Xem danh sách lĩnh vực", "View industries", "Industry"),

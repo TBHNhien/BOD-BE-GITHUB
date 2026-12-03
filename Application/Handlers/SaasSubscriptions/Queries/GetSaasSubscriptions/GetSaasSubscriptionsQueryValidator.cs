@@ -1,0 +1,12 @@
+using FluentValidation;
+
+namespace Application.Handlers.SaasSubscriptions.Queries.GetSaasSubscriptions;
+
+public class GetSaasSubscriptionsQueryValidator : AbstractValidator<GetSaasSubscriptionsQuery>
+{
+    public GetSaasSubscriptionsQueryValidator()
+    {
+        RuleFor(x => x.Status).IsInEnum();
+        RuleFor(x => x.ProductId).InclusiveBetween(1UL, (ulong)long.MaxValue);
+    }
+}
