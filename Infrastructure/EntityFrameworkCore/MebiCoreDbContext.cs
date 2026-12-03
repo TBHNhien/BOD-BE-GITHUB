@@ -188,6 +188,11 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<ProductAiUsage> ProductAiUsages { get; set; }
     public DbSet<CompanyExpense> CompanyExpenses { get; set; }
     public DbSet<CompanyExpenseCategory> CompanyExpenseCategories { get; set; }
+    public DbSet<MonthlyMetricSheet> MonthlyMetricSheets { get; set; }
+    public DbSet<MonthlyMetricValue> MonthlyMetricValues { get; set; }
+    public DbSet<PlannedExpense> PlannedExpenses { get; set; }
+    public DbSet<PaymentMilestone> PaymentMilestones { get; set; }
+    public DbSet<SaasSubscription> SaasSubscriptions { get; set; }
     public DbSet<HrDepartment> HrDepartments { get; set; }
     public DbSet<HrEmployee> HrEmployees { get; set; }
     public DbSet<HrSyncLog> HrSyncLogs { get; set; }

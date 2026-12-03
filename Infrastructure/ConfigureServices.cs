@@ -80,6 +80,10 @@ public static class ConfigureServices
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<ICompanyExpenseRepository, CompanyExpenseRepository>();
         services.AddScoped<ICompanyExpenseCategoryRepository, CompanyExpenseCategoryRepository>();
+        services.AddScoped<IMonthlyMetricSheetRepository, MonthlyMetricSheetRepository>();
+        services.AddScoped<IPlannedExpenseRepository, PlannedExpenseRepository>();
+        services.AddScoped<IPaymentMilestoneRepository, PaymentMilestoneRepository>();
+        services.AddScoped<ISaasSubscriptionRepository, SaasSubscriptionRepository>();
         services.AddScoped<IPartnerRepository, PartnerRepository>();
         services.AddScoped<IIndustryRepository, IndustryRepository>();
         services.AddScoped<IHrDepartmentRepository, HrDepartmentRepository>();

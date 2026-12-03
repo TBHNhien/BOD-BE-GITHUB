@@ -1,0 +1,80 @@
+using System.Linq.Expressions;
+using Application.Common.Extensions;
+using Application.Handlers.PlannedExpenses.DTOs;
+using Application.Interfaces.Repositories.Business;
+using Domain.Entities.Business;
+using Domain.Enums;
+using Infrastructure.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Repositories.Business;
+
+public class MonthlyMetricSheetRepository(IDbContextResolver dbContextResolver)
+    : BaseRepository<MonthlyMetricSheet>(dbContextResolver), IMonthlyMetricSheetRepository
+{
+    public async Task<MonthlyMetricSheet?> GetForUpdateAsync(
+        DateOnly periodStart, MonthlyMetricSection section, CancellationToken cancellationToken)
+    {
+        var sectionCode = section.ToString();
+        var sheet = await GetDbContext().MonthlyMetricSheets
+            .FromSql($"SELECT * FROM monthly_metric_sheets WHERE period_start = {periodStart} AND section = {sectionCode} FOR UPDATE")
+            .FirstOrDefaultAsync(cancellationToken);
+        if (sheet != null)
+            await GetDbContext().Entry(sheet).Collection(x => x.Values).LoadAsync(cancellationToken);
+        return sheet;
+    }
+
+    public void MarkModified(MonthlyMetricSheet sheet)
+    {
+        var entry = GetDbContext().Entry(sheet);
+        if (entry.State == EntityState.Unchanged)
+            entry.State = EntityState.Modified;
+    }
+
+    public Task<List<MonthlyMetricSheet>> GetRangeAsync(
+        DateOnly from, DateOnly to, MonthlyMetricSection? section, CancellationToken cancellationToken) =>
+        GetDbContext().MonthlyMetricSheets
+            .AsNoTracking()
+            .Include(x => x.Values)
+            .Where(x => x.PeriodStart >= from && x.PeriodStart <= to && (section == null || x.Section == section))
+            .OrderBy(x => x.PeriodStart).ThenBy(x => x.Section)
+            .ToListAsync(cancellationToken);
+}
+
+public class PlannedExpenseRepository(IDbContextResolver dbContextResolver)
+    : BaseRepository<PlannedExpense>(dbContextResolver), IPlannedExpenseRepository
+{
+    public Task<PlannedExpense?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken) =>
+        GetDbContext().PlannedExpenses
+            .FromSql($"SELECT * FROM planned_expenses WHERE id = {checked((long)id)} AND deleted_at IS NULL FOR UPDATE")
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<List<PlannedExpenseResponse>> GetListForReportingAsync(
+        Expression<Func<PlannedExpense, bool>> predicate, CancellationToken cancellationToken)
+    {
+        // Keep expenses whose category was deleted later, but never a deleted expense.
+        using var scope = GetDbContext().DisableSoftDelete();
+        return await GetAllAsync<PlannedExpenseResponse>(
+            predicate: predicate.AndAlso(x => x.DeletedAt == null),
+            orderBy: q => q.OrderBy(x => x.DueDate).ThenBy(x => x.Id),
+            asNoTracking: true, cancellationToken: cancellationToken);
+    }
+}
+
+public class PaymentMilestoneRepository(IDbContextResolver dbContextResolver)
+    : BaseRepository<PaymentMilestone>(dbContextResolver), IPaymentMilestoneRepository
+{
+    public Task<PaymentMilestone?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken) =>
+        GetDbContext().PaymentMilestones
+            .FromSql($"SELECT * FROM payment_milestones WHERE id = {checked((long)id)} AND deleted_at IS NULL FOR UPDATE")
+            .FirstOrDefaultAsync(cancellationToken);
+}
+
+public class SaasSubscriptionRepository(IDbContextResolver dbContextResolver)
+    : BaseRepository<SaasSubscription>(dbContextResolver), ISaasSubscriptionRepository
+{
+    public Task<SaasSubscription?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken) =>
+        GetDbContext().SaasSubscriptions
+            .FromSql($"SELECT * FROM saas_subscriptions WHERE id = {checked((long)id)} AND deleted_at IS NULL FOR UPDATE")
+            .FirstOrDefaultAsync(cancellationToken);
+}

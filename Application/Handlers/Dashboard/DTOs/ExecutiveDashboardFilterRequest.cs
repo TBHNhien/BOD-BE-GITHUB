@@ -11,4 +11,10 @@ public class ExecutiveDashboardFilterRequest
     public int? Quarter { get; set; }
     public int? Month { get; set; }
     public DateOnly? SpecificDay { get; set; }
+
+    /// <summary>
+    /// Which period the growth figures compare against for a month or a quarter.
+    /// Omitted keeps the original behaviour: the same period one year earlier.
+    /// </summary>
+    public DashboardCompareMode? CompareMode { get; set; }
 }
