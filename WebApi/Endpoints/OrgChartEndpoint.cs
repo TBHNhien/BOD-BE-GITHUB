@@ -5,6 +5,7 @@ using Application.Common.Models;
 using Application.Handlers.OrgUnits.Commands.CreateOrgUnit;
 using Application.Handlers.OrgUnits.Commands.DeleteOrgUnit;
 using Application.Handlers.OrgUnits.Commands.UpdateOrgUnit;
+using Application.Handlers.OrgUnits.Commands.UpdateOrgUnitActive;
 using Application.Handlers.OrgUnits.Commands.UpdateOrgUnitHeadcount;
 using Application.Handlers.OrgUnits.DTOs;
 using Application.Handlers.OrgUnits.Queries.GetOrgChart;
@@ -81,6 +82,15 @@ public class OrgChartEndpoint : IEndpoint
             .WithName("OrgChart.UpdateUnitHeadcount")
             .WithSummary("Update unit headcount")
             .Accepts<UpdateOrgUnitHeadcountCommand>("application/json")
+            .Produces<AppResponse>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPatch("/units/{id}/active", UpdateOrgUnitActiveAsync)
+            .RequireAuthorization(Permissions.OrgUnit.Update)
+            .WithName("OrgChart.UpdateUnitActive")
+            .WithSummary("Update unit active status")
+            .Accepts<UpdateOrgUnitActiveCommand>("application/json")
             .Produces<AppResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -163,6 +173,18 @@ public class OrgChartEndpoint : IEndpoint
     private static async Task<IResult> UpdateOrgUnitHeadcountAsync(
         [FromRoute] ulong id,
         [FromBody] UpdateOrgUnitHeadcountCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> UpdateOrgUnitActiveAsync(
+        [FromRoute] ulong id,
+        [FromBody] UpdateOrgUnitActiveCommand request,
         IMediator mediator,
         HttpContext context,
         CancellationToken cancellationToken)
