@@ -29,7 +29,7 @@ public class ProjectDashboardSummaryDto
     public int PlannedProjects { get; set; }
     public int OnHoldProjects { get; set; }
     public int CancelledProjects { get; set; }
-    public decimal AverageProfitMarginPercent { get; set; }
+    public decimal? AverageProfitMarginPercent { get; set; }
 }
 
 public class ProjectIndustryBreakdownItemDto
@@ -60,23 +60,27 @@ public class ProjectProgressTrendPointDto
 
 public class ProjectPortfolioFinancialOverviewDto
 {
-    public decimal TotalContractValue { get; set; }
-    public decimal TotalRecognizedRevenue { get; set; }
-    public decimal TotalCost { get; set; }
-    public decimal TotalBudgetCost { get; set; }
-    public decimal GrossProfit { get; set; }
-    public decimal GrossMarginPercent { get; set; }
+    public bool IsComplete { get; set; }
+    public int MissingFinancialDataCount { get; set; }
+    public List<ProjectPortfolioFinancialOverviewDto> ByCurrency { get; set; } = [];
+    public decimal? TotalContractValue { get; set; }
+    public decimal? TotalRecognizedRevenue { get; set; }
+    public decimal? TotalCost { get; set; }
+    public decimal? TotalBudgetCost { get; set; }
+    public decimal? GrossProfit { get; set; }
+    public decimal? GrossMarginPercent { get; set; }
     public string Currency { get; set; } = "VND";
 }
 
 public class ProjectFinancialTrendPointDto
 {
+    public bool IsCumulative { get; set; } = true;
     public string Label { get; set; } = string.Empty;
     public int Year { get; set; }
     public int Month { get; set; }
-    public decimal Revenue { get; set; }
-    public decimal Cost { get; set; }
-    public decimal Profit { get; set; }
+    public decimal? Revenue { get; set; }
+    public decimal? Cost { get; set; }
+    public decimal? Profit { get; set; }
 }
 
 public class ProjectScheduleHealthDto
@@ -127,11 +131,11 @@ public class ProjectDashboardFeaturedItemDto
     public DateOnly? PlannedEndDate { get; set; }
     public DateOnly? ActualEndDate { get; set; }
     public decimal ProgressPercent { get; set; }
-    public decimal ContractValue { get; set; }
-    public decimal RecognizedRevenue { get; set; }
-    public decimal TotalCost { get; set; }
-    public decimal Profit { get; set; }
-    public decimal ProfitMarginPercent { get; set; }
+    public decimal? ContractValue { get; set; }
+    public decimal? RecognizedRevenue { get; set; }
+    public decimal? TotalCost { get; set; }
+    public decimal? Profit { get; set; }
+    public decimal? ProfitMarginPercent { get; set; }
     public string Currency { get; set; } = "VND";
 }
 

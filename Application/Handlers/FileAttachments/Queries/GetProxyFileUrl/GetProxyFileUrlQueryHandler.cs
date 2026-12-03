@@ -11,6 +11,8 @@ public class GetProxyFileUrlQueryHandler(
     public Task<string?> Handle(GetProxyFileUrlQuery request, CancellationToken cancellationToken)
     {
         // Mặc định luôn sử dụng Azure Blob Storage theo thiết kế dự án
+        if (request.FilePath.TrimStart('/').StartsWith("project-private/", StringComparison.OrdinalIgnoreCase))
+            return Task.FromResult<string?>(null);
         var storage = storageServices.FirstOrDefault(s => s.StorageType == StorageTypeEnum.Azure);
         if (storage == null) return Task.FromResult<string?>(null);
 

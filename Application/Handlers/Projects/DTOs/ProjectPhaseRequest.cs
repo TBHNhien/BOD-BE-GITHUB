@@ -8,6 +8,7 @@ namespace Application.Handlers.Projects.DTOs;
 
 public class ProjectPhaseRequest
 {
+    public long ExpectedProjectRevision { get; set; }
     private readonly HashSet<string> _specified = [];
 
     public string? Code { get; set => field = Track(value?.Trim()); }
@@ -22,6 +23,10 @@ public class ProjectPhaseRequest
     public DateOnly? ActualEndDate { get; set => field = Track(value); }
     public DateOnly? AcceptedDate { get; set => field = Track(value); }
     public string? Notes { get; set => field = Track(value?.Trim()); }
+    public ulong? OwnerUserId { get; set => field = Track(value); }
+    public string? BlockerSummary { get; set => field = Track(value?.Trim()); }
+    public string? NextAction { get; set => field = Track(value?.Trim()); }
+    public DateOnly? NextActionDueDate { get; set => field = Track(value); }
 
     internal bool Specifies(string property) => _specified.Contains(property);
 
@@ -45,6 +50,10 @@ public class ProjectPhaseRequest
         if (Specifies(nameof(ActualEndDate))) phase.ActualEndDate = ActualEndDate;
         if (Specifies(nameof(AcceptedDate))) phase.AcceptedDate = AcceptedDate;
         if (Specifies(nameof(Notes))) phase.Notes = Notes;
+        if (Specifies(nameof(OwnerUserId))) phase.OwnerUserId = OwnerUserId;
+        if (Specifies(nameof(BlockerSummary))) phase.BlockerSummary = BlockerSummary;
+        if (Specifies(nameof(NextAction))) phase.NextAction = NextAction;
+        if (Specifies(nameof(NextActionDueDate))) phase.NextActionDueDate = NextActionDueDate;
     }
 }
 
@@ -64,6 +73,9 @@ internal class ProjectPhaseRequestValidator : AbstractValidator<ProjectPhaseRequ
             .When(x => creating || x.Specifies(nameof(x.ProgressPercent)));
         RuleFor(x => x.Description).ProjectText(2000);
         RuleFor(x => x.Notes).ProjectText(2000);
+        RuleFor(x => x.BlockerSummary).ProjectText(2000);
+        RuleFor(x => x.NextAction).ProjectText(2000);
+        RuleFor(x => x.OwnerUserId).InclusiveBetween(1UL, (ulong)long.MaxValue).When(x => x.OwnerUserId.HasValue);
     }
 }
 

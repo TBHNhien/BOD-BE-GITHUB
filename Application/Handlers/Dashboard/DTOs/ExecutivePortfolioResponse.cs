@@ -12,8 +12,8 @@ public class ExecutivePortfolioResponse
 
 public class ProjectPortfolioSummaryDto
 {
-    public decimal TotalPipelineRevenue { get; set; }
-    public decimal AcceptedRevenue { get; set; }
+    public decimal? TotalPipelineRevenue { get; set; }
+    public decimal? AcceptedRevenue { get; set; }
     public int AtRiskCount { get; set; }
     public int DelayedCount { get; set; }
     public int OnTrackCount { get; set; }
@@ -21,6 +21,15 @@ public class ProjectPortfolioSummaryDto
     public int HighRiskCount { get; set; }
     public int TotalProjectCount { get; set; }
     public string Currency { get; set; } = "VND";
+    public List<ProjectPortfolioCurrencyDto> ByCurrency { get; set; } = [];
+}
+
+public class ProjectPortfolioCurrencyDto
+{
+    public string Currency { get; set; } = "VND";
+    public decimal? ContractValue { get; set; }
+    public decimal? AcceptedValue { get; set; }
+    public int ProjectCount { get; set; }
 }
 
 public class ProjectPortfolioItemDto
@@ -29,7 +38,8 @@ public class ProjectPortfolioItemDto
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string IndustryName { get; set; } = string.Empty; // e.g. "Enterprise", "Product Lab"
-    public decimal ContractRevenue { get; set; }
+    public decimal? ContractRevenue { get; set; }
+    public string Currency { get; set; } = "VND";
     public decimal ProgressPercent { get; set; }
     public string ScheduleStatus { get; set; } = string.Empty; // e.g. "ON_TRACK", "AT_RISK", "DELAYED", "NOT_ASSESSED"
     public string Status { get; set; } = string.Empty; // e.g. "PLANNED", "IN_PROGRESS", "ON_HOLD", "ACCEPTED", "CANCELLED"

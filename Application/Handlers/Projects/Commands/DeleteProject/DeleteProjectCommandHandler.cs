@@ -17,8 +17,10 @@ public class DeleteProjectCommandHandler(IProjectRepository projectRepository, I
             var project = await projectRepository.GetForUpdateAsync(request.Id, false, false, ct);
             if (project == null)
                 return AppResponse.Fail(MessageConstants.Project.NotFound, statusCode: HttpStatusCode.NotFound);
+            Application.Common.Helpers.ProjectRevisionGuard.Check(project, request.ExpectedProjectRevision);
 
             projectRepository.Remove(project);
+            project.Revision++;
             return AppResponse.Success();
         }, cancellationToken: cancellationToken);
     }

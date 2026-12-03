@@ -61,6 +61,7 @@ public static class ConfigureServices
         services.AddSingleton<IRefreshTokenCachingService, RefreshTokenCachingService>();
         services.AddSingleton<IHelperService, HelperService>();
         services.AddSingleton<IStorageService, LocalStorageService>();
+        services.AddSingleton<IStorageService, ProjectPrivateStorageService>();
         services.AddSingleton<IStorageService, ExternalStorageService>();
         services.AddSingleton<IStorageService, AzureBlobStorageService>();
         services.AddSingleton<IFileService, FileService>();
@@ -78,6 +79,7 @@ public static class ConfigureServices
         services.AddScoped<IProductAiModelRepository, ProductAiModelRepository>();
         services.AddScoped<IProductAiUsageRepository, ProductAiUsageRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
+        services.AddScoped<IProjectDossierRepository, ProjectDossierRepository>();
         services.AddScoped<ICompanyExpenseRepository, CompanyExpenseRepository>();
         services.AddScoped<ICompanyExpenseCategoryRepository, CompanyExpenseCategoryRepository>();
         services.AddScoped<IMonthlyMetricSheetRepository, MonthlyMetricSheetRepository>();

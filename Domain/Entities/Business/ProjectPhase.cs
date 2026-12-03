@@ -18,6 +18,13 @@ public class ProjectPhase : ModificationAuditedEntity
     public DateOnly? ActualEndDate { get; set; }
     public DateOnly? AcceptedDate { get; set; }
     public string? Notes { get; set; }
+    public ulong? OwnerUserId { get; set; }
+    public string? BlockerSummary { get; set; }
+    public string? NextAction { get; set; }
+    public DateOnly? NextActionDueDate { get; set; }
+    public DateTime? SituationUpdatedAt { get; set; }
+    public ulong? SituationUpdatedByUserId { get; set; }
+    public ulong? FinalAcceptanceId { get; set; }
 
     public Project Project { get; set; } = null!;
     public IList<ProjectPhaseFinance> Finances { get; set; } = [];

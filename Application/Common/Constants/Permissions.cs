@@ -114,6 +114,9 @@ public static class Permissions
 
     public static class Project
     {
+        public const string DocumentConfirm = "Project.DocumentConfirm";
+        public const string DocumentCorrect = "Project.DocumentCorrect";
+        public const string FinanceUpdate = "Project.FinanceUpdate";
         public const string Read = "Project.Read";
         public const string ReadAll = "Project.ReadAll";
         public const string Create = "Project.Create";
@@ -326,6 +329,9 @@ public static class Permissions
             Define(Product.Delete, "Xóa sản phẩm", "Delete product", "Product"),
 
             Define(Project.Read, "Xem dự án", "View project", "Project"),
+            Define(Project.DocumentConfirm, "Xác nhận hồ sơ và nghiệm thu dự án", "Confirm project documents and acceptance", "Project"),
+            Define(Project.DocumentCorrect, "Điều chỉnh hồ sơ đã xác nhận", "Correct confirmed project documents", "Project"),
+            Define(Project.FinanceUpdate, "Cập nhật số liệu tài chính dự án", "Update project finance", "Project"),
             Define(Project.ReadAll, "Xem danh sách dự án", "View projects", "Project"),
             Define(Project.Create, "Tạo dự án", "Create project", "Project"),
             Define(Project.Update, "Cập nhật dự án", "Update project", "Project"),

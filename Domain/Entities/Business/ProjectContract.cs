@@ -17,6 +17,17 @@ public class ProjectContract : ModificationAuditedEntity
     public ProjectContractStatus Status { get; set; }
     public string? PaymentTerms { get; set; }
     public string? Notes { get; set; }
+    public ulong? OwnerUserId { get; set; }
+    public string? OurSignerName { get; set; }
+    public string? OurSignerTitle { get; set; }
+    public string? CustomerSignerName { get; set; }
+    public string? CustomerSignerTitle { get; set; }
+    public string? MissingSignedCopyReason { get; set; }
+    public ulong? ConfirmedByUserId { get; set; }
+    public DateTime? ConfirmedAt { get; set; }
+    public string? LastCorrectionReason { get; set; }
+    public IList<ProjectContractAddendum> Addenda { get; set; } = [];
+    public IList<ProjectContractFile> Files { get; set; } = [];
 
     public Project Project { get; set; } = null!;
 

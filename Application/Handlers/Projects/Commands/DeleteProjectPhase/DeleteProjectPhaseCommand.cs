@@ -6,6 +6,7 @@ namespace Application.Handlers.Projects.Commands.DeleteProjectPhase;
 
 public class DeleteProjectPhaseCommand : IRequest<AppResponse>
 {
+    public long ExpectedProjectRevision { get; set; }
     [JsonIgnore]
     public ulong ProjectId { get; set; }
 

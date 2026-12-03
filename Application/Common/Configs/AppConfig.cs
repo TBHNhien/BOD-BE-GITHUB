@@ -8,6 +8,7 @@ public class AppConfig
     public string? SelfUrl { get; set; }
     public string? FrontendBaseUrl { get; set; }
     public required string DataFolderPath { get; set; }
+    public string? ProjectDocumentsPath { get; set; }
     public required string BackupDbPath { get; set; }
     public required List<string> BackupDbToEmails { get; set; }
     public string? Default_URL_Email { get; set; }

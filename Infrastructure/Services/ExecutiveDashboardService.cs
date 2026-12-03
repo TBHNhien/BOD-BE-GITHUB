@@ -24,20 +24,22 @@ public class ExecutiveDashboardService(
         var currentProjects = await context.Projects
             .AsNoTracking()
             .Include(p => p.Finances)
-            .Where(p => p.StartDate >= period.FromDate && p.StartDate <= period.ToDate && p.DeletedAt == null)
+            .Include(p => p.Contract).ThenInclude(c => c!.Addenda)
+            .Where(p => p.StartDate <= period.ToDate && p.DeletedAt == null
+                && (string.IsNullOrEmpty(filter.Currency) || p.Contract != null && p.Contract.Currency == filter.Currency))
             .ToListAsync(cancellationToken);
 
         var currentFinancialProjects = currentProjects
             .Where(p => p.Status != nameof(ProjectStatus.CANCELLED))
             .ToList();
 
-        decimal revenue = 0;
-        decimal cost = 0;
-        decimal pnl = 0;
+        decimal? revenue = 0;
+        decimal? cost = 0;
+        decimal? pnl = 0;
 
         foreach (var p in currentFinancialProjects)
         {
-            var latestFinance = GetLatestFinance(p);
+            var latestFinance = GetFinanceAsOf(p, period.ToDate);
             if (latestFinance != null)
             {
                 var (pRev, pCost, pPnl) = CalculateProjectFinancials(latestFinance);
@@ -45,56 +47,49 @@ public class ExecutiveDashboardService(
                 cost += pCost;
                 pnl += pPnl;
             }
+            else { revenue = null; cost = null; pnl = null; }
         }
 
         // 2. Retrieve comparison period financial data based on non-cancelled projects starting in the comparison period
         var compareProjects = await context.Projects
             .AsNoTracking()
             .Include(p => p.Finances)
-            .Where(p => p.StartDate >= period.CompareFromDate
-                        && p.StartDate <= period.CompareToDate
+            .Include(p => p.Contract).ThenInclude(c => c!.Addenda)
+            .Where(p => p.StartDate <= period.CompareToDate
                         && p.DeletedAt == null
-                        && p.Status != nameof(ProjectStatus.CANCELLED))
+                        && p.Status != nameof(ProjectStatus.CANCELLED)
+                        && (string.IsNullOrEmpty(filter.Currency) || p.Contract != null && p.Contract.Currency == filter.Currency))
             .ToListAsync(cancellationToken);
 
-        decimal compareRevenue = 0;
-        decimal comparePnl = 0;
+        decimal? compareRevenue = 0;
+        decimal? comparePnl = 0;
 
         foreach (var p in compareProjects)
         {
-            var latestFinance = GetLatestFinance(p);
+            var latestFinance = GetFinanceAsOf(p, period.CompareToDate);
             if (latestFinance != null)
             {
                 var (pRev, _, pPnl) = CalculateProjectFinancials(latestFinance);
                 compareRevenue += pRev;
                 comparePnl += pPnl;
             }
+            else { compareRevenue = null; comparePnl = null; }
         }
 
-        decimal revenueGrowth = compareRevenue > 0
-            ? Math.Round(((revenue - compareRevenue) / compareRevenue) * 100, 1)
-            : 0m;
-
-        decimal pnlGrowth = comparePnl > 0
-            ? Math.Round(((pnl - comparePnl) / comparePnl) * 100, 1)
-            : 0m;
-
-        decimal costRatio = revenue > 0
-            ? Math.Round((cost / revenue) * 100, 1)
-            : 0m;
-
-        decimal netMargin = revenue > 0
-            ? Math.Round((pnl / revenue) * 100, 1)
-            : 0m;
-
+        var currencies = currentFinancialProjects.Select(p => GetFinanceAsOf(p, period.ToDate)?.Currency ?? p.Contract?.Currency ?? "VND").Distinct().ToList();
+        if (currencies.Count > 1) { revenue = null; cost = null; pnl = null; }
+        var missingCount = currentFinancialProjects.Count(p => GetFinanceAsOf(p, period.ToDate) is not { RecognizedRevenueCumulative: not null, ActualCostCumulative: not null });
+        if (compareProjects.Select(p => GetFinanceAsOf(p, period.CompareToDate)?.Currency ?? p.Contract?.Currency ?? "VND").Distinct().Count() > 1)
+        { compareRevenue = null; comparePnl = null; }
+        var revenueGrowth = Percent(revenue - compareRevenue, compareRevenue);
+        var pnlGrowth = Percent(pnl - comparePnl, comparePnl);
+        var costRatio = Percent(cost, revenue);
+        var netMargin = Percent(pnl, revenue);
         const decimal annualTargetMargin = 32.0m;
-        decimal exceedTargetPoints = revenue > 0
-            ? Math.Round(netMargin - annualTargetMargin, 1)
-            : 0m;
-
-        decimal grossProfit = Math.Round(revenue - cost, 2);
-        decimal operatingCost = 0m;
-        decimal netProfit = pnl;
+        var exceedTargetPoints = netMargin - annualTargetMargin;
+        var grossProfit = revenue - cost;
+        decimal? operatingCost = null;
+        var netProfit = pnl;
 
         // 3. Financial trend data points (reusing currentFinancialProjects to guarantee exact match with FinancialPerformance)
         var monthlyTrend = GenerateTrendPoints(period, currentFinancialProjects);
@@ -122,6 +117,7 @@ public class ExecutiveDashboardService(
         var currentSaasProjects = await context.Projects
             .AsNoTracking()
             .Include(p => p.Finances)
+            .Include(p => p.Contract).ThenInclude(c => c!.Addenda)
             .Where(p => p.DeletedAt == null
                         && p.Status != nameof(ProjectStatus.CANCELLED)
                         && p.StartDate >= period.FromDate
@@ -135,6 +131,7 @@ public class ExecutiveDashboardService(
         var compareSaasProjects = await context.Projects
             .AsNoTracking()
             .Include(p => p.Finances)
+            .Include(p => p.Contract).ThenInclude(c => c!.Addenda)
             .Where(p => p.DeletedAt == null
                         && p.Status != nameof(ProjectStatus.CANCELLED)
                         && p.StartDate >= period.CompareFromDate
@@ -194,13 +191,15 @@ public class ExecutiveDashboardService(
             },
             FinancialPerformance = new FinancialPerformanceDto
             {
+                IsComplete = missingCount == 0 && currencies.Count <= 1,
+                MissingFinancialDataCount = missingCount,
                 Revenue = revenue,
                 RevenueGrowthPercent = revenueGrowth,
                 Cost = cost,
                 CostRatioPercent = costRatio,
                 PnL = pnl,
                 PnlGrowthPercent = pnlGrowth,
-                Currency = "VND"
+                Currency = currencies.Count > 1 ? "MULTI" : currencies.FirstOrDefault() ?? "VND"
             },
             ProfitMargin = new ProfitMarginDto
             {
@@ -210,7 +209,7 @@ public class ExecutiveDashboardService(
                 GrossProfit = grossProfit,
                 OperatingCost = operatingCost,
                 NetProfit = netProfit,
-                Currency = "VND"
+                Currency = currencies.Count > 1 ? "MULTI" : currencies.FirstOrDefault() ?? "VND"
             },
             MonthlyTrend = monthlyTrend,
             ProjectsKpi = new ProjectKpiDto
@@ -461,12 +460,14 @@ public class ExecutiveDashboardService(
             .Include(p => p.ProjectIndustries)
                 .ThenInclude(pi => pi.Industry)
             .Include(p => p.Finances)
-            .Where(p => p.StartDate >= period.FromDate && p.StartDate <= period.ToDate && p.DeletedAt == null)
+            .Include(p => p.Contract).ThenInclude(c => c!.Addenda)
+            .Where(p => p.StartDate >= period.FromDate && p.StartDate <= period.ToDate && p.DeletedAt == null
+                && (string.IsNullOrEmpty(filter.Currency) || p.Contract != null && p.Contract.Currency == filter.Currency))
             .OrderByDescending(p => p.StartDate)
             .ToListAsync(cancellationToken);
 
-        decimal pipelineRevenue = 0;
-        decimal acceptedRevenue = 0;
+        decimal? pipelineRevenue = 0;
+        decimal? acceptedRevenue = 0;
         int atRiskCount = 0;
         int delayedCount = 0;
         int onTrackCount = 0;
@@ -474,18 +475,15 @@ public class ExecutiveDashboardService(
 
         foreach (var p in allPeriodProjects)
         {
-            var latestFinance = GetLatestFinance(p);
-            decimal rev = latestFinance?.ContractRevenue ?? 0;
+            var latestFinance = GetFinanceAsOf(p, period.ToDate);
+            decimal? rev = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, p.Contract.Addenda, period.ToDate).ContractValue;
 
             if (p.Status != nameof(ProjectStatus.CANCELLED))
             {
                 pipelineRevenue += rev;
             }
 
-            if (p.Status == nameof(ProjectStatus.ACCEPTED))
-            {
-                acceptedRevenue += rev;
-            }
+            acceptedRevenue += latestFinance?.AcceptedAmountCumulative;
 
             var scheduleStatus = string.IsNullOrWhiteSpace(p.ScheduleStatus)
                 ? nameof(ScheduleStatus.NOT_ASSESSED)
@@ -508,12 +506,19 @@ public class ExecutiveDashboardService(
             }
         }
 
+        var byCurrency = allPeriodProjects.GroupBy(p => p.Contract?.Currency ?? "VND").Select(g => new ProjectPortfolioCurrencyDto
+        {
+            Currency = g.Key, ProjectCount = g.Count(),
+            ContractValue = g.Where(p => p.Status != nameof(ProjectStatus.CANCELLED)).Aggregate((decimal?)0,
+                (total, p) => total + (p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, p.Contract.Addenda, period.ToDate).ContractValue)),
+            AcceptedValue = g.Aggregate((decimal?)0, (total, p) => total + GetFinanceAsOf(p, period.ToDate)?.AcceptedAmountCumulative)
+        }).OrderBy(x => x.Currency).ToList();
+        if (byCurrency.Count > 1) { pipelineRevenue = null; acceptedRevenue = null; }
         int highRiskCount = atRiskCount + delayedCount;
         int totalProjectCount = allPeriodProjects.Count;
 
         var projectItems = allPeriodProjects.Take(30).Select(p =>
         {
-            var latestFinance = GetLatestFinance(p);
             var industryNames = p.ProjectIndustries
                 .Where(pi => pi.Industry != null && pi.Industry.DeletedAt == null)
                 .Select(pi => pi.Industry!.Name)
@@ -527,7 +532,8 @@ public class ExecutiveDashboardService(
                 Code = p.Code,
                 Name = p.Name,
                 IndustryName = industryName,
-                ContractRevenue = latestFinance?.ContractRevenue ?? 0,
+                ContractRevenue = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, p.Contract.Addenda, period.ToDate).ContractValue,
+                Currency = p.Contract?.Currency ?? "VND",
                 ProgressPercent = p.ProgressPercent,
                 ScheduleStatus = string.IsNullOrWhiteSpace(p.ScheduleStatus) ? nameof(ScheduleStatus.NOT_ASSESSED) : p.ScheduleStatus,
                 Status = string.IsNullOrWhiteSpace(p.Status) ? nameof(ProjectStatus.PLANNED) : p.Status,
@@ -650,7 +656,8 @@ public class ExecutiveDashboardService(
                 NotAssessedCount = notAssessedCount,
                 HighRiskCount = highRiskCount,
                 TotalProjectCount = totalProjectCount,
-                Currency = "VND"
+                Currency = byCurrency.Count > 1 ? "MULTI" : byCurrency.FirstOrDefault()?.Currency ?? "VND",
+                ByCurrency = byCurrency
             },
             Projects = projectItems,
             SaasProducts = saasItems,
@@ -717,16 +724,16 @@ public class ExecutiveDashboardService(
         foreach (var (year, month) in targetMonths)
         {
             var monthProjects = periodFinancialProjects
-                .Where(p => p.StartDate.Year == year && p.StartDate.Month == month)
+                .Where(p => p.StartDate <= new DateOnly(year, month, DateTime.DaysInMonth(year, month)))
                 .ToList();
 
-            decimal mRev = 0;
-            decimal mCost = 0;
-            decimal mPnl = 0;
+            decimal? mRev = 0;
+            decimal? mCost = 0;
+            decimal? mPnl = 0;
 
             foreach (var p in monthProjects)
             {
-                var latestFinance = GetLatestFinance(p);
+                var latestFinance = GetFinanceAsOf(p, new DateOnly(year, month, DateTime.DaysInMonth(year, month)));
                 if (latestFinance != null)
                 {
                     var (pRev, pCost, pPnl) = CalculateProjectFinancials(latestFinance);
@@ -734,8 +741,11 @@ public class ExecutiveDashboardService(
                     mCost += pCost;
                     mPnl += pPnl;
                 }
+                else { mRev = null; mCost = null; mPnl = null; }
             }
 
+            if (new DateOnly(year, month, 1) > DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) || monthProjects.Select(p => p.Contract?.Currency ?? "VND").Distinct().Count() > 1)
+                mRev = mCost = mPnl = null;
             points.Add(new FinancialTrendPointDto
             {
                 Label = spansMultipleYears ? $"T{month}/{year % 100:D2}" : $"T{month}",
@@ -750,37 +760,23 @@ public class ExecutiveDashboardService(
 
     private static ProjectFinance? GetLatestFinance(Project project) =>
         project.Finances
-            // The existing executive report still consumes manual snapshots.
-            .Where(f => f.SnapshotSource == ProjectFinanceSnapshotSource.LEGACY_MANUAL)
             .OrderByDescending(f => f.RecordedAt)
             .ThenByDescending(f => f.Id)
             .FirstOrDefault();
 
-    private static (decimal Revenue, decimal Cost, decimal PnL) CalculateProjectFinancials(ProjectFinance finance)
+    private static (decimal? Revenue, decimal? Cost, decimal? PnL) CalculateProjectFinancials(ProjectFinance finance)
     {
-        decimal revenue = finance.ContractRevenue;
-        // The legacy snapshot format requires both cost values.
-        decimal budget = finance.BudgetCost!.Value;
-        decimal actual = finance.ActualCostCumulative!.Value;
-
-        if (finance.EstimatedRemainingCost.HasValue)
-        {
-            decimal estimatedTotalCost = actual + finance.EstimatedRemainingCost.Value;
-            decimal pnl = finance.ForecastPnL ?? (revenue - estimatedTotalCost);
-            return (revenue, estimatedTotalCost, pnl);
-        }
-
-        if (finance.ForecastPnL.HasValue)
-        {
-            // Legacy snapshot that stored ForecastPnL directly without EstimatedRemainingCost
-            decimal impliedCost = Math.Max(0m, revenue - finance.ForecastPnL.Value);
-            return (revenue, impliedCost, finance.ForecastPnL.Value);
-        }
-
-        // No forecast yet: fall back to budget cost, or actual cost if actual already exceeds budget
-        decimal cost = Math.Max(budget, actual);
+        var revenue = finance.RecognizedRevenueCumulative;
+        var cost = finance.ActualCostCumulative;
         return (revenue, cost, revenue - cost);
     }
+
+    private static decimal? Percent(decimal? numerator, decimal? denominator) =>
+        numerator.HasValue && denominator > 0 ? Math.Round(numerator.Value / denominator.Value * 100, 1) : null;
+
+    private static ProjectFinance? GetFinanceAsOf(Project p, DateOnly date) => p.Finances
+        .Where(f => f.RecordedAt <= date.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc).AddHours(-7))
+        .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id).FirstOrDefault();
 
     private static ResolvedPeriod ResolvePeriod(ExecutiveDashboardFilterRequest filter)
     {

@@ -30,6 +30,8 @@ public static class ConfigureServices
         });
 
         services.AddScoped<ProjectFinanceRollup>();
+        services.AddScoped<ProjectDossierService>();
+        services.AddScoped<ProjectDossierReader>();
 
         services.AddQuartz(cfg =>
         {

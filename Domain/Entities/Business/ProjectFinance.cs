@@ -6,6 +6,12 @@ namespace Domain.Entities.Business;
 
 public class ProjectFinance : BaseEntity
 {
+    public ProjectFinanceUpdateOrigin UpdateOrigin { get; set; }
+    public Guid? ChangeSetId { get; set; }
+    public long ProjectRevision { get; set; }
+    public ulong? SourceAcceptanceId { get; set; }
+    public ulong? SourceAddendumId { get; set; }
+    public DateOnly? TermsAsOfDate { get; set; }
     public ulong ProjectId { get; set; }
     public decimal ContractRevenue { get; set; }
     public decimal? BudgetCost { get; set; }

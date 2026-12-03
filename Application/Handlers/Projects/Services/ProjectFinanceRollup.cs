@@ -44,9 +44,10 @@ public class ProjectFinanceRollup(
         CancellationToken cancellationToken)
     {
         var phases = await projects.GetPhaseRollupInputsAsync(project.Id, recordedAt, cancellationToken);
+        var terms = ProjectContractTerms.Resolve(contract, contract.Addenda, DateOnly.FromDateTime(clock.SeaNow));
         var activeData = phases.Where(p => p.Status != ProjectPhaseStatus.CANCELLED || p.Finance != null)
             .Select(p => p.Finance).ToList();
-        ValidateAllocation(contract, activeData, project.Status == nameof(ProjectStatus.ACCEPTED));
+        ValidateAllocation(terms.ContractValue, activeData, project.Status == nameof(ProjectStatus.ACCEPTED));
 
         var budget = SumKnown(activeData, f => f.BudgetCost);
         var actual = SumKnown(activeData, f => f.ActualCostCumulative);
@@ -54,26 +55,29 @@ public class ProjectFinanceRollup(
         project.Finances.Add(new ProjectFinance
         {
             ProjectId = project.Id,
-            ContractRevenue = contract.ContractValue,
+            ContractRevenue = terms.ContractValue,
             Currency = contract.Currency,
             BudgetCost = budget,
             ActualCostCumulative = actual,
             EstimatedRemainingCost = remaining,
-            ForecastPnL = contract.ContractValue - actual - remaining,
-            AcceptedAmountCumulative = SumKnown(activeData, f => f.AcceptedAmountCumulative),
+            ForecastPnL = terms.ContractValue - actual - remaining,
+            AcceptedAmountCumulative = await projects.GetAcceptedTotalAsync(project.Id, cancellationToken),
             RecognizedRevenueCumulative = SumKnown(activeData, f => f.RecognizedRevenueCumulative),
             ReceivedAmountCumulative = SumKnown(activeData, f => f.ReceivedAmountCumulative),
             PaidCostCumulative = SumKnown(activeData, f => f.PaidCostCumulative),
             SnapshotSource = ProjectFinanceSnapshotSource.PHASE_ROLLUP,
             CreatedByUserId = userId,
-            RecordedAt = recordedAt
+            RecordedAt = recordedAt,
+            ProjectRevision = project.Revision + 1,
+            TermsAsOfDate = terms.AsOfDate
         });
     }
 
     public async Task ValidateAcceptanceAsync(ulong projectId, CancellationToken cancellationToken)
     {
         var contract = await projects.GetContractAsync(projectId, cancellationToken);
-        if (contract?.IsValidOn(DateOnly.FromDateTime(clock.SeaNow)) != true)
+        var terms = contract == null ? null : ProjectContractTerms.Resolve(contract, contract.Addenda, DateOnly.FromDateTime(clock.SeaNow));
+        if (contract == null || terms?.IsContractValid(contract) != true)
             throw new ValidationException([new ValidationFailure("Contract", MessageConstants.Project.AcceptanceContractRequired)]);
 
         var phases = await projects.GetPhaseRollupInputsAsync(projectId, ToDatabaseTime(clock.UtcNow), cancellationToken);
@@ -83,15 +87,15 @@ public class ProjectFinanceRollup(
 
         var relevant = phases.Where(p => p.Status != ProjectPhaseStatus.CANCELLED || p.Finance != null)
             .Select(p => p.Finance).ToList();
-        ValidateAllocation(contract, relevant, true);
+        ValidateAllocation(terms!.ContractValue, relevant, true);
     }
 
-    private static void ValidateAllocation(ProjectContract? contract, IReadOnlyList<ProjectPhaseFinance?> phases, bool complete)
+    private static void ValidateAllocation(decimal contractValue, IReadOnlyList<ProjectPhaseFinance?> phases, bool complete)
     {
         var allocated = SumKnown(phases, f => f.AllocatedValue);
-        if (allocated > contract?.ContractValue)
+        if (phases.Sum(p => p?.AllocatedValue ?? 0) > contractValue)
             throw new ValidationException([new ValidationFailure("AllocatedValue", MessageConstants.Project.AllocationExceedsContract)]);
-        if (complete && (allocated == null || contract == null || allocated != contract.ContractValue))
+        if (complete && (allocated == null || allocated != contractValue))
             throw new ValidationException([new ValidationFailure("AllocatedValue", MessageConstants.Project.AllocationIncomplete)]);
     }
 

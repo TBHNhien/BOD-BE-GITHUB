@@ -8,6 +8,7 @@ public class ProjectEntityConfiguration : IEntityTypeConfiguration<Project>
 {
     public void Configure(EntityTypeBuilder<Project> builder)
     {
+        builder.Property(e => e.LastChangeReason).HasMaxLength(2000);
         builder.ToTable("projects", table =>
         {
             table.HasCheckConstraint("ck_projects_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");

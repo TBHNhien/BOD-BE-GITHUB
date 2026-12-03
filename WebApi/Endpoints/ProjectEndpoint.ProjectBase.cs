@@ -9,7 +9,6 @@ using Application.Handlers.Projects.Commands.UpdateProjectPhase;
 using Application.Handlers.Projects.Commands.DeleteProjectPhase;
 using Application.Handlers.Projects.Queries.GetProjectPhaseFinances;
 using Application.Handlers.Projects.Queries.GetLatestProjectPhaseFinance;
-using Application.Handlers.Projects.Commands.CreateProjectPhaseFinance;
 using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Paginate;
 using MediatR;
@@ -102,16 +101,7 @@ public partial class ProjectEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        group.MapPost("/{id}/phases/{phaseId}/finances", CreateProjectPhaseFinanceAsync)
-            .RequireAuthorization(Permissions.Project.Update)
-            .WithName("Project.CreateProjectPhaseFinance")
-            .WithSummary("Append a phase finance snapshot")
-            .WithDescription("Omitted and null finance amounts are both unknown for this snapshot. Omit recordedAt to use the server time.")
-            .Accepts<CreateProjectPhaseFinanceCommand>("application/json")
-            .Produces<AppResponse<ProjectPhaseFinanceResponse>>(StatusCodes.Status201Created)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+
     }
 
     private static async Task<IResult> GetProjectContractAsync(
@@ -174,11 +164,12 @@ public partial class ProjectEndpoint
     }
 
     private static async Task<IResult> DeleteProjectPhaseAsync(
-        [FromRoute] ulong id, [FromRoute] ulong phaseId, IMediator mediator, CancellationToken cancellationToken)
+        [FromRoute] ulong id, [FromRoute] ulong phaseId, IMediator mediator, CancellationToken cancellationToken, [FromQuery] long expectedProjectRevision = 0)
     {
         var response = await mediator.Send(new DeleteProjectPhaseCommand
         {
             ProjectId = id,
+            ExpectedProjectRevision = expectedProjectRevision,
             PhaseId = phaseId
         }, cancellationToken);
         return response.ToResult();
@@ -209,13 +200,5 @@ public partial class ProjectEndpoint
         return response.ToResult();
     }
 
-    private static async Task<IResult> CreateProjectPhaseFinanceAsync(
-        [FromRoute] ulong id, [FromRoute] ulong phaseId, [FromBody] CreateProjectPhaseFinanceCommand request,
-        IMediator mediator, CancellationToken cancellationToken)
-    {
-        request.ProjectId = id;
-        request.PhaseId = phaseId;
-        var response = await mediator.Send(request, cancellationToken);
-        return response.ToResult();
-    }
+
 }

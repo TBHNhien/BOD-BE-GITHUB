@@ -16,6 +16,7 @@ public class GetProjectDashboardQueryValidator : AbstractValidator<GetProjectDas
     public GetProjectDashboardQueryValidator()
     {
         RuleFor(x => x.Q).MaximumLength(2000);
+        RuleFor(x => x.Currency).Matches("^[A-Z]{3}$").When(x => !string.IsNullOrEmpty(x.Currency));
         RuleFor(x => x.Year).InclusiveBetween(2000, 2100).When(x => x.Year.HasValue);
         RuleFor(x => x.Quarter).InclusiveBetween(1, 4).When(x => x.Quarter.HasValue);
         RuleFor(x => x.Month).InclusiveBetween(1, 12).When(x => x.Month.HasValue);
