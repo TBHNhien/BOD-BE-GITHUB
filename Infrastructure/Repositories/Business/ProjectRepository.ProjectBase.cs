@@ -1,3 +1,4 @@
+using System.Globalization;
 using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Paginate;
 using Domain.Entities.Business;
@@ -88,6 +89,37 @@ public partial class ProjectRepository
         ulong projectId, ulong? phaseId, string code, int sequence, CancellationToken cancellationToken) =>
         GetDbContext().ProjectPhases.AnyAsync(p => p.ProjectId == projectId && p.Id != phaseId &&
             (p.Code == code || p.Sequence == sequence), cancellationToken);
+
+    public async Task<(string NextCode, int NextSequence)> GetNextPhaseIdentityAsync(
+        ulong projectId, CancellationToken cancellationToken)
+    {
+        var existing = await GetDbContext().ProjectPhases.AsNoTracking()
+            .Where(p => p.ProjectId == projectId)
+            .Select(p => new { p.Code, p.Sequence })
+            .ToListAsync(cancellationToken);
+
+        var existingCodes = new HashSet<string>(existing.Select(x => x.Code), StringComparer.OrdinalIgnoreCase);
+        var nextCodeNumber = 1;
+        foreach (var code in existingCodes)
+        {
+            if (code.StartsWith("PH-", StringComparison.OrdinalIgnoreCase) &&
+                int.TryParse(code[3..], NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) &&
+                parsed >= nextCodeNumber)
+            {
+                nextCodeNumber = parsed + 1;
+            }
+        }
+
+        string nextCode;
+        do
+        {
+            nextCode = $"PH-{nextCodeNumber:D2}";
+            nextCodeNumber++;
+        } while (existingCodes.Contains(nextCode));
+
+        var nextSequence = existing.Count == 0 ? 1 : existing.Max(x => x.Sequence) + 1;
+        return (nextCode, nextSequence);
+    }
 
     public void AddPhase(ProjectPhase phase) => GetDbContext().ProjectPhases.Add(phase);
 

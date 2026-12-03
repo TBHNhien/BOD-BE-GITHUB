@@ -29,8 +29,12 @@ public class CreateProjectPhaseCommandHandler(
                 return AppResponse<ProjectPhaseResponse>.Fail(
                     MessageConstants.Project.AcceptedProjectPhaseLocked, statusCode: HttpStatusCode.Conflict);
 
+            var (nextCode, nextSequence) = await projects.GetNextPhaseIdentityAsync(project.Id, ct);
             var phase = new ProjectPhase { ProjectId = project.Id };
             request.ApplyTo(phase);
+            phase.Code = nextCode;
+            if (!request.Sequence.HasValue)
+                phase.Sequence = nextSequence;
             if (phase.OwnerUserId.HasValue && !await dossier.UserExistsAsync(phase.OwnerUserId.Value, ct))
                 throw new Domain.Exceptions.ProjectDossierException(400, "Người phụ trách giai đoạn không tồn tại.");
             if (phase.Status != ProjectPhaseStatus.PLANNED)

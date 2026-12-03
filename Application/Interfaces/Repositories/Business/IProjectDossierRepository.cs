@@ -10,6 +10,7 @@ public interface IProjectDossierRepository
     Task<bool> NumberExistsAsync(ProjectDocumentKind kind, ulong projectId, string number, ulong? exceptId, CancellationToken ct);
     Task<bool> UserExistsAsync(ulong userId, CancellationToken ct);
     Task<int> NextAddendumOrderAsync(ulong projectId, CancellationToken ct);
+    Task<string> NextSowNumberAsync(ulong projectId, CancellationToken ct);
     Task<int> NextSowVersionNumberAsync(ulong sowId, CancellationToken ct);
     Task<FileAttachment?> GetFileAsync(ulong projectId, ulong fileId, CancellationToken ct);
     void AddAddendum(ProjectContractAddendum item);

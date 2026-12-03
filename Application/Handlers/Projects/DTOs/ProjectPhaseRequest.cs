@@ -62,11 +62,11 @@ internal class ProjectPhaseRequestValidator : AbstractValidator<ProjectPhaseRequ
     public ProjectPhaseRequestValidator(bool creating)
     {
         RuleFor(x => x.Code).NotEmpty().ProjectText(100)
-            .When(x => creating || x.Specifies(nameof(x.Code)));
+            .When(x => !creating && x.Specifies(nameof(x.Code)));
         RuleFor(x => x.Name).NotEmpty().ProjectText(200)
             .When(x => creating || x.Specifies(nameof(x.Name)));
         RuleFor(x => x.Sequence).NotNull().GreaterThan(0)
-            .When(x => creating || x.Specifies(nameof(x.Sequence)));
+            .When(x => (!creating && x.Specifies(nameof(x.Sequence))) || (creating && x.Sequence.HasValue));
         RuleFor(x => x.Status).NotEmpty().IsEnumName(typeof(ProjectPhaseStatus), caseSensitive: true)
             .When(x => creating || x.Specifies(nameof(x.Status)));
         RuleFor(x => x.ProgressPercent).NotNull().InclusiveBetween(0m, 100m).PrecisionScale(5, 2, true)
