@@ -7,7 +7,8 @@ using MediatR;
 
 namespace Application.Handlers.CompanyExpenses.Commands.UpdateCompanyExpense;
 
-public class UpdateCompanyExpenseCommandHandler(ICompanyExpenseRepository repository, IUnitOfWork unitOfWork)
+public class UpdateCompanyExpenseCommandHandler(
+    ICompanyExpenseRepository repository, ICompanyExpenseCategoryRepository categoryRepository, IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateCompanyExpenseCommand, AppResponse>
 {
     public Task<AppResponse> Handle(UpdateCompanyExpenseCommand request, CancellationToken cancellationToken) =>
@@ -17,10 +18,17 @@ public class UpdateCompanyExpenseCommandHandler(ICompanyExpenseRepository reposi
             if (expense == null)
                 return AppResponse.Fail(MessageConstants.Http.NotFound, statusCode: HttpStatusCode.NotFound);
 
-            if ((expense.PeriodType != request.PeriodType || expense.PeriodStart != request.PeriodStart ||
-                 expense.Category != request.Category) && await repository.AnyAsync(x =>
+            var category = await categoryRepository.GetForUpdateIncludingDeletedAsync(request.CategoryId, ct);
+            var sameSlot = expense.CategoryId == request.CategoryId && expense.PeriodType == request.PeriodType &&
+                expense.PeriodStart == request.PeriodStart;
+            if (category == null || ((!category.IsActive || category.DeletedAt != null) && !sameSlot))
+                return AppResponse.Fail("Category must exist and be active when creating or moving an expense.");
+            if (category.Code == "OTHER" && request.Amount > 0 && string.IsNullOrWhiteSpace(request.Notes))
+                return AppResponse.Fail("Notes are required for a positive amount in the OTHER category.");
+
+            if (!sameSlot && await repository.AnyAsync(x =>
                     x.PeriodType == request.PeriodType && x.PeriodStart == request.PeriodStart &&
-                    x.Category == request.Category, ct))
+                    x.CategoryId == request.CategoryId, ct))
                 return AppResponse.Fail(MessageConstants.Http.DuplicateData, statusCode: HttpStatusCode.Conflict);
 
             request.ApplyTo(expense);

@@ -9,7 +9,7 @@ public class CompanyExpenseWriteRequest
 {
     public ExpensePeriodType PeriodType { get; set; }
     public DateOnly PeriodStart { get; set; }
-    public CompanyExpenseCategory Category { get; set; }
+    public ulong CategoryId { get; set; }
     public decimal? Amount { get; set; }
     public string? Notes { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
 
@@ -17,7 +17,7 @@ public class CompanyExpenseWriteRequest
     {
         PeriodType = PeriodType,
         PeriodStart = PeriodStart,
-        Category = Category,
+        CategoryId = CategoryId,
         Amount = Amount,
         Notes = Notes
     };
@@ -26,7 +26,7 @@ public class CompanyExpenseWriteRequest
     {
         expense.PeriodType = PeriodType;
         expense.PeriodStart = PeriodStart;
-        expense.Category = Category;
+        expense.CategoryId = CategoryId;
         expense.Amount = Amount;
         expense.Notes = Notes;
     }
@@ -37,7 +37,7 @@ internal class CompanyExpenseWriteRequestValidator : AbstractValidator<CompanyEx
     public CompanyExpenseWriteRequestValidator()
     {
         RuleFor(x => x.PeriodType).IsInEnum();
-        RuleFor(x => x.Category).IsInEnum();
+        RuleFor(x => x.CategoryId).InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.PeriodStart).NotEmpty()
             .Must((request, date) => date.Day == 1 &&
                 (request.PeriodType != ExpensePeriodType.YEAR || date.Month == 1))
@@ -46,8 +46,5 @@ internal class CompanyExpenseWriteRequestValidator : AbstractValidator<CompanyEx
         RuleFor(x => x.Notes).MaximumLength(2000)
             .Must(notes => notes == null || !notes.Contains('\0'))
             .WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Notes"));
-        RuleFor(x => x.Notes).NotEmpty()
-            .When(x => x.Category == CompanyExpenseCategory.OTHER && x.Amount > 0)
-            .WithMessage("Notes are required for a positive amount in the OTHER category.");
     }
 }

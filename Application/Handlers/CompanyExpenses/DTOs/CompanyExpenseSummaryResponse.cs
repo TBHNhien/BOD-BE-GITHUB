@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using Domain.Enums;
 
 namespace Application.Handlers.CompanyExpenses.DTOs;
 
@@ -21,7 +20,11 @@ public record CompanyExpenseTotals(
 }
 
 public record CompanyExpenseCategorySummary(
-    CompanyExpenseCategory Category,
+    ulong CategoryId,
+    string CategoryCode,
+    string CategoryName,
+    bool CategoryIsActive,
+    bool CategoryIsDeleted,
     CompanyExpenseTotals Totals,
     decimal? SharePercent);
 

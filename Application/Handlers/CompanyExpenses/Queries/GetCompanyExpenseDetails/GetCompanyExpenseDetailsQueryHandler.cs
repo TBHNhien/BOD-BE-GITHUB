@@ -13,8 +13,7 @@ public class GetCompanyExpenseDetailsQueryHandler(ICompanyExpenseRepository repo
     public async Task<AppResponse<CompanyExpenseResponse>> Handle(
         GetCompanyExpenseDetailsQuery request, CancellationToken cancellationToken)
     {
-        var expense = await repository.FirstOrDefaultAsync<CompanyExpenseResponse>(
-            predicate: x => x.Id == request.Id, asNoTracking: true, cancellationToken: cancellationToken);
+        var expense = await repository.GetForReportingAsync(request.Id, cancellationToken);
 
         return expense == null
             ? AppResponse<CompanyExpenseResponse>.Fail(MessageConstants.Http.NotFound, statusCode: HttpStatusCode.NotFound)
