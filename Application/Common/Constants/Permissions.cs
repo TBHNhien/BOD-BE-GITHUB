@@ -130,6 +130,15 @@ public static class Permissions
         public const string Delete = "CompanyExpense.Delete";
     }
 
+    public static class CompanyExpenseCategory
+    {
+        public const string Read = "CompanyExpenseCategory.Read";
+        public const string ReadAll = "CompanyExpenseCategory.ReadAll";
+        public const string Create = "CompanyExpenseCategory.Create";
+        public const string Update = "CompanyExpenseCategory.Update";
+        public const string Delete = "CompanyExpenseCategory.Delete";
+    }
+
     public static class Industry
     {
         public const string Read = "Industry.Read";
@@ -216,6 +225,7 @@ public static class Permissions
                 "Product" => ("Sản phẩm", "Products", 60),
                 "Project" => ("Dự án", "Projects", 70),
                 "CompanyExpense" => ("Chi phí doanh nghiệp", "Company expenses", 80),
+                "CompanyExpenseCategory" => ("Nhóm chi phí", "Expense categories", 85),
                 "Industry" => ("Lĩnh vực", "Industries", 90),
                 "Partner" => ("Đối tác", "Partners", 100),
                 "Dashboard" => ("Tổng quan", "Dashboard", 110),
@@ -273,6 +283,12 @@ public static class Permissions
             Define(CompanyExpense.Create, "Nhập chi phí doanh nghiệp", "Enter company expense", "CompanyExpense"),
             Define(CompanyExpense.Update, "Cập nhật chi phí doanh nghiệp", "Update company expense", "CompanyExpense"),
             Define(CompanyExpense.Delete, "Xóa chi phí doanh nghiệp", "Delete company expense", "CompanyExpense"),
+
+            Define(CompanyExpenseCategory.Read, "Xem nhóm chi phí", "View expense category", "CompanyExpenseCategory"),
+            Define(CompanyExpenseCategory.ReadAll, "Xem danh sách nhóm chi phí", "View expense categories", "CompanyExpenseCategory"),
+            Define(CompanyExpenseCategory.Create, "Tạo nhóm chi phí", "Create expense category", "CompanyExpenseCategory"),
+            Define(CompanyExpenseCategory.Update, "Cập nhật nhóm chi phí", "Update expense category", "CompanyExpenseCategory"),
+            Define(CompanyExpenseCategory.Delete, "Xóa nhóm chi phí", "Delete expense category", "CompanyExpenseCategory"),
 
             Define(Industry.Read, "Xem lĩnh vực", "View industry", "Industry"),
             Define(Industry.ReadAll, "Xem danh sách lĩnh vực", "View industries", "Industry"),

@@ -16,7 +16,7 @@ public class CompanyExpenseFilter
     public DateOnly? FromDate { get; set; }
     public DateOnly? ToDate { get; set; }
     public ExpensePeriodType? PeriodType { get; set; }
-    public CompanyExpenseCategory? Category { get; set; }
+    public ulong? CategoryId { get; set; }
     public decimal? MinAmount { get; set; }
     public decimal? MaxAmount { get; set; }
     public bool? HasAmount { get; set; }
@@ -39,7 +39,7 @@ public class CompanyExpenseFilter
         // A YEAR row belongs to the complete year and is never attributed to a partial window.
         int? lastFullYear = to is { } end ? end.Year - (end is { Month: 12, Day: 31 } ? 0 : 1) : null;
         var periodType = PeriodType;
-        var category = Category;
+        var category = CategoryId;
         var minAmount = MinAmount;
         var maxAmount = MaxAmount;
         var hasAmount = HasAmount;
@@ -51,7 +51,7 @@ public class CompanyExpenseFilter
             (x.PeriodType != ExpensePeriodType.YEAR || !lastFullYear.HasValue ||
                 x.PeriodStart.Year <= lastFullYear.Value) &&
             (!periodType.HasValue || x.PeriodType == periodType.Value) &&
-            (!category.HasValue || x.Category == category.Value) &&
+            (!category.HasValue || x.CategoryId == category.Value) &&
             (!minAmount.HasValue || x.Amount >= minAmount.Value) &&
             (!maxAmount.HasValue || x.Amount <= maxAmount.Value) &&
             (!hasAmount.HasValue || x.Amount.HasValue == hasAmount.Value));
@@ -78,7 +78,7 @@ internal class CompanyExpenseFilterValidator : AbstractValidator<CompanyExpenseF
             .Must((filter, type) => type != ExpensePeriodType.YEAR ||
                 (filter.Month == null && filter.Quarter == null))
             .WithMessage("Yearly expenses cannot be filtered by month or quarter.");
-        RuleFor(x => x.Category).IsInEnum();
+        RuleFor(x => x.CategoryId).InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.MinAmount).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
         RuleFor(x => x.MaxAmount).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true)
             .GreaterThanOrEqualTo(x => x.MinAmount)

@@ -13,12 +13,10 @@ public class GetCompanyExpensesQueryHandler(ICompanyExpenseRepository repository
     public async Task<AppResponse<IPaginate<CompanyExpenseResponse>>> Handle(
         GetCompanyExpensesQuery request, CancellationToken cancellationToken)
     {
-        var expenses = await repository.GetPagingListAsync<CompanyExpenseResponse>(
-            predicate: request.Filter.GetPredicate(),
-            orderBy: query => Sort(query, request.SortBy, request.SortDir == "asc").ThenBy(x => x.Id),
-            page: request.Page,
-            size: request.PageSize,
-            cancellationToken: cancellationToken);
+        var expenses = await repository.GetPageForReportingAsync(
+            request.Filter.GetPredicate(),
+            query => Sort(query, request.SortBy, request.SortDir == "asc").ThenBy(x => x.Id),
+            request.Page, request.PageSize, cancellationToken);
 
         return AppResponse<IPaginate<CompanyExpenseResponse>>.Success(expenses);
     }
@@ -28,8 +26,8 @@ public class GetCompanyExpensesQueryHandler(ICompanyExpenseRepository repository
     {
         ("amount", true) => query.OrderBy(x => x.Amount == null).ThenBy(x => x.Amount),
         ("amount", false) => query.OrderBy(x => x.Amount == null).ThenByDescending(x => x.Amount),
-        ("category", true) => query.OrderBy(x => x.Category),
-        ("category", false) => query.OrderByDescending(x => x.Category),
+        ("category", true) => query.OrderBy(x => x.Category.SortOrder).ThenBy(x => x.Category.Name),
+        ("category", false) => query.OrderByDescending(x => x.Category.SortOrder).ThenByDescending(x => x.Category.Name),
         (_, true) => query.OrderBy(x => x.PeriodStart),
         _ => query.OrderByDescending(x => x.PeriodStart)
     };

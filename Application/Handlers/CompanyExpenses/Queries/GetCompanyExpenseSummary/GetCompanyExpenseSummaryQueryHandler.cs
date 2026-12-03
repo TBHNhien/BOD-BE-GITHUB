@@ -6,7 +6,8 @@ using MediatR;
 
 namespace Application.Handlers.CompanyExpenses.Queries.GetCompanyExpenseSummary;
 
-public class GetCompanyExpenseSummaryQueryHandler(ICompanyExpenseRepository repository)
+public class GetCompanyExpenseSummaryQueryHandler(
+    ICompanyExpenseRepository repository, ICompanyExpenseCategoryRepository categoryRepository)
     : IRequestHandler<GetCompanyExpenseSummaryQuery, AppResponse<CompanyExpenseSummaryResponse>>
 {
     public async Task<AppResponse<CompanyExpenseSummaryResponse>> Handle(
@@ -14,21 +15,24 @@ public class GetCompanyExpenseSummaryQueryHandler(ICompanyExpenseRepository repo
     {
         var filter = request.Filter;
         var rows = await repository.GetAllAsync(
-            selector: x => new SummaryRow(x.PeriodType, x.PeriodStart, x.Category, x.Amount),
+            selector: x => new SummaryRow(x.PeriodType, x.PeriodStart, x.CategoryId, x.Amount),
             predicate: filter.GetPredicate(),
             asNoTracking: true,
             cancellationToken: cancellationToken);
 
         var totals = Summarize(rows);
-        var byCategory = rows.ToLookup(x => x.Category);
-        var categories = filter.Category.HasValue ? [filter.Category.Value] : Enum.GetValues<CompanyExpenseCategory>();
+        var byCategory = rows.ToLookup(x => x.CategoryId);
+        var categories = (await categoryRepository.GetForReportingAsync(cancellationToken))
+            .Where(x => (!filter.CategoryId.HasValue || x.Id == filter.CategoryId.Value) &&
+                ((x.DeletedAt == null && x.IsActive) || byCategory.Contains(x.Id)));
         var breakdown = categories.Select(category =>
         {
-            var categoryTotals = Summarize(byCategory[category]);
+            var categoryTotals = Summarize(byCategory[category.Id]);
             var share = totals.TotalAmount is > 0 && categoryTotals.TotalAmount is { } amount
                 ? Math.Round(amount / totals.TotalAmount.Value * 100m, 2, MidpointRounding.AwayFromZero)
                 : (decimal?)null;
-            return new CompanyExpenseCategorySummary(category, categoryTotals, share);
+            return new CompanyExpenseCategorySummary(category.Id, category.Code, category.Name,
+                category.IsActive, category.DeletedAt != null, categoryTotals, share);
         }).ToArray();
 
         var monthly = rows.Where(x => x.PeriodType == ExpensePeriodType.MONTH).ToLookup(x => x.PeriodStart);
@@ -82,5 +86,5 @@ public class GetCompanyExpenseSummaryQueryHandler(ICompanyExpenseRepository repo
         return new CompanyExpenseTotals(total, monthly, annual, entries, recorded);
     }
 
-    private record SummaryRow(ExpensePeriodType PeriodType, DateOnly PeriodStart, CompanyExpenseCategory Category, decimal? Amount);
+    private record SummaryRow(ExpensePeriodType PeriodType, DateOnly PeriodStart, ulong CategoryId, decimal? Amount);
 }

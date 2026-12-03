@@ -72,7 +72,7 @@ public class CompanyExpenseEndpoint : IEndpoint
             .RequireAuthorization(Permissions.CompanyExpense.Update)
             .WithName("CompanyExpense.Update")
             .WithSummary("Replace a company expense")
-            .WithDescription("Supply the period type, period start and category. Null or omitted amount and notes are cleared.")
+            .WithDescription("Supply the period type, period start and categoryId. Null or omitted amount and notes are cleared. Existing entries retain access to inactive or deleted categories.")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -142,7 +142,7 @@ public class CompanyExpenseEndpoint : IEndpoint
             return await next(context);
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_company_expenses_period_type_period_start_category" })
+               { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_company_expenses_period_type_period_start_category_id" })
         {
             return AppResponse.Fail(MessageConstants.Http.DuplicateData, statusCode: HttpStatusCode.Conflict).ToResult();
         }

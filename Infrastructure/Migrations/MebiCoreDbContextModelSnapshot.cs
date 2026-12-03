@@ -37,11 +37,9 @@ namespace Infrastructure.Migrations
                         .HasColumnType("numeric(19,2)")
                         .HasColumnName("amount");
 
-                    b.Property<string>("Category")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("category");
+                    b.Property<long>("CategoryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("category_id");
 
                     b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -85,20 +83,89 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_company_expenses");
 
-                    b.HasIndex("PeriodType", "PeriodStart", "Category")
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_company_expenses_category_id");
+
+                    b.HasIndex("PeriodType", "PeriodStart", "CategoryId")
                         .IsUnique()
-                        .HasDatabaseName("ix_company_expenses_period_type_period_start_category")
+                        .HasDatabaseName("ix_company_expenses_period_type_period_start_category_id")
                         .HasFilter("deleted_at IS NULL");
 
                     b.ToTable("company_expenses", null, t =>
                         {
                             t.HasCheckConstraint("ck_company_expenses_amount", "amount >= 0 AND amount <> 'NaN'::numeric");
 
-                            t.HasCheckConstraint("ck_company_expenses_category", "category IN ('PERSONNEL', 'INFRASTRUCTURE_CLOUD', 'EQUIPMENT_IOT', 'OPERATIONS', 'OTHER')");
-
-                            t.HasCheckConstraint("ck_company_expenses_other_notes", "category <> 'OTHER' OR amount IS NULL OR amount = 0 OR COALESCE(notes, '') ~ '[^[:space:]]'");
-
                             t.HasCheckConstraint("ck_company_expenses_period", "isfinite(period_start) AND EXTRACT(DAY FROM period_start) = 1 AND (period_type = 'MONTH' OR (period_type = 'YEAR' AND EXTRACT(MONTH FROM period_start) = 1))");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.CompanyExpenseCategory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_company_expense_categories");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_company_expense_categories_code");
+
+                    b.ToTable("company_expense_categories", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_company_expense_categories_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_company_expense_categories_sort_order", "sort_order >= 0");
                         });
                 });
 
@@ -3561,6 +3628,18 @@ namespace Infrastructure.Migrations
                     b.ToTable("OpenIddictTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.CompanyExpense", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.CompanyExpenseCategory", "Category")
+                        .WithMany("Expenses")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_company_expenses_company_expense_categories_category_id");
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.CrmLead", b =>
                 {
                     b.HasOne("Domain.Entities.Business.Industry", "Industry")
@@ -4262,6 +4341,11 @@ namespace Infrastructure.Migrations
                     b.Navigation("Application");
 
                     b.Navigation("Authorization");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.CompanyExpenseCategory", b =>
+                {
+                    b.Navigation("Expenses");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.CrmLead", b =>
