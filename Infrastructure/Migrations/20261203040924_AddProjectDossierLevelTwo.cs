@@ -86,7 +86,7 @@ namespace Infrastructure.Migrations
                 type: "character varying(3)",
                 maxLength: 3,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "VND");
 
             migrationBuilder.AddColumn<string>(
                 name: "expected_payment_condition",
@@ -139,7 +139,7 @@ namespace Infrastructure.Migrations
                 type: "character varying(50)",
                 maxLength: 50,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "MANUAL");
 
             migrationBuilder.AddColumn<Guid>(
                 name: "change_set_id",
@@ -178,7 +178,7 @@ namespace Infrastructure.Migrations
                 type: "character varying(50)",
                 maxLength: 50,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "MANUAL");
 
             migrationBuilder.AddColumn<DateTime>(
                 name: "confirmed_at",
@@ -246,13 +246,38 @@ namespace Infrastructure.Migrations
                 type: "character varying(50)",
                 maxLength: 50,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "SHARED");
 
             migrationBuilder.AddColumn<long>(
                 name: "owner_project_id",
                 table: "file_attachments",
                 type: "bigint",
                 nullable: true);
+
+            // Legacy phase snapshots did not store ProjectId or Currency. Populate the
+            // new metadata before validating the composite FK; keep every amount and
+            // original audit field intact, including cancelled/soft-deleted projects.
+            // Only the named append-only trigger is suspended, within EF's migration
+            // transaction, so failure rolls back both the data and trigger state.
+            migrationBuilder.Sql("""
+                ALTER TABLE project_phase_finances DISABLE TRIGGER project_phase_finances_append_only;
+
+                UPDATE project_phase_finances AS finance
+                SET project_id = phase.project_id,
+                    currency = COALESCE(contract.currency, (
+                        SELECT project_finance.currency
+                        FROM project_finances AS project_finance
+                        WHERE project_finance.project_id = phase.project_id
+                          AND project_finance.recorded_at <= finance.recorded_at
+                        ORDER BY project_finance.recorded_at DESC, project_finance.id DESC
+                        LIMIT 1
+                    ), 'VND')
+                FROM project_phases AS phase
+                LEFT JOIN project_contracts AS contract ON contract.project_id = phase.project_id
+                WHERE finance.phase_id = phase.id;
+
+                ALTER TABLE project_phase_finances ENABLE TRIGGER project_phase_finances_append_only;
+                """);
 
             migrationBuilder.AddUniqueConstraint(
                 name: "ak_project_phases_project_id_id",
