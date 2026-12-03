@@ -52,6 +52,17 @@ public static class MonthlyMetricCatalog
         new("mandatoryTrainingPercent", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Ratio, 0m, 100m),
         new("enps", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Ratio, -100m, 100m),
         new("headcount", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("hires", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Flow, 0m, 100_000m),
+        new("leavers", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Flow, 0m, 100_000m),
+        new("tenureUnder1", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("tenureFrom1To2", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("tenureOver2", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("deptKD", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("deptSP", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("deptCN", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("deptTK", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("deptVH", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("deptTC", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
 
         new("plannedHires", MonthlyMetricSection.HIRING_PLAN, MonthlyMetricKind.Flow, 0m, 100_000m),
 
