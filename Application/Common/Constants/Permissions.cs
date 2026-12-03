@@ -206,6 +206,22 @@ public static class Permissions
         public const string FunnelRead = "CrmAnalytics.FunnelRead";
     }
 
+    public static class OrgUnit
+    {
+        public const string Read = "OrgUnit.Read";
+        public const string Create = "OrgUnit.Create";
+        public const string Update = "OrgUnit.Update";
+        public const string Delete = "OrgUnit.Delete";
+
+        public static readonly string[] Manage =
+        [
+            Read,
+            Create,
+            Update,
+            Delete
+        ];
+    }
+
     #endregion
 
     #region Helper Methods
@@ -234,6 +250,7 @@ public static class Permissions
                 "CrmOpportunity" => ("Cơ hội CRM", "CRM opportunities", 140),
                 "CrmCustomer" => ("Khách hàng CRM", "CRM customers", 150),
                 "CrmAnalytics" => ("Phân tích CRM", "CRM analytics", 160),
+                "OrgUnit" => ("Sơ đồ tổ chức", "Organization chart", 170),
                 _ => throw new InvalidOperationException($"Missing permission module metadata: {module}")
             };
 
@@ -326,7 +343,12 @@ public static class Permissions
             Define(CrmCustomer.ReadAll, "Xem danh mục Khách hàng", "View customers", "CrmCustomer"),
             Define(CrmCustomer.Update, "Cập nhật thông tin Khách hàng", "Update customer profile", "CrmCustomer"),
 
-            Define(CrmAnalytics.FunnelRead, "Xem phân tích phễu CRM Funnel", "View CRM funnel analytics", "CrmAnalytics")
+            Define(CrmAnalytics.FunnelRead, "Xem phân tích phễu CRM Funnel", "View CRM funnel analytics", "CrmAnalytics"),
+
+            Define(OrgUnit.Read, "Xem sơ đồ tổ chức và cơ cấu phòng ban", "View organization chart and department breakdown", "OrgUnit"),
+            Define(OrgUnit.Create, "Tạo mới đơn vị trong sơ đồ tổ chức", "Create organization unit", "OrgUnit"),
+            Define(OrgUnit.Update, "Cập nhật đơn vị và nhân sự sơ đồ tổ chức", "Update organization unit and headcount", "OrgUnit"),
+            Define(OrgUnit.Delete, "Xóa đơn vị trong sơ đồ tổ chức", "Delete organization unit", "OrgUnit")
         ];
     }
 

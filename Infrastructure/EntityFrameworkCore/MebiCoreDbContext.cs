@@ -194,6 +194,7 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<CrmLead> CrmLeads { get; set; }
     public DbSet<CrmOpportunity> CrmOpportunities { get; set; }
     public DbSet<CrmOpportunityStageHistory> CrmOpportunityStageHistories { get; set; }
+    public DbSet<OrgUnit> OrgUnits { get; set; }
 
     #endregion
 }
