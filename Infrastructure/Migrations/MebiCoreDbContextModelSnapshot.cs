@@ -4212,6 +4212,29 @@ namespace Infrastructure.Migrations
                     b.Navigation("Department");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.MonthlyMetricValue", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.MonthlyMetricSheet", "Sheet")
+                        .WithMany("Values")
+                        .HasForeignKey("SheetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_monthly_metric_values_monthly_metric_sheets_sheet_id");
+
+                    b.Navigation("Sheet");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.OrgUnit", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.OrgUnit", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_org_units_org_units_parent_id");
+
+                    b.Navigation("Parent");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.Partner", b =>
                 {
                     b.HasOne("Domain.Entities.Business.Industry", "Industry")
@@ -4882,6 +4905,16 @@ namespace Infrastructure.Migrations
                     b.Navigation("ProductIndustries");
 
                     b.Navigation("ProjectIndustries");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.MonthlyMetricSheet", b =>
+                {
+                    b.Navigation("Values");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.OrgUnit", b =>
+                {
+                    b.Navigation("Children");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.Partner", b =>
