@@ -1,7 +1,6 @@
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.PlannedExpenses.Commands.CreatePlannedExpense;
-using Application.Handlers.PlannedExpenses.Commands.DecidePlannedExpense;
 using Application.Handlers.PlannedExpenses.Commands.DeletePlannedExpense;
 using Application.Handlers.PlannedExpenses.Commands.UpdatePlannedExpense;
 using Application.Handlers.PlannedExpenses.DTOs;
@@ -36,7 +35,7 @@ public class PlannedExpenseEndpoint : IEndpoint
         group.MapPost("", CreateAsync)
             .RequireAuthorization(Permissions.PlannedExpense.Create)
             .WithName("PlannedExpense.Create")
-            .WithSummary("Create a planned expense awaiting approval")
+            .WithSummary("Create a planned expense (approved on entry)")
             .Produces<AppResponse<PlannedExpenseResponse>>()
             .ProducesValidationProblem();
 
@@ -44,7 +43,6 @@ public class PlannedExpenseEndpoint : IEndpoint
             .RequireAuthorization(Permissions.PlannedExpense.Update)
             .WithName("PlannedExpense.Update")
             .WithSummary("Replace a planned expense")
-            .WithDescription("Changing the amount, category or due date of a decided expense returns it to PENDING.")
             .Produces<AppResponse<PlannedExpenseResponse>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -55,20 +53,6 @@ public class PlannedExpenseEndpoint : IEndpoint
             .WithSummary("Soft-delete a planned expense")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound);
-
-        group.MapPost("/{id}/approve", ApproveAsync)
-            .RequireAuthorization(Permissions.PlannedExpense.Approve)
-            .WithName("PlannedExpense.Approve")
-            .WithSummary("Approve a planned expense")
-            .Produces<AppResponse<PlannedExpenseResponse>>()
-            .ProducesProblem(StatusCodes.Status404NotFound);
-
-        group.MapPost("/{id}/reject", RejectAsync)
-            .RequireAuthorization(Permissions.PlannedExpense.Approve)
-            .WithName("PlannedExpense.Reject")
-            .WithSummary("Reject a planned expense")
-            .Produces<AppResponse<PlannedExpenseResponse>>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return endpoint;
@@ -95,12 +79,4 @@ public class PlannedExpenseEndpoint : IEndpoint
     private static async Task<IResult> DeleteAsync(
         [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken) =>
         (await mediator.Send(new DeletePlannedExpenseCommand { Id = id }, cancellationToken)).ToResult();
-
-    private static async Task<IResult> ApproveAsync(
-        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken) =>
-        (await mediator.Send(new DecidePlannedExpenseCommand { Id = id, Approved = true }, cancellationToken)).ToResult();
-
-    private static async Task<IResult> RejectAsync(
-        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken) =>
-        (await mediator.Send(new DecidePlannedExpenseCommand { Id = id, Approved = false }, cancellationToken)).ToResult();
 }

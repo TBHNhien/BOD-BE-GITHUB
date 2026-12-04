@@ -29,16 +29,6 @@ public class UpdatePlannedExpenseCommandHandler(
             if (category == null || ((!category.IsActive || category.DeletedAt != null) && !sameCategory))
                 return AppResponse<PlannedExpenseResponse>.Fail("Category must exist and be active when it is changed.");
 
-            // What was approved is the amount, the category and the due date. Changing any of them needs a new decision.
-            var decisionIsStale = expense.ApprovalStatus != PlannedExpenseApprovalStatus.PENDING &&
-                (expense.Amount != request.Amount || !sameCategory || expense.DueDate != request.DueDate);
-            if (decisionIsStale)
-            {
-                expense.ApprovalStatus = PlannedExpenseApprovalStatus.PENDING;
-                expense.DecidedByUserId = null;
-                expense.DecidedAt = null;
-            }
-
             expense.Title = request.Title;
             expense.CategoryId = category.Id;
             expense.Category = category;
