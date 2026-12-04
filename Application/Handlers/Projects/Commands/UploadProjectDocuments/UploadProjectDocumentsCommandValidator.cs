@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using System.IO.Compression;
 using Application.Common.Helpers;
 using FluentValidation;
@@ -14,11 +15,11 @@ public class UploadProjectDocumentsCommandValidator : AbstractValidator<UploadPr
         RuleForEach(x => x.Files).Custom((file, context) =>
         {
             if (file == null || file.Length is <= 0 or > 20 * 1024 * 1024 || file.FileName.Length > 255 || file.FileName.Contains('\0'))
-            { context.AddFailure("File không hợp lệ; tối đa 20 MB mỗi file."); return; }
+            { context.AddFailure(MessageConstants.ProjectDossier.UploadFileInvalid); return; }
             var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
             if (extension is ".docx" or ".xlsx")
             {
-                if (file.Length < 22) { context.AddFailure("Nội dung file Office không hợp lệ."); return; }
+                if (file.Length < 22) { context.AddFailure(MessageConstants.ProjectDossier.OfficeFileInvalid); return; }
                 try
                 {
                     using var stream = file.OpenReadStream(); using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
@@ -26,10 +27,10 @@ public class UploadProjectDocumentsCommandValidator : AbstractValidator<UploadPr
                         zip.GetEntry("[Content_Types].xml") == null ||
                         zip.GetEntry(extension == ".docx" ? "word/document.xml" : "xl/workbook.xml") == null ||
                         zip.Entries.Any(e => e.FullName.EndsWith("vbaProject.bin", StringComparison.OrdinalIgnoreCase)))
-                        context.AddFailure("Nội dung file Office không hợp lệ.");
+                        context.AddFailure(MessageConstants.ProjectDossier.OfficeFileInvalid);
                 }
                 catch (Exception e) when (e is InvalidDataException or ArgumentException or IOException)
-                { context.AddFailure("Nội dung file Office không hợp lệ."); }
+                { context.AddFailure(MessageConstants.ProjectDossier.OfficeFileInvalid); }
             }
             else
             {

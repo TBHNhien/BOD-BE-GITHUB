@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using System.Net;
 using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Persistence;
@@ -34,9 +35,9 @@ public partial class ProjectDossierService(
         unitOfWork.ExecuteInTransactionAsync(async token =>
         {
             if (currentUser.UserId is not { } actor || !await dossier.UserExistsAsync(actor, token))
-                throw new ProjectDossierException(401, "Không xác định được người cập nhật.");
+                throw new ProjectDossierException(401, MessageConstants.ProjectDossier.UpdatingUserNotIdentified);
             if (await projects.GetForUpdateAsync(request.ProjectId, false, false, token) == null)
-                throw Missing("Không tìm thấy dự án.");
+                throw Missing(MessageConstants.ProjectDossier.ProjectNotFound);
             var state = (await dossier.LoadAsync(request.ProjectId, true, token))!;
             CheckRevision(state, request.ExpectedProjectRevision);
             if (request is ProjectDocumentActionRequest actionRequest &&
@@ -59,68 +60,68 @@ public partial class ProjectDossierService(
     {
         if (currentUser.IsSuperAdministrator) return;
         if (currentUser.UserId is not { } id || !(await policies.GetAllPoliciesByUserId(id)).Contains(code))
-            throw new ProjectDossierException(403, "Không có quyền thực hiện phần điều chỉnh này.");
+            throw new ProjectDossierException(403, MessageConstants.ProjectDossier.CorrectionPermissionRequired);
     }
 
     private static void CheckRevision(ProjectDossierState state, long expected)
     {
         if (state.Project.Revision != expected)
-            throw Conflict("Dự án đã được cập nhật. Hãy tải lại dữ liệu trước khi lưu.");
+            throw Conflict(MessageConstants.ProjectDossier.ProjectUpdatedReload);
     }
-    private static ProjectContract Contract(ProjectDossierState s) => s.Contract ?? throw Conflict("Dự án chưa có hợp đồng chính.");
+    private static ProjectContract Contract(ProjectDossierState s) => s.Contract ?? throw Conflict(MessageConstants.ProjectDossier.MainContractRequired);
     private ProjectContractTerms Terms(ProjectDossierState s, DateOnly? date = null) =>
         ProjectContractTerms.Resolve(Contract(s), s.Addenda, date ?? Today);
     private static ProjectContractAddendum Addendum(ProjectDossierState s, ulong id) =>
-        s.Addenda.SingleOrDefault(a => a.Id == id) ?? throw Missing("Không tìm thấy phụ lục trong dự án.");
+        s.Addenda.SingleOrDefault(a => a.Id == id) ?? throw Missing(MessageConstants.ProjectDossier.AddendumNotFound);
     private static ProjectSow Sow(ProjectDossierState s, ulong id) =>
-        s.Sows.SingleOrDefault(a => a.Id == id) ?? throw Missing("Không tìm thấy SoW trong dự án.");
+        s.Sows.SingleOrDefault(a => a.Id == id) ?? throw Missing(MessageConstants.ProjectDossier.SowNotFound);
     private static ProjectSowVersion Version(ProjectDossierState s, ulong id, ulong? sowId = null) =>
         s.Sows.Where(a => sowId == null || a.Id == sowId).SelectMany(a => a.Versions).SingleOrDefault(a => a.Id == id)
-        ?? throw Missing("Không tìm thấy phiên bản SoW trong hồ sơ và dự án.");
+        ?? throw Missing(MessageConstants.ProjectDossier.SowVersionNotFound);
     private static ProjectAcceptance Acceptance(ProjectDossierState s, ulong id) =>
-        s.Acceptances.SingleOrDefault(a => a.Id == id) ?? throw Missing("Không tìm thấy BBNT trong dự án.");
+        s.Acceptances.SingleOrDefault(a => a.Id == id) ?? throw Missing(MessageConstants.ProjectDossier.AcceptanceNotFound);
     private static ProjectPhase Phase(ProjectDossierState s, ulong id) =>
-        s.Phases.SingleOrDefault(a => a.Id == id) ?? throw Missing("Không tìm thấy giai đoạn trong dự án.");
+        s.Phases.SingleOrDefault(a => a.Id == id) ?? throw Missing(MessageConstants.ProjectDossier.PhaseNotFound);
 
     private async Task CheckOwnerAsync(ulong? id, CancellationToken ct)
     {
-        if (id.HasValue && !await dossier.UserExistsAsync(id.Value, ct)) throw Invalid("Người phụ trách không tồn tại.");
+        if (id.HasValue && !await dossier.UserExistsAsync(id.Value, ct)) throw Invalid(MessageConstants.ProjectDossier.OwnerNotFound);
     }
     private async Task CheckNumberAsync(ProjectDocumentKind kind, ProjectDossierState s, string? value, ulong? except, CancellationToken ct)
     {
         var normalized = Number(value);
         if (normalized != null && await dossier.NumberExistsAsync(kind, s.Project.Id, normalized, except, ct))
-            throw Conflict("Số hồ sơ đã được sử dụng trong dự án, kể cả hồ sơ đã hủy hoặc xóa.");
+            throw Conflict(MessageConstants.ProjectDossier.DocumentNumberUsed);
     }
     private static void CheckNumberRequired(string? value)
     {
-        if (Text(value) == null) throw Invalid("Cần nhập số hồ sơ trước khi xác nhận.");
+        if (Text(value) == null) throw Invalid(MessageConstants.ProjectDossier.DocumentNumberRequired);
     }
     private static void Draft(ProjectDocumentStatus status)
     {
-        if (status != ProjectDocumentStatus.DRAFT) throw Conflict("Chỉ được sửa hoặc xóa hồ sơ nháp.");
+        if (status != ProjectDocumentStatus.DRAFT) throw Conflict(MessageConstants.ProjectDossier.DraftDocumentRequired);
     }
     private static void Draft(ProjectSowVersionStatus status)
     {
-        if (status != ProjectSowVersionStatus.DRAFT) throw Conflict("Chỉ được sửa hoặc xóa phiên bản nháp.");
+        if (status != ProjectSowVersionStatus.DRAFT) throw Conflict(MessageConstants.ProjectDossier.DraftSowVersionRequired);
     }
     private static void CanSign(ProjectDocumentStatus status)
     {
         if (status is not (ProjectDocumentStatus.DRAFT or ProjectDocumentStatus.PENDING_SIGNATURE))
-            throw Conflict("Hồ sơ không ở trạng thái có thể ký.");
+            throw Conflict(MessageConstants.ProjectDossier.DocumentCannotBeSigned);
     }
     private void SignedDate(DateOnly? value)
     {
-        if (value == null || value > Today) throw Invalid("Ngày ký bắt buộc và không được ở tương lai.");
+        if (value == null || value > Today) throw Invalid(MessageConstants.ProjectDossier.SignedDateInvalid);
     }
     private static void Evidence(bool hasFile, string? reason)
     {
-        if (!hasFile && Text(reason) == null) throw Invalid("Cần bản ký/bằng chứng xác nhận hoặc lý do chưa bổ sung file.");
+        if (!hasFile && Text(reason) == null) throw Invalid(MessageConstants.ProjectDossier.EvidenceRequired);
     }
     private static void Amount(decimal? value, string name, bool signed = false)
     {
         if (value is { } x && ((!signed && x < 0) || Math.Abs(x) > MaxAmount || decimal.Round(x, 2) != x))
-            throw Invalid($"{name} không hợp lệ; tối đa 17 chữ số nguyên, hai chữ số thập phân.");
+            throw Invalid(MessageConstants.ProjectDossier.AmountInvalid(name));
     }
     private void ValidateTerms(ProjectDossierState s)
     {
@@ -129,10 +130,10 @@ public partial class ProjectDossierService(
                      .Select(a => a.EffectiveDate!.Value).Append(Today).Append(Contract(s).SignedDate ?? Today).Distinct())
         {
             var terms = Terms(s, date);
-            Amount(terms.ContractValue, "Giá trị hợp đồng sau điều chỉnh");
-            Amount(terms.TaxAmount, "Tiền thuế sau điều chỉnh");
+            Amount(terms.ContractValue, MessageConstants.ProjectDossier.AdjustedContractValueLabel);
+            Amount(terms.TaxAmount, MessageConstants.ProjectDossier.AdjustedTaxAmountLabel);
             var accepted = ActiveAcceptances(s).Where(a => a.AcceptanceDate <= date).SelectMany(a => a.Phases).Sum(p => p.AcceptedValue ?? 0);
-            if (accepted > terms.ContractValue) throw Conflict("Giá trị hợp đồng sau điều chỉnh thấp hơn tổng giá trị đã nghiệm thu.");
+            if (accepted > terms.ContractValue) throw Conflict(MessageConstants.ProjectDossier.ContractBelowAcceptedValue);
         }
     }
     private static List<ProjectAcceptance> ActiveAcceptances(ProjectDossierState s)
@@ -147,10 +148,10 @@ public partial class ProjectDossierService(
     private static void RequireOpenProject(ProjectDossierState s)
     {
         if (s.Project.Status is nameof(ProjectStatus.ACCEPTED) or nameof(ProjectStatus.CANCELLED))
-            throw Conflict("Cần mở lại dự án trước khi thay đổi phạm vi hoặc kế hoạch.");
+            throw Conflict(MessageConstants.ProjectDossier.ReopenForScopeRequired);
     }
     private static void RequireReason(string? reason)
     {
-        if (Text(reason) == null) throw Invalid("Cần nhập lý do cho thao tác điều chỉnh.");
+        if (Text(reason) == null) throw Invalid(MessageConstants.ProjectDossier.CorrectionReasonRequired);
     }
 }

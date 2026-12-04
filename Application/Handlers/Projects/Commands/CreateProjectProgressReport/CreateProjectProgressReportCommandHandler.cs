@@ -40,7 +40,7 @@ public class CreateProjectProgressReportCommandHandler(
 
             Application.Common.Helpers.ProjectRevisionGuard.Check(project, request.ExpectedProjectRevision);
             if (project.Status is nameof(Domain.Enums.ProjectStatus.ACCEPTED) or nameof(Domain.Enums.ProjectStatus.CANCELLED))
-                throw new Domain.Exceptions.ProjectDossierException(409, "Cần mở lại dự án trước khi thay đổi báo cáo tiến độ.");
+                throw new Domain.Exceptions.ProjectDossierException(409, MessageConstants.ProjectDossier.ReopenForProgressRequired);
             project.Revision++;
             project.ProgressPercent = request.ProgressPercent!.Value;
             project.ScheduleStatus = request.ScheduleStatus;

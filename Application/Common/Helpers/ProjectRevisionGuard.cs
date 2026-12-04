@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Domain.Entities.Business;
 using Domain.Exceptions;
 
@@ -8,6 +9,6 @@ public static class ProjectRevisionGuard
     public static void Check(Project project, long expected)
     {
         if (expected < 0 || project.Revision != expected)
-            throw new ProjectDossierException(409, "Dự án đã thay đổi. Hãy tải lại dữ liệu trước khi lưu.");
+            throw new ProjectDossierException(409, MessageConstants.ProjectDossier.RevisionMismatch);
     }
 }

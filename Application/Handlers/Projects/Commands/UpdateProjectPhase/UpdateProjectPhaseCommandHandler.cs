@@ -41,13 +41,13 @@ public class UpdateProjectPhaseCommandHandler(
 
             var previousStatus = phase.Status;
             if (request.Status == nameof(ProjectPhaseStatus.ACCEPTED) && previousStatus != ProjectPhaseStatus.ACCEPTED)
-                throw new Domain.Exceptions.ProjectDossierException(409, "Dùng nghiệp vụ nghiệm thu giai đoạn theo BBNT đã ký.");
+                throw new Domain.Exceptions.ProjectDossierException(409, MessageConstants.ProjectDossier.UsePhaseAcceptanceAction);
             if (previousStatus == ProjectPhaseStatus.ACCEPTED && request.Specifies(nameof(request.AcceptedDate)) && request.AcceptedDate != phase.AcceptedDate)
-                throw new Domain.Exceptions.ProjectDossierException(409, "Ngày nghiệm thu lấy từ BBNT hoàn tất, không sửa trực tiếp.");
+                throw new Domain.Exceptions.ProjectDossierException(409, MessageConstants.ProjectDossier.PhaseAcceptanceDateReadOnly);
             var previousProgress = phase.ProgressPercent;
             request.ApplyTo(phase);
             if (phase.OwnerUserId.HasValue && !await dossier.UserExistsAsync(phase.OwnerUserId.Value, ct))
-                throw new Domain.Exceptions.ProjectDossierException(400, "Người phụ trách giai đoạn không tồn tại.");
+                throw new Domain.Exceptions.ProjectDossierException(400, MessageConstants.ProjectDossier.PhaseOwnerNotFound);
             if (request.Specifies(nameof(request.OwnerUserId)) || request.Specifies(nameof(request.BlockerSummary)) ||
                 request.Specifies(nameof(request.NextAction)) || request.Specifies(nameof(request.NextActionDueDate)))
             { phase.SituationUpdatedAt = clock.UtcNow; phase.SituationUpdatedByUserId = currentUser.UserId; }

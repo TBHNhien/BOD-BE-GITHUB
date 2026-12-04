@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Repositories.Business;
@@ -15,7 +16,7 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
     public async Task<object> ReadAsync(ProjectDossierQueryKind kind, ulong projectId, ulong? id, ulong? versionId,
         ProjectDossierListFilter filter, DateOnly? asOfDate, CancellationToken ct)
     {
-        var s = await repository.LoadAsync(projectId, false, ct) ?? throw new ProjectDossierException(404, "Không tìm thấy dự án.");
+        var s = await repository.LoadAsync(projectId, false, ct) ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectNotFound);
         var today = DateOnly.FromDateTime(clock.SeaNow);
         var eligible = s.Addenda.Where(a => a.Status == ProjectDocumentStatus.SIGNED && a.EffectiveDate <= today).ToList();
         var replaced = eligible.Where(a => a.ReplacesAddendumId.HasValue).Select(a => a.ReplacesAddendumId!.Value).ToHashSet();
@@ -68,15 +69,15 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
                     acceptances = acceptances.Where(a => a.Phases.Any(l => l.PhaseId == p.Id)) };
             default:
                 var warnings = new List<string>();
-                if (terms == null) warnings.Add("Chưa có hợp đồng.");
-                if (missingAllocation || terms != null && knownAllocation != terms.ContractValue) warnings.Add("Phân bổ giai đoạn chưa đầy đủ hoặc chưa khớp hợp đồng hiện hành.");
-                if (addenda.Any(a => a.MissingSignedCopy) || acceptances.Any(a => a.MissingSignedCopy) || sows.SelectMany(a => a.Versions).Any(a => a.MissingSignedCopy)) warnings.Add("Có hồ sơ chưa bổ sung bản ký/bằng chứng xác nhận.");
-                if (s.Contract != null && s.Contract.Status != ProjectContractStatus.DRAFT && !s.Contract.Files.Any(f => f.FileRole == ProjectDocumentFileRole.SIGNED_COPY)) warnings.Add("Hợp đồng chưa bổ sung bản ký.");
-                if (s.Phases.Any(p => p.Status is not (ProjectPhaseStatus.ACCEPTED or ProjectPhaseStatus.CANCELLED) && p.PlannedEndDate < today)) warnings.Add("Có giai đoạn quá hạn kế hoạch.");
-                if (s.Phases.Any(p => p.NextActionDueDate < today && p.Status is not (ProjectPhaseStatus.ACCEPTED or ProjectPhaseStatus.CANCELLED))) warnings.Add("Có việc xử lý tiếp theo đã quá hạn.");
-                if (s.LatestPhaseFinances.Values.Any(f => f.ExpectedPaymentDate < today)) warnings.Add("Có mốc dự kiến thu đã qua; cần cập nhật tình hình thu.");
-                if (s.Phases.Any(p => !s.LatestPhaseFinances.TryGetValue(p.Id, out var f) || f.LastManualUpdatedAt == null || f.LastManualUpdatedAt < clock.UtcNow.AddDays(-14))) warnings.Add("Có giai đoạn chưa cập nhật số liệu trong 14 ngày.");
-                if (s.LatestPhaseFinances.Values.Any(f => f.ActualCostCumulative > f.BudgetCost)) warnings.Add("Có giai đoạn vượt ngân sách.");
+                if (terms == null) warnings.Add(MessageConstants.ProjectDossier.ContractMissingWarning);
+                if (missingAllocation || terms != null && knownAllocation != terms.ContractValue) warnings.Add(MessageConstants.ProjectDossier.AllocationIncompleteWarning);
+                if (addenda.Any(a => a.MissingSignedCopy) || acceptances.Any(a => a.MissingSignedCopy) || sows.SelectMany(a => a.Versions).Any(a => a.MissingSignedCopy)) warnings.Add(MessageConstants.ProjectDossier.DocumentEvidenceMissingWarning);
+                if (s.Contract != null && s.Contract.Status != ProjectContractStatus.DRAFT && !s.Contract.Files.Any(f => f.FileRole == ProjectDocumentFileRole.SIGNED_COPY)) warnings.Add(MessageConstants.ProjectDossier.ContractSignedCopyMissingWarning);
+                if (s.Phases.Any(p => p.Status is not (ProjectPhaseStatus.ACCEPTED or ProjectPhaseStatus.CANCELLED) && p.PlannedEndDate < today)) warnings.Add(MessageConstants.ProjectDossier.PhaseOverdueWarning);
+                if (s.Phases.Any(p => p.NextActionDueDate < today && p.Status is not (ProjectPhaseStatus.ACCEPTED or ProjectPhaseStatus.CANCELLED))) warnings.Add(MessageConstants.ProjectDossier.NextActionOverdueWarning);
+                if (s.LatestPhaseFinances.Values.Any(f => f.ExpectedPaymentDate < today)) warnings.Add(MessageConstants.ProjectDossier.ExpectedPaymentOverdueWarning);
+                if (s.Phases.Any(p => !s.LatestPhaseFinances.TryGetValue(p.Id, out var f) || f.LastManualUpdatedAt == null || f.LastManualUpdatedAt < clock.UtcNow.AddDays(-14))) warnings.Add(MessageConstants.ProjectDossier.FinanceStaleWarning);
+                if (s.LatestPhaseFinances.Values.Any(f => f.ActualCostCumulative > f.BudgetCost)) warnings.Add(MessageConstants.ProjectDossier.BudgetExceededWarning);
                 return new { projectId, projectRevision = s.Project.Revision, s.Project.Code, s.Project.Name, s.Project.Status,
                     s.Project.ProgressPercent, terms, latestFinance = s.LatestFinance == null ? null : ProjectFinanceResponse.From(s.LatestFinance),
                     currentForecastPnL = terms?.ContractValue - s.LatestFinance?.ActualCostCumulative - s.LatestFinance?.EstimatedRemainingCost,
@@ -98,6 +99,6 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
         var all = query.ToList();
         return new() { Page = f.Page, Size = f.PageSize, Total = all.Count, TotalPages = (int)Math.Ceiling(all.Count / (double)f.PageSize), Items = all.Skip((f.Page - 1) * f.PageSize).Take(f.PageSize).ToList() };
     }
-    private static ProjectDossierException NotFound() => new(404, "Không tìm thấy hồ sơ trong dự án.");
+    private static ProjectDossierException NotFound() => new(404, MessageConstants.ProjectDossier.DocumentNotFound);
 }
 

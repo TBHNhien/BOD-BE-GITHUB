@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using System.Linq.Expressions;
 using Application.Common.Extensions;
 using Application.Common.Helpers;
@@ -188,7 +189,7 @@ public class GetProjectDashboardQueryHandler(
             {
                 IndustryId = null,
                 Code = "UNASSIGNED",
-                Name = "Chưa phân loại",
+                Name = MessageConstants.ProjectDossier.Uncategorized,
                 ProjectCount = unassignedCount,
                 Percentage = RoundPercent(unassignedCount, totalAssignments)
             });
@@ -626,7 +627,7 @@ public class GetProjectDashboardQueryHandler(
     {
         if (request.AllTime)
         {
-            return new ResolvedPeriod("All", null, null, "Tất cả thời gian");
+            return new ResolvedPeriod("All", null, null, MessageConstants.ProjectDossier.AllTime);
         }
 
         var effectivePeriodType = request.PeriodType ?? (
@@ -651,7 +652,7 @@ public class GetProjectDashboardQueryHandler(
                 int month = Math.Clamp(request.Month ?? request.ToDate?.Month ?? today.Month, 1, 12);
                 var from = new DateOnly(year, month, 1);
                 var to = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
-                return new ResolvedPeriod(nameof(DashboardPeriodType.Month), from, to, $"Tháng {month:D2}/{year}");
+                return new ResolvedPeriod(nameof(DashboardPeriodType.Month), from, to, MessageConstants.ProjectDossier.MonthDisplay(month, year));
             }
 
             case DashboardPeriodType.Quarter:
@@ -665,7 +666,7 @@ public class GetProjectDashboardQueryHandler(
                 int endMonth = startMonth + 2;
                 var from = new DateOnly(year, startMonth, 1);
                 var to = new DateOnly(year, endMonth, DateTime.DaysInMonth(year, endMonth));
-                return new ResolvedPeriod(nameof(DashboardPeriodType.Quarter), from, to, $"Quý {quarter}/{year}");
+                return new ResolvedPeriod(nameof(DashboardPeriodType.Quarter), from, to, MessageConstants.ProjectDossier.QuarterDisplay(quarter, year));
             }
 
             case DashboardPeriodType.Custom:
@@ -687,7 +688,7 @@ public class GetProjectDashboardQueryHandler(
                 int year = Math.Clamp(request.Year ?? request.ToDate?.Year ?? today.Year, 2000, 2100);
                 var from = new DateOnly(year, 1, 1);
                 var to = new DateOnly(year, 12, 31);
-                return new ResolvedPeriod(nameof(DashboardPeriodType.Year), from, to, $"Năm {year}");
+                return new ResolvedPeriod(nameof(DashboardPeriodType.Year), from, to, MessageConstants.ProjectDossier.YearDisplay(year));
             }
         }
     }

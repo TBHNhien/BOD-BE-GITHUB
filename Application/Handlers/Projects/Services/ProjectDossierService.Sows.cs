@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Handlers.Projects.DTOs;
 using Domain.Entities.Business;
 using Domain.Enums;
@@ -14,7 +15,7 @@ public partial class ProjectDossierService
             if (r.Specifies(nameof(r.Number)))
             {
                 if (sow.CurrentVersionId.HasValue && Number(r.Number) != sow.NormalizedNumber)
-                    throw Conflict("Không đổi số SoW đã có phiên bản xác nhận.");
+                    throw Conflict(MessageConstants.ProjectDossier.ConfirmedSowNumberLocked);
                 sow.Number = Text(r.Number); sow.NormalizedNumber = Number(r.Number);
             }
             if (!r.SowId.HasValue && Text(sow.Number) == null)
@@ -30,7 +31,7 @@ public partial class ProjectDossierService
             else
             {
                 if (sow.Versions.Any(x => x.Status is ProjectSowVersionStatus.DRAFT or ProjectSowVersionStatus.PENDING_CONFIRMATION))
-                    throw Conflict("SoW đã có phiên bản nháp hoặc chờ xác nhận.");
+                    throw Conflict(MessageConstants.ProjectDossier.SowDraftAlreadyExists);
                 var previous = sow.Versions.SingleOrDefault(x => x.Id == sow.CurrentVersionId);
                 v = previous == null ? new ProjectSowVersion() : CloneVersion(previous);
                 v.ProjectId = s.Project.Id; v.SowId = sow.Id; v.Sow = sow;
@@ -39,7 +40,7 @@ public partial class ProjectDossierService
                 dossier.AddVersion(v);
             }
             Draft(v.Status); Patch(r, v);
-            if (v.PlannedStartDate > v.PlannedEndDate) throw Invalid("Ngày kết thúc SoW phải từ ngày bắt đầu trở đi.");
+            if (v.PlannedStartDate > v.PlannedEndDate) throw Invalid(MessageConstants.ProjectDossier.SowDateOrderInvalid);
             await CheckOwnerAsync(v.OwnerUserId, token);
             if (v.BasisAddendumId.HasValue) Addendum(s, v.BasisAddendumId.Value);
             if (r.Specifies(nameof(r.Phases)))
@@ -74,7 +75,7 @@ public partial class ProjectDossierService
         ReopenProjectForChange(s, r); RequireOpenProject(s);
         var closed = ids.Distinct().Select(id => Phase(s, id)).Where(p => p.Status == ProjectPhaseStatus.ACCEPTED).ToList();
         if (closed.Any(p => !r.ReopenPhaseIds.Contains(p.Id)))
-            throw Conflict("Thay đổi ảnh hưởng giai đoạn đã nghiệm thu. Cần xác nhận mở lại các giai đoạn đó.");
+            throw Conflict(MessageConstants.ProjectDossier.ReopenAffectedPhasesRequired);
         if (closed.Count > 0) RequireReason(r.Reason);
         foreach (var p in closed)
         {
@@ -87,10 +88,10 @@ public partial class ProjectDossierService
     public Task<ProjectDossierMutationResponse> ActOnSowAsync(ProjectDocumentActionRequest r, CancellationToken ct) =>
         ExecuteAsync(r, async (s, actor, token) =>
         {
-            var sow = Sow(s, r.SowId ?? throw Invalid("Thiếu SoW."));
+            var sow = Sow(s, r.SowId ?? throw Invalid(MessageConstants.ProjectDossier.SowRequired));
             if (r.DocumentId == 0 && r.Operation == ProjectDocumentOperation.DELETE)
             {
-                if (sow.Versions.Any(v => v.ConfirmedAt.HasValue)) throw Conflict("Không xóa hồ sơ SoW đã từng xác nhận.");
+                if (sow.Versions.Any(v => v.ConfirmedAt.HasValue)) throw Conflict(MessageConstants.ProjectDossier.ConfirmedSowDeletionNotAllowed);
                 dossier.DeleteSow(sow); return new(sow.Id, 0, "DELETED");
             }
             var v = Version(s, r.DocumentId, sow.Id);
@@ -98,7 +99,7 @@ public partial class ProjectDossierService
             {
                 case ProjectDocumentOperation.CONFIRM:
                     if (v.Status is not (ProjectSowVersionStatus.DRAFT or ProjectSowVersionStatus.PENDING_CONFIRMATION))
-                        throw Conflict("Phiên bản không ở trạng thái có thể xác nhận.");
+                        throw Conflict(MessageConstants.ProjectDossier.SowVersionCannotBeConfirmed);
                     if (Text(sow.Number) == null)
                     {
                         var generated = await dossier.NextSowNumberAsync(s.Project.Id, token);
@@ -107,24 +108,24 @@ public partial class ProjectDossierService
                     }
                     CheckNumberRequired(sow.Number);
                     if (Contract(s).Status is not (ProjectContractStatus.SIGNED or ProjectContractStatus.EFFECTIVE))
-                        throw Conflict("Cần hợp đồng đã ký trước khi xác nhận SoW.");
+                        throw Conflict(MessageConstants.ProjectDossier.SowSignedContractRequired);
                     if (Text(v.Name) == null || Text(v.ScopeText) == null || Text(v.DeliverablesText) == null || Text(v.AcceptanceCriteriaText) == null || v.Phases.Count == 0)
-                        throw Invalid("SoW cần tên, phạm vi, kết quả bàn giao, tiêu chí nghiệm thu và giai đoạn thực hiện.");
+                        throw Invalid(MessageConstants.ProjectDossier.SowContentRequired);
                     if (r.ConfirmationMethod == null || r.ConfirmationDate == null || r.ConfirmationDate > Today)
-                        throw Invalid("Cần phương thức và ngày xác nhận hợp lệ.");
+                        throw Invalid(MessageConstants.ProjectDossier.ConfirmationDetailsInvalid);
                     if (r.ConfirmationMethod == ProjectConfirmationMethod.SIGNED_DOCUMENT) SignedDate(r.SignedDate);
                     if (r.ConfirmationMethod == ProjectConfirmationMethod.OTHER && Text(r.ConfirmationDescription) == null)
-                        throw Invalid("Cần diễn giải hình thức xác nhận khác.");
+                        throw Invalid(MessageConstants.ProjectDossier.OtherConfirmationDescriptionRequired);
                     Evidence(v.Files.Any(f => r.ConfirmationMethod == ProjectConfirmationMethod.SIGNED_DOCUMENT
                         ? f.FileRole == ProjectDocumentFileRole.SIGNED_COPY
                         : f.FileRole == ProjectDocumentFileRole.CONFIRMATION_EVIDENCE), r.MissingSignedCopyReason);
                     if (v.BasisAddendumId is { } aId && Addendum(s, aId).Status != ProjectDocumentStatus.SIGNED)
-                        throw Conflict("Phụ lục làm căn cứ chưa được ký.");
-                    if (v.PreviousVersionId != sow.CurrentVersionId) throw Conflict("Phiên bản hiện hành đã thay đổi.");
+                        throw Conflict(MessageConstants.ProjectDossier.BasisAddendumUnsigned);
+                    if (v.PreviousVersionId != sow.CurrentVersionId) throw Conflict(MessageConstants.ProjectDossier.CurrentSowVersionChanged);
                     var old = sow.Versions.SingleOrDefault(x => x.Id == sow.CurrentVersionId);
                     PrepareScopeChange(s, v.Phases.Select(p => p.PhaseId).Concat(old?.Phases.Select(p => p.PhaseId) ?? []), r);
                     if (v.Phases.Any(p => Phase(s, p.PhaseId).Status == ProjectPhaseStatus.CANCELLED))
-                        throw Conflict("Không xác nhận phạm vi thực hiện mới vào giai đoạn đã hủy.");
+                        throw Conflict(MessageConstants.ProjectDossier.CancelledPhaseScopeNotAllowed);
                     v.Status = ProjectSowVersionStatus.CONFIRMED; v.ConfirmationMethod = r.ConfirmationMethod;
                     v.ConfirmationDate = r.ConfirmationDate; v.ConfirmationDescription = Text(r.ConfirmationDescription);
                     v.SignedDate = r.ConfirmationMethod == ProjectConfirmationMethod.SIGNED_DOCUMENT ? r.SignedDate : null;
@@ -134,26 +135,26 @@ public partial class ProjectDossierService
                 case ProjectDocumentOperation.SUBMIT:
                     Draft(v.Status); v.Status = ProjectSowVersionStatus.PENDING_CONFIRMATION; break;
                 case ProjectDocumentOperation.RETURN_TO_DRAFT:
-                    if (v.Status != ProjectSowVersionStatus.PENDING_CONFIRMATION) throw Conflict("Phiên bản không đang chờ xác nhận.");
+                    if (v.Status != ProjectSowVersionStatus.PENDING_CONFIRMATION) throw Conflict(MessageConstants.ProjectDossier.SowVersionNotPendingConfirmation);
                     v.Status = ProjectSowVersionStatus.DRAFT; break;
                 case ProjectDocumentOperation.CANCEL:
-                    if (v.Status is not (ProjectSowVersionStatus.DRAFT or ProjectSowVersionStatus.PENDING_CONFIRMATION)) throw Conflict("Không thể hủy nháp này.");
+                    if (v.Status is not (ProjectSowVersionStatus.DRAFT or ProjectSowVersionStatus.PENDING_CONFIRMATION)) throw Conflict(MessageConstants.ProjectDossier.SowDraftCancellationNotAllowed);
                     v.Status = ProjectSowVersionStatus.CANCELLED; break;
                 case ProjectDocumentOperation.DELETE:
                     Draft(v.Status); dossier.DeleteVersion(v); return new(v.Id, 0, "DELETED");
                 case ProjectDocumentOperation.VOID:
                     RequireReason(r.Reason);
                     if (v.Status != ProjectSowVersionStatus.CONFIRMED || sow.CurrentVersionId != v.Id)
-                        throw Conflict("Chỉ hủy xác nhận phiên bản đang áp dụng.");
+                        throw Conflict(MessageConstants.ProjectDossier.CurrentSowVersionRequired);
                     if (ActiveAcceptances(s).SelectMany(a => a.Phases).SelectMany(p => p.Sows).Any(x => x.SowVersionId == v.Id))
-                        throw Conflict("Phiên bản đang là căn cứ BBNT; cần điều chỉnh BBNT trước.");
+                        throw Conflict(MessageConstants.ProjectDossier.SowVersionHasAcceptance);
                     var restored = sow.Versions.Where(x => x.Id != v.Id && x.Status == ProjectSowVersionStatus.CONFIRMED)
                         .OrderByDescending(x => x.VersionNumber).FirstOrDefault();
                     PrepareScopeChange(s, v.Phases.Select(p => p.PhaseId).Concat(restored?.Phases.Select(p => p.PhaseId) ?? []), r);
                     v.Status = ProjectSowVersionStatus.VOIDED; v.VoidReason = Text(r.Reason); v.VoidedAt = Now; v.VoidedByUserId = actor;
                     sow.CurrentVersionId = restored?.Id;
                     break;
-                default: throw Invalid("Thao tác SoW không hợp lệ.");
+                default: throw Invalid(MessageConstants.ProjectDossier.SowOperationInvalid);
             }
             return new(v.Id, 0, v.Status.ToString(), new { sowId = sow.Id, currentVersionId = sow.CurrentVersionId });
         }, ct);

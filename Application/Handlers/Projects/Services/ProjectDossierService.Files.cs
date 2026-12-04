@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Handlers.Projects.DTOs;
 using Domain.Entities.Business;
 using Domain.Enums;
@@ -9,20 +10,20 @@ public partial class ProjectDossierService
     public Task<ProjectDossierMutationResponse> ManageFileAsync(ProjectDocumentFileRequest r, CancellationToken ct) =>
         ExecuteAsync(r, async (s, actor, token) =>
         {
-            var file = await dossier.GetFileAsync(s.Project.Id, r.FileId, token) ?? throw Missing("File riêng tư không thuộc dự án.");
+            var file = await dossier.GetFileAsync(s.Project.Id, r.FileId, token) ?? throw Missing(MessageConstants.ProjectDossier.PrivateFileProjectMismatch);
             switch (r.Kind)
             {
                 case ProjectDocumentKind.CONTRACT:
                     var c = Contract(s);
                     if (r.Remove)
                     {
-                        if (c.Status != ProjectContractStatus.DRAFT) throw Conflict("Không gỡ file của hợp đồng đã xác nhận.");
-                        var old = c.Files.SingleOrDefault(f => f.FileAttachmentId == file.Id) ?? throw Missing("File chưa được gắn vào hợp đồng.");
+                        if (c.Status != ProjectContractStatus.DRAFT) throw Conflict(MessageConstants.ProjectDossier.ConfirmedContractFileRemovalNotAllowed);
+                        var old = c.Files.SingleOrDefault(f => f.FileAttachmentId == file.Id) ?? throw Missing(MessageConstants.ProjectDossier.ContractFileNotAttached);
                         dossier.RemoveContractFile(old);
                     }
                     else
                     {
-                        if (c.Files.Any(f => f.FileAttachmentId == file.Id)) throw Conflict("File đã được gắn vào hồ sơ.");
+                        if (c.Files.Any(f => f.FileAttachmentId == file.Id)) throw Conflict(MessageConstants.ProjectDossier.FileAlreadyAttached);
                         CheckFileRole(c.Status != ProjectContractStatus.DRAFT, r.FileRole);
                         c.Files.Add(new() { ProjectId = s.Project.Id, File = file, FileAttachmentId = file.Id, FileRole = r.FileRole, Caption = Text(r.Caption), AttachedAt = Now, AttachedByUserId = actor });
                     }
@@ -32,12 +33,12 @@ public partial class ProjectDossierService
                     if (r.Remove)
                     {
                         Draft(a.Status);
-                        var old = a.Files.SingleOrDefault(f => f.FileAttachmentId == file.Id) ?? throw Missing("File chưa được gắn vào phụ lục.");
+                        var old = a.Files.SingleOrDefault(f => f.FileAttachmentId == file.Id) ?? throw Missing(MessageConstants.ProjectDossier.AddendumFileNotAttached);
                         dossier.RemoveAddendumFile(old);
                     }
                     else
                     {
-                        if (a.Files.Any(f => f.FileAttachmentId == file.Id)) throw Conflict("File đã được gắn vào hồ sơ.");
+                        if (a.Files.Any(f => f.FileAttachmentId == file.Id)) throw Conflict(MessageConstants.ProjectDossier.FileAlreadyAttached);
                         CheckFileRole(a.Status != ProjectDocumentStatus.DRAFT, r.FileRole);
                         a.Files.Add(new() { ProjectId = s.Project.Id, File = file, FileAttachmentId = file.Id, FileRole = r.FileRole, Caption = Text(r.Caption), AttachedAt = Now, AttachedByUserId = actor });
                     }
@@ -47,12 +48,12 @@ public partial class ProjectDossierService
                     if (r.Remove)
                     {
                         Draft(v.Status);
-                        var old = v.Files.SingleOrDefault(f => f.FileAttachmentId == file.Id) ?? throw Missing("File chưa được gắn vào phiên bản.");
+                        var old = v.Files.SingleOrDefault(f => f.FileAttachmentId == file.Id) ?? throw Missing(MessageConstants.ProjectDossier.SowVersionFileNotAttached);
                         dossier.RemoveSowFile(old);
                     }
                     else
                     {
-                        if (v.Files.Any(f => f.FileAttachmentId == file.Id)) throw Conflict("File đã được gắn vào hồ sơ.");
+                        if (v.Files.Any(f => f.FileAttachmentId == file.Id)) throw Conflict(MessageConstants.ProjectDossier.FileAlreadyAttached);
                         CheckFileRole(v.Status != ProjectSowVersionStatus.DRAFT, r.FileRole);
                         v.Files.Add(new() { ProjectId = s.Project.Id, File = file, FileAttachmentId = file.Id, FileRole = r.FileRole, Caption = Text(r.Caption), AttachedAt = Now, AttachedByUserId = actor });
                     }
@@ -62,23 +63,23 @@ public partial class ProjectDossierService
                     if (r.Remove)
                     {
                         Draft(b.Status);
-                        var old = b.Files.SingleOrDefault(f => f.FileAttachmentId == file.Id) ?? throw Missing("File chưa được gắn vào BBNT.");
+                        var old = b.Files.SingleOrDefault(f => f.FileAttachmentId == file.Id) ?? throw Missing(MessageConstants.ProjectDossier.AcceptanceFileNotAttached);
                         dossier.RemoveAcceptanceFile(old);
                     }
                     else
                     {
-                        if (b.Files.Any(f => f.FileAttachmentId == file.Id)) throw Conflict("File đã được gắn vào hồ sơ.");
+                        if (b.Files.Any(f => f.FileAttachmentId == file.Id)) throw Conflict(MessageConstants.ProjectDossier.FileAlreadyAttached);
                         CheckFileRole(b.Status != ProjectDocumentStatus.DRAFT, r.FileRole);
                         b.Files.Add(new() { ProjectId = s.Project.Id, File = file, FileAttachmentId = file.Id, FileRole = r.FileRole, Caption = Text(r.Caption), AttachedAt = Now, AttachedByUserId = actor });
                     }
                     break;
-                default: throw Invalid("Loại hồ sơ không hợp lệ.");
+                default: throw Invalid(MessageConstants.ProjectDossier.DocumentKindInvalid);
             }
             return new(file.Id, 0, r.Remove ? "DETACHED" : "ATTACHED");
         }, ct);
 
     private static void CheckFileRole(bool locked, ProjectDocumentFileRole role)
     {
-        if (locked && role == ProjectDocumentFileRole.DRAFT) throw Conflict("Hồ sơ đã khóa chỉ được bổ sung bản ký, bằng chứng hoặc tài liệu hỗ trợ.");
+        if (locked && role == ProjectDocumentFileRole.DRAFT) throw Conflict(MessageConstants.ProjectDossier.LockedDocumentFileRoleInvalid);
     }
 }

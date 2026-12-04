@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Handlers.Projects.DTOs;
 using Domain.Entities.Business;
 using Domain.Enums;
@@ -34,7 +35,7 @@ public partial class ProjectDossierService
                     foreach (var id in p.SowVersionIds)
                     {
                         var v = Version(s, id);
-                        if (!v.Phases.Any(x => x.PhaseId == p.PhaseId)) throw Invalid("SoW chưa liên kết với giai đoạn được nghiệm thu.");
+                        if (!v.Phases.Any(x => x.PhaseId == p.PhaseId)) throw Invalid(MessageConstants.ProjectDossier.SowNotLinkedToPhase);
                         if (!line.Sows.Any(x => x.SowVersionId == id)) line.Sows.Add(new() { ProjectId = s.Project.Id, PhaseId = p.PhaseId, SowVersionId = id });
                     }
                 }
@@ -59,40 +60,40 @@ public partial class ProjectDossierService
         CanSign(a.Status); CheckNumberRequired(a.Number); SignedDate(r.SignedDate);
         Evidence(a.Files.Any(f => f.FileRole == ProjectDocumentFileRole.SIGNED_COPY), r.MissingSignedCopyReason);
         if (a.AcceptanceDate == null || a.AcceptanceDate > Today || a.AcceptanceDate > r.SignedDate)
-            throw Invalid("Ngày nghiệm thu bắt buộc, không ở tương lai và không sau ngày ký.");
+            throw Invalid(MessageConstants.ProjectDossier.AcceptanceDateInvalid);
         if (Text(a.Name) == null || Text(a.ResultSummary) == null || a.Phases.Count == 0)
-            throw Invalid("BBNT cần tên, kết quả và ít nhất một giai đoạn.");
+            throw Invalid(MessageConstants.ProjectDossier.AcceptanceContentRequired);
         if (Contract(s).Status is not (ProjectContractStatus.SIGNED or ProjectContractStatus.EFFECTIVE))
-            throw Conflict("Cần hợp đồng đã ký trước khi xác nhận BBNT.");
+            throw Conflict(MessageConstants.ProjectDossier.AcceptanceSignedContractRequired);
         if (a.ReplacesAcceptanceId is { } oldId)
         {
             var old = Acceptance(s, oldId);
             if (old.Status != ProjectDocumentStatus.SIGNED || s.Acceptances.Any(x => x.Id != a.Id && x.ReplacesAcceptanceId == oldId && x.Status == ProjectDocumentStatus.SIGNED))
-                throw Conflict("BBNT gốc không còn được công nhận hoặc đã bị thay thế.");
+                throw Conflict(MessageConstants.ProjectDossier.OriginalAcceptanceUnavailable);
             RequireReason(r.Reason);
         }
         foreach (var p in a.Phases)
         {
             var phase = Phase(s, p.PhaseId);
             if (!a.ReplacesAcceptanceId.HasValue && phase.Status is ProjectPhaseStatus.ACCEPTED or ProjectPhaseStatus.CANCELLED)
-                throw Conflict("Cần mở lại giai đoạn trước khi ghi nhận thêm nghiệm thu.");
+                throw Conflict(MessageConstants.ProjectDossier.ReopenPhaseForAcceptanceRequired);
             if (phase.ActualStartDate == null || phase.ActualStartDate > a.AcceptanceDate)
-                throw Invalid("Giai đoạn phải có ngày bắt đầu thực tế không sau ngày nghiệm thu.");
-            if (Text(p.AcceptedContent) == null) throw Invalid("Cần nội dung nghiệm thu của từng giai đoạn.");
+                throw Invalid(MessageConstants.ProjectDossier.PhaseStartBeforeAcceptanceRequired);
+            if (Text(p.AcceptedContent) == null) throw Invalid(MessageConstants.ProjectDossier.PhaseAcceptedContentRequired);
             if (p.ValueKind == ProjectAcceptanceValueKind.MONETARY && p.AcceptedValue == null ||
                 p.ValueKind == ProjectAcceptanceValueKind.TECHNICAL_ONLY && p.AcceptedValue != null)
-                throw Invalid("Nghiệm thu có giá trị cần số tiền; nghiệm thu kỹ thuật không nhập số tiền.");
-            Amount(p.AcceptedValue, "Giá trị nghiệm thu");
-            if (p.Sows.Count == 0) throw Invalid("Cần chọn phiên bản SoW làm căn cứ cho từng giai đoạn.");
+                throw Invalid(MessageConstants.ProjectDossier.AcceptanceValueKindMismatch);
+            Amount(p.AcceptedValue, MessageConstants.ProjectDossier.AcceptedValueLabel);
+            if (p.Sows.Count == 0) throw Invalid(MessageConstants.ProjectDossier.PhaseSowRequired);
             foreach (var link in p.Sows)
             {
                 var v = Version(s, link.SowVersionId);
                 if (v.Status != ProjectSowVersionStatus.CONFIRMED || !v.Phases.Any(x => x.PhaseId == p.PhaseId))
-                    throw Conflict("BBNT phải viện dẫn phiên bản SoW đã xác nhận và thuộc giai đoạn tương ứng.");
+                    throw Conflict(MessageConstants.ProjectDossier.AcceptanceSowInvalid);
             }
         }
         if (a.Addenda.Any(x => Addendum(s, x.AddendumId).Status != ProjectDocumentStatus.SIGNED))
-            throw Conflict("Phụ lục làm căn cứ chưa được ký.");
+            throw Conflict(MessageConstants.ProjectDossier.BasisAddendumUnsigned);
         a.Status = ProjectDocumentStatus.SIGNED; a.SignedDate = r.SignedDate;
         a.MissingSignedCopyReason = Text(r.MissingSignedCopyReason); a.ConfirmedAt = Now; a.ConfirmedByUserId = actor;
         ValidateTerms(s);
@@ -100,8 +101,8 @@ public partial class ProjectDossierService
         foreach (var p in a.Phases.Where(x => x.ValueKind == ProjectAcceptanceValueKind.MONETARY))
         {
             if (!s.LatestPhaseFinances.TryGetValue(p.PhaseId, out var f) || f.AllocatedValue == null)
-                throw Conflict("Cần phân bổ giá trị cho giai đoạn trước khi xác nhận nghiệm thu có giá trị.");
-            if (Accepted(s, p.PhaseId) > f.AllocatedValue) throw Conflict("Giá trị nghiệm thu lũy kế vượt phân bổ giai đoạn.");
+                throw Conflict(MessageConstants.ProjectDossier.MonetaryAcceptanceAllocationRequired);
+            if (Accepted(s, p.PhaseId) > f.AllocatedValue) throw Conflict(MessageConstants.ProjectDossier.AcceptedValueExceedsAllocation);
         }
     }
 
@@ -132,7 +133,7 @@ public partial class ProjectDossierService
                 case ProjectDocumentOperation.SUBMIT:
                     Draft(a.Status); a.Status = ProjectDocumentStatus.PENDING_SIGNATURE; break;
                 case ProjectDocumentOperation.RETURN_TO_DRAFT:
-                    if (a.Status != ProjectDocumentStatus.PENDING_SIGNATURE) throw Conflict("BBNT không đang chờ ký.");
+                    if (a.Status != ProjectDocumentStatus.PENDING_SIGNATURE) throw Conflict(MessageConstants.ProjectDossier.AcceptanceNotPendingSignature);
                     a.Status = ProjectDocumentStatus.DRAFT; break;
                 case ProjectDocumentOperation.CANCEL:
                     CanSign(a.Status); a.Status = ProjectDocumentStatus.CANCELLED; break;
@@ -141,7 +142,7 @@ public partial class ProjectDossierService
                 case ProjectDocumentOperation.VOID:
                     RequireReason(r.Reason);
                     if (a.Status != ProjectDocumentStatus.SIGNED || s.Acceptances.Any(x => x.ReplacesAcceptanceId == a.Id && x.Status == ProjectDocumentStatus.SIGNED))
-                        throw Conflict("Chỉ hủy BBNT được công nhận và chưa có bản thay thế đã ký.");
+                        throw Conflict(MessageConstants.ProjectDossier.AcceptanceVoidNotAllowed);
                     ReopenInvalidatedCompletions(s, a, r);
                     a.Status = ProjectDocumentStatus.VOIDED; a.VoidReason = Text(r.Reason); a.VoidedAt = Now; a.VoidedByUserId = actor;
                     // Voiding a replacement restores the preceding signed record. Recompute the union of both sets of phases.
@@ -154,10 +155,10 @@ public partial class ProjectDossierService
                 case ProjectDocumentOperation.REPLACEMENT_DRAFT:
                     RequireReason(r.Reason);
                     if (a.Status != ProjectDocumentStatus.SIGNED || s.Acceptances.Any(x => x.ReplacesAcceptanceId == a.Id && x.Status is ProjectDocumentStatus.SIGNED or ProjectDocumentStatus.DRAFT or ProjectDocumentStatus.PENDING_SIGNATURE))
-                        throw Conflict("BBNT không thể tạo thêm bản thay thế.");
+                        throw Conflict(MessageConstants.ProjectDossier.AcceptanceReplacementNotAllowed);
                     var replacement = CloneAcceptance(a); dossier.AddAcceptance(replacement); await dossier.SaveAsync(token);
                     return new(replacement.Id, 0, replacement.Status.ToString());
-                default: throw Invalid("Thao tác BBNT không hợp lệ.");
+                default: throw Invalid(MessageConstants.ProjectDossier.AcceptanceOperationInvalid);
             }
             return new(a.Id, 0, a.Status.ToString());
         }, ct);
@@ -186,7 +187,7 @@ public partial class ProjectDossierService
             var amount = Accepted(s, p.Id);
             var allocation = s.LatestPhaseFinances.GetValueOrDefault(p.Id)?.AllocatedValue;
             if (amount > 0 && (allocation == null || amount > allocation))
-                throw Conflict("Giá trị nghiệm thu sau thao tác vượt phân bổ giai đoạn. Cần điều chỉnh phân bổ trước.");
+                throw Conflict(MessageConstants.ProjectDossier.AcceptedAllocationInvalid);
         }
     }
 }

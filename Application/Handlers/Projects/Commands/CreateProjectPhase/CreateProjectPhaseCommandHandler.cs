@@ -36,7 +36,7 @@ public class CreateProjectPhaseCommandHandler(
             if (!request.Sequence.HasValue)
                 phase.Sequence = nextSequence;
             if (phase.OwnerUserId.HasValue && !await dossier.UserExistsAsync(phase.OwnerUserId.Value, ct))
-                throw new Domain.Exceptions.ProjectDossierException(400, "Người phụ trách giai đoạn không tồn tại.");
+                throw new Domain.Exceptions.ProjectDossierException(400, MessageConstants.ProjectDossier.PhaseOwnerNotFound);
             if (phase.Status != ProjectPhaseStatus.PLANNED)
                 return AppResponse<ProjectPhaseResponse>.Fail(MessageConstants.Project.PhaseInitialStatus);
             await new ProjectPhaseStateValidator(DateOnly.FromDateTime(clock.SeaNow)).ValidateAndThrowAsync(phase, ct);

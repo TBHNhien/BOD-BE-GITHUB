@@ -10,12 +10,14 @@ using System.Reflection;
 using Application.Handlers.Auth.Commands;
 using Application.Common.Behaviors;
 using Application.Handlers.Projects.Services;
+using Application.Handlers.Projects.DTOs;
 namespace Application;
 
 public static class ConfigureServices
 {
     public static void AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
     {
+        ProjectValidationExtensions.ConfigureLocalizedDisplayNames();
         var assembly = Assembly.GetExecutingAssembly();
         var mapsterSettings = TypeAdapterConfig.GlobalSettings;
         mapsterSettings.Default.MaxDepth(3);
