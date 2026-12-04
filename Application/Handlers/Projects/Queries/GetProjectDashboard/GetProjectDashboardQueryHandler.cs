@@ -55,6 +55,7 @@ public class GetProjectDashboardQueryHandler(
             },
             Summary = summary,
             IndustryBreakdown = industryBreakdown,
+            CustomerBreakdown = BuildCustomerBreakdown(projects),
             OverallProgress = overallProgress,
             FinancialOverview = financialOverview,
             FinancialTrend = financialTrend,
@@ -196,6 +197,29 @@ public class GetProjectDashboardQueryHandler(
         }
 
         return result;
+    }
+
+    /// <summary>Mỗi dự án có đúng một khách hàng chính (hoặc chưa có), nên tổng các nhóm = tổng dự án.</summary>
+    private static List<ProjectCustomerBreakdownItemDto> BuildCustomerBreakdown(
+        List<ProjectDashboardSourceItem> projects)
+    {
+        if (projects.Count == 0)
+            return [];
+
+        return projects
+            .GroupBy(p => p.CustomerPartnerId)
+            .Select(g => new ProjectCustomerBreakdownItemDto
+            {
+                CustomerPartnerId = g.Key,
+                Name = g.Key == null ? string.Empty : g.First().CustomerName ?? string.Empty,
+                ProjectCount = g.Count(),
+                Percentage = RoundPercent(g.Count(), projects.Count)
+            })
+            // Nhóm "chưa có khách hàng" luôn ở cuối.
+            .OrderBy(x => x.CustomerPartnerId == null)
+            .ThenByDescending(x => x.ProjectCount)
+            .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     private static ProjectOverallProgressDto BuildOverallProgress(
