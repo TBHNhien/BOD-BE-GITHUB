@@ -155,7 +155,6 @@ public static class Permissions
         public const string Create = "PlannedExpense.Create";
         public const string Update = "PlannedExpense.Update";
         public const string Delete = "PlannedExpense.Delete";
-        public const string Approve = "PlannedExpense.Approve";
     }
 
     public static class PaymentMilestone
@@ -374,7 +373,6 @@ public static class Permissions
             Define(PlannedExpense.Create, "Tạo khoản dự chi", "Create planned expense", "PlannedExpense"),
             Define(PlannedExpense.Update, "Cập nhật khoản dự chi", "Update planned expense", "PlannedExpense"),
             Define(PlannedExpense.Delete, "Xóa khoản dự chi", "Delete planned expense", "PlannedExpense"),
-            Define(PlannedExpense.Approve, "Duyệt hoặc từ chối khoản dự chi", "Approve or reject planned expense", "PlannedExpense"),
 
             Define(PaymentMilestone.ReadAll, "Xem lịch thu tiền", "View payment milestones", "PaymentMilestone"),
             Define(PaymentMilestone.Create, "Tạo đợt thu tiền", "Create payment milestone", "PaymentMilestone"),
