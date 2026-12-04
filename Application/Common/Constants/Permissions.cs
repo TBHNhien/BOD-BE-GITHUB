@@ -257,6 +257,22 @@ public static class Permissions
         ];
     }
 
+    public static class DigitalTransformationRevenue
+    {
+        public const string Read = "DigitalTransformationRevenue.Read";
+        public const string Create = "DigitalTransformationRevenue.Create";
+        public const string Update = "DigitalTransformationRevenue.Update";
+        public const string Delete = "DigitalTransformationRevenue.Delete";
+
+        public static readonly string[] Manage =
+        [
+            Read,
+            Create,
+            Update,
+            Delete
+        ];
+    }
+
     #endregion
 
     #region Helper Methods
@@ -290,6 +306,7 @@ public static class Permissions
                 "CrmCustomer" => ("Khách hàng CRM", "CRM customers", 150),
                 "CrmAnalytics" => ("Phân tích CRM", "CRM analytics", 160),
                 "OrgUnit" => ("Sơ đồ tổ chức", "Organization chart", 170),
+                "DigitalTransformationRevenue" => ("Doanh thu chuyển đổi số", "Digital transformation revenue", 180),
                 _ => throw new InvalidOperationException($"Missing permission module metadata: {module}")
             };
 
@@ -409,7 +426,12 @@ public static class Permissions
             Define(OrgUnit.Read, "Xem sơ đồ tổ chức và cơ cấu phòng ban", "View organization chart and department breakdown", "OrgUnit"),
             Define(OrgUnit.Create, "Tạo mới đơn vị trong sơ đồ tổ chức", "Create organization unit", "OrgUnit"),
             Define(OrgUnit.Update, "Cập nhật đơn vị và nhân sự sơ đồ tổ chức", "Update organization unit and headcount", "OrgUnit"),
-            Define(OrgUnit.Delete, "Xóa đơn vị trong sơ đồ tổ chức", "Delete organization unit", "OrgUnit")
+            Define(OrgUnit.Delete, "Xóa đơn vị trong sơ đồ tổ chức", "Delete organization unit", "OrgUnit"),
+
+            Define(DigitalTransformationRevenue.Read, "Xem doanh thu chuyển đổi số theo tỉnh", "View digital transformation revenue by province", "DigitalTransformationRevenue"),
+            Define(DigitalTransformationRevenue.Create, "Tạo mới doanh thu chuyển đổi số", "Create digital transformation revenue", "DigitalTransformationRevenue"),
+            Define(DigitalTransformationRevenue.Update, "Cập nhật doanh thu chuyển đổi số", "Update digital transformation revenue", "DigitalTransformationRevenue"),
+            Define(DigitalTransformationRevenue.Delete, "Xóa doanh thu chuyển đổi số", "Delete digital transformation revenue", "DigitalTransformationRevenue")
         ];
     }
 
