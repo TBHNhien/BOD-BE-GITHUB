@@ -32,6 +32,12 @@ public class CrmFunnelStageDto
     public decimal WeightedValue { get; set; }
 }
 
+public class CrmCustomerCreatedResponse
+{
+    public ulong Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+}
+
 public class CrmCustomerPortfolioResponse
 {
     public int Year { get; set; }
@@ -48,6 +54,7 @@ public class CrmCustomerPortfolioItemDto
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string PartnerType { get; set; } = string.Empty;
+    public bool IsCustomer { get; set; }
     public string? TaxCode { get; set; }
     public string? ContactName { get; set; }
     public string? Email { get; set; }
@@ -147,4 +154,45 @@ public class CrmCustomerLeadDto
     public string Priority { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public DateTime? CreatedAt { get; set; }
+}
+
+public class CrmStatusBreakdownResponse
+{
+    public DateOnly? FromDate { get; set; }
+    public DateOnly? ToDate { get; set; }
+    public CrmLeadStatusBreakdownDto Leads { get; set; } = new();
+    public CrmOpportunityStageBreakdownDto Opportunities { get; set; } = new();
+    public CrmCustomerStatusBreakdownDto Customers { get; set; } = new();
+}
+
+public class CrmLeadStatusBreakdownDto
+{
+    public int Total { get; set; }
+    public List<CrmStatusCountItemDto> Items { get; set; } = [];
+}
+
+public class CrmOpportunityStageBreakdownDto
+{
+    public int Total { get; set; }
+    public decimal TotalValue { get; set; }
+    public List<CrmOpportunityStageCountItemDto> Items { get; set; } = [];
+}
+
+public class CrmCustomerStatusBreakdownDto
+{
+    public int Total { get; set; }
+    public List<CrmStatusCountItemDto> Items { get; set; } = [];
+}
+
+public class CrmStatusCountItemDto
+{
+    public string Status { get; set; } = string.Empty;
+    public string Label { get; set; } = string.Empty;
+    public int Count { get; set; }
+    public decimal Percentage { get; set; }
+}
+
+public class CrmOpportunityStageCountItemDto : CrmStatusCountItemDto
+{
+    public decimal TotalValue { get; set; }
 }

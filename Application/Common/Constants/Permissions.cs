@@ -233,6 +233,7 @@ public static class Permissions
     {
         public const string Read = "CrmCustomer.Read";
         public const string ReadAll = "CrmCustomer.ReadAll";
+        public const string Create = "CrmCustomer.Create";
         public const string Update = "CrmCustomer.Update";
     }
 
@@ -419,6 +420,7 @@ public static class Permissions
 
             Define(CrmCustomer.Read, "Xem hồ sơ Khách hàng 360", "View customer profile", "CrmCustomer"),
             Define(CrmCustomer.ReadAll, "Xem danh mục Khách hàng", "View customers", "CrmCustomer"),
+            Define(CrmCustomer.Create, "Tạo mới Khách hàng CRM", "Create CRM customer", "CrmCustomer"),
             Define(CrmCustomer.Update, "Cập nhật thông tin Khách hàng", "Update customer profile", "CrmCustomer"),
 
             Define(CrmAnalytics.FunnelRead, "Xem phân tích phễu CRM Funnel", "View CRM funnel analytics", "CrmAnalytics"),

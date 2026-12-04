@@ -1,5 +1,6 @@
 using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Handlers.CrmAnalytics.Queries.GetCrmFunnel;
+using Application.Handlers.CrmAnalytics.Queries.GetCrmStatusBreakdown;
 using Application.Handlers.CrmCustomers.Queries.GetCrmCustomerPortfolio;
 
 namespace Application.Interfaces.Services;
@@ -8,6 +9,10 @@ public interface ICrmQueryService
 {
     Task<CrmFunnelResponse> GetFunnelAsync(
         GetCrmFunnelQuery query,
+        CancellationToken cancellationToken = default);
+
+    Task<CrmStatusBreakdownResponse> GetStatusBreakdownAsync(
+        GetCrmStatusBreakdownQuery query,
         CancellationToken cancellationToken = default);
 
     Task<CrmCustomerPortfolioResponse> GetCustomerPortfolioAsync(
