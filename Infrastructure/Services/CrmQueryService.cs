@@ -50,10 +50,11 @@ public class CrmQueryService(
             .Select(x => new { x.Stage, x.ExpectedValue, x.Probability })
             .ToListAsync(cancellationToken);
 
-        var opportunityCount = opportunities.Count;
+        var totalOpportunityCount = opportunities.Count;
         var wonOpportunities = opportunities.Where(o => o.Stage == CrmPipelineStage.CLOSED_WON).ToList();
         var lostCount = opportunities.Count(o => o.Stage == CrmPipelineStage.CLOSED_LOST);
         var openOpportunities = opportunities.Where(o => o.Stage.IsOpen()).ToList();
+        var opportunityCount = totalOpportunityCount - wonOpportunities.Count;
 
         var customersQuery = dbContext.Partners.AsNoTracking().Where(p => p.IsCustomer);
         if (query.OwnerUserId.HasValue) customersQuery = customersQuery.Where(p => p.OwnerUserId == query.OwnerUserId.Value);
@@ -74,8 +75,8 @@ public class CrmQueryService(
             ? Math.Round((decimal)convertedLeadCount / totalLeadCount * 100m, 1)
             : 0m;
 
-        var optyToCustomerRate = opportunityCount > 0
-            ? Math.Round((decimal)wonOpportunities.Count / opportunityCount * 100m, 1)
+        var optyToCustomerRate = totalOpportunityCount > 0
+            ? Math.Round((decimal)wonOpportunities.Count / totalOpportunityCount * 100m, 1)
             : 0m;
 
         var stageBreakdowns = CrmPipelineStageExtensions.OpenStages
