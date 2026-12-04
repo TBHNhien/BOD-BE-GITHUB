@@ -20,7 +20,8 @@ public class CreateProjectCommandHandler(
     {
         return unitOfWork.ExecuteWithCodeRetryAsync<Project, AppResponse<CreateProjectResponse>>(async ct =>
         {
-            if (request.CustomerPartnerId is not { } customerId ||
+            // Khách hàng không bắt buộc khi tạo; có gửi thì phải hợp lệ (gán sau qua PUT được).
+            if (request.CustomerPartnerId is { } customerId &&
                 !await projectRepository.LockCustomerAsync(customerId, ct))
                 return AppResponse<CreateProjectResponse>.Fail(MessageConstants.Project.CustomerInvalid);
 

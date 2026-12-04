@@ -18,6 +18,13 @@ public class DigitalTransformationRevenueCreatedResponse
     public ulong Id { get; set; }
 }
 
+public class DigitalTransformationRevenueBatchResultDto
+{
+    public int CreatedCount { get; set; }
+    public int UpdatedCount { get; set; }
+    public int DeletedCount { get; set; }
+}
+
 public class DigitalTransformationRevenueSummaryResponse
 {
     public DateOnly? From { get; set; }

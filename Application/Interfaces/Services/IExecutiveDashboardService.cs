@@ -16,4 +16,8 @@ public interface IExecutiveDashboardService
     Task<ExecutiveHrOverviewResponse> GetHrOverviewAsync(
         ExecutiveDashboardFilterRequest filter,
         CancellationToken cancellationToken = default);
+
+    Task<ExecutiveCustomerSegmentsResponse> GetCustomerSegmentsAsync(
+        ExecutiveDashboardFilterRequest filter,
+        CancellationToken cancellationToken = default);
 }
