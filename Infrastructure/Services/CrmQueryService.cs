@@ -31,8 +31,9 @@ public class CrmQueryService(
         if (query.IndustryId.HasValue) leadsQuery = leadsQuery.Where(x => x.IndustryId == query.IndustryId.Value);
 
         var leadStatuses = await leadsQuery.Select(x => x.Status).ToListAsync(cancellationToken);
-        var leadCount = leadStatuses.Count;
+        var totalLeadCount = leadStatuses.Count;
         var convertedLeadCount = leadStatuses.Count(s => s == CrmLeadStatus.CONVERTED);
+        var leadCount = totalLeadCount - convertedLeadCount;
 
         var optysQuery = dbContext.CrmOpportunities.AsNoTracking().AsQueryable();
         if (fromUtc.HasValue) optysQuery = optysQuery.Where(x => x.CreatedAt >= fromUtc.Value);
@@ -69,8 +70,8 @@ public class CrmQueryService(
             ? await newCustomerQuery.CountAsync(cancellationToken)
             : customerCount;
 
-        var leadToOptyRate = leadCount > 0
-            ? Math.Round((decimal)convertedLeadCount / leadCount * 100m, 1)
+        var leadToOptyRate = totalLeadCount > 0
+            ? Math.Round((decimal)convertedLeadCount / totalLeadCount * 100m, 1)
             : 0m;
 
         var optyToCustomerRate = opportunityCount > 0
