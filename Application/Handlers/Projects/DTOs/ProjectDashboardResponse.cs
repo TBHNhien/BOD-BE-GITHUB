@@ -5,6 +5,7 @@ public class ProjectDashboardResponse
     public ProjectDashboardPeriodInfoDto PeriodInfo { get; set; } = new();
     public ProjectDashboardSummaryDto Summary { get; set; } = new();
     public List<ProjectIndustryBreakdownItemDto> IndustryBreakdown { get; set; } = [];
+    public List<ProjectCustomerBreakdownItemDto> CustomerBreakdown { get; set; } = [];
     public ProjectOverallProgressDto OverallProgress { get; set; } = new();
     public ProjectPortfolioFinancialOverviewDto FinancialOverview { get; set; } = new();
     public List<ProjectFinancialTrendPointDto> FinancialTrend { get; set; } = [];
@@ -36,6 +37,15 @@ public class ProjectIndustryBreakdownItemDto
 {
     public ulong? IndustryId { get; set; }
     public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public int ProjectCount { get; set; }
+    public decimal Percentage { get; set; }
+}
+
+/// <summary>Số dự án theo khách hàng chính. <c>CustomerPartnerId</c> null = dự án chưa gán khách hàng.</summary>
+public class ProjectCustomerBreakdownItemDto
+{
+    public ulong? CustomerPartnerId { get; set; }
     public string Name { get; set; } = string.Empty;
     public int ProjectCount { get; set; }
     public decimal Percentage { get; set; }
