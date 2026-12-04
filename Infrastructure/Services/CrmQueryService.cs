@@ -1,6 +1,7 @@
 using Application.Common.Helpers;
 using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Handlers.CrmAnalytics.Queries.GetCrmFunnel;
+using Application.Handlers.CrmAnalytics.Queries.GetCrmStatusBreakdown;
 using Application.Handlers.CrmCustomers.Queries.GetCrmCustomerPortfolio;
 using Application.Interfaces.Services;
 using Domain.Entities.Business;
@@ -112,6 +113,166 @@ public class CrmQueryService(
             StageBreakdowns = stageBreakdowns
         };
     }
+
+    public async Task<CrmStatusBreakdownResponse> GetStatusBreakdownAsync(
+        GetCrmStatusBreakdownQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        DateTime? fromUtc = query.FromDate?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        DateTime? toUtc = query.ToDate?.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+
+        // 1. Lead status counts
+        var leadsQuery = dbContext.CrmLeads.AsNoTracking().AsQueryable();
+        if (fromUtc.HasValue) leadsQuery = leadsQuery.Where(x => x.CreatedAt >= fromUtc.Value);
+        if (toUtc.HasValue) leadsQuery = leadsQuery.Where(x => x.CreatedAt <= toUtc.Value);
+        if (query.OwnerUserId.HasValue) leadsQuery = leadsQuery.Where(x => x.OwnerUserId == query.OwnerUserId.Value);
+        if (query.IndustryId.HasValue) leadsQuery = leadsQuery.Where(x => x.IndustryId == query.IndustryId.Value);
+
+        var leadCountsByStatus = await leadsQuery
+            .GroupBy(x => x.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken);
+
+        var totalLeads = leadCountsByStatus.Values.Sum();
+        var orderedLeadStatuses = new[]
+        {
+            (CrmLeadStatus.NEW, "Mới tiếp nhận"),
+            (CrmLeadStatus.CONTACTED, "Đã liên hệ"),
+            (CrmLeadStatus.QUALIFIED, "Đủ điều kiện"),
+            (CrmLeadStatus.CONVERTED, "Đã chuyển đổi"),
+            (CrmLeadStatus.DISQUALIFIED, "Không phù hợp")
+        };
+
+        var leadItems = orderedLeadStatuses
+            .Select(item =>
+            {
+                var count = leadCountsByStatus.GetValueOrDefault(item.Item1);
+                return new CrmStatusCountItemDto
+                {
+                    Status = item.Item1.ToString(),
+                    Label = item.Item2,
+                    Count = count,
+                    Percentage = CalculatePercentage(count, totalLeads)
+                };
+            })
+            .ToList();
+
+        // 2. Opportunity stage counts + total expected value
+        var optysQuery = dbContext.CrmOpportunities.AsNoTracking().AsQueryable();
+        if (fromUtc.HasValue) optysQuery = optysQuery.Where(x => x.CreatedAt >= fromUtc.Value);
+        if (toUtc.HasValue) optysQuery = optysQuery.Where(x => x.CreatedAt <= toUtc.Value);
+        if (query.OwnerUserId.HasValue) optysQuery = optysQuery.Where(x => x.OwnerUserId == query.OwnerUserId.Value);
+        if (query.IndustryId.HasValue)
+        {
+            optysQuery = optysQuery.Where(x =>
+                (x.Partner != null && x.Partner.IndustryId == query.IndustryId.Value) ||
+                (x.Lead != null && x.Lead.IndustryId == query.IndustryId.Value));
+        }
+
+        var optyStatsByStage = await optysQuery
+            .GroupBy(x => x.Stage)
+            .Select(g => new { Stage = g.Key, Count = g.Count(), TotalValue = g.Sum(x => x.ExpectedValue) })
+            .ToDictionaryAsync(x => x.Stage, cancellationToken);
+
+        var totalOpportunities = optyStatsByStage.Values.Sum(x => x.Count);
+        var totalOpportunityValue = optyStatsByStage.Values.Sum(x => x.TotalValue);
+        var orderedStages = new[]
+        {
+            CrmPipelineStage.DISCOVERY,
+            CrmPipelineStage.EVALUATION,
+            CrmPipelineStage.PROPOSAL,
+            CrmPipelineStage.NEGOTIATION,
+            CrmPipelineStage.CLOSED_WON,
+            CrmPipelineStage.CLOSED_LOST
+        };
+
+        var opportunityItems = orderedStages
+            .Select(stage =>
+            {
+                var stat = optyStatsByStage.GetValueOrDefault(stage);
+                var count = stat?.Count ?? 0;
+                return new CrmOpportunityStageCountItemDto
+                {
+                    Status = stage.ToString(),
+                    Label = stage.GetDisplayLabel(),
+                    Count = count,
+                    Percentage = CalculatePercentage(count, totalOpportunities),
+                    TotalValue = stat?.TotalValue ?? 0m
+                };
+            })
+            .ToList();
+
+        // 3. Customer status counts (Partners where IsCustomer = true)
+        var customersQuery = dbContext.Partners.AsNoTracking().Where(p => p.IsCustomer);
+        if (query.FromDate.HasValue) customersQuery = customersQuery.Where(p => p.OnboardedDate >= query.FromDate.Value);
+        if (query.ToDate.HasValue) customersQuery = customersQuery.Where(p => p.OnboardedDate <= query.ToDate.Value);
+        if (query.OwnerUserId.HasValue) customersQuery = customersQuery.Where(p => p.OwnerUserId == query.OwnerUserId.Value);
+        if (query.IndustryId.HasValue) customersQuery = customersQuery.Where(p => p.IndustryId == query.IndustryId.Value);
+
+        var rawCustomerStatuses = await customersQuery
+            .GroupBy(p => p.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        var normalizedCustomerCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in rawCustomerStatuses)
+        {
+            var key = string.IsNullOrWhiteSpace(row.Status) ? "UNKNOWN" : row.Status.Trim().ToUpperInvariant();
+            normalizedCustomerCounts[key] = normalizedCustomerCounts.GetValueOrDefault(key) + row.Count;
+        }
+
+        var totalCustomers = normalizedCustomerCounts.Values.Sum();
+        var customerItems = new List<CrmStatusCountItemDto>
+        {
+            BuildCustomerStatusItem("ACTIVE", "Đang hoạt động", normalizedCustomerCounts.GetValueOrDefault("ACTIVE"), totalCustomers),
+            BuildCustomerStatusItem("INACTIVE", "Ngưng hoạt động", normalizedCustomerCounts.GetValueOrDefault("INACTIVE"), totalCustomers)
+        };
+
+        var extraStatuses = normalizedCustomerCounts
+            .Where(kv => !kv.Key.Equals("ACTIVE", StringComparison.OrdinalIgnoreCase)
+                         && !kv.Key.Equals("INACTIVE", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(kv => kv.Value)
+            .ThenBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var extra in extraStatuses)
+        {
+            customerItems.Add(BuildCustomerStatusItem(extra.Key, extra.Key, extra.Value, totalCustomers));
+        }
+
+        return new CrmStatusBreakdownResponse
+        {
+            FromDate = query.FromDate,
+            ToDate = query.ToDate,
+            Leads = new CrmLeadStatusBreakdownDto
+            {
+                Total = totalLeads,
+                Items = leadItems
+            },
+            Opportunities = new CrmOpportunityStageBreakdownDto
+            {
+                Total = totalOpportunities,
+                TotalValue = totalOpportunityValue,
+                Items = opportunityItems
+            },
+            Customers = new CrmCustomerStatusBreakdownDto
+            {
+                Total = totalCustomers,
+                Items = customerItems
+            }
+        };
+    }
+
+    private static decimal CalculatePercentage(int count, int total) =>
+        total > 0 ? Math.Round((decimal)count / total * 100m, 1) : 0m;
+
+    private static CrmStatusCountItemDto BuildCustomerStatusItem(string status, string label, int count, int total) =>
+        new()
+        {
+            Status = status,
+            Label = label,
+            Count = count,
+            Percentage = CalculatePercentage(count, total)
+        };
 
     public async Task<CrmCustomerPortfolioResponse> GetCustomerPortfolioAsync(
         GetCrmCustomerPortfolioQuery query,
