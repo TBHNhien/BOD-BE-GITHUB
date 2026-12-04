@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
+using Application.Handlers.DigitalTransformationRevenues.Commands.BatchUpsertDigitalTransformationRevenue;
 using Application.Handlers.DigitalTransformationRevenues.Commands.CreateDigitalTransformationRevenue;
 using Application.Handlers.DigitalTransformationRevenues.Commands.DeleteDigitalTransformationRevenue;
 using Application.Handlers.DigitalTransformationRevenues.Commands.UpdateDigitalTransformationRevenue;
@@ -62,6 +63,17 @@ public class DigitalTransformationRevenueEndpoint : IEndpoint
             .WithDescription("Creates one entry per province and month (YYYY-MM-01).")
             .Accepts<CreateDigitalTransformationRevenueCommand>("application/json")
             .Produces<AppResponse<DigitalTransformationRevenueCreatedResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPut("/batch", BatchUpsertAsync)
+            .RequireAuthorization(Permissions.DigitalTransformationRevenue.Update)
+            .WithName("DigitalTransformationRevenue.BatchUpsert")
+            .WithSummary("Batch upsert revenue entries")
+            .WithDescription("Creates, updates, or soft-deletes (when revenue is null) multiple province-month entries in one transaction.")
+            .Accepts<BatchUpsertDigitalTransformationRevenueCommand>("application/json")
+            .Produces<AppResponse<DigitalTransformationRevenueBatchResultDto>>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -144,6 +156,16 @@ public class DigitalTransformationRevenueEndpoint : IEndpoint
 
     private static async Task<IResult> CreateAsync(
         [FromBody] CreateDigitalTransformationRevenueCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> BatchUpsertAsync(
+        [FromBody] BatchUpsertDigitalTransformationRevenueCommand request,
         IMediator mediator,
         HttpContext context,
         CancellationToken cancellationToken)
