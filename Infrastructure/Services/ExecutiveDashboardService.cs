@@ -841,6 +841,141 @@ public class ExecutiveDashboardService(
         .Where(f => f.RecordedAt <= date.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc).AddHours(-7))
         .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id).FirstOrDefault();
 
+    public async Task<ExecutiveCustomerSegmentsResponse> GetCustomerSegmentsAsync(
+        ExecutiveDashboardFilterRequest filter,
+        CancellationToken cancellationToken = default)
+    {
+        var hasPeriodFilter = filter.PeriodType.HasValue
+                              || filter.FromDate.HasValue
+                              || filter.ToDate.HasValue
+                              || filter.Year.HasValue
+                              || filter.Quarter.HasValue
+                              || filter.Month.HasValue
+                              || filter.SpecificDay.HasValue;
+
+        ResolvedPeriod? period = hasPeriodFilter ? ResolvePeriod(filter) : null;
+
+        // 1. Project segment: distinct customer/partner IDs across non-cancelled projects
+        var projectsQuery = context.Projects
+            .AsNoTracking()
+            .Where(p => p.DeletedAt == null && p.Status != nameof(ProjectStatus.CANCELLED));
+
+        if (period != null)
+            projectsQuery = projectsQuery.Where(p => p.StartDate <= period.ToDate);
+
+        var projectInfo = await projectsQuery
+            .Select(p => new { p.Id, p.CustomerPartnerId })
+            .ToListAsync(cancellationToken);
+
+        var projectIds = projectInfo.Select(p => p.Id).ToList();
+        var projectCustomerIds = projectInfo
+            .Where(p => p.CustomerPartnerId.HasValue)
+            .Select(p => p.CustomerPartnerId!.Value)
+            .ToHashSet();
+
+        if (projectIds.Count > 0)
+        {
+            var linkedPartnerIds = await context.ProjectPartners
+                .AsNoTracking()
+                .Where(pp => projectIds.Contains(pp.ProjectId) && pp.Partner.DeletedAt == null)
+                .Select(pp => pp.PartnerId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            foreach (var partnerId in linkedPartnerIds)
+                projectCustomerIds.Add(partnerId);
+        }
+
+        var projectCount = projectCustomerIds.Count;
+
+        // 2. SaaS segment: distinct active customer names from saas_subscriptions
+        var saasQuery = context.SaasSubscriptions
+            .AsNoTracking()
+            .Where(s => s.DeletedAt == null && s.Status == SaasSubscriptionStatus.ACTIVE);
+
+        if (period != null)
+        {
+            saasQuery = saasQuery.Where(s =>
+                s.StartDate <= period.ToDate &&
+                (s.EndDate == null || s.EndDate >= period.FromDate));
+        }
+
+        var saasCustomerNames = await saasQuery
+            .Select(s => s.CustomerName)
+            .ToListAsync(cancellationToken);
+
+        var saasCount = saasCustomerNames
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name.Trim().ToLowerInvariant())
+            .Distinct()
+            .Count();
+
+        // 3. Digital Transformation segment: distinct provinces with positive revenue
+        var dtQuery = context.DigitalTransformationRevenues
+            .AsNoTracking()
+            .Where(r => r.DeletedAt == null && r.Revenue > 0m);
+
+        if (period != null)
+        {
+            var fromMonth = new DateOnly(period.FromDate.Year, period.FromDate.Month, 1);
+            var toMonth = new DateOnly(period.ToDate.Year, period.ToDate.Month, 1);
+            dtQuery = dtQuery.Where(r => r.PeriodStart >= fromMonth && r.PeriodStart <= toMonth);
+        }
+
+        var digitalTransformationCount = await dtQuery
+            .Select(r => r.ProvinceId)
+            .Distinct()
+            .CountAsync(cancellationToken);
+
+        var totalCount = projectCount + saasCount + digitalTransformationCount;
+
+        static decimal CalcPercent(int count, int total) =>
+            total > 0 ? Math.Round((decimal)count / total * 100m, 1) : 0m;
+
+        return new ExecutiveCustomerSegmentsResponse
+        {
+            PeriodInfo = period == null
+                ? null
+                : new DashboardPeriodInfoDto
+                {
+                    PeriodType = period.PeriodType,
+                    FromDate = period.FromDate,
+                    ToDate = period.ToDate,
+                    CompareFromDate = period.CompareFromDate,
+                    CompareToDate = period.CompareToDate,
+                    DisplayText = period.DisplayText
+                },
+            TotalCount = totalCount,
+            Segments =
+            [
+                new ExecutiveCustomerSegmentItemDto
+                {
+                    Segment = "PROJECT",
+                    Label = "Dự án",
+                    Count = projectCount,
+                    Percentage = CalcPercent(projectCount, totalCount),
+                    Unit = "CUSTOMER"
+                },
+                new ExecutiveCustomerSegmentItemDto
+                {
+                    Segment = "SAAS",
+                    Label = "SaaS",
+                    Count = saasCount,
+                    Percentage = CalcPercent(saasCount, totalCount),
+                    Unit = "CUSTOMER"
+                },
+                new ExecutiveCustomerSegmentItemDto
+                {
+                    Segment = "DIGITAL_TRANSFORMATION",
+                    Label = "Chuyển đổi số",
+                    Count = digitalTransformationCount,
+                    Percentage = CalcPercent(digitalTransformationCount, totalCount),
+                    Unit = "PROVINCE"
+                }
+            ]
+        };
+    }
+
     private static ResolvedPeriod ResolvePeriod(ExecutiveDashboardFilterRequest filter)
     {
         DateOnly fromDate;
