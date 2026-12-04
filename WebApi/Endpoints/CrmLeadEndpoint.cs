@@ -1,6 +1,7 @@
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.CrmLeads.Commands.ConvertCrmLead;
+using Application.Handlers.CrmLeads.Commands.ConvertCrmLeadToCustomer;
 using Application.Handlers.CrmLeads.Commands.CreateCrmLead;
 using Application.Handlers.CrmLeads.Commands.DeleteCrmLead;
 using Application.Handlers.CrmLeads.Commands.UpdateCrmLead;
@@ -77,6 +78,18 @@ public class CrmLeadEndpoint : IEndpoint
             .Accepts<ConvertCrmLeadCommand>("application/json")
             .Produces<AppResponse<ConvertCrmLeadResultDto>>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id}/convert-to-customer", ConvertLeadToCustomerAsync)
+            .RequireAuthorization(Permissions.CrmLead.Convert)
+            .WithName("CrmLead.ConvertToCustomer")
+            .WithSummary("Convert lead directly to customer")
+            .WithDescription("Converts a lead into a customer and creates a CLOSED_WON opportunity atomically.")
+            .Accepts<ConvertCrmLeadToCustomerCommand>("application/json")
+            .Produces<AppResponse<ConvertCrmLeadToCustomerResultDto>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -167,6 +180,19 @@ public class CrmLeadEndpoint : IEndpoint
         CancellationToken cancellationToken)
     {
         var command = request ?? new ConvertCrmLeadCommand();
+        command.LeadId = id;
+        var response = await mediator.Send(command, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> ConvertLeadToCustomerAsync(
+        [FromRoute] ulong id,
+        [FromBody] ConvertCrmLeadToCustomerCommand? request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var command = request ?? new ConvertCrmLeadToCustomerCommand();
         command.LeadId = id;
         var response = await mediator.Send(command, cancellationToken);
         return response.ToResult(context);

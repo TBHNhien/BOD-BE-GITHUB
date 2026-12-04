@@ -1,0 +1,96 @@
+using System.Net;
+using Application.Common.Helpers;
+using Application.Common.Models;
+using Application.Handlers.CrmAnalytics.DTOs;
+using Application.Interfaces.Persistence;
+using Application.Interfaces.Repositories.Business;
+using Application.Interfaces.Repositories.System;
+using Application.Interfaces.Services;
+using Domain.Entities.Business;
+using MediatR;
+
+namespace Application.Handlers.CrmCustomers.Commands.CreateCrmCustomer;
+
+public class CreateCrmCustomerCommandHandler(
+    IPartnerRepository partnerRepository,
+    IIndustryRepository industryRepository,
+    IUserRepository userRepository,
+    ICurrentUserService currentUserService,
+    IDateTimeService dateTimeService,
+    IUnitOfWork unitOfWork
+) : IRequestHandler<CreateCrmCustomerCommand, AppResponse<CrmCustomerCreatedResponse>>
+{
+    public async Task<AppResponse<CrmCustomerCreatedResponse>> Handle(
+        CreateCrmCustomerCommand request,
+        CancellationToken cancellationToken)
+    {
+        if (request.IndustryId.HasValue &&
+            !await industryRepository.AnyAsync(x => x.Id == request.IndustryId.Value, cancellationToken))
+        {
+            return AppResponse<CrmCustomerCreatedResponse>.Fail(
+                "Lĩnh vực (IndustryId) không tồn tại.",
+                statusCode: HttpStatusCode.BadRequest);
+        }
+
+        var ownerUserId = request.OwnerUserId ?? currentUserService.UserId;
+        if (request.OwnerUserId.HasValue &&
+            !await userRepository.AnyAsync(x => x.Id == request.OwnerUserId.Value, cancellationToken))
+        {
+            return AppResponse<CrmCustomerCreatedResponse>.Fail(
+                "Nhân sự phụ trách (OwnerUserId) không tồn tại.",
+                statusCode: HttpStatusCode.BadRequest);
+        }
+
+        var onboardedDate = request.OnboardedDate ?? DateOnly.FromDateTime(dateTimeService.UtcNow);
+        var partnerType = string.IsNullOrWhiteSpace(request.PartnerType)
+            ? "CUSTOMER"
+            : request.PartnerType.Trim().ToUpperInvariant();
+        var status = string.IsNullOrWhiteSpace(request.Status)
+            ? "ACTIVE"
+            : request.Status.Trim().ToUpperInvariant();
+
+        return await unitOfWork.ExecuteWithCodeRetryAsync<Partner, AppResponse<CrmCustomerCreatedResponse>>(async ct =>
+        {
+            var code = await EntityCodeGenerator.GenerateAsync(
+                request.Name.Trim(),
+                "CUST",
+                partnerRepository.CodeExistsAsync,
+                ct);
+
+            if (code == null)
+            {
+                return AppResponse<CrmCustomerCreatedResponse>.Fail(
+                    "Không thể sinh mã khách hàng duy nhất.",
+                    statusCode: HttpStatusCode.Conflict);
+            }
+
+            var customer = new Partner
+            {
+                Code = code,
+                Name = request.Name.Trim(),
+                PartnerType = partnerType,
+                TaxCode = TrimOptional(request.TaxCode),
+                ContactName = TrimOptional(request.ContactName),
+                Email = TrimOptional(request.Email),
+                Phone = TrimOptional(request.Phone),
+                Address = TrimOptional(request.Address),
+                Notes = TrimOptional(request.Notes),
+                Status = status,
+                IsCustomer = true,
+                OnboardedDate = onboardedDate,
+                IndustryId = request.IndustryId,
+                OwnerUserId = ownerUserId
+            };
+
+            partnerRepository.Add(customer);
+            await partnerRepository.SaveChangesAsync(ct);
+
+            return AppResponse<CrmCustomerCreatedResponse>.Success(
+                new CrmCustomerCreatedResponse { Id = customer.Id, Code = customer.Code },
+                "Tạo khách hàng CRM thành công.");
+        }, cancellationToken: cancellationToken);
+    }
+
+    private static string? TrimOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}
