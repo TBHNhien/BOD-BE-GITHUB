@@ -4,10 +4,9 @@ using MediatR;
 
 namespace Application.Handlers.Projects.Queries.GetProjectDossierOverview;
 
-public class GetProjectDossierOverviewQuery : ProjectDossierListFilter, IRequest<AppResponse<object>>
+public class GetProjectDossierOverviewQuery : IRequest<AppResponse<object>>
 {
     public ulong ProjectId { get; set; }
-    public ulong? DocumentId { get; set; }
-    public ulong? VersionId { get; set; }
+    public int? Year { get; set; }
     public DateOnly? AsOfDate { get; set; }
 }

@@ -2459,4 +2459,15 @@
   <data name="ProjectField_Year" xml:space="preserve">
     <value>Year</value>
   </data>
+  <data name="ProjectDossier_FinancialTotalTooLarge" xml:space="preserve"><value>Project financial total exceeds numeric(19,2).</value></data>
+  <data name="ProjectDossier_GeneralFinanceFlagLocked" xml:space="preserve"><value>The general finance flag cannot change after financial reports exist.</value></data>
+  <data name="ProjectDossier_GeneralFinanceAlreadyExists" xml:space="preserve"><value>A project can have only one general finance row.</value></data>
+  <data name="ProjectDossier_GeneralFinanceNoProgress" xml:space="preserve"><value>General finance rows do not report progress.</value></data>
+  <data name="ProjectDossier_ReportDateRequired" xml:space="preserve"><value>A report date on or before today is required.</value></data>
+  <data name="ProjectDossier_FinancialGroupRequired" xml:space="preserve"><value>At least one financial group is required.</value></data>
+  <data name="ProjectDossier_DocumentFileRequired" xml:space="preserve"><value>A file is required.</value></data>
+  <data name="ProjectDossier_DocumentFileImmutable" xml:space="preserve"><value>Create a new document to attach a different file.</value></data>
+  <data name="ProjectDossier_DocumentTypeRequired" xml:space="preserve"><value>A document type is required.</value></data>
+  <data name="ProjectDossier_DocumentPhaseInvalid" xml:space="preserve"><value>Only an acceptance document can link a real phase of this project.</value></data>
+  <data name="ProjectDossier_UploadOperationConflict" xml:space="preserve"><value>Upload operation ID was already used with a different payload.</value></data>
 </root>

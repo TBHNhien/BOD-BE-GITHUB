@@ -6,6 +6,7 @@ using FluentValidation;
 
 namespace Application.Handlers.Projects.DTOs;
 
+[System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
 public class ProjectPhaseRequest
 {
     public long ExpectedProjectRevision { get; set; }
@@ -28,6 +29,17 @@ public class ProjectPhaseRequest
     public string? NextAction { get; set => field = Track(value?.Trim()); }
     public DateOnly? NextActionDueDate { get; set => field = Track(value); }
 
+    public DateOnly? ReportDate { get; set; }
+    public ProjectFinanceUpdateRequest? Finance { get; set; }
+    public bool? IsGeneralFinance { get; set => field = Track(value); }
+    public decimal? PlannedProgressPercent { get; set => field = Track(value); }
+    public decimal? AllocatedValue { get; set => field = Track(value); }
+    public decimal? TaxAmount { get; set => field = Track(value); }
+    public DateOnly? ExpectedAcceptanceDate { get; set => field = Track(value); }
+    public DateOnly? ExpectedPaymentDate { get; set => field = Track(value); }
+    public decimal? ExpectedPaymentAmount { get; set => field = Track(value); }
+    public string? ExpectedPaymentCondition { get; set => field = Track(value); }
+
     internal bool Specifies(string property) => _specified.Contains(property);
 
     private T Track<T>(T value, [CallerMemberName] string property = "")
@@ -42,7 +54,13 @@ public class ProjectPhaseRequest
         phase.Name = Name ?? phase.Name;
         phase.Sequence = Sequence ?? phase.Sequence;
         phase.Status = Status == null ? phase.Status : Enum.Parse<ProjectPhaseStatus>(Status);
-        phase.ProgressPercent = ProgressPercent ?? phase.ProgressPercent;
+        if (Specifies(nameof(IsGeneralFinance)) && IsGeneralFinance.HasValue) phase.IsGeneralFinance = IsGeneralFinance.Value;
+        if (Specifies(nameof(AllocatedValue))) phase.AllocatedValue = AllocatedValue;
+        if (Specifies(nameof(TaxAmount))) phase.TaxAmount = TaxAmount;
+        if (Specifies(nameof(ExpectedAcceptanceDate))) phase.ExpectedAcceptanceDate = ExpectedAcceptanceDate;
+        if (Specifies(nameof(ExpectedPaymentDate))) phase.ExpectedPaymentDate = ExpectedPaymentDate;
+        if (Specifies(nameof(ExpectedPaymentAmount))) phase.ExpectedPaymentAmount = ExpectedPaymentAmount;
+        if (Specifies(nameof(ExpectedPaymentCondition))) phase.ExpectedPaymentCondition = ExpectedPaymentCondition;
         if (Specifies(nameof(Description))) phase.Description = Description;
         if (Specifies(nameof(PlannedStartDate))) phase.PlannedStartDate = PlannedStartDate;
         if (Specifies(nameof(PlannedEndDate))) phase.PlannedEndDate = PlannedEndDate;
@@ -68,9 +86,13 @@ internal class ProjectPhaseRequestValidator : AbstractValidator<ProjectPhaseRequ
         RuleFor(x => x.Sequence).NotNull().GreaterThan(0)
             .When(x => (!creating && x.Specifies(nameof(x.Sequence))) || (creating && x.Sequence.HasValue));
         RuleFor(x => x.Status).NotEmpty().IsEnumName(typeof(ProjectPhaseStatus), caseSensitive: true)
-            .When(x => creating || x.Specifies(nameof(x.Status)));
-        RuleFor(x => x.ProgressPercent).NotNull().InclusiveBetween(0m, 100m).PrecisionScale(5, 2, true)
-            .When(x => creating || x.Specifies(nameof(x.ProgressPercent)));
+            .When(x => x.Specifies(nameof(x.Status)));
+        RuleFor(x => x.ProgressPercent).InclusiveBetween(0m, 100m).PrecisionScale(5, 2, true)
+            .When(x => x.Specifies(nameof(x.ProgressPercent)));
+        RuleFor(x => x.PlannedProgressPercent).InclusiveBetween(0m, 100m).PrecisionScale(5, 2, true);
+        RuleFor(x => x.AllocatedValue).ProjectAmount(); RuleFor(x => x.TaxAmount).ProjectAmount();
+        RuleFor(x => x.ExpectedPaymentAmount).ProjectAmount(); RuleFor(x => x.ExpectedPaymentCondition).MaximumLength(2000);
+        RuleFor(x => x.ReportDate).NotNull().When(x => x.Specifies(nameof(x.ProgressPercent)) || x.Specifies(nameof(x.PlannedProgressPercent)));
         RuleFor(x => x.Description).ProjectText(2000);
         RuleFor(x => x.Notes).ProjectText(2000);
         RuleFor(x => x.BlockerSummary).ProjectText(2000);
@@ -83,39 +105,11 @@ internal class ProjectPhaseStateValidator : AbstractValidator<ProjectPhase>
 {
     public ProjectPhaseStateValidator(DateOnly today)
     {
-        RuleFor(x => x.PlannedEndDate).GreaterThanOrEqualTo(x => x.PlannedStartDate)
-            .When(x => x.PlannedStartDate.HasValue && x.PlannedEndDate.HasValue);
-        RuleFor(x => x.ActualEndDate).GreaterThanOrEqualTo(x => x.ActualStartDate)
-            .When(x => x.ActualStartDate.HasValue && x.ActualEndDate.HasValue);
-        RuleFor(x => x.AcceptedDate).GreaterThanOrEqualTo(x => x.ActualEndDate ?? x.ActualStartDate)
-            .When(x => x.AcceptedDate.HasValue && (x.ActualEndDate.HasValue || x.ActualStartDate.HasValue));
+        RuleFor(x => x.PlannedEndDate).GreaterThanOrEqualTo(x => x.PlannedStartDate).When(x => x.PlannedStartDate.HasValue && x.PlannedEndDate.HasValue);
+        RuleFor(x => x.ActualEndDate).GreaterThanOrEqualTo(x => x.ActualStartDate).When(x => x.ActualStartDate.HasValue && x.ActualEndDate.HasValue);
+        RuleFor(x => x.AcceptedDate).GreaterThanOrEqualTo(x => x.ActualEndDate ?? x.ActualStartDate).When(x => x.AcceptedDate.HasValue && (x.ActualEndDate.HasValue || x.ActualStartDate.HasValue));
         RuleFor(x => x.ActualStartDate).LessThanOrEqualTo(today);
         RuleFor(x => x.ActualEndDate).LessThanOrEqualTo(today);
         RuleFor(x => x.AcceptedDate).LessThanOrEqualTo(today);
-        When(x => x.Status == ProjectPhaseStatus.PLANNED, () =>
-        {
-            RuleFor(x => x.ProgressPercent).Equal(0);
-            RuleFor(x => x.ActualStartDate).Null();
-            RuleFor(x => x.ActualEndDate).Null();
-        });
-        RuleFor(x => x.ActualStartDate).NotNull().When(x =>
-            x.ActualEndDate.HasValue || x.Status is ProjectPhaseStatus.IN_PROGRESS
-                or ProjectPhaseStatus.PENDING_ACCEPTANCE or ProjectPhaseStatus.ACCEPTED or ProjectPhaseStatus.ON_HOLD);
-        RuleFor(x => x.ProgressPercent).Equal(100)
-            .When(x => x.Status is ProjectPhaseStatus.PENDING_ACCEPTANCE or ProjectPhaseStatus.ACCEPTED);
-        RuleFor(x => x.AcceptedDate).NotNull().When(x => x.Status == ProjectPhaseStatus.ACCEPTED);
-        RuleFor(x => x.AcceptedDate).Null().When(x => x.Status != ProjectPhaseStatus.ACCEPTED);
     }
-
-    internal static bool CanTransition(ProjectPhaseStatus from, ProjectPhaseStatus to) =>
-        from == to || (from, to) switch
-        {
-            (ProjectPhaseStatus.PLANNED, ProjectPhaseStatus.IN_PROGRESS or ProjectPhaseStatus.CANCELLED) => true,
-            (ProjectPhaseStatus.IN_PROGRESS, ProjectPhaseStatus.PENDING_ACCEPTANCE or
-                ProjectPhaseStatus.ON_HOLD or ProjectPhaseStatus.CANCELLED) => true,
-            (ProjectPhaseStatus.PENDING_ACCEPTANCE, ProjectPhaseStatus.ACCEPTED or
-                ProjectPhaseStatus.IN_PROGRESS or ProjectPhaseStatus.ON_HOLD or ProjectPhaseStatus.CANCELLED) => true,
-            (ProjectPhaseStatus.ON_HOLD, ProjectPhaseStatus.IN_PROGRESS or ProjectPhaseStatus.CANCELLED) => true,
-            _ => false
-        };
 }

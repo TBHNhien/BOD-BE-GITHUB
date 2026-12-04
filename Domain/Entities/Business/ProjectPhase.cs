@@ -11,7 +11,15 @@ public class ProjectPhase : ModificationAuditedEntity
     public string? Description { get; set; }
     public int Sequence { get; set; }
     public ProjectPhaseStatus Status { get; set; }
-    public decimal ProgressPercent { get; set; }
+    public decimal? ProgressPercent { get; set; }
+    public decimal? PlannedProgressPercent { get; set; }
+    public bool IsGeneralFinance { get; set; }
+    public decimal? AllocatedValue { get; set; }
+    public decimal? TaxAmount { get; set; }
+    public DateOnly? ExpectedAcceptanceDate { get; set; }
+    public DateOnly? ExpectedPaymentDate { get; set; }
+    public decimal? ExpectedPaymentAmount { get; set; }
+    public string? ExpectedPaymentCondition { get; set; }
     public DateOnly? PlannedStartDate { get; set; }
     public DateOnly? PlannedEndDate { get; set; }
     public DateOnly? ActualStartDate { get; set; }
@@ -24,8 +32,8 @@ public class ProjectPhase : ModificationAuditedEntity
     public DateOnly? NextActionDueDate { get; set; }
     public DateTime? SituationUpdatedAt { get; set; }
     public ulong? SituationUpdatedByUserId { get; set; }
-    public ulong? FinalAcceptanceId { get; set; }
 
     public Project Project { get; set; } = null!;
     public IList<ProjectPhaseFinance> Finances { get; set; } = [];
+    public IList<ProjectPhaseProgress> ProgressReports { get; set; } = [];
 }

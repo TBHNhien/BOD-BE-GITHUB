@@ -223,7 +223,7 @@ public static class MessageConstants
     }
 
     public static class DealActivity
-	{
+    {
         public static string DealActivityNotFound => L.Get("DealActivity_DealActivityNotFound");
         public static string DealActivitiesNotFound => L.Get("DealActivity_DealActivitiesNotFound");
         public static string DealActivityCreatedSuccessfully => L.Get("DealActivity_DealActivityCreatedSuccessfully");
@@ -484,6 +484,18 @@ public static class MessageConstants
 
     public static class ProjectDossier
     {
+        public static string FinancialTotalTooLarge => L.Get("ProjectDossier_FinancialTotalTooLarge");
+        public static string GeneralFinanceFlagLocked => L.Get("ProjectDossier_GeneralFinanceFlagLocked");
+        public static string GeneralFinanceAlreadyExists => L.Get("ProjectDossier_GeneralFinanceAlreadyExists");
+        public static string GeneralFinanceNoProgress => L.Get("ProjectDossier_GeneralFinanceNoProgress");
+        public static string ReportDateRequired => L.Get("ProjectDossier_ReportDateRequired");
+        public static string FinancialGroupRequired => L.Get("ProjectDossier_FinancialGroupRequired");
+        public static string DocumentFileRequired => L.Get("ProjectDossier_DocumentFileRequired");
+        public static string DocumentFileImmutable => L.Get("ProjectDossier_DocumentFileImmutable");
+        public static string DocumentTypeRequired => L.Get("ProjectDossier_DocumentTypeRequired");
+        public static string DocumentPhaseInvalid => L.Get("ProjectDossier_DocumentPhaseInvalid");
+        public static string UploadOperationConflict => L.Get("ProjectDossier_UploadOperationConflict");
+
         public static string PhaseOwnerNotFound => L.Get("ProjectDossier_PhaseOwnerNotFound");
         public static string ReopenForProgressRequired => L.Get("ProjectDossier_ReopenForProgressRequired");
         public static string UsePhaseAcceptanceAction => L.Get("ProjectDossier_UsePhaseAcceptanceAction");
@@ -723,46 +735,46 @@ public static class MessageConstants
         public static string UpdatedSuccessfully => L.Get("ProductAiUsage_UpdatedSuccessfully");
         public static string DeletedSuccessfully => L.Get("ProductAiUsage_DeletedSuccessfully");
     }
-	public static class Store
-	{
-		public static string NotFound => L.Get("Store_NotFound");
-		public static string AlreadyExists => L.Get("Store_AlreadyExists");
-		public static string NameAlreadyExists => L.Get("Store_NameAlreadyExists");
-		public static string AddressAlreadyExists => L.Get("Store_AddressAlreadyExists");
+    public static class Store
+    {
+        public static string NotFound => L.Get("Store_NotFound");
+        public static string AlreadyExists => L.Get("Store_AlreadyExists");
+        public static string NameAlreadyExists => L.Get("Store_NameAlreadyExists");
+        public static string AddressAlreadyExists => L.Get("Store_AddressAlreadyExists");
 
-		public static string CreatedSuccessfully => L.Get("Store_CreatedSuccessfully");
-		public static string CreatedFailed => L.Get("Store_CreatedFailed");
+        public static string CreatedSuccessfully => L.Get("Store_CreatedSuccessfully");
+        public static string CreatedFailed => L.Get("Store_CreatedFailed");
 
-		public static string UpdatedSuccessfully => L.Get("Store_UpdatedSuccessfully");
-		public static string UpdatedFailed => L.Get("Store_UpdatedFailed");
+        public static string UpdatedSuccessfully => L.Get("Store_UpdatedSuccessfully");
+        public static string UpdatedFailed => L.Get("Store_UpdatedFailed");
 
-		public static string DeletedSuccessfully => L.Get("Store_DeletedSuccessfully");
-		public static string DeletedFailed => L.Get("Store_DeletedFailed");
+        public static string DeletedSuccessfully => L.Get("Store_DeletedSuccessfully");
+        public static string DeletedFailed => L.Get("Store_DeletedFailed");
 
-		public static string InvalidOpenCloseTime => L.Get("Store_InvalidOpenCloseTime");
+        public static string InvalidOpenCloseTime => L.Get("Store_InvalidOpenCloseTime");
 
-		public static string ProvinceNotFound => L.Get("Store_ProvinceNotFound");
-		public static string WardNotFound => L.Get("Store_WardNotFound");
+        public static string ProvinceNotFound => L.Get("Store_ProvinceNotFound");
+        public static string WardNotFound => L.Get("Store_WardNotFound");
 
-		public static string NameRequired => L.Get("Store_NameRequired");
-		public static string NameMaxLength => L.Get("Store_NameMaxLength");
+        public static string NameRequired => L.Get("Store_NameRequired");
+        public static string NameMaxLength => L.Get("Store_NameMaxLength");
 
-		public static string CodeRequired => L.Get("Store_CodeRequired");
-		public static string CodeMaxLength => L.Get("Store_CodeMaxLength");
-		public static string CodeAlreadyExists => L.Get("Store_CodeAlreadyExists");
+        public static string CodeRequired => L.Get("Store_CodeRequired");
+        public static string CodeMaxLength => L.Get("Store_CodeMaxLength");
+        public static string CodeAlreadyExists => L.Get("Store_CodeAlreadyExists");
 
-		public static string AddressRequired => L.Get("Store_AddressRequired");
-		public static string AddressMaxLength => L.Get("Store_AddressMaxLength");
+        public static string AddressRequired => L.Get("Store_AddressRequired");
+        public static string AddressMaxLength => L.Get("Store_AddressMaxLength");
 
-		public static string PhoneNumberRequired => L.Get("Store_PhoneNumberRequired");
-		public static string InvalidPhoneNumber => L.Get("Store_InvalidPhoneNumber");
+        public static string PhoneNumberRequired => L.Get("Store_PhoneNumberRequired");
+        public static string InvalidPhoneNumber => L.Get("Store_InvalidPhoneNumber");
 
-		public static string LatitudeInvalid => L.Get("Store_LatitudeInvalid");
-		public static string LongitudeInvalid => L.Get("Store_LongitudeInvalid");
+        public static string LatitudeInvalid => L.Get("Store_LatitudeInvalid");
+        public static string LongitudeInvalid => L.Get("Store_LongitudeInvalid");
 
-		public static string StoreNotFound => L.Get("Store_NotFound");
-		public static string StoreAlreadyDeleted => L.Get("Store_AlreadyDeleted");
-		public static string StoreDeletedSuccessfully => L.Get("Store_DeletedSuccessfully");
+        public static string StoreNotFound => L.Get("Store_NotFound");
+        public static string StoreAlreadyDeleted => L.Get("Store_AlreadyDeleted");
+        public static string StoreDeletedSuccessfully => L.Get("Store_DeletedSuccessfully");
 
         public static string AlreadyDeleted => L.Get("Store_AlreadyDeleted");
         public static string OpenTimeRequired => L.Get("Store_OpenTimeRequired");

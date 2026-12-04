@@ -6,8 +6,10 @@ using FluentValidation;
 
 namespace Application.Handlers.Projects.DTOs;
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public class ProjectWriteRequest
 {
+    public string? Reason { get; set; }
     public long ExpectedProjectRevision { get; set; }
     public string Name { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string? Description { get; set => field = value?.Trim(); }
@@ -27,8 +29,16 @@ public class ProjectWriteRequest
     public string TechnologyStack { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string Objective { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string BusinessValue { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
-    public int Headcount { get; set; }
-    public decimal EstimatedManMonths { get; set; }
+    public string? Status { get; set; }
+    public string? Currency { get; set => field = value?.Trim().ToUpperInvariant(); }
+    public bool? ReceiptsIncludeVat { get; set; }
+    public ulong[]? SalesUserIds { get; set; }
+    public ProjectProductLinkRequest[]? Products { get; set; }
+    public ProjectProgressInput? ProgressReport { get; set; }
+    public ProjectResourcesRequest? Resources { get; set; }
+    public ProjectContractRequest? Contract { get; set; }
+    public DateOnly? ActualStartDate { get; set; }
+    public decimal? EstimatedManMonths { get; set; }
     public DateOnly? StartDate { get; set; }
     public DateOnly? PlannedEndDate { get; set; }
     public DateOnly? PlannedAcceptanceDate { get; set; }
@@ -47,9 +57,13 @@ public class ProjectWriteRequest
         project.TechnologyStack = TechnologyStack;
         project.Objective = Objective;
         project.BusinessValue = BusinessValue;
-        project.Headcount = Headcount;
+        if (Status != null) project.Status = Status;
+        if (Currency != null) project.Currency = Currency;
+        if (ReceiptsIncludeVat.HasValue) project.ReceiptsIncludeVat = ReceiptsIncludeVat.Value;
+        project.ActualStartDate = ActualStartDate;
+        Resources?.Apply(project);
         project.EstimatedManMonths = EstimatedManMonths;
-        project.StartDate = StartDate!.Value;
+        project.StartDate = StartDate;
         project.PlannedEndDate = PlannedEndDate;
         project.PlannedAcceptanceDate = PlannedAcceptanceDate;
         project.ActualEndDate = ActualEndDate;
@@ -86,9 +100,18 @@ internal class ProjectWriteRequestValidator : AbstractValidator<ProjectWriteRequ
         RuleFor(x => x.TechnologyStack).MaximumLength(1000);
         RuleFor(x => x.Objective).MaximumLength(2000);
         RuleFor(x => x.BusinessValue).MaximumLength(2000);
-        RuleFor(x => x.Headcount).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.Status).IsEnumName(typeof(Domain.Enums.ProjectStatus), true).When(x => x.Status != null);
+        RuleFor(x => x.Currency).Matches("^[A-Z]{3}$").When(x => x.Currency != null);
+        RuleFor(x => x.SalesUserIds).Must(x => x == null || x.Distinct().Count() == x.Length);
+        RuleForEach(x => x.SalesUserIds).InclusiveBetween(1UL, (ulong)long.MaxValue);
+        RuleFor(x => x.Products).Must(x => x == null || x.All(i => i != null) && x.Select(i => (i.ProductId, i.RelationType)).Distinct().Count() == x.Length);
+        RuleForEach(x => x.Products).ChildRules(v => { v.RuleFor(x => x.ProductId).InclusiveBetween(1UL, (ulong)long.MaxValue); v.RuleFor(x => x.RelationType).NotEmpty().MaximumLength(50); });
+        RuleFor(x => x.Resources!).SetValidator(new ProjectResourcesValidator()).When(x => x.Resources != null);
+        RuleFor(x => x.ProgressReport!).SetValidator(new ProjectProgressInputValidator()).When(x => x.ProgressReport != null);
+        RuleFor(x => x.Contract!).SetValidator(new ProjectContractRequestValidator()).When(x => x.Contract != null);
+        RuleFor(x => x.ActualEndDate).GreaterThanOrEqualTo(x => x.ActualStartDate).When(x => x.ActualEndDate.HasValue && x.ActualStartDate.HasValue);
         RuleFor(x => x.EstimatedManMonths).GreaterThanOrEqualTo(0).PrecisionScale(12, 2, true);
-        RuleFor(x => x.StartDate).NotNull();
+
         RuleFor(x => x.PlannedEndDate).GreaterThanOrEqualTo(x => x.StartDate)
             .When(x => x.StartDate.HasValue && x.PlannedEndDate.HasValue);
         RuleFor(x => x.PlannedAcceptanceDate).GreaterThanOrEqualTo(x => x.StartDate)

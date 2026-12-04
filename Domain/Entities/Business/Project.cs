@@ -16,12 +16,21 @@ public class Project : DeletionAuditedEntity
     public string TechnologyStack { get; set; } = string.Empty;
     public string Objective { get; set; } = string.Empty;
     public string BusinessValue { get; set; } = string.Empty;
-    public int Headcount { get; set; }
-    public decimal EstimatedManMonths { get; set; }
+    public int? Headcount { get; set; }
+    public decimal? EstimatedManMonths { get; set; }
+    public int? ResourceDev { get; set; }
+    public int? ResourceBa { get; set; }
+    public int? ResourceQa { get; set; }
+    public int? ResourceImplementation { get; set; }
+    public int? ResourceSupportOps { get; set; }
+    public int? ResourcePmo { get; set; }
+    public string Currency { get; set; } = "VND";
+    public bool ReceiptsIncludeVat { get; set; } = true;
     public string Status { get; set; } = string.Empty;
     public string ScheduleStatus { get; set; } = string.Empty;
-    public decimal ProgressPercent { get; set; }
-    public DateOnly StartDate { get; set; }
+    public decimal? ProgressPercent { get; set; }
+    public DateOnly? StartDate { get; set; }
+    public DateOnly? ActualStartDate { get; set; }
     public DateOnly? PlannedEndDate { get; set; }
     public DateOnly? PlannedAcceptanceDate { get; set; }
     public DateOnly? ActualEndDate { get; set; }
@@ -36,4 +45,8 @@ public class Project : DeletionAuditedEntity
     public IList<ProjectProduct> ProjectProducts { get; set; } = [];
     public IList<ProjectIndustry> ProjectIndustries { get; set; } = [];
     public IList<ProjectPartner> ProjectPartners { get; set; } = [];
+    public IList<ProjectSalesAccount> SalesAccounts { get; set; } = [];
+    public IList<ProjectCostBreakdown> CostBreakdowns { get; set; } = [];
+    public IList<ProjectARReport> ARReports { get; set; } = [];
+    public IList<ProjectDocument> Documents { get; set; } = [];
 }

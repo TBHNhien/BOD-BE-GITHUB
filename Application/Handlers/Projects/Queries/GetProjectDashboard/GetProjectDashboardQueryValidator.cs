@@ -26,6 +26,7 @@ public class GetProjectDashboardQueryValidator : AbstractValidator<GetProjectDas
             .When(x => x.IndustryId.HasValue);
         RuleFor(x => x.CustomerPartnerId).InclusiveBetween(1UL, (ulong)long.MaxValue)
             .When(x => x.CustomerPartnerId.HasValue);
+        RuleFor(x => x.SalesUserId).InclusiveBetween(1UL, (ulong)long.MaxValue).When(x => x.SalesUserId.HasValue);
         RuleFor(x => x.ManagerUserId).InclusiveBetween(1UL, (ulong)long.MaxValue)
             .When(x => x.ManagerUserId.HasValue);
         RuleFor(x => x.FeaturedTab)

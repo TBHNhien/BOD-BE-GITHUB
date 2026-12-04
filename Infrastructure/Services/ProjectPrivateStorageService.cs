@@ -21,9 +21,17 @@ public sealed class ProjectPrivateStorageService(IOptions<AppConfig> options) : 
     {
         Directory.CreateDirectory(Root);
         var key = "project-private/" + Guid.NewGuid().ToString("N");
-        await using var target = new FileStream(Resolve(key), FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
-        if (stream.CanSeek) stream.Position = 0;
-        await stream.CopyToAsync(target, cancellationToken);
+        try
+        {
+            await using var target = new FileStream(Resolve(key), FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
+            if (stream.CanSeek) stream.Position = 0;
+            await stream.CopyToAsync(target, cancellationToken);
+        }
+        catch
+        {
+            File.Delete(Resolve(key));
+            throw;
+        }
         return key;
     }
     public Task<Stream> GetFileStreamAsync(string filePath, CancellationToken cancellationToken = default)

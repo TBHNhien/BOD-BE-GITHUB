@@ -11,7 +11,7 @@ public class ProjectContractConfiguration : IEntityTypeConfiguration<ProjectCont
         builder.ToTable("project_contracts", table =>
         {
             table.HasCheckConstraint("ck_project_contracts_number_name",
-                "contract_number ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
+                "(contract_number IS NULL OR contract_number = '' OR contract_number ~ '[^[:space:]]') AND (name IS NULL OR name = '' OR name ~ '[^[:space:]]')");
             table.HasCheckConstraint("ck_project_contracts_status",
                 "status IN ('DRAFT', 'SIGNED', 'EFFECTIVE', 'EXPIRED', 'LIQUIDATED', 'TERMINATED')");
             table.HasCheckConstraint("ck_project_contracts_contract_value",
@@ -33,12 +33,7 @@ public class ProjectContractConfiguration : IEntityTypeConfiguration<ProjectCont
         builder.Property(e => e.Status).HasMaxLength(50).IsRequired();
         builder.Property(e => e.PaymentTerms).HasMaxLength(2000);
         builder.Property(e => e.Notes).HasMaxLength(2000);
-        builder.Property(e => e.MissingSignedCopyReason).HasMaxLength(2000);
-        builder.Property(e => e.LastCorrectionReason).HasMaxLength(2000);
-        foreach (var name in new[] { "OurSignerName", "OurSignerTitle", "CustomerSignerName", "CustomerSignerTitle" })
-            builder.Property<string?>(name).HasMaxLength(200);
         builder.HasOne<Domain.Entities.System.ApplicationUser>().WithMany().HasForeignKey(e => e.OwnerUserId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<Domain.Entities.System.ApplicationUser>().WithMany().HasForeignKey(e => e.ConfirmedByUserId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(e => e.Project)
             .WithOne(e => e.Contract)

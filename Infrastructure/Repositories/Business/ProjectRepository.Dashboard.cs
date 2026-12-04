@@ -1,71 +1,44 @@
-using Application.Common.Helpers;
 using System.Linq.Expressions;
 using Application.Handlers.Projects.DTOs;
+using Application.Handlers.Projects.Queries.GetProjects;
+using Application.Interfaces.Paginate;
 using Domain.Entities.Business;
-using Microsoft.EntityFrameworkCore;
-
+using Infrastructure.Paginate;
 namespace Infrastructure.Repositories.Business;
 
 public partial class ProjectRepository
 {
-    public Task<List<ProjectDashboardSourceItem>> GetDashboardProjectsAsync(
-        Expression<Func<Project, bool>> predicate,
-        CancellationToken cancellationToken)
+    public Task<List<Project>> GetDashboardProjectsAsync(Expression<Func<Project, bool>> predicate, CancellationToken ct) =>
+        new ProjectDossierRepository(GetDbContext()).QueryAsync(predicate, ct);
+    public async Task<IPaginate<ProjectListItemResponse>> GetProjectPageAsync(GetProjectsQuery r, CancellationToken ct)
     {
-        return GetDbContext().Projects
-            .AsNoTracking()
-            .AsSplitQuery()
-            .Where(predicate)
-            .Select(p => new ProjectDashboardSourceItem
+        var rows = (await GetDashboardProjectsAsync(r.ToPredicate(), ct)).Where(p => r.Status == null || p.Status == r.Status)
+            .Select(p => ProjectListItemResponse.From(p, r.CutoffDate)).ToList();
+        rows = rows.Where(x => (r.MinContractRevenue == null || x.Contract?.ContractValue >= r.MinContractRevenue) &&
+            (r.MaxContractRevenue == null || x.Contract?.ContractValue <= r.MaxContractRevenue)).ToList();
+        Func<ProjectListItemResponse, decimal?>? metric = r.SortBy switch
+        {
+            "contractvalue" or "contractrevenue" => x => x.Contract?.ContractValue,
+            "plannedpnl" => x => x.LatestFinance?.PlannedPnL,
+            "budgetusagepercent" => x => x.LatestFinance?.BudgetUsagePercent,
+            "progresspercent" => x => x.ProgressPercent,
+            _ => null
+        };
+        IEnumerable<ProjectListItemResponse> ordered;
+        if (metric != null) ordered = r.SortDir == "asc" ? rows.OrderBy(x => !metric(x).HasValue).ThenBy(metric).ThenBy(x => x.Id)
+            : rows.OrderBy(x => !metric(x).HasValue).ThenByDescending(metric).ThenBy(x => x.Id);
+        else
+        {
+            Func<ProjectListItemResponse, object?> key = r.SortBy switch
             {
-                Id = p.Id,
-                Code = p.Code,
-                Name = p.Name,
-                Status = p.Status,
-                ScheduleStatus = p.ScheduleStatus,
-                ProgressPercent = p.ProgressPercent,
-                StartDate = p.StartDate,
-                PlannedEndDate = p.PlannedEndDate,
-                PlannedAcceptanceDate = p.PlannedAcceptanceDate,
-                ActualEndDate = p.ActualEndDate,
-                LastModifiedAt = p.LastModifiedAt,
-                CustomerPartnerId = p.CustomerPartnerId,
-                CustomerName = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null
-                    ? p.CustomerPartner.Name
-                    : null,
-                ManagerUserId = p.ManagerUserId,
-                ManagerName = p.ManagerUser == null
-                    ? null
-                    : ((p.ManagerUser.LastName ?? "") + " " + (p.ManagerUser.FirstName ?? "")).Trim() != ""
-                        ? ((p.ManagerUser.LastName ?? "") + " " + (p.ManagerUser.FirstName ?? "")).Trim()
-                        : p.ManagerUser.UserName ?? p.ManagerUser.Email,
-                ContractValue = ProjectContractFunctions.CurrentValue(p.Id),
-                ContractCurrency = p.Contract != null ? p.Contract.Currency : null,
-                Industries = p.ProjectIndustries
-                    .Where(link => link.Industry.DeletedAt == null)
-                    .OrderBy(link => link.IndustryId)
-                    .Select(link => new ProjectIndustryResponse(
-                        link.IndustryId,
-                        link.Industry.Code,
-                        link.Industry.Name))
-                    .ToList(),
-                Finances = p.Finances
-                    .Select(f => new ProjectDashboardFinanceSnapshot(
-                        f.Id,
-                        f.ContractRevenue,
-                        f.BudgetCost,
-                        f.ActualCostCumulative,
-                        f.RecognizedRevenueCumulative,
-                        f.Currency,
-                        f.RecordedAt))
-                    .ToList(),
-                ProgressHistories = p.ProgressHistories
-                    .Select(h => new ProjectDashboardProgressSnapshot(
-                        h.Id,
-                        h.ProgressPercent,
-                        h.RecordedAt))
-                    .ToList()
-            })
-            .ToListAsync(cancellationToken);
+                "code" => x => x.Code,
+                "name" => x => x.Name,
+                "startdate" => x => x.StartDate,
+                "plannedacceptancedate" => x => x.PlannedAcceptanceDate,
+                _ => x => x.UpdatedAt
+            };
+            ordered = r.SortDir == "asc" ? rows.OrderBy(key).ThenBy(x => x.Id) : rows.OrderByDescending(key).ThenBy(x => x.Id);
+        }
+        return new Paginate<ProjectListItemResponse>(ordered, r.Page, r.PageSize, 1);
     }
 }

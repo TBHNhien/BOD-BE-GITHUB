@@ -190,12 +190,13 @@ public partial class ProjectEndpoint
     }
 
     private static async Task<IResult> GetLatestProjectPhaseFinanceAsync(
-        [FromRoute] ulong id, [FromRoute] ulong phaseId, IMediator mediator, CancellationToken cancellationToken)
+        [FromRoute] ulong id, [FromRoute] ulong phaseId, IMediator mediator, CancellationToken cancellationToken, [FromQuery] DateOnly? asOfDate = null)
     {
         var response = await mediator.Send(new GetLatestProjectPhaseFinanceQuery
         {
             ProjectId = id,
-            PhaseId = phaseId
+            PhaseId = phaseId,
+            AsOfDate = asOfDate
         }, cancellationToken);
         return response.ToResult();
     }

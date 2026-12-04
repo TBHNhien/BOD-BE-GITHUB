@@ -9,6 +9,19 @@ namespace Application.Handlers.Projects.DTOs;
 
 public class ProjectFilters
 {
+    public int? Year { get; set; }
+    public DateOnly? AsOfDate { get; set; }
+    public ulong? SalesUserId { get; set; }
+    public string? Currency { get; set; }
+    public DateOnly CutoffDate
+    {
+        get
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+            var end = AsOfDate ?? ToDate ?? (Year.HasValue ? new DateOnly(Year.Value, 12, 31) : today);
+            return end > today ? today : end;
+        }
+    }
     public string? Q { get; set => field = value?.Trim(); }
     public string? ScheduleStatus { get; set => field = value?.Trim(); }
     public ulong? ManagerUserId { get; set; }
@@ -19,20 +32,22 @@ public class ProjectFilters
     public decimal? MinContractValue { get; set; }
     public decimal? MaxContractValue { get; set; }
 
-    internal Expression<Func<Project, bool>> ToPredicate()
+    public Expression<Func<Project, bool>> ToPredicate()
     {
         var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<Project>(Q, p => p.Code, p => p.Name);
-        return search.AndAlso(p =>
+        var period = Application.Handlers.Projects.Services.ProjectReportingScope.InPeriod(FromDate ?? (Year.HasValue ? new DateOnly(Year.Value, 1, 1) : null), ToDate ?? (Year.HasValue ? new DateOnly(Year.Value, 12, 31) : null));
+        var cutoff = CutoffDate;
+        return search.AndAlso(period).AndAlso(p =>
+            (SalesUserId == null || p.SalesAccounts.Any(s => s.UserId == SalesUserId)) &&
+            (Currency == null || p.Currency == Currency) &&
             (ScheduleStatus == null || p.ScheduleStatus == ScheduleStatus) &&
             (ManagerUserId == null || p.ManagerUserId == ManagerUserId) &&
             (CustomerPartnerId == null || p.CustomerPartnerId == CustomerPartnerId) &&
             (IndustryId == null || p.ProjectIndustries.Any(link => link.IndustryId == IndustryId && link.Industry.DeletedAt == null)) &&
-            (FromDate == null || p.StartDate >= FromDate) &&
-            (ToDate == null || p.StartDate <= ToDate) &&
             ((MinContractValue == null && MaxContractValue == null) ||
              (p.Contract != null &&
-              (MinContractValue == null || ProjectContractFunctions.CurrentValue(p.Id) >= MinContractValue) &&
-              (MaxContractValue == null || ProjectContractFunctions.CurrentValue(p.Id) <= MaxContractValue))));
+              (MinContractValue == null || p.Contract.ValueReports.Where(v => v.ReportDate <= cutoff && v.ChangedFields.Contains("ContractValue")).OrderByDescending(v => v.ReportDate).ThenByDescending(v => v.RecordedAt).ThenByDescending(v => v.Id).Select(v => v.ContractValue).FirstOrDefault() >= MinContractValue) &&
+              (MaxContractValue == null || p.Contract.ValueReports.Where(v => v.ReportDate <= cutoff && v.ChangedFields.Contains("ContractValue")).OrderByDescending(v => v.ReportDate).ThenByDescending(v => v.RecordedAt).ThenByDescending(v => v.Id).Select(v => v.ContractValue).FirstOrDefault() <= MaxContractValue))));
     }
 }
 
@@ -40,6 +55,9 @@ internal class ProjectFiltersValidator : AbstractValidator<ProjectFilters>
 {
     public ProjectFiltersValidator()
     {
+        RuleFor(x => x.Year).InclusiveBetween(2000, 2100);
+        RuleFor(x => x.SalesUserId).InclusiveBetween(1UL, (ulong)long.MaxValue).When(x => x.SalesUserId.HasValue);
+        RuleFor(x => x.Currency).Matches("^[A-Z]{3}$").When(x => x.Currency != null);
         RuleFor(x => x.Q).MaximumLength(2000);
         RuleFor(x => x.ScheduleStatus).IsEnumName(typeof(ScheduleStatus), caseSensitive: true);
         RuleFor(x => x.ManagerUserId).InclusiveBetween(1UL, (ulong)long.MaxValue)

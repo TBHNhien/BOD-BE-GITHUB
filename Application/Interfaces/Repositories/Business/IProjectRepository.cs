@@ -7,7 +7,7 @@ namespace Application.Interfaces.Repositories.Business;
 
 public interface IProjectRepository : IBaseRepository<Project>
 {
-    Task<decimal> GetAcceptedTotalAsync(ulong projectId, CancellationToken cancellationToken);
+    Task<IPaginate<ProjectListItemResponse>> GetProjectPageAsync(Application.Handlers.Projects.Queries.GetProjects.GetProjectsQuery request, CancellationToken ct);
     Task<bool> HasPhaseDocumentsAsync(ulong phaseId, CancellationToken cancellationToken);
     Task<bool> CodeExistsAsync(string code, CancellationToken cancellationToken = default);
     Task<Project?> GetForUpdateAsync(
@@ -18,9 +18,10 @@ public interface IProjectRepository : IBaseRepository<Project>
         ulong projectId, int page, int pageSize, CancellationToken cancellationToken);
     Task<IPaginate<ProjectFinanceResponse>> GetProjectFinancesAsync(
         ulong projectId, int page, int pageSize, CancellationToken cancellationToken);
-    Task<ProjectFinanceResponse?> GetLatestProjectFinanceAsync(ulong projectId, CancellationToken cancellationToken);
+    Task<ProjectFinanceResponse?> GetLatestProjectFinanceAsync(ulong projectId, CancellationToken cancellationToken, DateOnly? asOfDate = null);
     Task<List<ProjectProductResponse>> GetProjectProductsAsync(ulong projectId, CancellationToken cancellationToken);
     Task<List<ProjectPartnerResponse>> GetProjectPartnersAsync(ulong projectId, CancellationToken cancellationToken);
+    Task<bool> SyncImplementationProductsAsync(ulong projectId, ProjectProductLinkRequest[] items, CancellationToken ct);
     Task<bool> SyncProductLinksAsync(
         ulong projectId, ProjectProductLinkRequest[] items, CancellationToken cancellationToken);
     Task<bool> SyncPartnerLinksAsync(
@@ -42,11 +43,10 @@ public interface IProjectRepository : IBaseRepository<Project>
     void RemovePhase(ProjectPhase phase);
     Task<bool> HasPhaseFinanceAsync(ulong phaseId, CancellationToken cancellationToken);
     Task<DateTime?> GetLatestProjectFinanceAtAsync(ulong projectId, CancellationToken cancellationToken);
-    Task<ProjectPhaseFinance?> GetLatestPhaseFinanceAsync(ulong phaseId, CancellationToken cancellationToken);
+    Task<ProjectPhaseFinance?> GetLatestPhaseFinanceAsync(ulong phaseId, CancellationToken cancellationToken, DateOnly? asOfDate = null);
     Task<IPaginate<ProjectPhaseFinanceResponse>> GetPhaseFinancesAsync(
         ulong phaseId, string? currency, int page, int pageSize, CancellationToken cancellationToken);
     void AddPhaseFinance(ProjectPhaseFinance finance);
-    Task<List<ProjectPhaseRollupInput>> GetPhaseRollupInputsAsync(ulong projectId, DateTime cutoff, CancellationToken cancellationToken);
-    Task<List<ProjectDashboardSourceItem>> GetDashboardProjectsAsync(
+    Task<List<Project>> GetDashboardProjectsAsync(
         Expression<Func<Project, bool>> predicate, CancellationToken cancellationToken);
 }

@@ -2,61 +2,40 @@ using System.Net;
 using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Models;
+using Application.Handlers.Projects.Services;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Repositories.System;
 using Domain.Entities.Business;
 using Domain.Enums;
+using Domain.Exceptions;
 using MediatR;
-
 namespace Application.Handlers.Projects.Commands.CreateProject;
 
-public class CreateProjectCommandHandler(
-    IProjectRepository projectRepository,
-    IUserRepository userRepository,
-    IUnitOfWork unitOfWork) : IRequestHandler<CreateProjectCommand, AppResponse<CreateProjectResponse>>
+public class CreateProjectCommandHandler(IProjectRepository projects, IUserRepository users,
+    IUnitOfWork uow, ProjectDossierService service) : IRequestHandler<CreateProjectCommand, AppResponse<CreateProjectResponse>>
 {
-    public Task<AppResponse<CreateProjectResponse>> Handle(CreateProjectCommand request, CancellationToken cancellationToken)
-    {
-        return unitOfWork.ExecuteWithCodeRetryAsync<Project, AppResponse<CreateProjectResponse>>(async ct =>
+    public Task<AppResponse<CreateProjectResponse>> Handle(CreateProjectCommand r, CancellationToken ct) =>
+        uow.ExecuteWithCodeRetryAsync<Project, AppResponse<CreateProjectResponse>>(async token =>
         {
-            // Khách hàng không bắt buộc khi tạo; có gửi thì phải hợp lệ (gán sau qua PUT được).
-            if (request.CustomerPartnerId is { } customerId &&
-                !await projectRepository.LockCustomerAsync(customerId, ct))
-                return AppResponse<CreateProjectResponse>.Fail(MessageConstants.Project.CustomerInvalid);
-
-            if (request.ManagerUserId is { } managerId && !await userRepository.AnyAsync(x => x.Id == managerId, ct))
-                return AppResponse<CreateProjectResponse>.Fail(MessageConstants.User.NotFound);
-
-            if (request.IndustryIds is { Length: > 0 } ids &&
-                await projectRepository.CountIndustriesAsync(ids, ct) != ids.Length)
-                return AppResponse<CreateProjectResponse>.Fail(MessageConstants.Project.IndustryNotFound);
-
-            var code = await EntityCodeGenerator.GenerateAsync(request.Name, "PROJECT", projectRepository.CodeExistsAsync, ct);
-            if (code == null)
-                return AppResponse<CreateProjectResponse>.Fail(
-                    MessageConstants.Project.AlreadyExists, statusCode: HttpStatusCode.Conflict);
-
-            var configuration = new ProjectConfiguration();
-            request.Configuration!.ApplyTo(configuration);
-
-            var project = new Project
+            if (r.CustomerPartnerId is { } c && !await projects.LockCustomerAsync(c, token)) throw new ProjectDossierException(400, MessageConstants.Project.CustomerInvalid);
+            if (r.ManagerUserId is { } m && !await users.AnyAsync(x => x.Id == m, token)) throw new ProjectDossierException(400, MessageConstants.User.NotFound);
+            if (r.IndustryIds is { Length: > 0 } ids && await projects.CountIndustriesAsync(ids, token) != ids.Length) throw new ProjectDossierException(400, MessageConstants.Project.IndustryNotFound);
+            var code = await EntityCodeGenerator.GenerateAsync(r.Name, "PROJECT", projects.CodeExistsAsync, token)
+                ?? throw new ProjectDossierException(409, MessageConstants.Project.AlreadyExists);
+            var p = new Project
             {
                 Code = code,
                 Status = nameof(ProjectStatus.PLANNED),
                 ScheduleStatus = nameof(ScheduleStatus.NOT_ASSESSED),
-                ProgressPercent = 0,
-                Configuration = configuration,
-                ProjectIndustries = (request.IndustryIds ?? [])
-                    .Select(id => new ProjectIndustry { IndustryId = id })
-                    .ToList()
+                ProjectIndustries = (r.IndustryIds ?? []).Select(i => new ProjectIndustry { IndustryId = i }).ToList()
             };
-            request.ApplyTo(project);
-
-            projectRepository.Add(project);
-            await projectRepository.SaveChangesAsync(ct);
-            return AppResponse<CreateProjectResponse>.Success(
-                new CreateProjectResponse(project.Id, project.Code), statusCode: HttpStatusCode.Created);
-        }, cancellationToken: cancellationToken);
-    }
+            r.ApplyTo(p);
+            if (r.Configuration != null) { p.Configuration = new(); r.Configuration.ApplyTo(p.Configuration); }
+            projects.Add(p); await projects.SaveChangesAsync(token);
+            await service.ApplyProjectGroupsAsync(p, r, token);
+            p.Revision = 1;
+            await projects.SaveChangesAsync(token);
+            return AppResponse<CreateProjectResponse>.Success(new(p.Id, p.Code, p.Revision), statusCode: HttpStatusCode.Created);
+        }, cancellationToken: ct);
 }

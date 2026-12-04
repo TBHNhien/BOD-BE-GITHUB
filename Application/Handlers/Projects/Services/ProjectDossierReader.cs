@@ -1,104 +1,265 @@
 using Application.Common.Constants;
-using Application.Common.Models;
 using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Services;
 using Domain.Entities.Business;
-using Domain.Enums;
 using Domain.Exceptions;
-
 namespace Application.Handlers.Projects.Services;
 
-public enum ProjectDossierQueryKind { OVERVIEW, ADDENDA, ADDENDUM, SOWS, SOW, SOW_VERSION, ACCEPTANCES, ACCEPTANCE, PHASE, TERMS, ALLOCATIONS }
-
+public enum ProjectDossierQueryKind { OVERVIEW, TERMS }
 public class ProjectDossierReader(IProjectDossierRepository repository, IDateTimeService clock)
 {
-    public async Task<object> ReadAsync(ProjectDossierQueryKind kind, ulong projectId, ulong? id, ulong? versionId,
-        ProjectDossierListFilter filter, DateOnly? asOfDate, CancellationToken ct)
+    private DateOnly Today => DateOnly.FromDateTime(clock.SeaNow);
+    private DateOnly Date(DateOnly? asOf, int? year = null)
     {
-        var s = await repository.LoadAsync(projectId, false, ct) ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectNotFound);
-        var today = DateOnly.FromDateTime(clock.SeaNow);
-        var eligible = s.Addenda.Where(a => a.Status == ProjectDocumentStatus.SIGNED && a.EffectiveDate <= today).ToList();
-        var replaced = eligible.Where(a => a.ReplacesAddendumId.HasValue).Select(a => a.ReplacesAddendumId!.Value).ToHashSet();
-        var signed = s.Acceptances.Where(a => a.Status == ProjectDocumentStatus.SIGNED).ToList();
-        var replacedAcceptances = signed.Where(a => a.ReplacesAcceptanceId.HasValue).Select(a => a.ReplacesAcceptanceId!.Value).ToHashSet();
-        var active = signed.Where(a => !replacedAcceptances.Contains(a.Id)).ToList();
-        var addenda = s.Addenda.OrderByDescending(a => a.Id).Select(a => ProjectDossierMapper.Addendum(a, s.Project.Revision, replaced.Contains(a.Id))).ToList();
-        var sows = s.Sows.OrderByDescending(a => a.Id).Select(a => new ProjectSowResponse
+        var date = asOf ?? (year.HasValue ? new DateOnly(year.Value, 12, 31) : Today);
+        return date > Today ? Today : date;
+    }
+    private async Task<Project> Load(ulong id, CancellationToken ct) => await repository.LoadAsync(id, false, ct)
+        ?? throw new ProjectDossierException(404, MessageConstants.Project.NotFound);
+    public async Task<object> DocumentsAsync(ulong projectId, ulong? documentId, CancellationToken ct)
+    {
+        var p = await Load(projectId, ct);
+        var items = p.Documents.OrderByDescending(d => d.DocumentDate).ThenByDescending(d => d.Id).Select(Document).ToList();
+        if (documentId.HasValue) return items.SingleOrDefault(x => x.Id == documentId) ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.DocumentNotFound);
+        return new { projectId, projectRevision = p.Revision, items };
+    }
+    public static ProjectDocumentResponse Document(ProjectDocument d) => new(d.Id, d.ProjectId, d.Type, d.DisplayName,
+        d.DocumentStatus, d.DocumentDate, d.Notes, d.PhaseId, ProjectDossierMapper.File(d.ProjectId, d.File));
+    public async Task<object> FinancialDetailsAsync(ulong projectId, DateOnly? asOf, CancellationToken ct)
+    {
+        var p = await Load(projectId, ct); var date = Date(asOf);
+        return new { projectId, projectRevision = p.Revision, asOfDate = date, costBreakdown = Cost(p, date), accountsReceivable = AR(p, date) };
+    }
+    public static ProjectARResponse AR(Project p, DateOnly date)
+    {
+        var ar = p.ARReports.Where(a => a.ReportDate <= date).OrderByDescending(a => a.ReportDate).ThenByDescending(a => a.RecordedAt).ThenByDescending(a => a.Id).FirstOrDefault();
+        return new(ar?.Amount, p.Currency, ar?.ReportDate, ar?.RecordedAt);
+    }
+    public static object Resources(Project p)
+    {
+        var counts = new Dictionary<string, int?>
         {
-            Id = a.Id, ProjectId = projectId, Number = a.Number, CurrentVersionId = a.CurrentVersionId, ProjectRevision = s.Project.Revision,
-            Versions = a.Versions.OrderByDescending(v => v.VersionNumber).Select(v => ProjectDossierMapper.Version(v, s.Project.Revision, a.CurrentVersionId == v.Id)).ToList()
+            ["DEV"] = p.ResourceDev,
+            ["BA"] = p.ResourceBa,
+            ["QA"] = p.ResourceQa,
+            ["IMPLEMENTATION"] = p.ResourceImplementation,
+            ["SUPPORT_OPS"] = p.ResourceSupportOps,
+            ["PMO"] = p.ResourcePmo
+        };
+        int? total = counts.Values.All(x => x.HasValue) ? counts.Values.Sum(x => x!.Value) : null;
+        return new
+        {
+            total,
+            knownTotal = counts.Values.Where(x => x.HasValue).Sum(x => (long)x!.Value),
+            isComplete = total.HasValue,
+            items = counts.Select(c => new { role = c.Key, count = c.Value, percentage = total > 0 ? c.Value / (decimal?)total * 100 : null })
+        };
+    }
+    public static object Cost(Project p, DateOnly date)
+    {
+        var cost = p.CostBreakdowns.Where(c => c.ReportDate <= date).OrderByDescending(c => c.ReportDate).ThenByDescending(c => c.RecordedAt).ThenByDescending(c => c.Id).FirstOrDefault();
+        var items = new Dictionary<string, decimal?>
+        {
+            ["PERSONNEL"] = cost?.Personnel,
+            ["INFRA_CLOUD"] = cost?.InfraCloud,
+            ["EQUIPMENT_IOT"] = cost?.EquipmentIot,
+            ["OUTSOURCE"] = cost?.Outsource,
+            ["OPERATIONS"] = cost?.Operations,
+            ["OTHER"] = cost?.Other
+        };
+        var total = ProjectFinancials.SumComplete(items.Values); var phaseCost = ProjectFinancials.Project(p, date).ActualCostCumulative;
+        var dates = p.Phases.Where(phase => ProjectFinancials.Participates(phase, date) && (!phase.IsGeneralFinance || phase.Finances.Any(f => f.ReportDate <= date && f.ChangedFields.Contains("ActualCostCumulative"))))
+            .Select(phase => ProjectFinancials.Phase(phase, date)?.SourceDates.GetValueOrDefault("actualCostCumulative")).ToList();
+        var aligned = cost != null && dates.Count > 0 && dates.All(d => d == cost.ReportDate);
+        var matches = total.HasValue && phaseCost.HasValue && total == phaseCost && aligned;
+        return new
+        {
+            currency = p.Currency,
+            reportDate = cost?.ReportDate,
+            recordedAt = cost?.RecordedAt,
+            phaseTotalCost = phaseCost,
+            totalBreakdown = total,
+            knownSubtotal = items.Values.Where(x => x.HasValue).Sum(x => x!.Value),
+            difference = total - phaseCost,
+            isComplete = total.HasValue,
+            isAligned = aligned,
+            isReconciled = matches,
+            canRenderDonut = matches && total > 0,
+            items = items.Select(x => new
+            {
+                category = x.Key,
+                amount = x.Value,
+                percentage = matches && total > 0 ? x.Value / total * 100 : null
+            })
+        };
+    }
+    public async Task<object> ReadAsync(ProjectDossierQueryKind kind, ulong projectId, DateOnly? asOfDate, CancellationToken ct, int? year = null)
+    {
+        var p = await Load(projectId, ct); var date = Date(asOfDate, year); var reportYear = year ?? date.Year;
+        var terms = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, date);
+        if (kind == ProjectDossierQueryKind.TERMS) return new
+        {
+            projectId,
+            projectRevision = p.Revision,
+            terms,
+            history = p.Contract?.ValueReports.OrderByDescending(v => v.ReportDate).ThenByDescending(v => v.RecordedAt).Select(v => new
+            {
+                v.Id,
+                v.ReportDate,
+                v.RecordedAt,
+                v.ContractValue,
+                v.TaxAmount,
+                v.ChangedFields,
+                v.Currency,
+                v.CreatedByUserId,
+                v.Reason
+            })
+        };
+        var finance = ProjectFinancials.Project(p, date);
+        var customerProjects = p.CustomerPartnerId.HasValue ? await repository.LoadCustomerProjectsAsync(p.CustomerPartnerId.Value, ct) : [];
+        var customerRows = customerProjects.Where(x => ProjectReportingScope.Contains(x, new DateOnly(reportYear, 1, 1), date))
+            .Select(x => new
+            {
+                x.Id,
+                x.Code,
+                x.Name,
+                x.Currency,
+                contractValue = x.Contract == null ? null : ProjectContractTerms.Resolve(x.Contract, date).ContractValue,
+                revenue = ProjectFinancials.Project(x, date).RecognizedRevenueCumulative,
+                ar = AR(x, date).Amount
+            }).ToList();
+        var warnings = new List<string>();
+        if (p.Contract == null) warnings.Add("CONTRACT_MISSING");
+        if (p.CustomerPartnerId == null) warnings.Add("CUSTOMER_MISSING");
+        if (!finance.RecognizedRevenueCumulative.HasValue || !finance.ActualCostCumulative.HasValue) warnings.Add("FINANCE_INCOMPLETE");
+        var allocated = ProjectFinancials.SumComplete(p.Phases.Where(x => !x.IsGeneralFinance).Select(x => x.AllocatedValue));
+        if (allocated != terms?.ContractValue || allocated == null) warnings.Add("PHASE_VALUES_DIFFER_FROM_CONTRACT");
+        if (p.Phases.Any(x => x.IsGeneralFinance)) warnings.Add("GENERAL_FINANCE_UNALLOCATED_ONLY");
+        var monthly = Enumerable.Range(1, 12).Select(month =>
+        {
+            var end = new DateOnly(reportYear, month, System.DateTime.DaysInMonth(reportYear, month));
+            var cutoff = end > date ? date : end;
+            var future = new DateOnly(reportYear, month, 1) > date;
+            var f = future ? null : ProjectFinancials.Project(p, cutoff);
+            var progress = p.ProgressHistories.Where(h => h.ReportDate <= cutoff).OrderByDescending(h => h.ReportDate)
+                .ThenByDescending(h => h.RecordedAt).ThenByDescending(h => h.Id).FirstOrDefault();
+            return new
+            {
+                year = reportYear,
+                month,
+                isCumulative = true,
+                revenue = f?.RecognizedRevenueCumulative,
+                cost = f?.ActualCostCumulative,
+                profit = f?.RecognizedRevenueCumulative - f?.ActualCostCumulative,
+                finance = f == null ? null : ProjectFinanceResponse.From(f),
+                progressPercent = future ? null : progress?.ProgressPercent,
+                plannedProgressPercent = future ? null : progress?.PlannedProgressPercent,
+                progressReportDate = future ? null : progress?.ReportDate
+            };
         }).ToList();
-        var acceptances = s.Acceptances.OrderByDescending(a => a.Id).Select(a => ProjectDossierMapper.Acceptance(a, s.Project.Revision, active.Any(x => x.Id == a.Id))).ToList();
-        var terms = s.Contract == null ? null : ProjectContractTerms.Resolve(s.Contract, s.Addenda, asOfDate ?? today);
-        var allocations = s.Phases.Where(p => p.Status != ProjectPhaseStatus.CANCELLED || s.LatestPhaseFinances.ContainsKey(p.Id))
-            .Select(p => new { phaseId = p.Id, code = p.Code, name = p.Name, status = p.Status,
-                allocatedValue = s.LatestPhaseFinances.GetValueOrDefault(p.Id)?.AllocatedValue,
-                acceptedAmount = active.SelectMany(a => a.Phases).Where(l => l.PhaseId == p.Id).Sum(l => l.AcceptedValue ?? 0) }).ToList();
-        var knownAllocation = allocations.Sum(p => p.allocatedValue ?? 0);
-        var missingAllocation = allocations.Any(p => p.allocatedValue == null);
-        switch (kind)
+        var phases = p.Phases.Where(x => !x.IsGeneralFinance).OrderBy(x => x.Sequence).Select(phase =>
         {
-            case ProjectDossierQueryKind.ADDENDA:
-                return Page(addenda.Where(a => Match(filter, a.Number, a.Name, a.DisplayStatus, a.MissingSignedCopy, a.EffectiveDate,
-                    a.Phases.Select(p => p.PhaseId))), filter);
-            case ProjectDossierQueryKind.ADDENDUM: return addenda.SingleOrDefault(a => a.Id == id) ?? throw NotFound();
-            case ProjectDossierQueryKind.SOWS:
-                return Page(sows.Where(a => a.Versions.Any(v => Match(filter, a.Number, v.Name, v.DisplayStatus, v.MissingSignedCopy,
-                    v.ConfirmationDate, v.Phases.Select(p => p.PhaseId)))), filter);
-            case ProjectDossierQueryKind.SOW: return sows.SingleOrDefault(a => a.Id == id) ?? throw NotFound();
-            case ProjectDossierQueryKind.SOW_VERSION:
-                return sows.SingleOrDefault(a => a.Id == id)?.Versions.SingleOrDefault(v => v.Id == versionId) ?? throw NotFound();
-            case ProjectDossierQueryKind.ACCEPTANCES:
-                return Page(acceptances.Where(a => Match(filter, a.Number, a.Name, a.DisplayStatus, a.MissingSignedCopy, a.AcceptanceDate,
-                    a.Phases.Select(p => p.PhaseId))), filter);
-            case ProjectDossierQueryKind.ACCEPTANCE: return acceptances.SingleOrDefault(a => a.Id == id) ?? throw NotFound();
-            case ProjectDossierQueryKind.TERMS:
-                return new { projectId, projectRevision = s.Project.Revision, terms,
-                    baselineContractValue = s.Contract?.ContractValue, baselineTaxAmount = s.Contract?.TaxAmount };
-            case ProjectDossierQueryKind.ALLOCATIONS:
-                return new { projectId, projectRevision = s.Project.Revision, contractValue = terms?.ContractValue,
-                    items = allocations, knownAllocatedValue = knownAllocation, isComplete = !missingAllocation && allocations.Count > 0,
-                    unallocatedValue = terms?.ContractValue - knownAllocation };
-            case ProjectDossierQueryKind.PHASE:
-                var p = s.Phases.SingleOrDefault(p => p.Id == id) ?? throw NotFound();
-                return new { projectId, projectRevision = s.Project.Revision,
-                    phase = ProjectPhaseResponse.From(p, s.LatestPhaseFinances.TryGetValue(p.Id, out var pf) ? ProjectPhaseFinanceResponse.From(pf, pf.Currency) : null),
-                    addenda = addenda.Where(a => a.AffectedScope == ProjectDocumentScope.WHOLE_PROJECT || a.Phases.Any(l => l.PhaseId == p.Id)),
-                    sows = sows.Where(a => a.Versions.Any(v => v.Phases.Any(l => l.PhaseId == p.Id))),
-                    acceptances = acceptances.Where(a => a.Phases.Any(l => l.PhaseId == p.Id)) };
-            default:
-                var warnings = new List<string>();
-                if (terms == null) warnings.Add(MessageConstants.ProjectDossier.ContractMissingWarning);
-                if (missingAllocation || terms != null && knownAllocation != terms.ContractValue) warnings.Add(MessageConstants.ProjectDossier.AllocationIncompleteWarning);
-                if (addenda.Any(a => a.MissingSignedCopy) || acceptances.Any(a => a.MissingSignedCopy) || sows.SelectMany(a => a.Versions).Any(a => a.MissingSignedCopy)) warnings.Add(MessageConstants.ProjectDossier.DocumentEvidenceMissingWarning);
-                if (s.Contract != null && s.Contract.Status != ProjectContractStatus.DRAFT && !s.Contract.Files.Any(f => f.FileRole == ProjectDocumentFileRole.SIGNED_COPY)) warnings.Add(MessageConstants.ProjectDossier.ContractSignedCopyMissingWarning);
-                if (s.Phases.Any(p => p.Status is not (ProjectPhaseStatus.ACCEPTED or ProjectPhaseStatus.CANCELLED) && p.PlannedEndDate < today)) warnings.Add(MessageConstants.ProjectDossier.PhaseOverdueWarning);
-                if (s.Phases.Any(p => p.NextActionDueDate < today && p.Status is not (ProjectPhaseStatus.ACCEPTED or ProjectPhaseStatus.CANCELLED))) warnings.Add(MessageConstants.ProjectDossier.NextActionOverdueWarning);
-                if (s.LatestPhaseFinances.Values.Any(f => f.ExpectedPaymentDate < today)) warnings.Add(MessageConstants.ProjectDossier.ExpectedPaymentOverdueWarning);
-                if (s.Phases.Any(p => !s.LatestPhaseFinances.TryGetValue(p.Id, out var f) || f.LastManualUpdatedAt == null || f.LastManualUpdatedAt < clock.UtcNow.AddDays(-14))) warnings.Add(MessageConstants.ProjectDossier.FinanceStaleWarning);
-                if (s.LatestPhaseFinances.Values.Any(f => f.ActualCostCumulative > f.BudgetCost)) warnings.Add(MessageConstants.ProjectDossier.BudgetExceededWarning);
-                return new { projectId, projectRevision = s.Project.Revision, s.Project.Code, s.Project.Name, s.Project.Status,
-                    s.Project.ProgressPercent, terms, latestFinance = s.LatestFinance == null ? null : ProjectFinanceResponse.From(s.LatestFinance),
-                    currentForecastPnL = terms?.ContractValue - s.LatestFinance?.ActualCostCumulative - s.LatestFinance?.EstimatedRemainingCost,
-                    knownAllocatedValue = knownAllocation, allocationComplete = !missingAllocation && allocations.Count > 0,
-                    acceptedAmount = active.SelectMany(a => a.Phases).Sum(p => p.AcceptedValue ?? 0),
-                    addendumCount = addenda.Count, sowCount = sows.Count, acceptanceCount = acceptances.Count,
-                    pendingSignatureCount = addenda.Count(a => a.Status == ProjectDocumentStatus.PENDING_SIGNATURE) + acceptances.Count(a => a.Status == ProjectDocumentStatus.PENDING_SIGNATURE),
-                    warnings };
-        }
+            var f = ProjectFinancials.Phase(phase, date);
+            var progress = phase.ProgressReports.Where(x => x.ReportDate <= date).OrderByDescending(x => x.ReportDate).ThenByDescending(x => x.RecordedAt).ThenByDescending(x => x.Id).ToList();
+            var actual = progress.FirstOrDefault(x => x.ChangedFields.Contains(nameof(x.ProgressPercent)));
+            var planned = progress.FirstOrDefault(x => x.ChangedFields.Contains(nameof(x.PlannedProgressPercent)));
+            var total = ProjectFinancials.Collectible(p, phase.AllocatedValue, phase.TaxAmount);
+            var receipt = f?.ReceivedAmountCumulative;
+            var remaining = total.HasValue && receipt.HasValue ? Math.Max(total.Value - receipt.Value, 0) : (decimal?)null;
+            var paymentStatus = total is not > 0 || receipt == null ? "UNKNOWN" : receipt == 0 ? "NOT_RECEIVED" : receipt < total ? "PARTIAL" : "COLLECTED";
+            return new
+            {
+                phase = ProjectPhaseResponse.From(phase, f == null ? null : ProjectPhaseFinanceResponse.From(f)) with { ProgressPercent = actual?.ProgressPercent, PlannedProgressPercent = planned?.PlannedProgressPercent },
+                progressReportDate = actual?.ReportDate,
+                plannedProgressReportDate = planned?.ReportDate,
+                collectibleAmount = total,
+                receivedAmountCumulative = receipt,
+                remainingAmount = remaining,
+                paymentStatus,
+                isOverdue = phase.ExpectedPaymentDate < date && remaining > 0,
+                contractSharePercent = terms?.ContractValue > 0 ? phase.AllocatedValue / terms.ContractValue * 100 : null
+            };
+        }).ToList();
+        var customer = p.CustomerPartner;
+        var projectProgress = p.ProgressHistories.Where(h => h.ReportDate <= date).OrderByDescending(h => h.ReportDate).ThenByDescending(h => h.RecordedAt).ThenByDescending(h => h.Id).FirstOrDefault();
+        return new
+        {
+            projectId,
+            projectRevision = p.Revision,
+            asOfDate = date,
+            metadataScope = "CURRENT",
+            project = new
+            {
+                p.Id,
+                p.Code,
+                p.Name,
+                p.Description,
+                p.Objective,
+                p.BusinessValue,
+                p.ArchitectureType,
+                p.TechnologyStack,
+                p.Status,
+                p.ScheduleStatus,
+                progressPercent = projectProgress?.ProgressPercent,
+                plannedProgressPercent = projectProgress?.PlannedProgressPercent,
+                progressReportDate = projectProgress?.ReportDate,
+                p.StartDate,
+                p.PlannedEndDate,
+                p.ActualStartDate,
+                p.ActualEndDate,
+                p.ManagerUserId,
+                managerName = p.ManagerUser?.FullName,
+                p.CustomerPartnerId
+            },
+            contract = terms,
+            salesAccounts = p.SalesAccounts.Select(s => new { s.UserId, name = s.User?.FullName }),
+            resourceBreakdown = Resources(p),
+            products = p.ProjectProducts.Where(x => x.RelationType == "IMPLEMENTATION").Select(x => new
+            {
+                x.ProductId,
+                x.Product.Code,
+                x.Product.Name,
+                x.Product.Description,
+                x.RelationType
+            }),
+            customer = customer == null ? null : new
+            {
+                customer.Id,
+                customer.Code,
+                customer.Name,
+                customer.PartnerType,
+                customer.ContactName,
+                customer.Email,
+                customer.Phone,
+                customer.Address,
+                customer.TaxCode,
+                customer.OnboardedDate,
+                customer.IndustryId,
+                customer.OwnerUserId
+            },
+            customerPortfolio = new
+            {
+                projectCount = customerRows.Count,
+                items = customerRows,
+                byCurrency = customerRows.GroupBy(x => x.Currency).Select(g => new
+                {
+                    currency = g.Key,
+                    projectCount = g.Count(),
+                    contractValue = ProjectFinancials.SumComplete(g.Select(x => x.contractValue)),
+                    revenue = ProjectFinancials.SumComplete(g.Select(x => x.revenue)),
+                    accountsReceivable = ProjectFinancials.SumComplete(g.Select(x => x.ar)),
+                    knownARCount = g.Count(x => x.ar.HasValue)
+                })
+            },
+            finance = ProjectFinanceResponse.From(finance),
+            monthlyFinance = monthly,
+            costBreakdown = Cost(p, date),
+            accountsReceivable = AR(p, date),
+            cashCollection = ProjectFinancials.Collection(ProjectFinancials.Collectible(p, terms?.ContractValue, terms?.TaxAmount), finance.ReceivedAmountCumulative, p.Currency, p.ReceiptsIncludeVat),
+            documents = p.Documents.Select(Document),
+            phases,
+            warnings
+        };
     }
-
-    private static bool Match(ProjectDossierListFilter f, string? number, string name, string status, bool missing, DateOnly? date, IEnumerable<ulong> phases) =>
-        (string.IsNullOrWhiteSpace(f.Q) || $"{number} {name}".Contains(f.Q.Trim(), StringComparison.OrdinalIgnoreCase)) &&
-        (string.IsNullOrWhiteSpace(f.Status) || status == f.Status) && (f.MissingSignedCopy == null || missing == f.MissingSignedCopy) &&
-        (f.FromDate == null || date >= f.FromDate) && (f.ToDate == null || date <= f.ToDate) &&
-        (f.PhaseId == null || phases.Contains(f.PhaseId.Value));
-    private static PaginationResponse<T> Page<T>(IEnumerable<T> query, ProjectDossierListFilter f) where T : class
-    {
-        var all = query.ToList();
-        return new() { Page = f.Page, Size = f.PageSize, Total = all.Count, TotalPages = (int)Math.Ceiling(all.Count / (double)f.PageSize), Items = all.Skip((f.Page - 1) * f.PageSize).Take(f.PageSize).ToList() };
-    }
-    private static ProjectDossierException NotFound() => new(404, MessageConstants.ProjectDossier.DocumentNotFound);
 }
-

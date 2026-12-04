@@ -9,5 +9,5 @@ public class GetProjectContractTermsQueryHandler(ProjectDossierReader reader) : 
 {
     public async Task<AppResponse<object>> Handle(GetProjectContractTermsQuery request, CancellationToken cancellationToken) =>
         AppResponse<object>.Success((object)await reader.ReadAsync(ProjectDossierQueryKind.TERMS,
-            request.ProjectId, request.DocumentId, request.VersionId, request, request.AsOfDate, cancellationToken));
+            request.ProjectId, request.AsOfDate, cancellationToken));
 }

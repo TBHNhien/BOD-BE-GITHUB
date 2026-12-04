@@ -197,6 +197,10 @@ public partial class ProjectEndpoint : IEndpoint
         [FromQuery] ulong? managerUserId = null,
         [FromQuery] ulong? customerPartnerId = null,
         [FromQuery] ulong? industryId = null,
+        [FromQuery] ulong? salesUserId = null,
+        [FromQuery] int? year = null,
+        [FromQuery] DateOnly? asOfDate = null,
+        [FromQuery] string? currency = null,
         [FromQuery] DateOnly? fromDate = null,
         [FromQuery] DateOnly? toDate = null,
         [FromQuery] int page = 1,
@@ -216,6 +220,10 @@ public partial class ProjectEndpoint : IEndpoint
             ManagerUserId = managerUserId,
             CustomerPartnerId = customerPartnerId,
             IndustryId = industryId,
+            SalesUserId = salesUserId,
+            Year = year,
+            AsOfDate = asOfDate,
+            Currency = currency,
             FromDate = fromDate,
             ToDate = toDate,
             Page = page,
@@ -245,6 +253,10 @@ public partial class ProjectEndpoint : IEndpoint
         [FromQuery] ulong? managerUserId = null,
         [FromQuery] ulong? customerPartnerId = null,
         [FromQuery] ulong? industryId = null,
+        [FromQuery] ulong? salesUserId = null,
+        [FromQuery] int? year = null,
+        [FromQuery] DateOnly? asOfDate = null,
+        [FromQuery] string? currency = null,
         [FromQuery] DateOnly? fromDate = null,
         [FromQuery] DateOnly? toDate = null,
         [FromQuery] decimal? minContractValue = null,
@@ -257,6 +269,10 @@ public partial class ProjectEndpoint : IEndpoint
             ManagerUserId = managerUserId,
             CustomerPartnerId = customerPartnerId,
             IndustryId = industryId,
+            SalesUserId = salesUserId,
+            Year = year,
+            AsOfDate = asOfDate,
+            Currency = currency,
             FromDate = fromDate,
             ToDate = toDate,
             MinContractValue = minContractValue,
@@ -286,6 +302,7 @@ public partial class ProjectEndpoint : IEndpoint
         [FromQuery] ulong? industryId = null,
         [FromQuery] ulong? customerPartnerId = null,
         [FromQuery] ulong? managerUserId = null,
+        [FromQuery] ulong? salesUserId = null,
         [FromQuery] string? featuredTab = null,
         [FromQuery] int featuredLimit = 12,
         [FromQuery] string? currency = null)
@@ -304,6 +321,7 @@ public partial class ProjectEndpoint : IEndpoint
             IndustryId = industryId,
             CustomerPartnerId = customerPartnerId,
             ManagerUserId = managerUserId,
+            SalesUserId = salesUserId,
             FeaturedTab = featuredTab,
             FeaturedLimit = featuredLimit,
             Currency = currency
@@ -375,9 +393,9 @@ public partial class ProjectEndpoint : IEndpoint
     }
 
     private static async Task<IResult> GetLatestProjectFinanceAsync(
-        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken, [FromQuery] DateOnly? asOfDate = null)
     {
-        var response = await mediator.Send(new GetLatestProjectFinanceQuery { Id = id },
+        var response = await mediator.Send(new GetLatestProjectFinanceQuery { Id = id, AsOfDate = asOfDate },
             cancellationToken);
         return response.ToResult();
     }
@@ -431,35 +449,37 @@ public partial class ProjectEndpoint : IEndpoint
             return await next(context);
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_projects_code" })
+        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_projects_code" })
         {
             // A concurrent write can pass the handler's uniqueness check.
             return AppResponse.Fail(MessageConstants.Project.AlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.UniqueViolation,
-                 ConstraintName: "ix_project_phases_project_id_code" or "ix_project_phases_project_id_sequence" })
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "ix_project_phases_project_id_code" or "ix_project_phases_project_id_sequence"
+        })
         {
             return AppResponse.Fail(MessageConstants.Project.PhaseConflict, statusCode: HttpStatusCode.Conflict).ToResult();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_projects_application_user_manager_user_id" })
+        { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_projects_application_user_manager_user_id" })
         {
             return AppResponse.Fail(MessageConstants.User.NotFound).ToResult();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_project_industries_industries_industry_id" })
+        { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_project_industries_industries_industry_id" })
         {
             return AppResponse.Fail(MessageConstants.Project.IndustryNotFound).ToResult();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation })
+        { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation })
         {
             return AppResponse.Fail("Hồ sơ trùng số, đang được tham chiếu hoặc có liên kết không hợp lệ. Hãy tải lại dữ liệu trước khi lưu.",
                 statusCode: HttpStatusCode.Conflict).ToResult();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.CheckViolation })
+        { SqlState: PostgresErrorCodes.CheckViolation })
         {
             return AppResponse.Fail("Dữ liệu hồ sơ không đáp ứng ràng buộc nghiệp vụ.").ToResult();
         }

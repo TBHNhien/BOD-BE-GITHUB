@@ -43,7 +43,7 @@ public class CrmCustomerPortfolioResponse
     public int Year { get; set; }
     public int TotalCustomers { get; set; }
     public int NewCustomersInPeriod { get; set; }
-    public decimal AnnualRevenue { get; set; }
+    public decimal? AnnualRevenue { get; set; }
     public int OpenCrossSellCount { get; set; }
     public IPaginate<CrmCustomerPortfolioItemDto> Customers { get; set; } = null!;
 }
@@ -68,7 +68,7 @@ public class CrmCustomerPortfolioItemDto
     public int ProjectCount { get; set; }
     public int SaasProductCount { get; set; }
     public int OpenOpportunityCount { get; set; }
-    public decimal TotalRevenue { get; set; }
+    public decimal? TotalRevenue { get; set; }
 }
 
 public class CrmCustomer360Response
@@ -99,9 +99,9 @@ public class CrmCustomer360Response
 
 public class CrmCustomerRevenueSummaryDto
 {
-    public decimal ProjectContractRevenue { get; set; }
+    public decimal? ProjectContractRevenue { get; set; }
     public decimal NonProjectWonValue { get; set; }
-    public decimal TotalRevenue { get; set; }
+    public decimal? TotalRevenue { get; set; }
     public decimal OpenPipelineValue { get; set; }
 }
 
@@ -112,10 +112,10 @@ public class CrmCustomerProjectDto
     public string Name { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public string ScheduleStatus { get; set; } = string.Empty;
-    public decimal ProgressPercent { get; set; }
+    public decimal? ProgressPercent { get; set; }
     public string RelationType { get; set; } = string.Empty;
-    public decimal ContractRevenue { get; set; }
-    public DateOnly StartDate { get; set; }
+    public decimal? ContractRevenue { get; set; }
+    public DateOnly? StartDate { get; set; }
     public DateOnly? PlannedEndDate { get; set; }
 }
 

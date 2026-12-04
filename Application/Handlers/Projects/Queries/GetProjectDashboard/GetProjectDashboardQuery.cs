@@ -17,6 +17,7 @@ public class GetProjectDashboardQuery : IRequest<AppResponse<ProjectDashboardRes
     public DateOnly? SpecificDay { get; set; }
     public DateOnly? FromDate { get; set; }
     public DateOnly? ToDate { get; set; }
+    public ulong? SalesUserId { get; set; }
     public ulong? IndustryId { get; set; }
     public ulong? CustomerPartnerId { get; set; }
     public ulong? ManagerUserId { get; set; }
