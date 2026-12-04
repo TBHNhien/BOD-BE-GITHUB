@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using Domain.Entities.Business;
 using Application.Common.Constants;
 using System.Net;
 using Application.Common.Models;
@@ -20,6 +23,15 @@ public class UploadProjectDocumentsCommandHandler(IProjectRepository projects, I
 {
     public async Task<AppResponse<ProjectDocumentUploadResponse>> Handle(UploadProjectDocumentsCommand request, CancellationToken cancellationToken)
     {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var file in request.Files)
+        {
+            await using var source = file.OpenReadStream();
+            var contentHash = await SHA256.HashDataAsync(source, cancellationToken);
+            hash.AppendData(Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(new { file.FileName, file.Length, file.ContentType })));
+            hash.AppendData(contentHash);
+        }
+        var payloadHash = Convert.ToHexString(hash.GetHashAndReset());
         var uploaded = new List<FileAttachment>();
         try
         {
@@ -27,9 +39,19 @@ public class UploadProjectDocumentsCommandHandler(IProjectRepository projects, I
             {
                 var project = await projects.GetForUpdateAsync(request.ProjectId, false, false, ct)
                     ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectNotFound);
-                if (project.Revision != request.ExpectedProjectRevision) throw new ProjectDossierException(409, MessageConstants.ProjectDossier.ProjectChangedReload);
+
                 if (currentUser.UserId is not { } actor || !await dossier.UserExistsAsync(actor, ct))
                     throw new ProjectDossierException(401, MessageConstants.ProjectDossier.UpdaterNotIdentified);
+                var batch = await dossier.GetUploadBatchAsync(project.Id, request.OperationId, ct);
+                if (batch != null)
+                {
+                    if (batch.CreatedByUserId != actor) throw new ProjectDossierException(403, MessageConstants.ProjectDossier.CorrectionPermissionRequired);
+                    if (batch.PayloadHash != payloadHash) throw new ProjectDossierException(409, MessageConstants.ProjectDossier.UploadOperationConflict);
+                    var ids = batch.FileIds.Select(x => checked((ulong)x)).ToArray();
+                    var existing = await files.GetAllAsync(predicate: f => ids.Contains(f.Id) && f.OwnerProjectId == project.Id, asNoTracking: true, cancellationToken: ct);
+                    return AppResponse<ProjectDocumentUploadResponse>.Success(new(project.Revision, existing.Select(f => ProjectDossierMapper.File(project.Id, f)).ToList()));
+                }
+                if (project.Revision != request.ExpectedProjectRevision) throw new ProjectDossierException(409, MessageConstants.ProjectDossier.ProjectChangedReload);
                 foreach (var file in request.Files)
                 {
                     await using var stream = file.OpenReadStream();
@@ -40,7 +62,16 @@ public class UploadProjectDocumentsCommandHandler(IProjectRepository projects, I
                 }
                 files.AddRange(uploaded); project.Revision++;
                 await files.SaveChangesAsync(ct);
-                var response = uploaded.Select(f => ProjectDossierMapper.File(project.Id, f, ProjectDocumentFileRole.SUPPORTING, null, actor, clock.UtcNow)).ToList();
+                dossier.AddUploadBatch(new ProjectDocumentUploadBatch
+                {
+                    ProjectId = project.Id,
+                    OperationId = request.OperationId,
+                    PayloadHash = payloadHash,
+                    FileIds = uploaded.Select(f => checked((long)f.Id)).ToArray(),
+                    CreatedByUserId = actor,
+                    RecordedAt = clock.UtcNow
+                });
+                var response = uploaded.Select(f => ProjectDossierMapper.File(project.Id, f)).ToList();
                 return AppResponse<ProjectDocumentUploadResponse>.Success(new(project.Revision, response), statusCode: HttpStatusCode.Created);
             }, cancellationToken: cancellationToken);
         }

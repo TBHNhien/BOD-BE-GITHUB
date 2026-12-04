@@ -21,8 +21,6 @@ public class ProjectFinanceConfiguration : IEntityTypeConfiguration<ProjectFinan
                 "estimated_remaining_cost >= 0 AND estimated_remaining_cost <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_project_finances_forecast_pn_l", "forecast_pn_l <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_project_finances_currency", "currency ~ '^[A-Z]{3}$'");
-            table.HasCheckConstraint("ck_project_finances_accepted_amount_cumulative",
-                "accepted_amount_cumulative >= 0 AND accepted_amount_cumulative <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_project_finances_recognized_revenue_cumulative",
                 "recognized_revenue_cumulative >= 0 AND recognized_revenue_cumulative <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_project_finances_received_amount_cumulative",
@@ -31,26 +29,22 @@ public class ProjectFinanceConfiguration : IEntityTypeConfiguration<ProjectFinan
                 "paid_cost_cumulative >= 0 AND paid_cost_cumulative <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_project_finances_snapshot_source",
                 "snapshot_source IN ('LEGACY_MANUAL', 'PHASE_ROLLUP')");
-            table.HasCheckConstraint("ck_project_finances_manual_required_costs",
-                "snapshot_source <> 'LEGACY_MANUAL' OR (budget_cost IS NOT NULL AND actual_cost_cumulative IS NOT NULL)");
+
         });
 
+        builder.Property(e => e.SourceDatesJson).HasColumnType("jsonb");
         builder.Property(e => e.ContractRevenue).HasPrecision(19, 2);
         builder.Property(e => e.BudgetCost).HasPrecision(19, 2);
         builder.Property(e => e.ActualCostCumulative).HasPrecision(19, 2);
         builder.Property(e => e.EstimatedRemainingCost).HasPrecision(19, 2);
         builder.Property(e => e.ForecastPnL).HasPrecision(20, 2);
-        builder.Property(e => e.AcceptedAmountCumulative).HasPrecision(19, 2);
         builder.Property(e => e.RecognizedRevenueCumulative).HasPrecision(19, 2);
         builder.Property(e => e.ReceivedAmountCumulative).HasPrecision(19, 2);
         builder.Property(e => e.PaidCostCumulative).HasPrecision(19, 2);
-        builder.Property(e => e.SnapshotSource).HasDefaultValue(ProjectFinanceSnapshotSource.LEGACY_MANUAL);
+        builder.Property(e => e.SnapshotSource).HasDefaultValue(ProjectFinanceSnapshotSource.PHASE_ROLLUP);
         builder.Property(e => e.Currency).HasMaxLength(3).IsRequired().HasDefaultValue("VND");
         builder.Property(e => e.Notes).HasMaxLength(2000);
-        builder.HasOne<ProjectAcceptance>().WithMany().HasForeignKey(e => new { e.ProjectId, e.SourceAcceptanceId })
-            .HasPrincipalKey(e => new { e.ProjectId, e.Id }).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<ProjectContractAddendum>().WithMany().HasForeignKey(e => new { e.ProjectId, e.SourceAddendumId })
-            .HasPrincipalKey(e => new { e.ProjectId, e.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(e => new { e.ProjectId, e.ReportDate, e.RecordedAt, e.Id }).IsDescending(false, true, true, true);
         builder.Property(e => e.RecordedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         builder.HasIndex(e => new { e.ProjectId, e.RecordedAt, e.Id }).IsDescending(false, true, true);
 

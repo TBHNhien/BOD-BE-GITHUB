@@ -3,6 +3,8 @@ namespace Application.Handlers.Projects.DTOs;
 public class ProjectDashboardResponse
 {
     public ProjectDashboardPeriodInfoDto PeriodInfo { get; set; } = new();
+    public string IndustryChartType { get; set; } = "BAR";
+    public string MetadataScope { get; set; } = "CURRENT";
     public ProjectDashboardSummaryDto Summary { get; set; } = new();
     public List<ProjectIndustryBreakdownItemDto> IndustryBreakdown { get; set; } = [];
     public List<ProjectCustomerBreakdownItemDto> CustomerBreakdown { get; set; } = [];
@@ -53,9 +55,11 @@ public class ProjectCustomerBreakdownItemDto
 
 public class ProjectOverallProgressDto
 {
-    public decimal AverageActualProgressPercent { get; set; }
-    public decimal AveragePlannedProgressPercent { get; set; }
-    public decimal VariancePercent { get; set; }
+    public decimal? AverageActualProgressPercent { get; set; }
+    public decimal? AveragePlannedProgressPercent { get; set; }
+    public decimal? VariancePercent { get; set; }
+    public int ReportedProjectCount { get; set; }
+    public int TotalProjectCount { get; set; }
     public List<ProjectProgressTrendPointDto> MonthlyPoints { get; set; } = [];
 }
 
@@ -64,8 +68,8 @@ public class ProjectProgressTrendPointDto
     public string Label { get; set; } = string.Empty;
     public int Year { get; set; }
     public int Month { get; set; }
-    public decimal PlannedPercent { get; set; }
-    public decimal ActualPercent { get; set; }
+    public decimal? PlannedPercent { get; set; }
+    public decimal? ActualPercent { get; set; }
 }
 
 public class ProjectPortfolioFinancialOverviewDto
@@ -78,6 +82,8 @@ public class ProjectPortfolioFinancialOverviewDto
     public decimal? TotalCost { get; set; }
     public decimal? TotalBudgetCost { get; set; }
     public decimal? GrossProfit { get; set; }
+    public int MarginProjectCount { get; set; }
+    public int MissingMarginProjectCount { get; set; }
     public decimal? GrossMarginPercent { get; set; }
     public string Currency { get; set; } = "VND";
 }
@@ -135,12 +141,11 @@ public class ProjectDashboardFeaturedItemDto
     public string? CustomerName { get; set; }
     public ulong? ManagerUserId { get; set; }
     public string? ManagerName { get; set; }
-    public string? PrimaryIndustryName { get; set; }
     public List<ProjectIndustryResponse> Industries { get; set; } = [];
-    public DateOnly StartDate { get; set; }
+    public DateOnly? StartDate { get; set; }
     public DateOnly? PlannedEndDate { get; set; }
     public DateOnly? ActualEndDate { get; set; }
-    public decimal ProgressPercent { get; set; }
+    public decimal? ProgressPercent { get; set; }
     public decimal? ContractValue { get; set; }
     public decimal? RecognizedRevenue { get; set; }
     public decimal? TotalCost { get; set; }
@@ -148,44 +153,3 @@ public class ProjectDashboardFeaturedItemDto
     public decimal? ProfitMarginPercent { get; set; }
     public string Currency { get; set; } = "VND";
 }
-
-/// <summary>
-/// Internal projection loaded by repository for project dashboard aggregation.
-/// </summary>
-public class ProjectDashboardSourceItem
-{
-    public ulong Id { get; set; }
-    public string Code { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
-    public string ScheduleStatus { get; set; } = string.Empty;
-    public decimal ProgressPercent { get; set; }
-    public DateOnly StartDate { get; set; }
-    public DateOnly? PlannedEndDate { get; set; }
-    public DateOnly? PlannedAcceptanceDate { get; set; }
-    public DateOnly? ActualEndDate { get; set; }
-    public DateTime? LastModifiedAt { get; set; }
-    public ulong? CustomerPartnerId { get; set; }
-    public string? CustomerName { get; set; }
-    public ulong? ManagerUserId { get; set; }
-    public string? ManagerName { get; set; }
-    public decimal? ContractValue { get; set; }
-    public string? ContractCurrency { get; set; }
-    public List<ProjectIndustryResponse> Industries { get; set; } = [];
-    public List<ProjectDashboardFinanceSnapshot> Finances { get; set; } = [];
-    public List<ProjectDashboardProgressSnapshot> ProgressHistories { get; set; } = [];
-}
-
-public record ProjectDashboardFinanceSnapshot(
-    ulong Id,
-    decimal ContractRevenue,
-    decimal? BudgetCost,
-    decimal? ActualCostCumulative,
-    decimal? RecognizedRevenueCumulative,
-    string Currency,
-    DateTime RecordedAt);
-
-public record ProjectDashboardProgressSnapshot(
-    ulong Id,
-    decimal ProgressPercent,
-    DateTime RecordedAt);

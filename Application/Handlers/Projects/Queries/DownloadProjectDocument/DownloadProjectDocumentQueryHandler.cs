@@ -13,6 +13,7 @@ public class DownloadProjectDocumentQueryHandler(IProjectRepository projects, IP
     public async Task<DownloadFileResponse> Handle(DownloadProjectDocumentQuery request, CancellationToken ct)
     {
         if (!await projects.AnyAsync(p => p.Id == request.ProjectId, ct)) throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectNotFound);
+        if (!await dossier.IsAttachedFileAsync(request.ProjectId, request.FileId, ct)) throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectFileNotFound);
         var file = await dossier.GetFileAsync(request.ProjectId, request.FileId, ct) ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectFileNotFound);
         var stream = await storage.GetFileStreamAsync(file, ct);
         if (stream == Stream.Null) throw new ProjectDossierException(404, MessageConstants.ProjectDossier.FileContentNotFound);

@@ -9,6 +9,7 @@ namespace Application.Handlers.Projects.Commands.UploadProjectDocuments;
 public class UploadProjectDocumentsCommand : IRequest<AppResponse<ProjectDocumentUploadResponse>>
 {
     [JsonIgnore] public ulong ProjectId { get; set; }
+    public Guid OperationId { get; set; }
     public long ExpectedProjectRevision { get; set; }
     public IFormFileCollection Files { get; set; } = new FormFileCollection();
 }

@@ -9,5 +9,5 @@ public class GetProjectDossierOverviewQueryHandler(ProjectDossierReader reader) 
 {
     public async Task<AppResponse<object>> Handle(GetProjectDossierOverviewQuery request, CancellationToken cancellationToken) =>
         AppResponse<object>.Success((object)await reader.ReadAsync(ProjectDossierQueryKind.OVERVIEW,
-            request.ProjectId, request.DocumentId, request.VersionId, request, request.AsOfDate, cancellationToken));
+            request.ProjectId, request.AsOfDate, cancellationToken, request.Year));
 }

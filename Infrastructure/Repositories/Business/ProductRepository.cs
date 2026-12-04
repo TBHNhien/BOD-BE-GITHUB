@@ -1,3 +1,4 @@
+using Application.Handlers.Projects.Services;
 using Application.Common.Extensions;
 using Application.Common.Helpers;
 using Application.Handlers.Industries.DTOs;
@@ -130,7 +131,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                 .ThenInclude(pp => pp.Partner)
             .Include(p => p.ProjectProducts)
                 .ThenInclude(pp => pp.Project)
-                    .ThenInclude(proj => proj.Finances)
+                    .ThenInclude(proj => proj.Contract).ThenInclude(c => c!.ValueReports)
             .Include(p => p.AiModels)
             .OrderBy(p => p.Id)
             .ToListAsync(cancellationToken);
@@ -200,8 +201,8 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
         long grandTotalTokens = dailyUsages.Sum(u => u.InputTokens + u.CachedInputTokens + u.OutputTokens);
         long compareTotalTokens = compareUsages.Sum(u => u.TotalTokens);
 
-        decimal totalPeriodRevenue = 0m;
-        decimal totalCompareRevenue = 0m;
+        decimal? totalPeriodRevenue = 0m;
+        decimal? totalCompareRevenue = 0m;
         var distinctPeriodProjectIds = new HashSet<ulong>();
 
         var productItems = new List<ProductChartItemDto>(products.Count);
@@ -209,28 +210,27 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
         {
             var validProjects = prod.ProjectProducts
                 .Select(pp => pp.Project)
-                .Where(proj => proj != null && proj.DeletedAt == null && proj.Status != nameof(ProjectStatus.CANCELLED))
+                .Where(proj => proj != null && proj.DeletedAt == null)
                 .GroupBy(proj => proj.Id)
                 .Select(g => g.First())
                 .ToList();
 
             var periodProjects = validProjects
-                .Where(proj => proj.StartDate >= period.FromDate && proj.StartDate <= period.ToDate)
+                .Where(proj => proj.StartDate == null || proj.StartDate >= period.FromDate && proj.StartDate <= period.ToDate)
                 .ToList();
 
             foreach (var proj in periodProjects)
                 distinctPeriodProjectIds.Add(proj.Id);
 
             var compareProjects = validProjects
-                .Where(proj => proj.StartDate >= period.CompareFromDate && proj.StartDate <= period.CompareToDate)
+                .Where(proj => proj.StartDate == null || proj.StartDate >= period.CompareFromDate && proj.StartDate <= period.CompareToDate)
                 .ToList();
 
-            decimal prodPeriodRevenue = periodProjects.Sum(proj => GetLatestContractRevenue(proj));
-            decimal prodCompareRevenue = compareProjects.Sum(proj => GetLatestContractRevenue(proj));
-            decimal prodAllTimeRevenue = validProjects.Sum(proj => GetLatestContractRevenue(proj));
+            decimal? prodPeriodRevenue = ContractTotal(periodProjects, period.ToDate);
+            decimal? prodCompareRevenue = ContractTotal(compareProjects, period.CompareToDate);
+            decimal? prodAllTimeRevenue = ContractTotal(validProjects, DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)));
 
-            totalPeriodRevenue += prodPeriodRevenue;
-            totalCompareRevenue += prodCompareRevenue;
+
 
             var prodModels = prod.AiModels.Where(m => m.DeletedAt == null).ToList();
             var prodUsages = prodModels
@@ -291,9 +291,10 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                 Partners = partners,
                 TotalLinkedProjects = validProjects.Count,
                 PeriodLinkedProjects = periodProjects.Count,
+                ContractCurrency = validProjects.Select(p => p.Currency).Distinct().Count() > 1 ? "MULTI" : validProjects.FirstOrDefault()?.Currency ?? "VND",
                 ContractRevenue = prodPeriodRevenue,
                 TotalContractRevenueAllTime = prodAllTimeRevenue,
-                RevenueGrowthPercent = CalculateGrowthPercent(prodPeriodRevenue, prodCompareRevenue),
+                RevenueGrowthPercent = ContractGrowth(prodPeriodRevenue, prodCompareRevenue),
                 AiModelCount = prodModels.Count,
                 ActiveAiModelCount = prodModels.Count(m => m.Status == "ACTIVE"),
                 AiProviders = prodModels.Select(m => m.Provider).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList(),
@@ -337,6 +338,9 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             })
             .ToList();
 
+        var linked = products.SelectMany(x => x.ProjectProducts).Select(x => x.Project).Where(p => p != null && p.DeletedAt == null).DistinctBy(p => p.Id).ToList();
+        totalPeriodRevenue = ContractTotal(linked.Where(p => p.StartDate == null || p.StartDate >= period.FromDate && p.StartDate <= period.ToDate), period.ToDate);
+        totalCompareRevenue = ContractTotal(linked.Where(p => p.StartDate == null || p.StartDate >= period.CompareFromDate && p.StartDate <= period.CompareToDate), period.CompareToDate);
         var summary = new ProductAnalyticsSummaryDto(
             TotalProducts: productItems.Count,
             ActiveProducts: productItems.Count(p => p.Status == "ACTIVE"),
@@ -344,7 +348,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             ProductsWithProjects: productItems.Count(p => p.TotalLinkedProjects > 0),
             TotalLinkedProjects: distinctPeriodProjectIds.Count,
             TotalContractRevenue: totalPeriodRevenue,
-            RevenueGrowthPercent: CalculateGrowthPercent(totalPeriodRevenue, totalCompareRevenue),
+            RevenueGrowthPercent: ContractGrowth(totalPeriodRevenue, totalCompareRevenue),
             TotalAiModels: allModels.Count,
             ActiveAiModels: allModels.Count(m => m.Status == "ACTIVE"),
             TotalAiRequests: totalAiRequests,
@@ -550,7 +554,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                 g.Key.Name,
                 g.Count(),
                 g.Count(x => x.Product.AiModelCount > 0),
-                g.Sum(x => x.Product.ContractRevenue),
+                g.Select(x => x.Product.ContractCurrency).Distinct().Count() > 1 ? null : ProjectFinancials.SumComplete(g.Select(x => x.Product.ContractRevenue)),
                 g.Sum(x => x.Product.TotalTokens),
                 g.Sum(x => x.Product.AiCostUsd),
                 g.Sum(x => x.Product.AiCostVnd)))
@@ -568,7 +572,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                 "Chưa phân loại",
                 unassigned.Count,
                 unassigned.Count(p => p.AiModelCount > 0),
-                unassigned.Sum(p => p.ContractRevenue),
+                unassigned.Select(x => x.ContractCurrency).Distinct().Count() > 1 ? null : ProjectFinancials.SumComplete(unassigned.Select(x => x.ContractRevenue)),
                 unassigned.Sum(p => p.TotalTokens),
                 unassigned.Sum(p => p.AiCostUsd),
                 unassigned.Sum(p => p.AiCostVnd)));
@@ -600,63 +604,63 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
         switch (effectivePeriodType)
         {
             case DashboardPeriodType.Day:
-            {
-                var day = filter.SpecificDay ?? filter.FromDate ?? today;
-                fromDate = day;
-                toDate = day;
-                compareFromDate = day.AddDays(-1);
-                compareToDate = day.AddDays(-1);
-                displayText = day.ToString("dd/MM/yyyy");
-                break;
-            }
+                {
+                    var day = filter.SpecificDay ?? filter.FromDate ?? today;
+                    fromDate = day;
+                    toDate = day;
+                    compareFromDate = day.AddDays(-1);
+                    compareToDate = day.AddDays(-1);
+                    displayText = day.ToString("dd/MM/yyyy");
+                    break;
+                }
             case DashboardPeriodType.Month:
-            {
-                int year = Math.Clamp(filter.Year ?? now.Year, 2000, 2100);
-                int month = Math.Clamp(filter.Month ?? now.Month, 1, 12);
-                fromDate = new DateOnly(year, month, 1);
-                toDate = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
-                compareFromDate = new DateOnly(year - 1, month, 1);
-                compareToDate = new DateOnly(year - 1, month, DateTime.DaysInMonth(year - 1, month));
-                displayText = $"Tháng {month:D2}/{year}";
-                break;
-            }
+                {
+                    int year = Math.Clamp(filter.Year ?? now.Year, 2000, 2100);
+                    int month = Math.Clamp(filter.Month ?? now.Month, 1, 12);
+                    fromDate = new DateOnly(year, month, 1);
+                    toDate = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
+                    compareFromDate = new DateOnly(year - 1, month, 1);
+                    compareToDate = new DateOnly(year - 1, month, DateTime.DaysInMonth(year - 1, month));
+                    displayText = $"Tháng {month:D2}/{year}";
+                    break;
+                }
             case DashboardPeriodType.Year:
-            {
-                int year = Math.Clamp(filter.Year ?? now.Year, 2000, 2100);
-                fromDate = new DateOnly(year, 1, 1);
-                toDate = new DateOnly(year, 12, 31);
-                compareFromDate = fromDate.AddYears(-1);
-                compareToDate = toDate.AddYears(-1);
-                displayText = $"Năm {year}";
-                break;
-            }
+                {
+                    int year = Math.Clamp(filter.Year ?? now.Year, 2000, 2100);
+                    fromDate = new DateOnly(year, 1, 1);
+                    toDate = new DateOnly(year, 12, 31);
+                    compareFromDate = fromDate.AddYears(-1);
+                    compareToDate = toDate.AddYears(-1);
+                    displayText = $"Năm {year}";
+                    break;
+                }
             case DashboardPeriodType.Custom:
-            {
-                toDate = filter.ToDate ?? today;
-                fromDate = filter.FromDate ?? toDate.AddDays(-29);
-                if (fromDate > toDate)
-                    (fromDate, toDate) = (toDate, fromDate);
+                {
+                    toDate = filter.ToDate ?? today;
+                    fromDate = filter.FromDate ?? toDate.AddDays(-29);
+                    if (fromDate > toDate)
+                        (fromDate, toDate) = (toDate, fromDate);
 
-                int daysSpan = toDate.DayNumber - fromDate.DayNumber + 1;
-                compareFromDate = fromDate.AddDays(-daysSpan);
-                compareToDate = toDate.AddDays(-daysSpan);
-                displayText = $"{fromDate:dd/MM/yyyy} - {toDate:dd/MM/yyyy}";
-                break;
-            }
+                    int daysSpan = toDate.DayNumber - fromDate.DayNumber + 1;
+                    compareFromDate = fromDate.AddDays(-daysSpan);
+                    compareToDate = toDate.AddDays(-daysSpan);
+                    displayText = $"{fromDate:dd/MM/yyyy} - {toDate:dd/MM/yyyy}";
+                    break;
+                }
             case DashboardPeriodType.Quarter:
             default:
-            {
-                int year = Math.Clamp(filter.Year ?? now.Year, 2000, 2100);
-                int quarter = Math.Clamp(filter.Quarter ?? ((now.Month - 1) / 3 + 1), 1, 4);
-                int startMonth = (quarter - 1) * 3 + 1;
-                int endMonth = startMonth + 2;
-                fromDate = new DateOnly(year, startMonth, 1);
-                toDate = new DateOnly(year, endMonth, DateTime.DaysInMonth(year, endMonth));
-                compareFromDate = fromDate.AddYears(-1);
-                compareToDate = toDate.AddYears(-1);
-                displayText = $"Quý {quarter}/{year}";
-                break;
-            }
+                {
+                    int year = Math.Clamp(filter.Year ?? now.Year, 2000, 2100);
+                    int quarter = Math.Clamp(filter.Quarter ?? ((now.Month - 1) / 3 + 1), 1, 4);
+                    int startMonth = (quarter - 1) * 3 + 1;
+                    int endMonth = startMonth + 2;
+                    fromDate = new DateOnly(year, startMonth, 1);
+                    toDate = new DateOnly(year, endMonth, DateTime.DaysInMonth(year, endMonth));
+                    compareFromDate = fromDate.AddYears(-1);
+                    compareToDate = toDate.AddYears(-1);
+                    displayText = $"Quý {quarter}/{year}";
+                    break;
+                }
         }
 
         return new ProductAnalyticsPeriodDto(
@@ -668,11 +672,15 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             displayText);
     }
 
-    private static decimal GetLatestContractRevenue(Project project) =>
-        project.Finances
-            .OrderByDescending(f => f.RecordedAt)
-            .ThenByDescending(f => f.Id)
-            .FirstOrDefault()?.ContractRevenue ?? 0m;
+    private static decimal? ContractTotal(IEnumerable<Project> source, DateOnly date)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)); if (date > today) date = today;
+        var rows = source.DistinctBy(p => p.Id).ToList();
+        if (rows.Count == 0) return 0;
+        if (rows.Select(p => p.Currency).Distinct().Count() > 1) return null;
+        return ProjectFinancials.SumComplete(rows.Select(p => p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, date).ContractValue));
+    }
+    private static decimal? ContractGrowth(decimal? current, decimal? compare) => compare > 0 ? (current - compare) / compare * 100 : null;
 
     private static decimal CalculateGrowthPercent(decimal current, decimal compare) =>
         compare > 0m ? Math.Round((current - compare) / compare * 100m, 1) : 0m;

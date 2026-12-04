@@ -1,3 +1,4 @@
+using Application.Handlers.Projects.Services;
 using Application.Common.Helpers;
 using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Handlers.CrmAnalytics.Queries.GetCrmFunnel;
@@ -317,17 +318,9 @@ public class CrmQueryService(
                 .ToListAsync(cancellationToken);
 
         var allProjectIds = customerProjectLinks.Select(x => x.ProjectId).Distinct().ToList();
-        var latestRevenueByProject = allProjectIds.Count == 0
-            ? new Dictionary<ulong, decimal>()
-            : (await dbContext.ProjectFinances
-                .AsNoTracking()
-                .Where(f => allProjectIds.Contains(f.ProjectId))
-                .OrderByDescending(f => f.RecordedAt)
-                .ThenByDescending(f => f.Id)
-                .Select(f => new { f.ProjectId, f.ContractRevenue })
-                .ToListAsync(cancellationToken))
-                .GroupBy(f => f.ProjectId)
-                .ToDictionary(g => g.Key, g => g.First().ContractRevenue);
+        var projectContracts = await dbContext.ProjectContracts.AsNoTracking().Include(c => c.ValueReports)
+            .Where(c => allProjectIds.Contains(c.Id)).ToListAsync(cancellationToken);
+        var latestRevenueByProject = projectContracts.ToDictionary(c => c.Id, c => ProjectContractTerms.Resolve(c, yearEnd > DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) : yearEnd).ContractValue);
 
         var wonNonProjectOptys = allFilteredCustomerIds.Count == 0
             ? []
@@ -355,7 +348,7 @@ public class CrmQueryService(
             .Where(l => l.StartDate >= yearStart && l.StartDate <= yearEnd)
             .Select(l => l.ProjectId)
             .Distinct()
-            .Sum(pid => latestRevenueByProject.GetValueOrDefault(pid, 0m));
+            .Aggregate((decimal?)0, (total, pid) => total + latestRevenueByProject.GetValueOrDefault(pid));
 
         var annualNonProjectWon = wonNonProjectOptys
             .Where(o => o.ClosedAt.HasValue && o.ClosedAt.Value >= yearStart && o.ClosedAt.Value <= yearEnd)
@@ -429,7 +422,7 @@ public class CrmQueryService(
                 item.ProjectCount = projIds.Count;
                 item.SaasProductCount = productCounts.GetValueOrDefault(item.Id, 0);
                 item.OpenOpportunityCount = openOptyCounts.GetValueOrDefault(item.Id, 0);
-                item.TotalRevenue = projIds.Sum(pid => latestRevenueByProject.GetValueOrDefault(pid, 0m))
+                item.TotalRevenue = projIds.Aggregate((decimal?)0, (total, pid) => total + latestRevenueByProject.GetValueOrDefault(pid))
                                     + wonByPartner.GetValueOrDefault(item.Id, 0m);
             }
         }
@@ -511,18 +504,8 @@ public class CrmQueryService(
         var projectIds = projectLinks.Select(p => p.ProjectId).Distinct().ToList();
         if (projectIds.Count > 0)
         {
-            var latestFinances = (await dbContext.ProjectFinances
-                .AsNoTracking()
-                .Where(f => projectIds.Contains(f.ProjectId))
-                .OrderByDescending(f => f.RecordedAt)
-                .ThenByDescending(f => f.Id)
-                .Select(f => new { f.ProjectId, f.ContractRevenue })
-                .ToListAsync(cancellationToken))
-                .GroupBy(f => f.ProjectId)
-                .ToDictionary(g => g.Key, g => g.First().ContractRevenue);
-
-            foreach (var proj in projectLinks)
-                proj.ContractRevenue = latestFinances.GetValueOrDefault(proj.ProjectId, 0m);
+            var contracts = await dbContext.ProjectContracts.AsNoTracking().Where(c => projectIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.ContractValue, cancellationToken);
+            foreach (var proj in projectLinks) proj.ContractRevenue = contracts.GetValueOrDefault(proj.ProjectId);
         }
 
         customer.Projects = projectLinks;
@@ -589,7 +572,7 @@ public class CrmQueryService(
         var projectRevenue = projectLinks
             .Where(p => p.Status != nameof(ProjectStatus.CANCELLED))
             .GroupBy(p => p.ProjectId)
-            .Sum(g => g.First().ContractRevenue);
+            .Aggregate((decimal?)0, (total, g) => total + g.First().ContractRevenue);
 
         var nonProjectWon = opportunities
             .Where(o => o.Stage == nameof(CrmPipelineStage.CLOSED_WON) && !o.ProjectId.HasValue)

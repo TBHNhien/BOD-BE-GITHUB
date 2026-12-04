@@ -22,8 +22,8 @@ public record ProductAnalyticsSummaryDto(
     int AiEnabledProducts,
     int ProductsWithProjects,
     int TotalLinkedProjects,
-    decimal TotalContractRevenue,
-    decimal RevenueGrowthPercent,
+    decimal? TotalContractRevenue,
+    decimal? RevenueGrowthPercent,
     int TotalAiModels,
     int ActiveAiModels,
     long TotalAiRequests,
@@ -55,12 +55,13 @@ public class ProductChartItemDto
     public int PartnerCount { get; set; }
     public List<ProductPartnerResponse> Partners { get; set; } = [];
 
+    public string ContractCurrency { get; set; } = "VND";
     // Business & project metrics
     public int TotalLinkedProjects { get; set; }
     public int PeriodLinkedProjects { get; set; }
-    public decimal ContractRevenue { get; set; }
-    public decimal TotalContractRevenueAllTime { get; set; }
-    public decimal RevenueGrowthPercent { get; set; }
+    public decimal? ContractRevenue { get; set; }
+    public decimal? TotalContractRevenueAllTime { get; set; }
+    public decimal? RevenueGrowthPercent { get; set; }
 
     // AI metrics (within selected period)
     public int AiModelCount { get; set; }
@@ -113,7 +114,7 @@ public record ProductIndustryChartDto(
     string IndustryName,
     int ProductCount,
     int AiEnabledProductCount,
-    decimal ContractRevenue,
+    decimal? ContractRevenue,
     long TotalAiTokens,
     decimal AiCostUsd,
     decimal AiCostVnd);

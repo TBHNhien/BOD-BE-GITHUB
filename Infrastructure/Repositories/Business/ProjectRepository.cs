@@ -60,12 +60,13 @@ public partial class ProjectRepository(IDbContextResolver dbContextResolver)
             where history.ProjectId == projectId
             join user in db.Users on history.UpdatedByUserId equals user.Id into authors
             from author in authors.DefaultIfEmpty()
-            orderby history.RecordedAt descending, history.Id descending
+            orderby history.ReportDate descending, history.RecordedAt descending, history.Id descending
             let fullName = ((author!.LastName ?? "") + " " + (author.FirstName ?? "")).Trim()
             select new ProjectProgressReportResponse(
                 history.Id, history.ProjectId, history.ProgressPercent, history.ScheduleStatus,
                 history.Summary, history.Blockers, history.UpdatedByUserId,
-                fullName != "" ? fullName : author!.UserName ?? author.Email, history.RecordedAt);
+                fullName != "" ? fullName : author!.UserName ?? author.Email, history.RecordedAt)
+            { ReportDate = history.ReportDate, PlannedProgressPercent = history.PlannedProgressPercent };
 
         return reports.ToPaginateAsync(page, pageSize, cancellationToken: cancellationToken);
     }
@@ -78,34 +79,20 @@ public partial class ProjectRepository(IDbContextResolver dbContextResolver)
             .Select(group => new { Status = group.Key, Count = group.Count() })
             .ToDictionaryAsync(group => group.Status, group => group.Count, cancellationToken);
 
-    public Task<IPaginate<ProjectFinanceResponse>> GetProjectFinancesAsync(
-        ulong projectId, int page, int pageSize, CancellationToken cancellationToken) =>
-        FinanceSnapshots(projectId).ToPaginateAsync(page, pageSize, cancellationToken: cancellationToken);
-
-    public Task<ProjectFinanceResponse?> GetLatestProjectFinanceAsync(
-        ulong projectId, CancellationToken cancellationToken) =>
-        FinanceSnapshots(projectId).FirstOrDefaultAsync(cancellationToken);
-
-    private IQueryable<ProjectFinanceResponse> FinanceSnapshots(ulong projectId)
+    public async Task<IPaginate<ProjectFinanceResponse>> GetProjectFinancesAsync(ulong projectId, int page, int pageSize, CancellationToken ct) =>
+        new Paginate<ProjectFinanceResponse>((await GetDbContext().ProjectFinances.AsNoTracking().Where(f => f.ProjectId == projectId)
+            .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id).ToListAsync(ct)).Select(ProjectFinanceResponse.From), page, pageSize, 1);
+    public async Task<ProjectFinanceResponse?> GetLatestProjectFinanceAsync(ulong projectId, CancellationToken ct, DateOnly? asOfDate = null)
     {
-        var db = GetDbContext();
-        // Keep the snapshot when its author has been soft-deleted.
-        return
-            from snapshot in db.ProjectFinances.AsNoTracking()
-            where snapshot.ProjectId == projectId
-            join user in db.Users on snapshot.CreatedByUserId equals user.Id into authors
-            from author in authors.DefaultIfEmpty()
-            orderby snapshot.RecordedAt descending, snapshot.Id descending
-            let fullName = ((author!.LastName ?? "") + " " + (author.FirstName ?? "")).Trim()
-            select new ProjectFinanceResponse(
-                snapshot.Id, snapshot.ProjectId, snapshot.ContractRevenue, snapshot.BudgetCost,
-                snapshot.ActualCostCumulative, snapshot.EstimatedRemainingCost, snapshot.ForecastPnL,
-                snapshot.Currency, snapshot.Notes,
-                snapshot.CreatedByUserId, fullName != "" ? fullName : author!.UserName ?? author.Email, snapshot.RecordedAt,
-                snapshot.SnapshotSource, snapshot.AcceptedAmountCumulative, snapshot.RecognizedRevenueCumulative,
-                snapshot.ReceivedAmountCumulative, snapshot.PaidCostCumulative)
-                { UpdateOrigin = snapshot.UpdateOrigin, ChangeSetId = snapshot.ChangeSetId, ProjectRevision = snapshot.ProjectRevision,
-                    SourceAcceptanceId = snapshot.SourceAcceptanceId, SourceAddendumId = snapshot.SourceAddendumId, TermsAsOfDate = snapshot.TermsAsOfDate };
+        var p = await new ProjectDossierRepository(GetDbContext()).LoadAsync(projectId, false, ct);
+        return p == null ? null : ProjectFinanceResponse.From(Application.Handlers.Projects.Services.ProjectFinancials.Project(p, asOfDate is { } cutoff && cutoff < DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ? cutoff : DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))));
+    }
+    public async Task<bool> SyncImplementationProductsAsync(ulong projectId, ProjectProductLinkRequest[] items, CancellationToken ct)
+    {
+        if (items.Any(i => i.RelationType != "IMPLEMENTATION")) return false;
+        var other = await GetDbContext().ProjectProducts.AsNoTracking().Where(x => x.ProjectId == projectId && x.RelationType != "IMPLEMENTATION")
+            .Select(x => new ProjectProductLinkRequest { ProductId = x.ProductId, RelationType = x.RelationType }).ToListAsync(ct);
+        return await SyncProductLinksAsync(projectId, other.Concat(items).ToArray(), ct);
     }
 
     public Task<List<ProjectProductResponse>> GetProjectProductsAsync(

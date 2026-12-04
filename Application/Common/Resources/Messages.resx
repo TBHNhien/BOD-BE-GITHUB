@@ -2459,4 +2459,15 @@
   <data name="ProjectField_Year" xml:space="preserve">
     <value>Năm</value>
   </data>
+  <data name="ProjectDossier_FinancialTotalTooLarge" xml:space="preserve"><value>Tổng tài chính dự án vượt giới hạn lưu trữ.</value></data>
+  <data name="ProjectDossier_GeneralFinanceFlagLocked" xml:space="preserve"><value>Không thể đổi loại dòng tài chính chung sau khi đã có báo cáo tài chính.</value></data>
+  <data name="ProjectDossier_GeneralFinanceAlreadyExists" xml:space="preserve"><value>Mỗi dự án chỉ có một dòng tài chính chung.</value></data>
+  <data name="ProjectDossier_GeneralFinanceNoProgress" xml:space="preserve"><value>Dòng tài chính chung không nhập tiến độ.</value></data>
+  <data name="ProjectDossier_ReportDateRequired" xml:space="preserve"><value>Ngày báo cáo là bắt buộc và không được sau ngày hiện tại.</value></data>
+  <data name="ProjectDossier_FinancialGroupRequired" xml:space="preserve"><value>Cần nhập ít nhất một nhóm dữ liệu tài chính.</value></data>
+  <data name="ProjectDossier_DocumentFileRequired" xml:space="preserve"><value>Cần chọn tệp tài liệu.</value></data>
+  <data name="ProjectDossier_DocumentFileImmutable" xml:space="preserve"><value>Tạo tài liệu mới để liên kết một tệp khác.</value></data>
+  <data name="ProjectDossier_DocumentTypeRequired" xml:space="preserve"><value>Cần chọn loại tài liệu.</value></data>
+  <data name="ProjectDossier_DocumentPhaseInvalid" xml:space="preserve"><value>Chỉ BBNT được liên kết giai đoạn thực thuộc cùng dự án.</value></data>
+  <data name="ProjectDossier_UploadOperationConflict" xml:space="preserve"><value>Mã thao tác tải lên đã được sử dụng cho nội dung khác.</value></data>
 </root>

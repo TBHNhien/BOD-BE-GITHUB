@@ -1,95 +1,48 @@
-using System.Globalization;
 using Application.Handlers.Projects.DTOs;
+using Application.Handlers.Projects.Services;
 using Application.Interfaces.Paginate;
 using Domain.Entities.Business;
 using Infrastructure.Paginate;
 using Microsoft.EntityFrameworkCore;
-
+using System.Globalization;
 namespace Infrastructure.Repositories.Business;
 
 public partial class ProjectRepository
 {
-    public async Task<bool> HasPhaseDocumentsAsync(ulong phaseId, CancellationToken ct)
+    public Task<bool> HasPhaseDocumentsAsync(ulong phaseId, CancellationToken ct) => GetDbContext().ProjectDocuments.AnyAsync(d => d.PhaseId == phaseId, ct);
+    public async Task<bool> LockCustomerAsync(ulong id, CancellationToken ct) => await GetDbContext().Partners
+        .FromSql($"SELECT * FROM partners WHERE id = {checked((long)id)} AND is_customer AND deleted_at IS NULL FOR SHARE")
+        .Select(p => p.Id).FirstOrDefaultAsync(ct) != 0;
+    public Task<List<ProjectCustomerResponse>> GetCustomerLookupsAsync(CancellationToken ct) => GetDbContext().Partners.AsNoTracking()
+        .Where(p => p.IsCustomer).OrderBy(p => p.Name).ThenBy(p => p.Id)
+        .Select(p => new ProjectCustomerResponse(p.Id, p.Code, p.Name)).ToListAsync(ct);
+    public Task<ProjectContract?> GetContractAsync(ulong projectId, CancellationToken ct, bool tracked = false) =>
+        (tracked ? GetDbContext().ProjectContracts.AsTracking() : GetDbContext().ProjectContracts.AsNoTracking())
+        .Include(c => c.ValueReports).Include(c => c.Project).FirstOrDefaultAsync(c => c.Id == projectId, ct);
+    public void AddContract(ProjectContract c) => GetDbContext().ProjectContracts.Add(c);
+    public Task<ProjectPhase?> GetPhaseAsync(ulong projectId, ulong phaseId, CancellationToken ct, bool tracked = false) =>
+        (tracked ? GetDbContext().ProjectPhases.AsTracking() : GetDbContext().ProjectPhases.AsNoTracking())
+        .Include(p => p.Finances).Include(p => p.ProgressReports)
+        .FirstOrDefaultAsync(p => p.ProjectId == projectId && p.Id == phaseId && p.Project.DeletedAt == null, ct);
+    public async Task<List<ProjectPhaseResponse>> GetPhasesAsync(ulong projectId, CancellationToken ct)
     {
-        var db = GetDbContext();
-        return await db.ProjectContractAddendumPhases.AnyAsync(p => p.PhaseId == phaseId, ct) ||
-            await db.ProjectSowVersionPhases.AnyAsync(p => p.PhaseId == phaseId, ct) ||
-            await db.ProjectAcceptancePhases.AnyAsync(p => p.PhaseId == phaseId, ct);
+        var rows = await GetDbContext().ProjectPhases.AsNoTracking().AsSplitQuery().Include(p => p.Project).Include(p => p.Finances)
+            .Where(p => p.ProjectId == projectId && p.Project.DeletedAt == null).OrderBy(p => p.Sequence).ToListAsync(ct);
+        return rows.Select(PhaseResponse).ToList();
     }
-    public Task<decimal> GetAcceptedTotalAsync(ulong projectId, CancellationToken cancellationToken)
+    private static ProjectPhaseResponse PhaseResponse(ProjectPhase phase)
     {
-        var db = GetDbContext();
-        return db.ProjectAcceptancePhases.Where(p => p.ProjectId == projectId &&
-            p.Acceptance.DeletedAt == null && p.Acceptance.Status == Domain.Enums.ProjectDocumentStatus.SIGNED &&
-            !db.ProjectAcceptances.Any(a => a.ProjectId == projectId && a.ReplacesAcceptanceId == p.AcceptanceId && a.Status == Domain.Enums.ProjectDocumentStatus.SIGNED))
-            .SumAsync(p => p.AcceptedValue ?? 0, cancellationToken);
+        var f = ProjectFinancials.Phase(phase, DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)));
+        return ProjectPhaseResponse.From(phase, f == null ? null : ProjectPhaseFinanceResponse.From(f));
     }
-    public async Task<bool> LockCustomerAsync(ulong id, CancellationToken cancellationToken) =>
-        await GetDbContext().Partners
-            .FromSql($"""
-                SELECT * FROM partners
-                WHERE id = {checked((long)id)} AND is_customer AND deleted_at IS NULL
-                FOR SHARE
-                """)
-            .Select(p => p.Id)
-            .FirstOrDefaultAsync(cancellationToken) != 0;
-
-    public Task<List<ProjectCustomerResponse>> GetCustomerLookupsAsync(CancellationToken cancellationToken) =>
-        GetDbContext().Partners.AsNoTracking().Where(p => p.IsCustomer)
-            .OrderBy(p => p.Name).ThenBy(p => p.Id)
-            .Select(p => new ProjectCustomerResponse(p.Id, p.Code, p.Name))
-            .ToListAsync(cancellationToken);
-
-    public Task<ProjectContract?> GetContractAsync(ulong projectId, CancellationToken cancellationToken, bool tracked = false)
+    public async Task<ProjectPhaseResponse?> GetPhaseResponseAsync(ulong projectId, ulong phaseId, CancellationToken ct)
     {
-        var contracts = GetDbContext().ProjectContracts;
-        return (tracked ? contracts.AsTracking() : contracts.AsNoTracking()).Include(c => c.Addenda).Include(c => c.Files).ThenInclude(f => f.File).Include(c => c.Project)
-            .FirstOrDefaultAsync(c => c.Id == projectId, cancellationToken);
+        var phase = await GetDbContext().ProjectPhases.AsNoTracking().Include(p => p.Project).Include(p => p.Finances)
+            .FirstOrDefaultAsync(p => p.ProjectId == projectId && p.Id == phaseId && p.Project.DeletedAt == null, ct);
+        return phase == null ? null : PhaseResponse(phase);
     }
-
-    public void AddContract(ProjectContract contract) => GetDbContext().ProjectContracts.Add(contract);
-
-    public Task<ProjectPhase?> GetPhaseAsync(
-        ulong projectId, ulong phaseId, CancellationToken cancellationToken, bool tracked = false)
-    {
-        var phases = GetDbContext().ProjectPhases;
-        return (tracked ? phases.AsTracking() : phases.AsNoTracking())
-            .FirstOrDefaultAsync(p => p.ProjectId == projectId && p.Id == phaseId && p.Project.DeletedAt == null,
-                cancellationToken);
-    }
-
-    public async Task<List<ProjectPhaseResponse>> GetPhasesAsync(ulong projectId, CancellationToken cancellationToken)
-    {
-        var rows = await PhaseRows(Phases(projectId).OrderBy(p => p.Sequence)).ToListAsync(cancellationToken);
-        return rows.Select(ToPhaseResponse).ToList();
-    }
-
-    public async Task<ProjectPhaseResponse?> GetPhaseResponseAsync(
-        ulong projectId, ulong phaseId, CancellationToken cancellationToken)
-    {
-        var row = await PhaseRows(Phases(projectId).Where(p => p.Id == phaseId)).FirstOrDefaultAsync(cancellationToken);
-        return row == null ? null : ToPhaseResponse(row);
-    }
-
-    private IQueryable<ProjectPhase> Phases(ulong projectId) =>
-        GetDbContext().ProjectPhases.AsNoTracking().Where(p => p.ProjectId == projectId && p.Project.DeletedAt == null);
-
-    private static IQueryable<PhaseRow> PhaseRows(IQueryable<ProjectPhase> phases) =>
-        phases.Select(p => new PhaseRow(p,
-                p.Finances.OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id).FirstOrDefault(),
-                p.Project.Contract == null ? null : p.Project.Contract.Currency));
-
-    private static ProjectPhaseResponse ToPhaseResponse(PhaseRow row) =>
-        ProjectPhaseResponse.From(row.Phase, row.Finance == null
-            ? null : ProjectPhaseFinanceResponse.From(row.Finance, row.Currency));
-
-    private record PhaseRow(ProjectPhase Phase, ProjectPhaseFinance? Finance, string? Currency);
-
-    public Task<bool> HasPhaseConflictAsync(
-        ulong projectId, ulong? phaseId, string code, int sequence, CancellationToken cancellationToken) =>
-        GetDbContext().ProjectPhases.AnyAsync(p => p.ProjectId == projectId && p.Id != phaseId &&
-            (p.Code == code || p.Sequence == sequence), cancellationToken);
-
+    public Task<bool> HasPhaseConflictAsync(ulong projectId, ulong? phaseId, string code, int sequence, CancellationToken ct) =>
+        GetDbContext().ProjectPhases.AnyAsync(p => p.ProjectId == projectId && p.Id != phaseId && (p.Code == code || p.Sequence == sequence), ct);
     public async Task<(string NextCode, int NextSequence)> GetNextPhaseIdentityAsync(
         ulong projectId, CancellationToken cancellationToken)
     {
@@ -121,43 +74,20 @@ public partial class ProjectRepository
         return (nextCode, nextSequence);
     }
 
-    public void AddPhase(ProjectPhase phase) => GetDbContext().ProjectPhases.Add(phase);
 
-    public void RemovePhase(ProjectPhase phase) => GetDbContext().ProjectPhases.Remove(phase);
-
-    public Task<bool> HasPhaseFinanceAsync(ulong phaseId, CancellationToken cancellationToken) =>
-        GetDbContext().ProjectPhaseFinances.AnyAsync(f => f.PhaseId == phaseId, cancellationToken);
-
-    public Task<DateTime?> GetLatestProjectFinanceAtAsync(ulong projectId, CancellationToken cancellationToken) =>
-        GetDbContext().ProjectFinances.AsNoTracking().Where(f => f.ProjectId == projectId)
-            .OrderByDescending(f => f.RecordedAt).Select(f => (DateTime?)f.RecordedAt).FirstOrDefaultAsync(cancellationToken);
-
-    public Task<ProjectPhaseFinance?> GetLatestPhaseFinanceAsync(ulong phaseId, CancellationToken cancellationToken) =>
-        PhaseSnapshots(phaseId).FirstOrDefaultAsync(cancellationToken);
-
-    public Task<IPaginate<ProjectPhaseFinanceResponse>> GetPhaseFinancesAsync(
-        ulong phaseId, string? currency, int page, int pageSize, CancellationToken cancellationToken) =>
-        PhaseSnapshots(phaseId)
-            .Select(f => new ProjectPhaseFinanceResponse(f.Id, f.PhaseId, f.AllocatedValue, f.BudgetCost,
-                f.ActualCostCumulative, f.EstimatedRemainingCost, f.AcceptedAmountCumulative, f.RecognizedRevenueCumulative,
-                f.ReceivedAmountCumulative, f.PaidCostCumulative, f.ExpectedPaymentDate, f.ExpectedPaymentAmount,
-                f.Currency, f.RecordedAt, f.CreatedByUserId, f.Notes)
-                { UpdateOrigin = f.UpdateOrigin, ChangeSetId = f.ChangeSetId, ProjectRevision = f.ProjectRevision,
-                    SourceAcceptanceId = f.SourceAcceptanceId, SourceAddendumId = f.SourceAddendumId,
-                    LastManualUpdatedAt = f.LastManualUpdatedAt, LastManualUpdatedByUserId = f.LastManualUpdatedByUserId,
-                    ExpectedPaymentCondition = f.ExpectedPaymentCondition })
-            .ToPaginateAsync(page, pageSize, cancellationToken: cancellationToken);
-
-    private IOrderedQueryable<ProjectPhaseFinance> PhaseSnapshots(ulong phaseId) =>
-        GetDbContext().ProjectPhaseFinances.AsNoTracking().Where(f => f.PhaseId == phaseId)
-            .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id);
-
-    public void AddPhaseFinance(ProjectPhaseFinance finance) => GetDbContext().ProjectPhaseFinances.Add(finance);
-
-    public Task<List<ProjectPhaseRollupInput>> GetPhaseRollupInputsAsync(
-        ulong projectId, DateTime cutoff, CancellationToken cancellationToken) =>
-        GetDbContext().ProjectPhases.AsNoTracking().Where(p => p.ProjectId == projectId)
-            .Select(p => new ProjectPhaseRollupInput(p.Status, p.Finances.Where(f => f.RecordedAt <= cutoff)
-                .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id).FirstOrDefault()))
-            .ToListAsync(cancellationToken);
+    public void AddPhase(ProjectPhase p) => GetDbContext().ProjectPhases.Add(p);
+    public void RemovePhase(ProjectPhase p) => GetDbContext().ProjectPhases.Remove(p);
+    public Task<bool> HasPhaseFinanceAsync(ulong phaseId, CancellationToken ct) => GetDbContext().ProjectPhaseFinances.AnyAsync(f => f.PhaseId == phaseId, ct);
+    public Task<DateTime?> GetLatestProjectFinanceAtAsync(ulong projectId, CancellationToken ct) => GetDbContext().ProjectFinances.AsNoTracking()
+        .Where(f => f.ProjectId == projectId).OrderByDescending(f => f.RecordedAt).Select(f => (DateTime?)f.RecordedAt).FirstOrDefaultAsync(ct);
+    public async Task<ProjectPhaseFinance?> GetLatestPhaseFinanceAsync(ulong phaseId, CancellationToken ct, DateOnly? asOfDate = null)
+    {
+        var p = await GetDbContext().ProjectPhases.AsNoTracking().Include(p => p.Finances).FirstOrDefaultAsync(p => p.Id == phaseId, ct);
+        return p == null ? null : ProjectFinancials.Phase(p, asOfDate is { } cutoff && cutoff < DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ? cutoff : DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)));
+    }
+    public async Task<IPaginate<ProjectPhaseFinanceResponse>> GetPhaseFinancesAsync(ulong phaseId, string? currency, int page, int pageSize, CancellationToken ct) =>
+        new Paginate<ProjectPhaseFinanceResponse>((await GetDbContext().ProjectPhaseFinances.AsNoTracking().Where(f => f.PhaseId == phaseId)
+            .OrderByDescending(f => f.ReportDate).ThenByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id).ToListAsync(ct))
+            .Select(f => ProjectPhaseFinanceResponse.From(f)), page, pageSize, 1);
+    public void AddPhaseFinance(ProjectPhaseFinance f) => GetDbContext().ProjectPhaseFinances.Add(f);
 }

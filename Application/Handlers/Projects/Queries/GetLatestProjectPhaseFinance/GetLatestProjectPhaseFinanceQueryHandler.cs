@@ -15,7 +15,7 @@ public class GetLatestProjectPhaseFinanceQueryHandler(IProjectRepository project
         if (await projects.GetPhaseAsync(request.ProjectId, request.PhaseId, cancellationToken) == null)
             return AppResponse<ProjectPhaseFinanceResponse?>.Fail(
                 MessageConstants.Project.PhaseNotFound, statusCode: HttpStatusCode.NotFound);
-        var snapshot = await projects.GetLatestPhaseFinanceAsync(request.PhaseId, cancellationToken);
+        var snapshot = await projects.GetLatestPhaseFinanceAsync(request.PhaseId, cancellationToken, request.AsOfDate);
         if (snapshot == null)
             return AppResponse<ProjectPhaseFinanceResponse?>.Success(null);
         var contract = await projects.GetContractAsync(request.ProjectId, cancellationToken);

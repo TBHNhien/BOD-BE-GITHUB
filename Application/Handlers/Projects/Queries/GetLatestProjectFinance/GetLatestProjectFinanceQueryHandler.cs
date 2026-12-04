@@ -18,7 +18,7 @@ public class GetLatestProjectFinanceQueryHandler(IProjectRepository projectRepos
                 MessageConstants.Project.NotFound, statusCode: HttpStatusCode.NotFound);
 
         var snapshot = await projectRepository.GetLatestProjectFinanceAsync(
-            request.Id, cancellationToken);
+            request.Id, cancellationToken, request.AsOfDate);
         return AppResponse<ProjectFinanceResponse?>.Success(snapshot);
     }
 }

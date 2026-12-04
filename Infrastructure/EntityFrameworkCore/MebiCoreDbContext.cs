@@ -76,11 +76,6 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
         base.OnModelCreating(modelBuilder);
         modelBuilder.UseOpenIddict<ulong>();
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
-        modelBuilder.HasDbFunction(typeof(Application.Common.Helpers.ProjectContractFunctions).GetMethod(nameof(Application.Common.Helpers.ProjectContractFunctions.CurrentValue))!)
-            .HasName("project_contract_current_value");
-        modelBuilder.HasDbFunction(typeof(Application.Common.Helpers.ProjectContractFunctions).GetMethod(nameof(Application.Common.Helpers.ProjectContractFunctions.CurrentTax))!)
-            .HasName("project_contract_current_tax");
-
         // Fix OpenIddict Id column casing for PostgreSQL
         modelBuilder.Entity<OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication<ulong>>()
             .Property(x => x.Id).HasColumnName("id");
@@ -180,19 +175,13 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<ProjectContract> ProjectContracts { get; set; }
     public DbSet<ProjectPhase> ProjectPhases { get; set; }
     public DbSet<ProjectPhaseFinance> ProjectPhaseFinances { get; set; }
-    public DbSet<ProjectContractAddendum> ProjectContractAddenda { get; set; }
-    public DbSet<ProjectContractAddendumPhase> ProjectContractAddendumPhases { get; set; }
-    public DbSet<ProjectSow> ProjectSows { get; set; }
-    public DbSet<ProjectSowVersion> ProjectSowVersions { get; set; }
-    public DbSet<ProjectSowVersionPhase> ProjectSowVersionPhases { get; set; }
-    public DbSet<ProjectAcceptance> ProjectAcceptances { get; set; }
-    public DbSet<ProjectAcceptancePhase> ProjectAcceptancePhases { get; set; }
-    public DbSet<ProjectAcceptancePhaseSow> ProjectAcceptancePhaseSows { get; set; }
-    public DbSet<ProjectAcceptanceAddendum> ProjectAcceptanceAddenda { get; set; }
-    public DbSet<ProjectContractFile> ProjectContractFiles { get; set; }
-    public DbSet<ProjectAddendumFile> ProjectAddendumFiles { get; set; }
-    public DbSet<ProjectSowVersionFile> ProjectSowVersionFiles { get; set; }
-    public DbSet<ProjectAcceptanceFile> ProjectAcceptanceFiles { get; set; }
+    public DbSet<ProjectSalesAccount> ProjectSalesAccounts { get; set; }
+    public DbSet<ProjectContractValueReport> ProjectContractValueReports { get; set; }
+    public DbSet<ProjectPhaseProgress> ProjectPhaseProgressReports { get; set; }
+    public DbSet<ProjectCostBreakdown> ProjectCostBreakdowns { get; set; }
+    public DbSet<ProjectARReport> ProjectARReports { get; set; }
+    public DbSet<ProjectDocumentUploadBatch> ProjectDocumentUploadBatches { get; set; }
+    public DbSet<ProjectDocument> ProjectDocuments { get; set; }
     public DbSet<Product> Products { get; set; }
     public DbSet<ProjectProduct> ProjectProducts { get; set; }
     public DbSet<Industry> Industries { get; set; }

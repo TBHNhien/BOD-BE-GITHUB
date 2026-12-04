@@ -1,112 +1,61 @@
-using System.Globalization;
-using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
 using Domain.Entities.System;
 using Domain.Enums;
 using Infrastructure.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-
 namespace Infrastructure.Repositories.Business;
 
 public class ProjectDossierRepository(MebiCoreDbContext db) : IProjectDossierRepository
 {
-    public async Task<ProjectDossierState?> LoadAsync(ulong projectId, bool tracked, CancellationToken ct)
+    private IQueryable<Project> ReportingProjects => db.Projects.AsSplitQuery()
+        .Include(p => p.Contract).ThenInclude(c => c!.ValueReports)
+        .Include(p => p.Phases).ThenInclude(p => p.Finances)
+        .Include(p => p.Phases).ThenInclude(p => p.ProgressReports)
+        .Include(p => p.ProgressHistories).Include(p => p.SalesAccounts)
+        .Include(p => p.ProjectIndustries).ThenInclude(p => p.Industry)
+        .Include(p => p.ProjectProducts).ThenInclude(p => p.Product)
+        .Include(p => p.Configuration).Include(p => p.ProjectPartners).ThenInclude(x => x.Partner)
+        .Include(p => p.CustomerPartner).Include(p => p.ManagerUser)
+        .Include(p => p.CostBreakdowns).Include(p => p.ARReports)
+        .Include(p => p.Documents).ThenInclude(d => d.File);
+    public async Task<Project?> LoadAsync(ulong id, bool tracked, CancellationToken ct)
     {
-        var project = await Query(db.Projects, tracked).FirstOrDefaultAsync(p => p.Id == projectId, ct);
-        if (project == null) return null;
-        var contract = await Query(db.ProjectContracts, tracked).Include(c => c.Files).ThenInclude(f => f.File)
-            .FirstOrDefaultAsync(c => c.Id == projectId, ct);
-        var phases = await Query(db.ProjectPhases, tracked).Where(p => p.ProjectId == projectId).OrderBy(p => p.Sequence).ToListAsync(ct);
-        var addenda = await Query(db.ProjectContractAddenda, tracked).Where(p => p.ProjectId == projectId)
-            .Include(a => a.Phases).Include(a => a.Files).ThenInclude(f => f.File).AsSplitQuery().ToListAsync(ct);
-        var sows = await Query(db.ProjectSows, tracked).Where(p => p.ProjectId == projectId)
-            .Include(s => s.Versions).ThenInclude(v => v.Phases)
-            .Include(s => s.Versions).ThenInclude(v => v.Files).ThenInclude(f => f.File).AsSplitQuery().ToListAsync(ct);
-        var acceptances = await Query(db.ProjectAcceptances, tracked).Where(p => p.ProjectId == projectId)
-            .Include(a => a.Phases).ThenInclude(p => p.Sows).Include(a => a.Addenda)
-            .Include(a => a.Files).ThenInclude(f => f.File).AsSplitQuery().ToListAsync(ct);
-        var latest = await db.ProjectPhaseFinances.AsNoTracking().Where(f => f.ProjectId == projectId &&
-            f.Id == db.ProjectPhaseFinances.Where(n => n.PhaseId == f.PhaseId)
-                .OrderByDescending(n => n.RecordedAt).ThenByDescending(n => n.Id).Select(n => n.Id).First())
-            .ToDictionaryAsync(f => f.PhaseId, ct);
-        var finance = await db.ProjectFinances.AsNoTracking().Where(f => f.ProjectId == projectId)
-            .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id).FirstOrDefaultAsync(ct);
-        return new() { Project = project, Contract = contract, Phases = phases, Addenda = addenda,
-            Sows = sows, Acceptances = acceptances, LatestPhaseFinances = latest, LatestFinance = finance };
-    }
-
-    private static IQueryable<T> Query<T>(DbSet<T> set, bool tracked) where T : class => tracked ? set.AsTracking() : set.AsNoTracking();
-
-    public async Task<bool> NumberExistsAsync(ProjectDocumentKind kind, ulong projectId, string number, ulong? exceptId, CancellationToken ct)
-    {
-        using var scope = db.DisableSoftDelete();
-        return kind switch
+        var p = await (tracked ? ReportingProjects.AsTracking() : ReportingProjects.AsNoTracking()).FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (p != null && !tracked && p.SalesAccounts.Count > 0)
         {
-            ProjectDocumentKind.ADDENDUM => await db.ProjectContractAddenda.AnyAsync(x => x.ProjectId == projectId && x.Id != exceptId && x.NormalizedNumber == number, ct),
-            ProjectDocumentKind.SOW_VERSION => await db.ProjectSows.AnyAsync(x => x.ProjectId == projectId && x.Id != exceptId && x.NormalizedNumber == number, ct),
-            ProjectDocumentKind.ACCEPTANCE => await db.ProjectAcceptances.AnyAsync(x => x.ProjectId == projectId && x.Id != exceptId && x.NormalizedNumber == number, ct),
-            _ => false
-        };
-    }
-    public Task<bool> UserExistsAsync(ulong userId, CancellationToken ct) => db.Users.AnyAsync(u => u.Id == userId, ct);
-    public async Task<int> NextAddendumOrderAsync(ulong projectId, CancellationToken ct)
-    {
-        using var scope = db.DisableSoftDelete();
-        return (await db.ProjectContractAddenda.Where(a => a.ProjectId == projectId).MaxAsync(a => (int?)a.ApplicationOrder, ct) ?? 0) + 1;
-    }
-    public async Task<string> NextSowNumberAsync(ulong projectId, CancellationToken ct)
-    {
-        using var scope = db.DisableSoftDelete();
-        var existing = await db.ProjectSows.AsNoTracking()
-            .Where(x => x.ProjectId == projectId && x.NormalizedNumber != null)
-            .Select(x => x.NormalizedNumber!)
-            .ToListAsync(ct);
-
-        var existingSet = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
-        var nextNumber = 1;
-        foreach (var number in existingSet)
-        {
-            if (number.StartsWith("SOW-", StringComparison.OrdinalIgnoreCase) &&
-                int.TryParse(number[4..], NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) &&
-                parsed >= nextNumber)
-            {
-                nextNumber = parsed + 1;
-            }
+            var ids = p.SalesAccounts.Select(s => s.UserId).ToList();
+            var users = await db.Users.IgnoreQueryFilters().AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, ct);
+            foreach (var link in p.SalesAccounts) if (users.TryGetValue(link.UserId, out var user)) link.User = user;
         }
-
-        string candidate;
-        do
-        {
-            candidate = $"SOW-{nextNumber:D2}";
-            nextNumber++;
-        } while (existingSet.Contains(candidate));
-
-        return candidate;
+        return p;
     }
-    public async Task<int> NextSowVersionNumberAsync(ulong sowId, CancellationToken ct)
+    public Task<List<Project>> QueryAsync(global::System.Linq.Expressions.Expression<Func<Project, bool>> predicate, CancellationToken ct) => ReportingProjects.AsNoTracking().Where(predicate).ToListAsync(ct);
+    public Task<List<Project>> LoadCustomerProjectsAsync(ulong id, CancellationToken ct) =>
+        ReportingProjects.AsNoTracking().Where(p => p.CustomerPartnerId == id).ToListAsync(ct);
+    public Task<bool> UserExistsAsync(ulong id, CancellationToken ct) => db.Users.AnyAsync(u => u.Id == id, ct);
+    public async Task<bool> SyncSalesAsync(Project project, ulong[] ids, CancellationToken ct)
     {
-        using var scope = db.DisableSoftDelete();
-        return (await db.ProjectSowVersions.Where(a => a.SowId == sowId).MaxAsync(a => (int?)a.VersionNumber, ct) ?? 0) + 1;
+        var numericIds = ids.Select(x => checked((long)x)).Order().ToArray();
+        var users = numericIds.Length == 0 ? [] : await db.Users
+            .FromSql($"SELECT * FROM \"AspNetUsers\" WHERE id = ANY ({numericIds}) AND deleted_at IS NULL ORDER BY id FOR SHARE")
+            .Select(x => x.Id).ToListAsync(ct);
+        if (users.Count != ids.Length) return false;
+        var old = await db.ProjectSalesAccounts.Where(x => x.ProjectId == project.Id).ToListAsync(ct);
+        db.ProjectSalesAccounts.RemoveRange(old.Where(x => !ids.Contains(x.UserId)));
+        foreach (var id in ids.Except(old.Select(x => x.UserId)))
+            project.SalesAccounts.Add(new() { UserId = id, CreatedAt = DateTime.UtcNow });
+        return true;
     }
     public Task<FileAttachment?> GetFileAsync(ulong projectId, ulong fileId, CancellationToken ct) => db.FileAttachments
         .FirstOrDefaultAsync(f => f.Id == fileId && f.OwnerProjectId == projectId && f.AccessScope == FileAccessScope.PROJECT_PRIVATE, ct);
-    public void AddAddendum(ProjectContractAddendum item) => db.ProjectContractAddenda.Add(item);
-    public void AddSow(ProjectSow item) => db.ProjectSows.Add(item);
-    public void AddVersion(ProjectSowVersion item) => db.ProjectSowVersions.Add(item);
-    public void AddAcceptance(ProjectAcceptance item) => db.ProjectAcceptances.Add(item);
-    public void DeleteAddendum(ProjectContractAddendum item) => db.ProjectContractAddenda.Remove(item);
-    public void DeleteSow(ProjectSow item) => db.ProjectSows.Remove(item);
-    public void DeleteVersion(ProjectSowVersion item) => db.ProjectSowVersions.Remove(item);
-    public void DeleteAcceptance(ProjectAcceptance item) => db.ProjectAcceptances.Remove(item);
-    public void RemoveAddendumPhase(ProjectContractAddendumPhase item) => db.ProjectContractAddendumPhases.Remove(item);
-    public void RemoveSowPhase(ProjectSowVersionPhase item) => db.ProjectSowVersionPhases.Remove(item);
-    public void RemoveAcceptancePhase(ProjectAcceptancePhase item) => db.ProjectAcceptancePhases.Remove(item);
-    public void RemoveAcceptancePhaseSow(ProjectAcceptancePhaseSow item) => db.ProjectAcceptancePhaseSows.Remove(item);
-    public void RemoveAcceptanceAddendum(ProjectAcceptanceAddendum item) => db.ProjectAcceptanceAddenda.Remove(item);
-    public void RemoveContractFile(ProjectContractFile item) => db.ProjectContractFiles.Remove(item);
-    public void RemoveAddendumFile(ProjectAddendumFile item) => db.ProjectAddendumFiles.Remove(item);
-    public void RemoveSowFile(ProjectSowVersionFile item) => db.ProjectSowVersionFiles.Remove(item);
-    public void RemoveAcceptanceFile(ProjectAcceptanceFile item) => db.ProjectAcceptanceFiles.Remove(item);
+    public Task<bool> IsAttachedFileAsync(ulong projectId, ulong fileId, CancellationToken ct) =>
+        db.ProjectDocuments.AnyAsync(d => d.ProjectId == projectId && d.FileAttachmentId == fileId, ct);
+    public Task<ProjectDocument?> GetDocumentAsync(ulong projectId, ulong id, bool tracked, CancellationToken ct) =>
+        (tracked ? db.ProjectDocuments.AsTracking() : db.ProjectDocuments.AsNoTracking())
+        .Include(d => d.File).FirstOrDefaultAsync(d => d.ProjectId == projectId && d.Id == id, ct);
+    public Task<ProjectDocumentUploadBatch?> GetUploadBatchAsync(ulong projectId, Guid operationId, CancellationToken ct) => db.ProjectDocumentUploadBatches.AsNoTracking().FirstOrDefaultAsync(b => b.ProjectId == projectId && b.OperationId == operationId, ct);
+    public void AddUploadBatch(ProjectDocumentUploadBatch batch) => db.ProjectDocumentUploadBatches.Add(batch);
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+    public void RemoveDocument(ProjectDocument document) => db.ProjectDocuments.Remove(document);
 }

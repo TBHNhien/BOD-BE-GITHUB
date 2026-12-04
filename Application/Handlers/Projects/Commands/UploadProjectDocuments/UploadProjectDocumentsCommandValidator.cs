@@ -9,6 +9,7 @@ public class UploadProjectDocumentsCommandValidator : AbstractValidator<UploadPr
 {
     public UploadProjectDocumentsCommandValidator()
     {
+        RuleFor(x => x.OperationId).NotEmpty();
         RuleFor(x => x.ProjectId).InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.ExpectedProjectRevision).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Files).NotNull().Must(x => x is { Count: > 0 and <= 10 });

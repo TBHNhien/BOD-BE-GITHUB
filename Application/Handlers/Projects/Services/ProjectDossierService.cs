@@ -1,5 +1,5 @@
 using Application.Common.Constants;
-using System.Net;
+using Application.Common.Helpers;
 using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -8,150 +8,215 @@ using Application.Interfaces.Services;
 using Domain.Entities.Business;
 using Domain.Enums;
 using Domain.Exceptions;
+using FluentValidation;
 
 namespace Application.Handlers.Projects.Services;
 
-public partial class ProjectDossierService(
-    IProjectDossierRepository dossier,
-    IProjectRepository projects,
-    IUnitOfWork unitOfWork,
-    ICurrentUserService currentUser,
-    IDateTimeService clock,
-    ICurrentOperationService operation,
-    ProjectFinanceRollup rollup,
-    IPolicyRepository policies)
+public partial class ProjectDossierService(IProjectDossierRepository dossier, IProjectRepository projects,
+    IUnitOfWork unitOfWork, ICurrentUserService currentUser, IDateTimeService clock,
+    ICurrentOperationService operation, ProjectFinanceRollup rollup, IPolicyRepository policies)
 {
-    private const decimal MaxAmount = 99_999_999_999_999_999.99m;
-    private DateOnly Today => DateOnly.FromDateTime(clock.SeaNow);
+    public DateOnly Today => DateOnly.FromDateTime(clock.SeaNow);
     private DateTime Now => ProjectFinanceRollup.ToDatabaseTime(clock.UtcNow);
-    private static ProjectDossierException Conflict(string message) => new(409, message);
     private static ProjectDossierException Invalid(string message) => new(400, message);
-    private static ProjectDossierException Missing(string message) => new(404, message);
-    private static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    private static string? Number(string? value) => Text(value)?.ToUpperInvariant();
-
-    private Task<ProjectDossierMutationResponse> ExecuteAsync(ProjectDossierMutation request,
-        Func<ProjectDossierState, ulong, CancellationToken, Task<ProjectDossierMutationResponse>> action, CancellationToken ct) =>
-        unitOfWork.ExecuteInTransactionAsync(async token =>
-        {
-            if (currentUser.UserId is not { } actor || !await dossier.UserExistsAsync(actor, token))
-                throw new ProjectDossierException(401, MessageConstants.ProjectDossier.UpdatingUserNotIdentified);
-            if (await projects.GetForUpdateAsync(request.ProjectId, false, false, token) == null)
-                throw Missing(MessageConstants.ProjectDossier.ProjectNotFound);
-            var state = (await dossier.LoadAsync(request.ProjectId, true, token))!;
-            CheckRevision(state, request.ExpectedProjectRevision);
-            if (request is ProjectDocumentActionRequest actionRequest &&
-                (actionRequest.ReopenProject || actionRequest.ReopenPhaseIds.Count > 0))
-            {
-                await RequirePermissionAsync(Application.Common.Constants.Permissions.Project.DocumentCorrect);
-                await RequirePermissionAsync(Application.Common.Constants.Permissions.Project.Update);
-            }
-            if (request is ProjectDocumentActionRequest { Allocations: not null })
-                await RequirePermissionAsync(Application.Common.Constants.Permissions.Project.Update);
-            operation.ChangeSetId ??= Guid.NewGuid();
-            var result = await action(state, actor, token);
-            if (Text(request.Reason) != null) state.Project.LastChangeReason = Text(request.Reason);
-            state.Project.Revision++;
-            await dossier.SaveAsync(token);
-            return result with { ProjectRevision = state.Project.Revision };
-        }, cancellationToken: ct);
-
-    private async Task RequirePermissionAsync(string code)
+    public async Task RequirePermissionAsync(string code)
     {
-        if (currentUser.IsSuperAdministrator) return;
-        if (currentUser.UserId is not { } id || !(await policies.GetAllPoliciesByUserId(id)).Contains(code))
+        if (!currentUser.IsSuperAdministrator && (currentUser.UserId is not { } id ||
+            !(await policies.GetAllPoliciesByUserId(id)).Contains(code)))
             throw new ProjectDossierException(403, MessageConstants.ProjectDossier.CorrectionPermissionRequired);
     }
-
-    private static void CheckRevision(ProjectDossierState state, long expected)
+    private async Task<ulong> ActorAsync(CancellationToken ct) => currentUser.UserId is { } id &&
+        await dossier.UserExistsAsync(id, ct) ? id : throw new ProjectDossierException(401, MessageConstants.User.NotFound);
+    public void CheckReportDate(DateOnly? date)
     {
-        if (state.Project.Revision != expected)
-            throw Conflict(MessageConstants.ProjectDossier.ProjectUpdatedReload);
+        if (date == null || date > Today) throw Invalid(MessageConstants.ProjectDossier.ReportDateRequired);
     }
-    private static ProjectContract Contract(ProjectDossierState s) => s.Contract ?? throw Conflict(MessageConstants.ProjectDossier.MainContractRequired);
-    private ProjectContractTerms Terms(ProjectDossierState s, DateOnly? date = null) =>
-        ProjectContractTerms.Resolve(Contract(s), s.Addenda, date ?? Today);
-    private static ProjectContractAddendum Addendum(ProjectDossierState s, ulong id) =>
-        s.Addenda.SingleOrDefault(a => a.Id == id) ?? throw Missing(MessageConstants.ProjectDossier.AddendumNotFound);
-    private static ProjectSow Sow(ProjectDossierState s, ulong id) =>
-        s.Sows.SingleOrDefault(a => a.Id == id) ?? throw Missing(MessageConstants.ProjectDossier.SowNotFound);
-    private static ProjectSowVersion Version(ProjectDossierState s, ulong id, ulong? sowId = null) =>
-        s.Sows.Where(a => sowId == null || a.Id == sowId).SelectMany(a => a.Versions).SingleOrDefault(a => a.Id == id)
-        ?? throw Missing(MessageConstants.ProjectDossier.SowVersionNotFound);
-    private static ProjectAcceptance Acceptance(ProjectDossierState s, ulong id) =>
-        s.Acceptances.SingleOrDefault(a => a.Id == id) ?? throw Missing(MessageConstants.ProjectDossier.AcceptanceNotFound);
-    private static ProjectPhase Phase(ProjectDossierState s, ulong id) =>
-        s.Phases.SingleOrDefault(a => a.Id == id) ?? throw Missing(MessageConstants.ProjectDossier.PhaseNotFound);
-
-    private async Task CheckOwnerAsync(ulong? id, CancellationToken ct)
-    {
-        if (id.HasValue && !await dossier.UserExistsAsync(id.Value, ct)) throw Invalid(MessageConstants.ProjectDossier.OwnerNotFound);
-    }
-    private async Task CheckNumberAsync(ProjectDocumentKind kind, ProjectDossierState s, string? value, ulong? except, CancellationToken ct)
-    {
-        var normalized = Number(value);
-        if (normalized != null && await dossier.NumberExistsAsync(kind, s.Project.Id, normalized, except, ct))
-            throw Conflict(MessageConstants.ProjectDossier.DocumentNumberUsed);
-    }
-    private static void CheckNumberRequired(string? value)
-    {
-        if (Text(value) == null) throw Invalid(MessageConstants.ProjectDossier.DocumentNumberRequired);
-    }
-    private static void Draft(ProjectDocumentStatus status)
-    {
-        if (status != ProjectDocumentStatus.DRAFT) throw Conflict(MessageConstants.ProjectDossier.DraftDocumentRequired);
-    }
-    private static void Draft(ProjectSowVersionStatus status)
-    {
-        if (status != ProjectSowVersionStatus.DRAFT) throw Conflict(MessageConstants.ProjectDossier.DraftSowVersionRequired);
-    }
-    private static void CanSign(ProjectDocumentStatus status)
-    {
-        if (status is not (ProjectDocumentStatus.DRAFT or ProjectDocumentStatus.PENDING_SIGNATURE))
-            throw Conflict(MessageConstants.ProjectDossier.DocumentCannotBeSigned);
-    }
-    private void SignedDate(DateOnly? value)
-    {
-        if (value == null || value > Today) throw Invalid(MessageConstants.ProjectDossier.SignedDateInvalid);
-    }
-    private static void Evidence(bool hasFile, string? reason)
-    {
-        if (!hasFile && Text(reason) == null) throw Invalid(MessageConstants.ProjectDossier.EvidenceRequired);
-    }
-    private static void Amount(decimal? value, string name, bool signed = false)
-    {
-        if (value is { } x && ((!signed && x < 0) || Math.Abs(x) > MaxAmount || decimal.Round(x, 2) != x))
-            throw Invalid(MessageConstants.ProjectDossier.AmountInvalid(name));
-    }
-    private void ValidateTerms(ProjectDossierState s)
-    {
-        // Validate every known effective boundary as well as today, including future reductions.
-        foreach (var date in s.Addenda.Where(a => a.Status == ProjectDocumentStatus.SIGNED && a.EffectiveDate.HasValue)
-                     .Select(a => a.EffectiveDate!.Value).Append(Today).Append(Contract(s).SignedDate ?? Today).Distinct())
+    public Task<ProjectDossierMutationResponse> ExecuteAsync(ProjectDossierMutation request,
+        Func<Project, CancellationToken, Task<(ulong Id, string Status, object? Details)>> action, CancellationToken ct) =>
+        unitOfWork.ExecuteInTransactionAsync<ProjectDossierMutationResponse>(async token =>
         {
-            var terms = Terms(s, date);
-            Amount(terms.ContractValue, MessageConstants.ProjectDossier.AdjustedContractValueLabel);
-            Amount(terms.TaxAmount, MessageConstants.ProjectDossier.AdjustedTaxAmountLabel);
-            var accepted = ActiveAcceptances(s).Where(a => a.AcceptanceDate <= date).SelectMany(a => a.Phases).Sum(p => p.AcceptedValue ?? 0);
-            if (accepted > terms.ContractValue) throw Conflict(MessageConstants.ProjectDossier.ContractBelowAcceptedValue);
-        }
-    }
-    private static List<ProjectAcceptance> ActiveAcceptances(ProjectDossierState s)
-    {
-        var signed = s.Acceptances.Where(a => a.Status == ProjectDocumentStatus.SIGNED).ToList();
-        var replaced = signed.Where(a => a.ReplacesAcceptanceId.HasValue).Select(a => a.ReplacesAcceptanceId!.Value).ToHashSet();
-        return signed.Where(a => !replaced.Contains(a.Id)).ToList();
-    }
-    private static decimal Accepted(ProjectDossierState s, ulong phaseId) => ActiveAcceptances(s)
-        .SelectMany(a => a.Phases).Where(p => p.PhaseId == phaseId).Sum(p => p.AcceptedValue ?? 0);
+            await ActorAsync(token);
+            var root = await projects.GetForUpdateAsync(request.ProjectId, false, false, token)
+                ?? throw new ProjectDossierException(404, MessageConstants.Project.NotFound);
+            ProjectRevisionGuard.Check(root, request.ExpectedProjectRevision);
+            var project = (await dossier.LoadAsync(root.Id, true, token))!;
+            operation.ChangeSetId ??= Guid.NewGuid();
+            var result = await action(project, token);
+            project.Revision++;
+            if (!string.IsNullOrWhiteSpace(request.Reason)) project.LastChangeReason = request.Reason.Trim();
+            await dossier.SaveAsync(token);
+            return new(result.Id, project.Revision, result.Status, result.Details);
+        }, cancellationToken: ct);
 
-    private static void RequireOpenProject(ProjectDossierState s)
+    public async Task ApplyProjectGroupsAsync(Project project, ProjectWriteRequest r, CancellationToken ct)
     {
-        if (s.Project.Status is nameof(ProjectStatus.ACCEPTED) or nameof(ProjectStatus.CANCELLED))
-            throw Conflict(MessageConstants.ProjectDossier.ReopenForScopeRequired);
+        await ActorAsync(ct);
+        operation.ChangeSetId ??= Guid.NewGuid();
+        if (r.Products != null && !await projects.SyncImplementationProductsAsync(project.Id, r.Products, ct))
+            throw Invalid(MessageConstants.Product.NotFound);
+        if (r.SalesUserIds != null && !await dossier.SyncSalesAsync(project, r.SalesUserIds, ct))
+            throw Invalid(MessageConstants.User.NotFound);
+        if (r.Contract != null) await ApplyContractAsync(project, r.Contract, ct);
+        if (r.ProgressReport != null) await ApplyProgressAsync(project, r.ProgressReport, ct);
     }
-    private static void RequireReason(string? reason)
+    public async Task ApplyContractAsync(Project p, ProjectContractRequest r, CancellationToken ct)
     {
-        if (Text(reason) == null) throw Invalid(MessageConstants.ProjectDossier.CorrectionReasonRequired);
+        await new ProjectContractRequestValidator().ValidateAndThrowAsync(r, ct);
+        if (r.Currency != null && r.Currency != p.Currency) throw Invalid(MessageConstants.Project.ContractCurrencyLocked);
+        if (r.OwnerUserId.HasValue && !await dossier.UserExistsAsync(r.OwnerUserId.Value, ct)) throw Invalid(MessageConstants.User.NotFound);
+        var actor = await ActorAsync(ct);
+        p.Contract ??= new ProjectContract { Id = p.Id, Project = p, Currency = p.Currency, Status = ProjectContractStatus.DRAFT };
+        var c = p.Contract;
+        if (r.ContractValueSpecified || r.TaxAmountSpecified)
+        {
+            CheckReportDate(r.ValueAsOfDate);
+            var previous = ProjectContractTerms.Resolve(c, r.ValueAsOfDate!.Value);
+            if (c.ValueReports.Count > 0 && (r.ValueAsOfDate < Today || r.ContractValueSpecified && r.ContractValue < previous.ContractValue))
+            {
+                await RequirePermissionAsync(Permissions.Project.DocumentCorrect);
+                if (string.IsNullOrWhiteSpace(r.Reason)) throw Invalid(MessageConstants.ProjectDossier.CorrectionReasonRequired);
+            }
+            c.ValueReports.Add(new()
+            {
+                ProjectId = p.Id,
+                ReportDate = r.ValueAsOfDate.Value,
+                RecordedAt = Now,
+                ContractValue = r.ContractValue,
+                TaxAmount = r.TaxAmount,
+                ChangedFields = new[] { r.ContractValueSpecified ? nameof(r.ContractValue) : null,
+                    r.TaxAmountSpecified ? nameof(r.TaxAmount) : null }.OfType<string>().ToArray(),
+                Currency = p.Currency,
+                CreatedByUserId = actor,
+                ProjectRevision = p.Revision + 1,
+                ChangeSetId = operation.ChangeSetId,
+                Reason = r.Reason
+            });
+            await dossier.SaveAsync(ct);
+            var current = ProjectContractTerms.Resolve(c, Today);
+            c.ContractValue = current.ContractValue; c.TaxAmount = current.TaxAmount;
+        }
+        r.ApplyTo(c);
     }
+    public Task<ProjectDossierMutationResponse> UpdateFinanceAsync(ProjectFinanceUpdateRequest r, CancellationToken ct) =>
+        ExecuteAsync(r, async (p, token) =>
+        {
+            var phase = p.Phases.SingleOrDefault(x => x.Id == r.PhaseId)
+                ?? throw new ProjectDossierException(404, MessageConstants.Project.PhaseNotFound);
+            var f = await ApplyFinanceAsync(p, phase, r, token);
+            return (f.Id, "RECORDED", new { phaseId = phase.Id });
+        }, ct);
+    public async Task<ProjectPhaseFinance> ApplyFinanceAsync(Project p, ProjectPhase phase, ProjectFinanceUpdateRequest r, CancellationToken ct)
+    {
+        await RequirePermissionAsync(Permissions.Project.FinanceUpdate);
+        r.ProjectId = p.Id; r.PhaseId = phase.Id;
+        await new ProjectFinanceUpdateValidator().ValidateAndThrowAsync(r, ct); CheckReportDate(r.ReportDate);
+        var actor = await ActorAsync(ct);
+        var previous = ProjectFinancials.Phase(phase, r.ReportDate!.Value);
+        var f = new ProjectPhaseFinance
+        {
+            ProjectId = p.Id,
+            PhaseId = phase.Id,
+            Currency = p.Currency,
+            ReportDate = r.ReportDate.Value,
+            RecordedAt = Now,
+            CreatedByUserId = actor,
+            LastManualUpdatedAt = Now,
+            LastManualUpdatedByUserId = actor,
+            ProjectRevision = p.Revision + 1,
+            ChangeSetId = operation.ChangeSetId,
+            UpdateOrigin = ProjectFinanceUpdateOrigin.MANUAL,
+            Notes = r.Notes,
+            ChangedFields = r.ChangedFields
+        };
+        foreach (var name in r.ChangedFields)
+        {
+            var value = (decimal?)typeof(ProjectFinanceUpdateRequest).GetProperty(name)!.GetValue(r);
+            if (previous != null && name is not (nameof(f.BudgetCost) or nameof(f.EstimatedRemainingCost)) &&
+                value < ProjectFinancials.Metrics[name](previous) && string.IsNullOrWhiteSpace(r.Notes))
+                throw Invalid(MessageConstants.ProjectDossier.CorrectionReasonRequired);
+            ProjectFinancials.Set(f, name, value);
+        }
+        phase.Finances.Add(f);
+        await rollup.RefreshAsync(p, ct);
+        await dossier.SaveAsync(ct);
+        return f;
+    }
+    public Task<ProjectDossierMutationResponse> SaveFinancialDetailsAsync(ProjectFinancialDetailsRequest r, CancellationToken ct) =>
+        ExecuteAsync(r, async (p, token) =>
+        {
+            await RequirePermissionAsync(Permissions.Project.FinanceUpdate); var actor = await ActorAsync(token);
+            if (r.CostBreakdown == null && r.AccountsReceivable == null) throw Invalid(MessageConstants.ProjectDossier.FinancialGroupRequired);
+            if (r.CostBreakdown is { } cost)
+            {
+                CheckReportDate(cost.ReportDate);
+                var items = cost.Items.ToDictionary(x => x.Category, x => x.Amount);
+                p.CostBreakdowns.Add(new()
+                {
+                    ProjectId = p.Id,
+                    ReportDate = cost.ReportDate!.Value,
+                    RecordedAt = Now,
+                    Personnel = items.GetValueOrDefault("PERSONNEL"),
+                    InfraCloud = items.GetValueOrDefault("INFRA_CLOUD"),
+                    EquipmentIot = items.GetValueOrDefault("EQUIPMENT_IOT"),
+                    Outsource = items.GetValueOrDefault("OUTSOURCE"),
+                    Operations = items.GetValueOrDefault("OPERATIONS"),
+                    Other = items.GetValueOrDefault("OTHER"),
+                    Currency = p.Currency,
+                    CreatedByUserId = actor,
+                    ProjectRevision = p.Revision + 1,
+                    ChangeSetId = operation.ChangeSetId,
+                    Notes = cost.Notes
+                });
+            }
+            if (r.AccountsReceivable is { } ar)
+            {
+                CheckReportDate(ar.ReportDate);
+                p.ARReports.Add(new()
+                {
+                    ProjectId = p.Id,
+                    ReportDate = ar.ReportDate!.Value,
+                    RecordedAt = Now,
+                    Amount = ar.Amount,
+                    Currency = p.Currency,
+                    CreatedByUserId = actor,
+                    ProjectRevision = p.Revision + 1,
+                    ChangeSetId = operation.ChangeSetId,
+                    Notes = ar.Notes
+                });
+            }
+            return (p.Id, "RECORDED", null);
+        }, ct);
+    public Task<ProjectDossierMutationResponse> SaveDocumentAsync(ProjectDocumentRequest r, ulong? documentId, CancellationToken ct) =>
+        ExecuteAsync(r, async (p, token) =>
+        {
+            var document = documentId.HasValue ? p.Documents.SingleOrDefault(d => d.Id == documentId)
+                ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.DocumentNotFound) : null;
+            var fileId = r.FileAttachmentId ?? document?.FileAttachmentId;
+            if (!fileId.HasValue) throw Invalid(MessageConstants.ProjectDossier.DocumentFileRequired);
+            var file = await dossier.GetFileAsync(p.Id, fileId.Value, token)
+                ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectFileNotFound);
+            if (document != null && document.FileAttachmentId != file.Id) throw Invalid(MessageConstants.ProjectDossier.DocumentFileImmutable);
+            var type = r.Type ?? document?.Type ?? throw Invalid(MessageConstants.ProjectDossier.DocumentTypeRequired);
+            var phaseId = r.Specifies(nameof(r.PhaseId)) ? r.PhaseId : document?.PhaseId;
+            if (phaseId.HasValue && (type != ProjectDocumentType.ACCEPTANCE || !p.Phases.Any(x => x.Id == phaseId && !x.IsGeneralFinance)))
+                throw Invalid(MessageConstants.ProjectDossier.DocumentPhaseInvalid);
+            if (p.Documents.Any(d => d.FileAttachmentId == file.Id && d.Id != documentId))
+                throw new ProjectDossierException(409, MessageConstants.ProjectDossier.FileAlreadyAttached);
+            document ??= new ProjectDocument { ProjectId = p.Id, FileAttachmentId = file.Id, DisplayName = file.FileName };
+            if (document.Id == 0) p.Documents.Add(document);
+            document.Type = type; document.PhaseId = phaseId;
+            if (r.Specifies(nameof(r.DisplayName))) document.DisplayName = string.IsNullOrWhiteSpace(r.DisplayName) ? file.FileName : r.DisplayName.Trim();
+            if (r.Specifies(nameof(r.DocumentStatus))) document.DocumentStatus = r.DocumentStatus;
+            if (r.Specifies(nameof(r.DocumentDate))) document.DocumentDate = r.DocumentDate;
+            if (r.Specifies(nameof(r.Notes))) document.Notes = r.Notes;
+            await dossier.SaveAsync(token);
+            return (document.Id, "SAVED", null);
+        }, ct);
+    public Task<ProjectDossierMutationResponse> DeleteDocumentAsync(ProjectDossierMutation r, ulong documentId, CancellationToken ct) =>
+        ExecuteAsync(r, async (p, token) =>
+        {
+            var document = p.Documents.SingleOrDefault(d => d.Id == documentId) ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.DocumentNotFound);
+            dossier.RemoveDocument(document); await Task.CompletedTask;
+            return (document.Id, "REMOVED", null);
+        }, ct);
 }

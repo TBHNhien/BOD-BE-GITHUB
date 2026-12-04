@@ -15,6 +15,13 @@ public record ProjectLookupsResponse(
     string[] ScheduleStatuses,
     List<ProjectCustomerResponse> Customers,
     string[] ProjectPhaseStatuses,
-    string[] ProjectContractStatuses);
+    string[] ProjectContractStatuses)
+{
+    public List<ProjectManagerOption> SalesAccounts => Managers;
+    public List<ProjectProductOption> Products { get; init; } = [];
+    public string[] DocumentTypes => Enum.GetNames<Domain.Entities.Business.ProjectDocumentType>();
+    public string ProductRelationType => "IMPLEMENTATION";
+}
+public record ProjectProductOption(ulong Id, string Code, string Name);
 
 public record ProjectManagerOption(ulong Id, string Name);

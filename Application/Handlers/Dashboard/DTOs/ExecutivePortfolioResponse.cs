@@ -13,7 +13,6 @@ public class ExecutivePortfolioResponse
 public class ProjectPortfolioSummaryDto
 {
     public decimal? TotalPipelineRevenue { get; set; }
-    public decimal? AcceptedRevenue { get; set; }
     public int AtRiskCount { get; set; }
     public int DelayedCount { get; set; }
     public int OnTrackCount { get; set; }
@@ -28,7 +27,6 @@ public class ProjectPortfolioCurrencyDto
 {
     public string Currency { get; set; } = "VND";
     public decimal? ContractValue { get; set; }
-    public decimal? AcceptedValue { get; set; }
     public int ProjectCount { get; set; }
 }
 
@@ -40,10 +38,10 @@ public class ProjectPortfolioItemDto
     public string IndustryName { get; set; } = string.Empty; // e.g. "Enterprise", "Product Lab"
     public decimal? ContractRevenue { get; set; }
     public string Currency { get; set; } = "VND";
-    public decimal ProgressPercent { get; set; }
+    public decimal? ProgressPercent { get; set; }
     public string ScheduleStatus { get; set; } = string.Empty; // e.g. "ON_TRACK", "AT_RISK", "DELAYED", "NOT_ASSESSED"
     public string Status { get; set; } = string.Empty; // e.g. "PLANNED", "IN_PROGRESS", "ON_HOLD", "ACCEPTED", "CANCELLED"
-    public DateOnly StartDate { get; set; }
+    public DateOnly? StartDate { get; set; }
 }
 
 public class SaasProductItemDto
@@ -51,8 +49,8 @@ public class SaasProductItemDto
     public ulong Id { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
-    public decimal Arr { get; set; } // Annual Recurring Revenue (ARR)
-    public decimal GrowthPercent { get; set; } // Growth percentage e.g. +22%, +18%
+    public decimal? Arr { get; set; } // Annual Recurring Revenue (ARR)
+    public decimal? GrowthPercent { get; set; } // Growth percentage e.g. +22%, +18%
     public int CustomerCount { get; set; } // Customer count calculated in DTO
 }
 

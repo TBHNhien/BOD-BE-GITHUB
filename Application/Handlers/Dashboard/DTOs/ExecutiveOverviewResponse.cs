@@ -71,7 +71,7 @@ public class SaasProductKpiDto
 {
     public int TotalCount { get; set; }
     public int RevenueGeneratingCount { get; set; }
-    public decimal GrowthPercent { get; set; }
+    public decimal? GrowthPercent { get; set; }
 }
 
 public class PartnerKpiDto
