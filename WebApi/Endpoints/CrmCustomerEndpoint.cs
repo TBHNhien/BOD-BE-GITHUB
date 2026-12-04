@@ -83,6 +83,7 @@ public class CrmCustomerEndpoint : IEndpoint
         [FromQuery] ulong? industryId = null,
         [FromQuery] ulong? ownerUserId = null,
         [FromQuery] string? status = null,
+        [FromQuery] bool? isCustomer = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = AppConstants.DefaultPageSize)
     {
@@ -93,6 +94,7 @@ public class CrmCustomerEndpoint : IEndpoint
             IndustryId = industryId,
             OwnerUserId = ownerUserId,
             Status = status,
+            IsCustomer = isCustomer,
             Page = page,
             PageSize = pageSize
         }, cancellationToken);

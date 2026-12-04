@@ -58,3 +58,20 @@ public class ConvertCrmLeadResultDto
     public string Stage { get; set; } = nameof(CrmPipelineStage.DISCOVERY);
     public string WorkflowStep { get; set; } = nameof(CrmWorkflowStep.QUALIFY);
 }
+
+public class ConvertCrmLeadToCustomerResultDto
+{
+    public ulong LeadId { get; set; }
+    public string LeadCode { get; set; } = string.Empty;
+    public ulong OpportunityId { get; set; }
+    public string OpportunityCode { get; set; } = string.Empty;
+    public string OpportunityName { get; set; } = string.Empty;
+    public string Stage { get; set; } = nameof(CrmPipelineStage.CLOSED_WON);
+    public ulong PartnerId { get; set; }
+    public string PartnerCode { get; set; } = string.Empty;
+    public string PartnerName { get; set; } = string.Empty;
+    public bool PartnerCreated { get; set; }
+    public ulong? ProjectId { get; set; }
+    public decimal FinalValue { get; set; }
+    public DateOnly ClosedAt { get; set; }
+}

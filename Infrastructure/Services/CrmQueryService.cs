@@ -282,7 +282,9 @@ public class CrmQueryService(
         var yearStart = new DateOnly(year, 1, 1);
         var yearEnd = new DateOnly(year, 12, 31);
 
-        var baseQuery = dbContext.Partners.AsNoTracking().Where(p => p.IsCustomer);
+        var baseQuery = dbContext.Partners.AsNoTracking().AsQueryable();
+        if (query.IsCustomer.HasValue)
+            baseQuery = baseQuery.Where(p => p.IsCustomer == query.IsCustomer.Value);
         if (query.IndustryId.HasValue)
             baseQuery = baseQuery.Where(p => p.IndustryId == query.IndustryId.Value);
         if (query.OwnerUserId.HasValue)
@@ -372,6 +374,7 @@ public class CrmQueryService(
                 Code = p.Code,
                 Name = p.Name,
                 PartnerType = p.PartnerType,
+                IsCustomer = p.IsCustomer,
                 TaxCode = p.TaxCode,
                 ContactName = p.ContactName,
                 Email = p.Email,

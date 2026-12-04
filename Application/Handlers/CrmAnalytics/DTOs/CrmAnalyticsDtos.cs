@@ -54,6 +54,7 @@ public class CrmCustomerPortfolioItemDto
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string PartnerType { get; set; } = string.Empty;
+    public bool IsCustomer { get; set; }
     public string? TaxCode { get; set; }
     public string? ContactName { get; set; }
     public string? Email { get; set; }
