@@ -1,6 +1,7 @@
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Dashboard.DTOs;
+using Application.Handlers.Dashboard.Queries.GetExecutiveCustomerSegments;
 using Application.Handlers.Dashboard.Queries.GetExecutiveHrOverview;
 using Application.Handlers.Dashboard.Queries.GetExecutiveManualEntries;
 using Application.Handlers.Dashboard.Queries.GetExecutiveOverview;
@@ -60,6 +61,15 @@ public class DashboardEndpoint : IEndpoint
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
+        group.MapGet("/customer-segments", GetExecutiveCustomerSegmentsAsync)
+            .RequireAuthorization(Permissions.Dashboard.ExecutiveRead)
+            .WithName("GetExecutiveCustomerSegments")
+            .WithSummary("Get customer distribution by business segment")
+            .WithDescription("Count distinct customers across Project and SaaS (saas_subscriptions) and distinct provinces for Digital Transformation.")
+            .Produces<AppResponse<ExecutiveCustomerSegmentsResponse>>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
         return endpoint;
     }
 
@@ -94,6 +104,15 @@ public class DashboardEndpoint : IEndpoint
 
     private static async Task<IResult> GetExecutiveHrOverviewAsync(
         [AsParameters] GetExecutiveHrOverviewQuery query,
+        IMediator mediator,
+        HttpContext context)
+    {
+        var result = await mediator.Send(query);
+        return result.ToResult(context);
+    }
+
+    private static async Task<IResult> GetExecutiveCustomerSegmentsAsync(
+        [AsParameters] GetExecutiveCustomerSegmentsQuery query,
         IMediator mediator,
         HttpContext context)
     {
