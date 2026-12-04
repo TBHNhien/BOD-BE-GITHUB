@@ -63,6 +63,9 @@ public static class MonthlyMetricCatalog
         new("deptTK", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("deptVH", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("deptTC", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("levelExecutive", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("levelManager", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("levelStaff", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
 
         new("plannedHires", MonthlyMetricSection.HIRING_PLAN, MonthlyMetricKind.Flow, 0m, 100_000m),
 
