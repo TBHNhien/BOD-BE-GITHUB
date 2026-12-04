@@ -31,9 +31,9 @@ public class UpdateProjectStatusCommandHandler(IProjectRepository projectReposit
             {
                 if (!currentUser.IsSuperAdministrator && (currentUser.UserId is not { } actor ||
                     !(await policies.GetAllPoliciesByUserId(actor)).Contains(Permissions.Project.DocumentCorrect)))
-                    throw new Domain.Exceptions.ProjectDossierException(403, "Cần quyền điều chỉnh hồ sơ để thay đổi trạng thái dự án đã đóng.");
+                    throw new Domain.Exceptions.ProjectDossierException(403, MessageConstants.ProjectDossier.ClosedProjectCorrectionPermission);
                 if (string.IsNullOrWhiteSpace(request.Reason))
-                    throw new Domain.Exceptions.ProjectDossierException(400, "Cần lý do mở lại hoặc điều chỉnh dự án đã đóng.");
+                    throw new Domain.Exceptions.ProjectDossierException(400, MessageConstants.ProjectDossier.ClosedProjectReasonRequired);
                 project.LastChangeReason = request.Reason.Trim();
                 project.ActualEndDate = null;
             }

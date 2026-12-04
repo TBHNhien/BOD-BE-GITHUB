@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Handlers.FileAttachments.Queries;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Services;
@@ -11,10 +12,10 @@ public class DownloadProjectDocumentQueryHandler(IProjectRepository projects, IP
 {
     public async Task<DownloadFileResponse> Handle(DownloadProjectDocumentQuery request, CancellationToken ct)
     {
-        if (!await projects.AnyAsync(p => p.Id == request.ProjectId, ct)) throw new ProjectDossierException(404, "Không tìm thấy dự án.");
-        var file = await dossier.GetFileAsync(request.ProjectId, request.FileId, ct) ?? throw new ProjectDossierException(404, "Không tìm thấy file trong dự án.");
+        if (!await projects.AnyAsync(p => p.Id == request.ProjectId, ct)) throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectNotFound);
+        var file = await dossier.GetFileAsync(request.ProjectId, request.FileId, ct) ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectFileNotFound);
         var stream = await storage.GetFileStreamAsync(file, ct);
-        if (stream == Stream.Null) throw new ProjectDossierException(404, "Không tìm thấy nội dung file.");
+        if (stream == Stream.Null) throw new ProjectDossierException(404, MessageConstants.ProjectDossier.FileContentNotFound);
         return new() { Stream = stream, FileName = file.FileName, ContentType = file.ContentType, Size = file.Size };
     }
 }

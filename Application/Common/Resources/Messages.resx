@@ -1664,4 +1664,799 @@
   <data name="Partner_PrimaryCustomerInUse" xml:space="preserve">
     <value>Đối tác đang là khách hàng chính của một dự án chưa xóa.</value>
   </data>
+  <data name="ProjectDossier_PhaseOwnerNotFound" xml:space="preserve">
+    <value>Người phụ trách giai đoạn không tồn tại.</value>
+  </data>
+  <data name="ProjectDossier_ReopenForProgressRequired" xml:space="preserve">
+    <value>Cần mở lại dự án trước khi thay đổi báo cáo tiến độ.</value>
+  </data>
+  <data name="ProjectDossier_UsePhaseAcceptanceAction" xml:space="preserve">
+    <value>Dùng nghiệp vụ nghiệm thu giai đoạn theo BBNT đã ký.</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptanceDateReadOnly" xml:space="preserve">
+    <value>Ngày nghiệm thu lấy từ BBNT hoàn tất, không sửa trực tiếp.</value>
+  </data>
+  <data name="ProjectDossier_ClosedProjectCorrectionPermission" xml:space="preserve">
+    <value>Cần quyền điều chỉnh hồ sơ để thay đổi trạng thái dự án đã đóng.</value>
+  </data>
+  <data name="ProjectDossier_ClosedProjectReasonRequired" xml:space="preserve">
+    <value>Cần lý do mở lại hoặc điều chỉnh dự án đã đóng.</value>
+  </data>
+  <data name="ProjectDossier_ProjectNotFound" xml:space="preserve">
+    <value>Không tìm thấy dự án.</value>
+  </data>
+  <data name="ProjectDossier_ProjectChangedReload" xml:space="preserve">
+    <value>Dự án đã thay đổi; cần tải lại.</value>
+  </data>
+  <data name="ProjectDossier_UpdaterNotIdentified" xml:space="preserve">
+    <value>Không xác định người cập nhật.</value>
+  </data>
+  <data name="ProjectDossier_UploadFileInvalid" xml:space="preserve">
+    <value>File không hợp lệ; tối đa 20 MB mỗi file.</value>
+  </data>
+  <data name="ProjectDossier_OfficeFileInvalid" xml:space="preserve">
+    <value>Nội dung file Office không hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_ContractDedicatedActionsRequired" xml:space="preserve">
+    <value>Hợp đồng đã xác nhận được điều chỉnh qua nghiệp vụ riêng. Dùng /contract/sign để ghi nhận ký.</value>
+  </data>
+  <data name="ProjectDossier_ContractOwnerNotFound" xml:space="preserve">
+    <value>Người phụ trách hợp đồng không tồn tại.</value>
+  </data>
+  <data name="ProjectDossier_DuplicatePhase" xml:space="preserve">
+    <value>Mỗi giai đoạn chỉ xuất hiện một lần.</value>
+  </data>
+  <data name="ProjectDossier_ProjectFileNotFound" xml:space="preserve">
+    <value>Không tìm thấy file trong dự án.</value>
+  </data>
+  <data name="ProjectDossier_FileContentNotFound" xml:space="preserve">
+    <value>Không tìm thấy nội dung file.</value>
+  </data>
+  <data name="ProjectDossier_Uncategorized" xml:space="preserve">
+    <value>Chưa phân loại</value>
+  </data>
+  <data name="ProjectDossier_AllTime" xml:space="preserve">
+    <value>Tất cả thời gian</value>
+  </data>
+  <data name="ProjectDossier_MonthDisplay" xml:space="preserve">
+    <value>Tháng {0:D2}/{1}</value>
+  </data>
+  <data name="ProjectDossier_QuarterDisplay" xml:space="preserve">
+    <value>Quý {0}/{1}</value>
+  </data>
+  <data name="ProjectDossier_YearDisplay" xml:space="preserve">
+    <value>Năm {0}</value>
+  </data>
+  <data name="ProjectDossier_ContractMissingWarning" xml:space="preserve">
+    <value>Chưa có hợp đồng.</value>
+  </data>
+  <data name="ProjectDossier_AllocationIncompleteWarning" xml:space="preserve">
+    <value>Phân bổ giai đoạn chưa đầy đủ hoặc chưa khớp hợp đồng hiện hành.</value>
+  </data>
+  <data name="ProjectDossier_DocumentEvidenceMissingWarning" xml:space="preserve">
+    <value>Có hồ sơ chưa bổ sung bản ký/bằng chứng xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_ContractSignedCopyMissingWarning" xml:space="preserve">
+    <value>Hợp đồng chưa bổ sung bản ký.</value>
+  </data>
+  <data name="ProjectDossier_PhaseOverdueWarning" xml:space="preserve">
+    <value>Có giai đoạn quá hạn kế hoạch.</value>
+  </data>
+  <data name="ProjectDossier_NextActionOverdueWarning" xml:space="preserve">
+    <value>Có việc xử lý tiếp theo đã quá hạn.</value>
+  </data>
+  <data name="ProjectDossier_ExpectedPaymentOverdueWarning" xml:space="preserve">
+    <value>Có mốc dự kiến thu đã qua; cần cập nhật tình hình thu.</value>
+  </data>
+  <data name="ProjectDossier_FinanceStaleWarning" xml:space="preserve">
+    <value>Có giai đoạn chưa cập nhật số liệu trong 14 ngày.</value>
+  </data>
+  <data name="ProjectDossier_BudgetExceededWarning" xml:space="preserve">
+    <value>Có giai đoạn vượt ngân sách.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNotFound" xml:space="preserve">
+    <value>Không tìm thấy hồ sơ trong dự án.</value>
+  </data>
+  <data name="ProjectDossier_SowNotLinkedToPhase" xml:space="preserve">
+    <value>SoW chưa liên kết với giai đoạn được nghiệm thu.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceDateInvalid" xml:space="preserve">
+    <value>Ngày nghiệm thu bắt buộc, không ở tương lai và không sau ngày ký.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceContentRequired" xml:space="preserve">
+    <value>BBNT cần tên, kết quả và ít nhất một giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceSignedContractRequired" xml:space="preserve">
+    <value>Cần hợp đồng đã ký trước khi xác nhận BBNT.</value>
+  </data>
+  <data name="ProjectDossier_OriginalAcceptanceUnavailable" xml:space="preserve">
+    <value>BBNT gốc không còn được công nhận hoặc đã bị thay thế.</value>
+  </data>
+  <data name="ProjectDossier_ReopenPhaseForAcceptanceRequired" xml:space="preserve">
+    <value>Cần mở lại giai đoạn trước khi ghi nhận thêm nghiệm thu.</value>
+  </data>
+  <data name="ProjectDossier_PhaseStartBeforeAcceptanceRequired" xml:space="preserve">
+    <value>Giai đoạn phải có ngày bắt đầu thực tế không sau ngày nghiệm thu.</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptedContentRequired" xml:space="preserve">
+    <value>Cần nội dung nghiệm thu của từng giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceValueKindMismatch" xml:space="preserve">
+    <value>Nghiệm thu có giá trị cần số tiền; nghiệm thu kỹ thuật không nhập số tiền.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedValueLabel" xml:space="preserve">
+    <value>Giá trị nghiệm thu</value>
+  </data>
+  <data name="ProjectDossier_PhaseSowRequired" xml:space="preserve">
+    <value>Cần chọn phiên bản SoW làm căn cứ cho từng giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceSowInvalid" xml:space="preserve">
+    <value>BBNT phải viện dẫn phiên bản SoW đã xác nhận và thuộc giai đoạn tương ứng.</value>
+  </data>
+  <data name="ProjectDossier_BasisAddendumUnsigned" xml:space="preserve">
+    <value>Phụ lục làm căn cứ chưa được ký.</value>
+  </data>
+  <data name="ProjectDossier_MonetaryAcceptanceAllocationRequired" xml:space="preserve">
+    <value>Cần phân bổ giá trị cho giai đoạn trước khi xác nhận nghiệm thu có giá trị.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedValueExceedsAllocation" xml:space="preserve">
+    <value>Giá trị nghiệm thu lũy kế vượt phân bổ giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceNotPendingSignature" xml:space="preserve">
+    <value>BBNT không đang chờ ký.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceVoidNotAllowed" xml:space="preserve">
+    <value>Chỉ hủy BBNT được công nhận và chưa có bản thay thế đã ký.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceReplacementNotAllowed" xml:space="preserve">
+    <value>BBNT không thể tạo thêm bản thay thế.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceOperationInvalid" xml:space="preserve">
+    <value>Thao tác BBNT không hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedAllocationInvalid" xml:space="preserve">
+    <value>Giá trị nghiệm thu sau thao tác vượt phân bổ giai đoạn. Cần điều chỉnh phân bổ trước.</value>
+  </data>
+  <data name="ProjectDossier_AddendumSignedContractRequired" xml:space="preserve">
+    <value>Cần hợp đồng đã ký hoặc đang hiệu lực trước khi xác nhận phụ lục.</value>
+  </data>
+  <data name="ProjectDossier_AddendumEffectiveDateRequired" xml:space="preserve">
+    <value>Cần ngày hiệu lực của phụ lục.</value>
+  </data>
+  <data name="ProjectDossier_AddendumChangeTypeRequired" xml:space="preserve">
+    <value>Cần chọn ít nhất một nhóm thay đổi.</value>
+  </data>
+  <data name="ProjectDossier_AddendumChangeSummaryRequired" xml:space="preserve">
+    <value>Cần nội dung thay đổi.</value>
+  </data>
+  <data name="ProjectDossier_AddendumValueDeltaMustBeZero" xml:space="preserve">
+    <value>Phụ lục không thay đổi giá trị phải có chênh lệch bằng 0.</value>
+  </data>
+  <data name="ProjectDossier_AddendumTaxDeltaNotAllowed" xml:space="preserve">
+    <value>Chỉ nhập chênh lệch thuế khi phụ lục có thay đổi thuế.</value>
+  </data>
+  <data name="ProjectDossier_AddendumExpiryDateRequired" xml:space="preserve">
+    <value>Cần thời hạn hợp đồng mới.</value>
+  </data>
+  <data name="ProjectDossier_AddendumPaymentTermsRequired" xml:space="preserve">
+    <value>Cần điều khoản thanh toán mới.</value>
+  </data>
+  <data name="ProjectDossier_AddendumPhasesRequired" xml:space="preserve">
+    <value>Cần chọn giai đoạn bị ảnh hưởng.</value>
+  </data>
+  <data name="ProjectDossier_WholeProjectPhasesNotAllowed" xml:space="preserve">
+    <value>Phạm vi toàn dự án không đi kèm danh sách giai đoạn chọn riêng.</value>
+  </data>
+  <data name="ProjectDossier_OriginalAddendumUnavailable" xml:space="preserve">
+    <value>Phụ lục gốc đã bị thay thế hoặc không còn được công nhận.</value>
+  </data>
+  <data name="ProjectDossier_ReplacementEffectiveDateMustMatch" xml:space="preserve">
+    <value>Bản sửa lỗi phải giữ ngày hiệu lực của phụ lục được thay thế.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNotPendingSignature" xml:space="preserve">
+    <value>Hồ sơ không đang chờ ký.</value>
+  </data>
+  <data name="ProjectDossier_AddendumVoidNotAllowed" xml:space="preserve">
+    <value>Chỉ hủy phụ lục đang được công nhận và chưa có bản thay thế đã ký.</value>
+  </data>
+  <data name="ProjectDossier_AddendumHasDependents" xml:space="preserve">
+    <value>Phụ lục đang là căn cứ của SoW hoặc BBNT. Cần điều chỉnh hồ sơ phụ thuộc trước.</value>
+  </data>
+  <data name="ProjectDossier_AddendumReplacementNotAllowed" xml:space="preserve">
+    <value>Phụ lục không thể tạo thêm bản thay thế.</value>
+  </data>
+  <data name="ProjectDossier_AddendumOperationInvalid" xml:space="preserve">
+    <value>Thao tác phụ lục không hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_ProjectNotClosed" xml:space="preserve">
+    <value>Dự án chưa đóng hoặc hủy.</value>
+  </data>
+  <data name="ProjectDossier_ContractValueRequired" xml:space="preserve">
+    <value>Giá trị hợp đồng không được để trống.</value>
+  </data>
+  <data name="ProjectDossier_ContractNumberRequired" xml:space="preserve">
+    <value>Cần số hợp đồng.</value>
+  </data>
+  <data name="ProjectDossier_ContractNameRequired" xml:space="preserve">
+    <value>Cần tên hợp đồng.</value>
+  </data>
+  <data name="ProjectDossier_ContractDraftTransitionNotAllowed" xml:space="preserve">
+    <value>Không dùng thao tác này để chuyển hợp đồng nháp.</value>
+  </data>
+  <data name="ProjectDossier_ContractAlreadySigned" xml:space="preserve">
+    <value>Hợp đồng đã được ký.</value>
+  </data>
+  <data name="ProjectDossier_ContractEffectiveDateNotReached" xml:space="preserve">
+    <value>Hợp đồng đang hiệu lực cần ngày hiệu lực đã đến.</value>
+  </data>
+  <data name="ProjectDossier_ContractDateOrderInvalid" xml:space="preserve">
+    <value>Thứ tự các ngày hợp đồng không hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_UpdatingUserNotIdentified" xml:space="preserve">
+    <value>Không xác định được người cập nhật.</value>
+  </data>
+  <data name="ProjectDossier_CorrectionPermissionRequired" xml:space="preserve">
+    <value>Không có quyền thực hiện phần điều chỉnh này.</value>
+  </data>
+  <data name="ProjectDossier_ProjectUpdatedReload" xml:space="preserve">
+    <value>Dự án đã được cập nhật. Hãy tải lại dữ liệu trước khi lưu.</value>
+  </data>
+  <data name="ProjectDossier_MainContractRequired" xml:space="preserve">
+    <value>Dự án chưa có hợp đồng chính.</value>
+  </data>
+  <data name="ProjectDossier_AddendumNotFound" xml:space="preserve">
+    <value>Không tìm thấy phụ lục trong dự án.</value>
+  </data>
+  <data name="ProjectDossier_SowNotFound" xml:space="preserve">
+    <value>Không tìm thấy SoW trong dự án.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionNotFound" xml:space="preserve">
+    <value>Không tìm thấy phiên bản SoW trong hồ sơ và dự án.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceNotFound" xml:space="preserve">
+    <value>Không tìm thấy BBNT trong dự án.</value>
+  </data>
+  <data name="ProjectDossier_PhaseNotFound" xml:space="preserve">
+    <value>Không tìm thấy giai đoạn trong dự án.</value>
+  </data>
+  <data name="ProjectDossier_OwnerNotFound" xml:space="preserve">
+    <value>Người phụ trách không tồn tại.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNumberUsed" xml:space="preserve">
+    <value>Số hồ sơ đã được sử dụng trong dự án, kể cả hồ sơ đã hủy hoặc xóa.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNumberRequired" xml:space="preserve">
+    <value>Cần nhập số hồ sơ trước khi xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_DraftDocumentRequired" xml:space="preserve">
+    <value>Chỉ được sửa hoặc xóa hồ sơ nháp.</value>
+  </data>
+  <data name="ProjectDossier_DraftSowVersionRequired" xml:space="preserve">
+    <value>Chỉ được sửa hoặc xóa phiên bản nháp.</value>
+  </data>
+  <data name="ProjectDossier_DocumentCannotBeSigned" xml:space="preserve">
+    <value>Hồ sơ không ở trạng thái có thể ký.</value>
+  </data>
+  <data name="ProjectDossier_SignedDateInvalid" xml:space="preserve">
+    <value>Ngày ký bắt buộc và không được ở tương lai.</value>
+  </data>
+  <data name="ProjectDossier_EvidenceRequired" xml:space="preserve">
+    <value>Cần bản ký/bằng chứng xác nhận hoặc lý do chưa bổ sung file.</value>
+  </data>
+  <data name="ProjectDossier_AmountInvalid" xml:space="preserve">
+    <value>{0} không hợp lệ; tối đa 17 chữ số nguyên, hai chữ số thập phân.</value>
+  </data>
+  <data name="ProjectDossier_AdjustedContractValueLabel" xml:space="preserve">
+    <value>Giá trị hợp đồng sau điều chỉnh</value>
+  </data>
+  <data name="ProjectDossier_AdjustedTaxAmountLabel" xml:space="preserve">
+    <value>Tiền thuế sau điều chỉnh</value>
+  </data>
+  <data name="ProjectDossier_ContractBelowAcceptedValue" xml:space="preserve">
+    <value>Giá trị hợp đồng sau điều chỉnh thấp hơn tổng giá trị đã nghiệm thu.</value>
+  </data>
+  <data name="ProjectDossier_ReopenForScopeRequired" xml:space="preserve">
+    <value>Cần mở lại dự án trước khi thay đổi phạm vi hoặc kế hoạch.</value>
+  </data>
+  <data name="ProjectDossier_CorrectionReasonRequired" xml:space="preserve">
+    <value>Cần nhập lý do cho thao tác điều chỉnh.</value>
+  </data>
+  <data name="ProjectDossier_PrivateFileProjectMismatch" xml:space="preserve">
+    <value>File riêng tư không thuộc dự án.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedContractFileRemovalNotAllowed" xml:space="preserve">
+    <value>Không gỡ file của hợp đồng đã xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_ContractFileNotAttached" xml:space="preserve">
+    <value>File chưa được gắn vào hợp đồng.</value>
+  </data>
+  <data name="ProjectDossier_FileAlreadyAttached" xml:space="preserve">
+    <value>File đã được gắn vào hồ sơ.</value>
+  </data>
+  <data name="ProjectDossier_AddendumFileNotAttached" xml:space="preserve">
+    <value>File chưa được gắn vào phụ lục.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionFileNotAttached" xml:space="preserve">
+    <value>File chưa được gắn vào phiên bản.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceFileNotAttached" xml:space="preserve">
+    <value>File chưa được gắn vào BBNT.</value>
+  </data>
+  <data name="ProjectDossier_DocumentKindInvalid" xml:space="preserve">
+    <value>Loại hồ sơ không hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_LockedDocumentFileRoleInvalid" xml:space="preserve">
+    <value>Hồ sơ đã khóa chỉ được bổ sung bản ký, bằng chứng hoặc tài liệu hỗ trợ.</value>
+  </data>
+  <data name="ProjectDossier_FinanceUpdateFieldRequired" xml:space="preserve">
+    <value>Cần gửi ít nhất một trường số liệu cập nhật.</value>
+  </data>
+  <data name="ProjectDossier_ExpectedPaymentPairRequired" xml:space="preserve">
+    <value>Ngày và số tiền dự kiến thu phải cùng có giá trị hoặc cùng để trống.</value>
+  </data>
+  <data name="ProjectDossier_AllocationPhaseSetInvalid" xml:space="preserve">
+    <value>Bảng phân bổ phải chứa đúng mỗi giai đoạn đang theo dõi một lần, gồm giai đoạn hủy còn lịch sử.</value>
+  </data>
+  <data name="ProjectDossier_AllocatedValueLabel" xml:space="preserve">
+    <value>Giá trị phân bổ</value>
+  </data>
+  <data name="ProjectDossier_AllocationBelowAcceptedValue" xml:space="preserve">
+    <value>Phân bổ không được thấp hơn giá trị đã nghiệm thu của giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_AllocationExceedsCurrentContract" xml:space="preserve">
+    <value>Tổng phân bổ vượt giá trị hợp đồng hiện hành.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedProjectAllocationInvalid" xml:space="preserve">
+    <value>Dự án đã nghiệm thu phải giữ phân bổ đầy đủ và khớp hợp đồng.</value>
+  </data>
+  <data name="ProjectDossier_PhaseNotAccepted" xml:space="preserve">
+    <value>Giai đoạn chưa nghiệm thu hoàn tất.</value>
+  </data>
+  <data name="ProjectDossier_FinalAcceptanceRequired" xml:space="preserve">
+    <value>Cần BBNT đã ký, đang được công nhận và xác nhận hoàn tất giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptanceStateInvalid" xml:space="preserve">
+    <value>Giai đoạn phải đang chờ nghiệm thu, tiến độ 100% và có ngày bắt đầu thực tế.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceBeforeCompletion" xml:space="preserve">
+    <value>Ngày nghiệm thu phải từ ngày hoàn thành thực tế trở đi.</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowCoverageRequired" xml:space="preserve">
+    <value>BBNT hoàn tất chưa viện dẫn đủ các SoW hiện hành của giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_ReallocationRequired" xml:space="preserve">
+    <value>Cần gửi bảng phân bổ mới vì tổng phân bổ vượt giá trị hợp đồng sau điều chỉnh.</value>
+  </data>
+  <data name="ProjectDossier_AddendumNotEffectiveWarning" xml:space="preserve">
+    <value>Phụ lục chưa tới ngày hiệu lực; giá trị hiện hành hôm nay chưa thay đổi.</value>
+  </data>
+  <data name="ProjectDossier_AllocationPhasesIncomplete" xml:space="preserve">
+    <value>Bảng phân bổ chưa đủ các giai đoạn đang theo dõi.</value>
+  </data>
+  <data name="ProjectDossier_AllocationLabel" xml:space="preserve">
+    <value>Phân bổ</value>
+  </data>
+  <data name="ProjectDossier_AllocationLessThanAccepted" xml:space="preserve">
+    <value>Phân bổ thấp hơn giá trị đã nghiệm thu.</value>
+  </data>
+  <data name="ProjectDossier_AllocationExceedsContract" xml:space="preserve">
+    <value>Tổng phân bổ vượt giá trị hợp đồng.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedSowNumberLocked" xml:space="preserve">
+    <value>Không đổi số SoW đã có phiên bản xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_SowDraftAlreadyExists" xml:space="preserve">
+    <value>SoW đã có phiên bản nháp hoặc chờ xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_SowDateOrderInvalid" xml:space="preserve">
+    <value>Ngày kết thúc SoW phải từ ngày bắt đầu trở đi.</value>
+  </data>
+  <data name="ProjectDossier_ReopenAffectedPhasesRequired" xml:space="preserve">
+    <value>Thay đổi ảnh hưởng giai đoạn đã nghiệm thu. Cần xác nhận mở lại các giai đoạn đó.</value>
+  </data>
+  <data name="ProjectDossier_SowRequired" xml:space="preserve">
+    <value>Thiếu SoW.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedSowDeletionNotAllowed" xml:space="preserve">
+    <value>Không xóa hồ sơ SoW đã từng xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionCannotBeConfirmed" xml:space="preserve">
+    <value>Phiên bản không ở trạng thái có thể xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_SowSignedContractRequired" xml:space="preserve">
+    <value>Cần hợp đồng đã ký trước khi xác nhận SoW.</value>
+  </data>
+  <data name="ProjectDossier_SowContentRequired" xml:space="preserve">
+    <value>SoW cần tên, phạm vi, kết quả bàn giao, tiêu chí nghiệm thu và giai đoạn thực hiện.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmationDetailsInvalid" xml:space="preserve">
+    <value>Cần phương thức và ngày xác nhận hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_OtherConfirmationDescriptionRequired" xml:space="preserve">
+    <value>Cần diễn giải hình thức xác nhận khác.</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowVersionChanged" xml:space="preserve">
+    <value>Phiên bản hiện hành đã thay đổi.</value>
+  </data>
+  <data name="ProjectDossier_CancelledPhaseScopeNotAllowed" xml:space="preserve">
+    <value>Không xác nhận phạm vi thực hiện mới vào giai đoạn đã hủy.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionNotPendingConfirmation" xml:space="preserve">
+    <value>Phiên bản không đang chờ xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_SowDraftCancellationNotAllowed" xml:space="preserve">
+    <value>Không thể hủy nháp này.</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowVersionRequired" xml:space="preserve">
+    <value>Chỉ hủy xác nhận phiên bản đang áp dụng.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionHasAcceptance" xml:space="preserve">
+    <value>Phiên bản đang là căn cứ BBNT; cần điều chỉnh BBNT trước.</value>
+  </data>
+  <data name="ProjectDossier_SowOperationInvalid" xml:space="preserve">
+    <value>Thao tác SoW không hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_RevisionMismatch" xml:space="preserve">
+    <value>Dự án đã thay đổi. Hãy tải lại dữ liệu trước khi lưu.</value>
+  </data>
+  <data name="ProjectField_AcceptanceCriteriaText" xml:space="preserve">
+    <value>Tiêu chí nghiệm thu</value>
+  </data>
+  <data name="ProjectField_AcceptanceId" xml:space="preserve">
+    <value>Biên bản nghiệm thu</value>
+  </data>
+  <data name="ProjectField_AcceptedContent" xml:space="preserve">
+    <value>Nội dung nghiệm thu</value>
+  </data>
+  <data name="ProjectField_AcceptedDate" xml:space="preserve">
+    <value>Ngày nghiệm thu giai đoạn</value>
+  </data>
+  <data name="ProjectField_AcceptedValue" xml:space="preserve">
+    <value>Giá trị nghiệm thu</value>
+  </data>
+  <data name="ProjectField_ActualCostCumulative" xml:space="preserve">
+    <value>Chi phí thực tế lũy kế</value>
+  </data>
+  <data name="ProjectField_ActualEndDate" xml:space="preserve">
+    <value>Ngày kết thúc thực tế</value>
+  </data>
+  <data name="ProjectField_ActualStartDate" xml:space="preserve">
+    <value>Ngày bắt đầu thực tế</value>
+  </data>
+  <data name="ProjectField_AdditionalFields" xml:space="preserve">
+    <value>Thông tin bổ sung</value>
+  </data>
+  <data name="ProjectField_AffectedScope" xml:space="preserve">
+    <value>Phạm vi ảnh hưởng</value>
+  </data>
+  <data name="ProjectField_AllocatedValue" xml:space="preserve">
+    <value>Giá trị phân bổ</value>
+  </data>
+  <data name="ProjectField_Allocations" xml:space="preserve">
+    <value>Bảng phân bổ</value>
+  </data>
+  <data name="ProjectField_ArchitectureType" xml:space="preserve">
+    <value>Kiến trúc hệ thống</value>
+  </data>
+  <data name="ProjectField_BasisAddendumIds" xml:space="preserve">
+    <value>Phụ lục căn cứ</value>
+  </data>
+  <data name="ProjectField_BasisAddendumId" xml:space="preserve">
+    <value>Phụ lục căn cứ</value>
+  </data>
+  <data name="ProjectField_BlockerSummary" xml:space="preserve">
+    <value>Tóm tắt vướng mắc</value>
+  </data>
+  <data name="ProjectField_Blockers" xml:space="preserve">
+    <value>Vướng mắc</value>
+  </data>
+  <data name="ProjectField_BudgetCost" xml:space="preserve">
+    <value>Ngân sách chi phí</value>
+  </data>
+  <data name="ProjectField_BusinessValue" xml:space="preserve">
+    <value>Giá trị kinh doanh</value>
+  </data>
+  <data name="ProjectField_Caption" xml:space="preserve">
+    <value>Chú thích file</value>
+  </data>
+  <data name="ProjectField_ChangeSummary" xml:space="preserve">
+    <value>Nội dung thay đổi</value>
+  </data>
+  <data name="ProjectField_Code" xml:space="preserve">
+    <value>Mã</value>
+  </data>
+  <data name="ProjectField_Configuration" xml:space="preserve">
+    <value>Cấu hình</value>
+  </data>
+  <data name="ProjectField_ConfirmationDate" xml:space="preserve">
+    <value>Ngày xác nhận</value>
+  </data>
+  <data name="ProjectField_ConfirmationDescription" xml:space="preserve">
+    <value>Diễn giải xác nhận</value>
+  </data>
+  <data name="ProjectField_ConfirmationMethod" xml:space="preserve">
+    <value>Phương thức xác nhận</value>
+  </data>
+  <data name="ProjectField_ContractNumber" xml:space="preserve">
+    <value>Số hợp đồng</value>
+  </data>
+  <data name="ProjectField_ContractValue" xml:space="preserve">
+    <value>Giá trị hợp đồng</value>
+  </data>
+  <data name="ProjectField_Currency" xml:space="preserve">
+    <value>Loại tiền</value>
+  </data>
+  <data name="ProjectField_CustomerPartnerId" xml:space="preserve">
+    <value>Khách hàng</value>
+  </data>
+  <data name="ProjectField_CustomerResponsibilitiesText" xml:space="preserve">
+    <value>Trách nhiệm khách hàng</value>
+  </data>
+  <data name="ProjectField_CustomerSignerName" xml:space="preserve">
+    <value>Người ký bên khách hàng</value>
+  </data>
+  <data name="ProjectField_CustomerSignerTitle" xml:space="preserve">
+    <value>Chức danh người ký bên khách hàng</value>
+  </data>
+  <data name="ProjectField_DelayWarningDays" xml:space="preserve">
+    <value>Số ngày cảnh báo chậm</value>
+  </data>
+  <data name="ProjectField_DeliverablesText" xml:space="preserve">
+    <value>Kết quả bàn giao</value>
+  </data>
+  <data name="ProjectField_Description" xml:space="preserve">
+    <value>Mô tả</value>
+  </data>
+  <data name="ProjectField_DocumentId" xml:space="preserve">
+    <value>Hồ sơ</value>
+  </data>
+  <data name="ProjectField_EffectiveDate" xml:space="preserve">
+    <value>Ngày hiệu lực</value>
+  </data>
+  <data name="ProjectField_EstimatedManMonths" xml:space="preserve">
+    <value>Số tháng công dự kiến</value>
+  </data>
+  <data name="ProjectField_EstimatedRemainingCost" xml:space="preserve">
+    <value>Chi phí còn lại dự kiến</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentAmount" xml:space="preserve">
+    <value>Số tiền dự kiến thu</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentCondition" xml:space="preserve">
+    <value>Điều kiện dự kiến thu</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentDate" xml:space="preserve">
+    <value>Ngày dự kiến thu</value>
+  </data>
+  <data name="ProjectField_ExpectedProjectRevision" xml:space="preserve">
+    <value>Phiên bản dữ liệu dự án</value>
+  </data>
+  <data name="ProjectField_ExpiryDate" xml:space="preserve">
+    <value>Ngày hết hạn</value>
+  </data>
+  <data name="ProjectField_FeaturedLimit" xml:space="preserve">
+    <value>Số dự án nổi bật</value>
+  </data>
+  <data name="ProjectField_FeaturedTab" xml:space="preserve">
+    <value>Nhóm dự án nổi bật</value>
+  </data>
+  <data name="ProjectField_FileId" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="ProjectField_FileRole" xml:space="preserve">
+    <value>Vai trò file</value>
+  </data>
+  <data name="ProjectField_Files" xml:space="preserve">
+    <value>Danh sách file</value>
+  </data>
+  <data name="ProjectField_Headcount" xml:space="preserve">
+    <value>Số nhân sự</value>
+  </data>
+  <data name="ProjectField_Id" xml:space="preserve">
+    <value>Mã định danh</value>
+  </data>
+  <data name="ProjectField_IndustryId" xml:space="preserve">
+    <value>Lĩnh vực</value>
+  </data>
+  <data name="ProjectField_IndustryIds" xml:space="preserve">
+    <value>Danh sách lĩnh vực</value>
+  </data>
+  <data name="ProjectField_Items" xml:space="preserve">
+    <value>Danh sách phân bổ</value>
+  </data>
+  <data name="ProjectField_Kind" xml:space="preserve">
+    <value>Loại hồ sơ</value>
+  </data>
+  <data name="ProjectField_ManagerUserId" xml:space="preserve">
+    <value>Người quản lý</value>
+  </data>
+  <data name="ProjectField_MaxContractRevenue" xml:space="preserve">
+    <value>Doanh thu hợp đồng tối đa</value>
+  </data>
+  <data name="ProjectField_MaxContractValue" xml:space="preserve">
+    <value>Giá trị hợp đồng tối đa</value>
+  </data>
+  <data name="ProjectField_MinContractRevenue" xml:space="preserve">
+    <value>Doanh thu hợp đồng tối thiểu</value>
+  </data>
+  <data name="ProjectField_MinContractValue" xml:space="preserve">
+    <value>Giá trị hợp đồng tối thiểu</value>
+  </data>
+  <data name="ProjectField_MissingSignedCopyReason" xml:space="preserve">
+    <value>Lý do thiếu bản ký hoặc bằng chứng</value>
+  </data>
+  <data name="ProjectField_Month" xml:space="preserve">
+    <value>Tháng</value>
+  </data>
+  <data name="ProjectField_Name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="ProjectField_NewExpiryDate" xml:space="preserve">
+    <value>Ngày hết hạn mới</value>
+  </data>
+  <data name="ProjectField_NewPaymentTerms" xml:space="preserve">
+    <value>Điều khoản thanh toán mới</value>
+  </data>
+  <data name="ProjectField_NextAction" xml:space="preserve">
+    <value>Việc xử lý tiếp theo</value>
+  </data>
+  <data name="ProjectField_NextActionDueDate" xml:space="preserve">
+    <value>Hạn xử lý tiếp theo</value>
+  </data>
+  <data name="ProjectField_Notes" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="ProjectField_Number" xml:space="preserve">
+    <value>Số hồ sơ</value>
+  </data>
+  <data name="ProjectField_Objective" xml:space="preserve">
+    <value>Mục tiêu</value>
+  </data>
+  <data name="ProjectField_OpenIssues" xml:space="preserve">
+    <value>Tồn tại chưa xử lý</value>
+  </data>
+  <data name="ProjectField_Operation" xml:space="preserve">
+    <value>Thao tác</value>
+  </data>
+  <data name="ProjectField_OurSignerName" xml:space="preserve">
+    <value>Người ký bên mình</value>
+  </data>
+  <data name="ProjectField_OurSignerTitle" xml:space="preserve">
+    <value>Chức danh người ký bên mình</value>
+  </data>
+  <data name="ProjectField_OutOfScopeText" xml:space="preserve">
+    <value>Nội dung ngoài phạm vi</value>
+  </data>
+  <data name="ProjectField_OwnerUserId" xml:space="preserve">
+    <value>Người phụ trách</value>
+  </data>
+  <data name="ProjectField_Page" xml:space="preserve">
+    <value>Trang</value>
+  </data>
+  <data name="ProjectField_PageSize" xml:space="preserve">
+    <value>Số dòng mỗi trang</value>
+  </data>
+  <data name="ProjectField_PaidCostCumulative" xml:space="preserve">
+    <value>Chi phí đã chi lũy kế</value>
+  </data>
+  <data name="ProjectField_PartnerId" xml:space="preserve">
+    <value>Đối tác</value>
+  </data>
+  <data name="ProjectField_PaymentTerms" xml:space="preserve">
+    <value>Điều khoản thanh toán</value>
+  </data>
+  <data name="ProjectField_PhaseId" xml:space="preserve">
+    <value>Giai đoạn</value>
+  </data>
+  <data name="ProjectField_Phases" xml:space="preserve">
+    <value>Danh sách giai đoạn</value>
+  </data>
+  <data name="ProjectField_PlannedAcceptanceDate" xml:space="preserve">
+    <value>Ngày nghiệm thu dự kiến</value>
+  </data>
+  <data name="ProjectField_PlannedEndDate" xml:space="preserve">
+    <value>Ngày kết thúc dự kiến</value>
+  </data>
+  <data name="ProjectField_PlannedStartDate" xml:space="preserve">
+    <value>Ngày bắt đầu dự kiến</value>
+  </data>
+  <data name="ProjectField_ProductId" xml:space="preserve">
+    <value>Sản phẩm</value>
+  </data>
+  <data name="ProjectField_ProgressMethod" xml:space="preserve">
+    <value>Cách tính tiến độ</value>
+  </data>
+  <data name="ProjectField_ProgressPercent" xml:space="preserve">
+    <value>Tiến độ</value>
+  </data>
+  <data name="ProjectField_ProjectId" xml:space="preserve">
+    <value>Dự án</value>
+  </data>
+  <data name="ProjectField_Q" xml:space="preserve">
+    <value>Từ khóa tìm kiếm</value>
+  </data>
+  <data name="ProjectField_Quarter" xml:space="preserve">
+    <value>Quý</value>
+  </data>
+  <data name="ProjectField_Reason" xml:space="preserve">
+    <value>Lý do điều chỉnh</value>
+  </data>
+  <data name="ProjectField_ReceivedAmountCumulative" xml:space="preserve">
+    <value>Tiền thu lũy kế</value>
+  </data>
+  <data name="ProjectField_RecognizedRevenueCumulative" xml:space="preserve">
+    <value>Doanh thu ghi nhận lũy kế</value>
+  </data>
+  <data name="ProjectField_RelationType" xml:space="preserve">
+    <value>Loại liên kết</value>
+  </data>
+  <data name="ProjectField_RemainingIssues" xml:space="preserve">
+    <value>Tồn tại còn lại</value>
+  </data>
+  <data name="ProjectField_ReopenPhaseIds" xml:space="preserve">
+    <value>Giai đoạn cần mở lại</value>
+  </data>
+  <data name="ProjectField_ReportedCumulativeAmount" xml:space="preserve">
+    <value>Giá trị lũy kế đối chiếu</value>
+  </data>
+  <data name="ProjectField_ResultSummary" xml:space="preserve">
+    <value>Kết quả nghiệm thu</value>
+  </data>
+  <data name="ProjectField_ScheduleStatus" xml:space="preserve">
+    <value>Tình trạng lịch trình</value>
+  </data>
+  <data name="ProjectField_ScopeText" xml:space="preserve">
+    <value>Phạm vi công việc</value>
+  </data>
+  <data name="ProjectField_Sequence" xml:space="preserve">
+    <value>Thứ tự</value>
+  </data>
+  <data name="ProjectField_SignedDate" xml:space="preserve">
+    <value>Ngày ký</value>
+  </data>
+  <data name="ProjectField_SortBy" xml:space="preserve">
+    <value>Trường sắp xếp</value>
+  </data>
+  <data name="ProjectField_SortDir" xml:space="preserve">
+    <value>Chiều sắp xếp</value>
+  </data>
+  <data name="ProjectField_SowVersionIds" xml:space="preserve">
+    <value>Phiên bản phạm vi công việc</value>
+  </data>
+  <data name="ProjectField_StartDate" xml:space="preserve">
+    <value>Ngày bắt đầu</value>
+  </data>
+  <data name="ProjectField_Status" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="ProjectField_Summary" xml:space="preserve">
+    <value>Tóm tắt</value>
+  </data>
+  <data name="ProjectField_TaxAmount" xml:space="preserve">
+    <value>Tiền thuế</value>
+  </data>
+  <data name="ProjectField_TaxDelta" xml:space="preserve">
+    <value>Chênh lệch tiền thuế</value>
+  </data>
+  <data name="ProjectField_TechnologyStack" xml:space="preserve">
+    <value>Công nghệ sử dụng</value>
+  </data>
+  <data name="ProjectField_ToDate" xml:space="preserve">
+    <value>Đến ngày</value>
+  </data>
+  <data name="ProjectField_FromDate" xml:space="preserve">
+    <value>Từ ngày</value>
+  </data>
+  <data name="ProjectField_ValueDelta" xml:space="preserve">
+    <value>Chênh lệch giá trị</value>
+  </data>
+  <data name="ProjectField_ValueKind" xml:space="preserve">
+    <value>Loại giá trị nghiệm thu</value>
+  </data>
+  <data name="ProjectField_VersionId" xml:space="preserve">
+    <value>Phiên bản hồ sơ</value>
+  </data>
+  <data name="ProjectField_Year" xml:space="preserve">
+    <value>Năm</value>
+  </data>
 </root>

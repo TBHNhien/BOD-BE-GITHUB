@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Handlers.Projects.DTOs;
 using Domain.Entities.Business;
 using Domain.Enums;
@@ -37,28 +38,28 @@ public partial class ProjectDossierService
     {
         CanSign(a.Status);
         if (Contract(s).Status is not (ProjectContractStatus.SIGNED or ProjectContractStatus.EFFECTIVE))
-            throw Conflict("Cần hợp đồng đã ký hoặc đang hiệu lực trước khi xác nhận phụ lục.");
+            throw Conflict(MessageConstants.ProjectDossier.AddendumSignedContractRequired);
         CheckNumberRequired(a.Number);
         SignedDate(r.SignedDate);
         Evidence(a.Files.Any(f => f.FileRole == ProjectDocumentFileRole.SIGNED_COPY), r.MissingSignedCopyReason);
-        if (a.EffectiveDate == null) throw Invalid("Cần ngày hiệu lực của phụ lục.");
+        if (a.EffectiveDate == null) throw Invalid(MessageConstants.ProjectDossier.AddendumEffectiveDateRequired);
         if (!a.AffectsScope && !a.AffectsValue && !a.AffectsTax && !a.AffectsSchedule && !a.AffectsPaymentTerms && !a.AffectsOther)
-            throw Invalid("Cần chọn ít nhất một nhóm thay đổi.");
-        if (Text(a.ChangeSummary) == null) throw Invalid("Cần nội dung thay đổi.");
-        if (!a.AffectsValue && a.ValueDelta != 0) throw Invalid("Phụ lục không thay đổi giá trị phải có chênh lệch bằng 0.");
-        if (!a.AffectsTax && a.TaxDelta.HasValue) throw Invalid("Chỉ nhập chênh lệch thuế khi phụ lục có thay đổi thuế.");
-        if (a.AffectsSchedule && a.NewExpiryDate == null) throw Invalid("Cần thời hạn hợp đồng mới.");
-        if (a.AffectsPaymentTerms && Text(a.NewPaymentTerms) == null) throw Invalid("Cần điều khoản thanh toán mới.");
+            throw Invalid(MessageConstants.ProjectDossier.AddendumChangeTypeRequired);
+        if (Text(a.ChangeSummary) == null) throw Invalid(MessageConstants.ProjectDossier.AddendumChangeSummaryRequired);
+        if (!a.AffectsValue && a.ValueDelta != 0) throw Invalid(MessageConstants.ProjectDossier.AddendumValueDeltaMustBeZero);
+        if (!a.AffectsTax && a.TaxDelta.HasValue) throw Invalid(MessageConstants.ProjectDossier.AddendumTaxDeltaNotAllowed);
+        if (a.AffectsSchedule && a.NewExpiryDate == null) throw Invalid(MessageConstants.ProjectDossier.AddendumExpiryDateRequired);
+        if (a.AffectsPaymentTerms && Text(a.NewPaymentTerms) == null) throw Invalid(MessageConstants.ProjectDossier.AddendumPaymentTermsRequired);
         if (a.AffectedScope == ProjectDocumentScope.SELECTED_PHASES && a.Phases.Count == 0)
-            throw Invalid("Cần chọn giai đoạn bị ảnh hưởng.");
+            throw Invalid(MessageConstants.ProjectDossier.AddendumPhasesRequired);
         if (a.AffectedScope == ProjectDocumentScope.WHOLE_PROJECT && a.Phases.Count != 0)
-            throw Invalid("Phạm vi toàn dự án không đi kèm danh sách giai đoạn chọn riêng.");
+            throw Invalid(MessageConstants.ProjectDossier.WholeProjectPhasesNotAllowed);
         if (a.ReplacesAddendumId is { } previousId)
         {
             var previous = Addendum(s, previousId);
             if (previous.Status != ProjectDocumentStatus.SIGNED || s.Addenda.Any(x => x.Id != a.Id && x.ReplacesAddendumId == previousId && x.Status == ProjectDocumentStatus.SIGNED))
-                throw Conflict("Phụ lục gốc đã bị thay thế hoặc không còn được công nhận.");
-            if (a.EffectiveDate != previous.EffectiveDate) throw Invalid("Bản sửa lỗi phải giữ ngày hiệu lực của phụ lục được thay thế.");
+                throw Conflict(MessageConstants.ProjectDossier.OriginalAddendumUnavailable);
+            if (a.EffectiveDate != previous.EffectiveDate) throw Invalid(MessageConstants.ProjectDossier.ReplacementEffectiveDateMustMatch);
             a.ApplicationOrder = previous.ApplicationOrder;
             RequireReason(r.Reason);
         }
@@ -89,7 +90,7 @@ public partial class ProjectDossierService
                 case ProjectDocumentOperation.SUBMIT:
                     Draft(a.Status); a.Status = ProjectDocumentStatus.PENDING_SIGNATURE; break;
                 case ProjectDocumentOperation.RETURN_TO_DRAFT:
-                    if (a.Status != ProjectDocumentStatus.PENDING_SIGNATURE) throw Conflict("Hồ sơ không đang chờ ký.");
+                    if (a.Status != ProjectDocumentStatus.PENDING_SIGNATURE) throw Conflict(MessageConstants.ProjectDossier.DocumentNotPendingSignature);
                     a.Status = ProjectDocumentStatus.DRAFT; break;
                 case ProjectDocumentOperation.CANCEL:
                     CanSign(a.Status); a.Status = ProjectDocumentStatus.CANCELLED; break;
@@ -99,10 +100,10 @@ public partial class ProjectDossierService
                     RequireReason(r.Reason);
                     ReopenProjectForChange(s, r); RequireOpenProject(s);
                     if (a.Status != ProjectDocumentStatus.SIGNED || s.Addenda.Any(x => x.ReplacesAddendumId == a.Id && x.Status == ProjectDocumentStatus.SIGNED))
-                        throw Conflict("Chỉ hủy phụ lục đang được công nhận và chưa có bản thay thế đã ký.");
+                        throw Conflict(MessageConstants.ProjectDossier.AddendumVoidNotAllowed);
                     if (s.Sows.SelectMany(x => x.Versions).Any(v => v.Status == ProjectSowVersionStatus.CONFIRMED && v.BasisAddendumId == a.Id) ||
                         ActiveAcceptances(s).Any(x => x.Addenda.Any(l => l.AddendumId == a.Id)))
-                        throw Conflict("Phụ lục đang là căn cứ của SoW hoặc BBNT. Cần điều chỉnh hồ sơ phụ thuộc trước.");
+                        throw Conflict(MessageConstants.ProjectDossier.AddendumHasDependents);
                     a.Status = ProjectDocumentStatus.VOIDED; a.VoidReason = Text(r.Reason); a.VoidedAt = Now; a.VoidedByUserId = actor;
                     ValidateTerms(s);
                     if (r.Allocations != null) await ApplyAllocationsAsync(s, r.Allocations, actor, r.Reason, token, a.Id);
@@ -111,11 +112,11 @@ public partial class ProjectDossierService
                 case ProjectDocumentOperation.REPLACEMENT_DRAFT:
                     RequireReason(r.Reason);
                     if (a.Status != ProjectDocumentStatus.SIGNED || s.Addenda.Any(x => x.ReplacesAddendumId == a.Id && x.Status is ProjectDocumentStatus.SIGNED or ProjectDocumentStatus.DRAFT or ProjectDocumentStatus.PENDING_SIGNATURE))
-                        throw Conflict("Phụ lục không thể tạo thêm bản thay thế.");
+                        throw Conflict(MessageConstants.ProjectDossier.AddendumReplacementNotAllowed);
                     var replacement = CloneAddendum(a);
                     dossier.AddAddendum(replacement); await dossier.SaveAsync(token);
                     return new(replacement.Id, 0, replacement.Status.ToString());
-                default: throw Invalid("Thao tác phụ lục không hợp lệ.");
+                default: throw Invalid(MessageConstants.ProjectDossier.AddendumOperationInvalid);
             }
             return new(a.Id, 0, a.Status.ToString());
         }, ct);
@@ -138,7 +139,7 @@ public partial class ProjectDossierService
         if (!r.ReopenProject) return;
         RequireReason(r.Reason);
         if (s.Project.Status is not (nameof(ProjectStatus.ACCEPTED) or nameof(ProjectStatus.CANCELLED)))
-            throw Conflict("Dự án chưa đóng hoặc hủy.");
+            throw Conflict(MessageConstants.ProjectDossier.ProjectNotClosed);
         s.Project.Status = nameof(ProjectStatus.ON_HOLD);
         s.Project.ActualEndDate = null;
     }

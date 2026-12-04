@@ -1664,4 +1664,799 @@
   <data name="Partner_PrimaryCustomerInUse" xml:space="preserve">
     <value>This partner is the primary customer for an active project.</value>
   </data>
+  <data name="ProjectDossier_PhaseOwnerNotFound" xml:space="preserve">
+    <value>The phase owner does not exist.</value>
+  </data>
+  <data name="ProjectDossier_ReopenForProgressRequired" xml:space="preserve">
+    <value>Reopen the project before changing progress reports.</value>
+  </data>
+  <data name="ProjectDossier_UsePhaseAcceptanceAction" xml:space="preserve">
+    <value>Use the phase acceptance action with a signed acceptance record.</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptanceDateReadOnly" xml:space="preserve">
+    <value>The acceptance date comes from the final acceptance record and cannot be edited directly.</value>
+  </data>
+  <data name="ProjectDossier_ClosedProjectCorrectionPermission" xml:space="preserve">
+    <value>Document correction permission is required to change a closed project's status.</value>
+  </data>
+  <data name="ProjectDossier_ClosedProjectReasonRequired" xml:space="preserve">
+    <value>A reason is required to reopen or correct a closed project.</value>
+  </data>
+  <data name="ProjectDossier_ProjectNotFound" xml:space="preserve">
+    <value>Project not found.</value>
+  </data>
+  <data name="ProjectDossier_ProjectChangedReload" xml:space="preserve">
+    <value>The project has changed. Reload it before saving.</value>
+  </data>
+  <data name="ProjectDossier_UpdaterNotIdentified" xml:space="preserve">
+    <value>The updating user could not be identified.</value>
+  </data>
+  <data name="ProjectDossier_UploadFileInvalid" xml:space="preserve">
+    <value>Invalid file; each file must be no larger than 20 MiB.</value>
+  </data>
+  <data name="ProjectDossier_OfficeFileInvalid" xml:space="preserve">
+    <value>Invalid Office file content.</value>
+  </data>
+  <data name="ProjectDossier_ContractDedicatedActionsRequired" xml:space="preserve">
+    <value>Use the dedicated actions to correct a confirmed contract. Use /contract/sign to record its signature.</value>
+  </data>
+  <data name="ProjectDossier_ContractOwnerNotFound" xml:space="preserve">
+    <value>The contract owner does not exist.</value>
+  </data>
+  <data name="ProjectDossier_DuplicatePhase" xml:space="preserve">
+    <value>Each phase can appear only once.</value>
+  </data>
+  <data name="ProjectDossier_ProjectFileNotFound" xml:space="preserve">
+    <value>File not found in the project.</value>
+  </data>
+  <data name="ProjectDossier_FileContentNotFound" xml:space="preserve">
+    <value>File content not found.</value>
+  </data>
+  <data name="ProjectDossier_Uncategorized" xml:space="preserve">
+    <value>Uncategorized</value>
+  </data>
+  <data name="ProjectDossier_AllTime" xml:space="preserve">
+    <value>All time</value>
+  </data>
+  <data name="ProjectDossier_MonthDisplay" xml:space="preserve">
+    <value>Month {0:D2}/{1}</value>
+  </data>
+  <data name="ProjectDossier_QuarterDisplay" xml:space="preserve">
+    <value>Quarter {0}/{1}</value>
+  </data>
+  <data name="ProjectDossier_YearDisplay" xml:space="preserve">
+    <value>Year {0}</value>
+  </data>
+  <data name="ProjectDossier_ContractMissingWarning" xml:space="preserve">
+    <value>No contract has been added.</value>
+  </data>
+  <data name="ProjectDossier_AllocationIncompleteWarning" xml:space="preserve">
+    <value>Phase allocations are incomplete or do not match the current contract value.</value>
+  </data>
+  <data name="ProjectDossier_DocumentEvidenceMissingWarning" xml:space="preserve">
+    <value>Some documents are missing signed copies or confirmation evidence.</value>
+  </data>
+  <data name="ProjectDossier_ContractSignedCopyMissingWarning" xml:space="preserve">
+    <value>The contract is missing its signed copy.</value>
+  </data>
+  <data name="ProjectDossier_PhaseOverdueWarning" xml:space="preserve">
+    <value>Some phases are past their planned end dates.</value>
+  </data>
+  <data name="ProjectDossier_NextActionOverdueWarning" xml:space="preserve">
+    <value>Some next actions are overdue.</value>
+  </data>
+  <data name="ProjectDossier_ExpectedPaymentOverdueWarning" xml:space="preserve">
+    <value>Some expected payment dates have passed; update the collection status.</value>
+  </data>
+  <data name="ProjectDossier_FinanceStaleWarning" xml:space="preserve">
+    <value>Some phases have not had their figures updated in 14 days.</value>
+  </data>
+  <data name="ProjectDossier_BudgetExceededWarning" xml:space="preserve">
+    <value>Some phases are over budget.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNotFound" xml:space="preserve">
+    <value>Document not found in the project.</value>
+  </data>
+  <data name="ProjectDossier_SowNotLinkedToPhase" xml:space="preserve">
+    <value>The statement of work is not linked to the phase being accepted.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceDateInvalid" xml:space="preserve">
+    <value>The acceptance date is required, cannot be in the future, and cannot be after the signature date.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceContentRequired" xml:space="preserve">
+    <value>An acceptance record requires a name, a result summary, and at least one phase.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceSignedContractRequired" xml:space="preserve">
+    <value>A signed contract is required before confirming an acceptance record.</value>
+  </data>
+  <data name="ProjectDossier_OriginalAcceptanceUnavailable" xml:space="preserve">
+    <value>The original acceptance record is no longer recognized or has already been replaced.</value>
+  </data>
+  <data name="ProjectDossier_ReopenPhaseForAcceptanceRequired" xml:space="preserve">
+    <value>Reopen the phase before recording additional acceptance.</value>
+  </data>
+  <data name="ProjectDossier_PhaseStartBeforeAcceptanceRequired" xml:space="preserve">
+    <value>The phase must have an actual start date on or before the acceptance date.</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptedContentRequired" xml:space="preserve">
+    <value>Acceptance content is required for each phase.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceValueKindMismatch" xml:space="preserve">
+    <value>Monetary acceptance requires an amount; technical-only acceptance must not have an amount.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedValueLabel" xml:space="preserve">
+    <value>Accepted value</value>
+  </data>
+  <data name="ProjectDossier_PhaseSowRequired" xml:space="preserve">
+    <value>Select the supporting statement of work versions for each phase.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceSowInvalid" xml:space="preserve">
+    <value>The acceptance record must reference confirmed statement of work versions linked to the corresponding phase.</value>
+  </data>
+  <data name="ProjectDossier_BasisAddendumUnsigned" xml:space="preserve">
+    <value>The supporting addendum has not been signed.</value>
+  </data>
+  <data name="ProjectDossier_MonetaryAcceptanceAllocationRequired" xml:space="preserve">
+    <value>Allocate a value to the phase before confirming monetary acceptance.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedValueExceedsAllocation" xml:space="preserve">
+    <value>Cumulative accepted value exceeds the phase allocation.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceNotPendingSignature" xml:space="preserve">
+    <value>The acceptance record is not awaiting signature.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceVoidNotAllowed" xml:space="preserve">
+    <value>Only a recognized acceptance record without a signed replacement can be voided.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceReplacementNotAllowed" xml:space="preserve">
+    <value>Another replacement cannot be created for this acceptance record.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceOperationInvalid" xml:space="preserve">
+    <value>Invalid acceptance record action.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedAllocationInvalid" xml:space="preserve">
+    <value>Accepted value after this action exceeds the phase allocation. Adjust the allocation first.</value>
+  </data>
+  <data name="ProjectDossier_AddendumSignedContractRequired" xml:space="preserve">
+    <value>A signed or effective contract is required before confirming an addendum.</value>
+  </data>
+  <data name="ProjectDossier_AddendumEffectiveDateRequired" xml:space="preserve">
+    <value>The addendum effective date is required.</value>
+  </data>
+  <data name="ProjectDossier_AddendumChangeTypeRequired" xml:space="preserve">
+    <value>Select at least one type of change.</value>
+  </data>
+  <data name="ProjectDossier_AddendumChangeSummaryRequired" xml:space="preserve">
+    <value>A description of the changes is required.</value>
+  </data>
+  <data name="ProjectDossier_AddendumValueDeltaMustBeZero" xml:space="preserve">
+    <value>An addendum that does not change the contract value must have a value delta of zero.</value>
+  </data>
+  <data name="ProjectDossier_AddendumTaxDeltaNotAllowed" xml:space="preserve">
+    <value>A tax delta can be entered only when the addendum changes tax.</value>
+  </data>
+  <data name="ProjectDossier_AddendumExpiryDateRequired" xml:space="preserve">
+    <value>The new contract expiry date is required.</value>
+  </data>
+  <data name="ProjectDossier_AddendumPaymentTermsRequired" xml:space="preserve">
+    <value>The new payment terms are required.</value>
+  </data>
+  <data name="ProjectDossier_AddendumPhasesRequired" xml:space="preserve">
+    <value>Select the affected phases.</value>
+  </data>
+  <data name="ProjectDossier_WholeProjectPhasesNotAllowed" xml:space="preserve">
+    <value>Whole-project scope cannot include a separately selected list of phases.</value>
+  </data>
+  <data name="ProjectDossier_OriginalAddendumUnavailable" xml:space="preserve">
+    <value>The original addendum has already been replaced or is no longer recognized.</value>
+  </data>
+  <data name="ProjectDossier_ReplacementEffectiveDateMustMatch" xml:space="preserve">
+    <value>A correction must keep the effective date of the addendum it replaces.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNotPendingSignature" xml:space="preserve">
+    <value>The document is not awaiting signature.</value>
+  </data>
+  <data name="ProjectDossier_AddendumVoidNotAllowed" xml:space="preserve">
+    <value>Only a recognized addendum without a signed replacement can be voided.</value>
+  </data>
+  <data name="ProjectDossier_AddendumHasDependents" xml:space="preserve">
+    <value>The addendum is referenced by a statement of work or acceptance record. Correct the dependent documents first.</value>
+  </data>
+  <data name="ProjectDossier_AddendumReplacementNotAllowed" xml:space="preserve">
+    <value>Another replacement cannot be created for this addendum.</value>
+  </data>
+  <data name="ProjectDossier_AddendumOperationInvalid" xml:space="preserve">
+    <value>Invalid addendum action.</value>
+  </data>
+  <data name="ProjectDossier_ProjectNotClosed" xml:space="preserve">
+    <value>The project is not closed or cancelled.</value>
+  </data>
+  <data name="ProjectDossier_ContractValueRequired" xml:space="preserve">
+    <value>The contract value cannot be empty.</value>
+  </data>
+  <data name="ProjectDossier_ContractNumberRequired" xml:space="preserve">
+    <value>The contract number is required.</value>
+  </data>
+  <data name="ProjectDossier_ContractNameRequired" xml:space="preserve">
+    <value>The contract name is required.</value>
+  </data>
+  <data name="ProjectDossier_ContractDraftTransitionNotAllowed" xml:space="preserve">
+    <value>This action cannot be used to transition a draft contract.</value>
+  </data>
+  <data name="ProjectDossier_ContractAlreadySigned" xml:space="preserve">
+    <value>The contract has already been signed.</value>
+  </data>
+  <data name="ProjectDossier_ContractEffectiveDateNotReached" xml:space="preserve">
+    <value>An effective contract requires an effective date that has been reached.</value>
+  </data>
+  <data name="ProjectDossier_ContractDateOrderInvalid" xml:space="preserve">
+    <value>The contract dates are not in a valid order.</value>
+  </data>
+  <data name="ProjectDossier_UpdatingUserNotIdentified" xml:space="preserve">
+    <value>The updating user could not be identified.</value>
+  </data>
+  <data name="ProjectDossier_CorrectionPermissionRequired" xml:space="preserve">
+    <value>You do not have permission to perform this correction.</value>
+  </data>
+  <data name="ProjectDossier_ProjectUpdatedReload" xml:space="preserve">
+    <value>The project has been updated. Reload it before saving.</value>
+  </data>
+  <data name="ProjectDossier_MainContractRequired" xml:space="preserve">
+    <value>The project does not have a main contract.</value>
+  </data>
+  <data name="ProjectDossier_AddendumNotFound" xml:space="preserve">
+    <value>Addendum not found in the project.</value>
+  </data>
+  <data name="ProjectDossier_SowNotFound" xml:space="preserve">
+    <value>Statement of work not found in the project.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionNotFound" xml:space="preserve">
+    <value>Statement of work version not found in the document and project.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceNotFound" xml:space="preserve">
+    <value>Acceptance record not found in the project.</value>
+  </data>
+  <data name="ProjectDossier_PhaseNotFound" xml:space="preserve">
+    <value>Phase not found in the project.</value>
+  </data>
+  <data name="ProjectDossier_OwnerNotFound" xml:space="preserve">
+    <value>The owner does not exist.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNumberUsed" xml:space="preserve">
+    <value>The document number has already been used in this project, including voided or deleted documents.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNumberRequired" xml:space="preserve">
+    <value>Enter a document number before confirming.</value>
+  </data>
+  <data name="ProjectDossier_DraftDocumentRequired" xml:space="preserve">
+    <value>Only draft documents can be edited or deleted.</value>
+  </data>
+  <data name="ProjectDossier_DraftSowVersionRequired" xml:space="preserve">
+    <value>Only draft versions can be edited or deleted.</value>
+  </data>
+  <data name="ProjectDossier_DocumentCannotBeSigned" xml:space="preserve">
+    <value>The document is not in a state that can be signed.</value>
+  </data>
+  <data name="ProjectDossier_SignedDateInvalid" xml:space="preserve">
+    <value>The signature date is required and cannot be in the future.</value>
+  </data>
+  <data name="ProjectDossier_EvidenceRequired" xml:space="preserve">
+    <value>A signed copy, confirmation evidence, or a reason for the missing file is required.</value>
+  </data>
+  <data name="ProjectDossier_AmountInvalid" xml:space="preserve">
+    <value>{0} is invalid; use at most 17 integer digits and two decimal places.</value>
+  </data>
+  <data name="ProjectDossier_AdjustedContractValueLabel" xml:space="preserve">
+    <value>Adjusted contract value</value>
+  </data>
+  <data name="ProjectDossier_AdjustedTaxAmountLabel" xml:space="preserve">
+    <value>Adjusted tax amount</value>
+  </data>
+  <data name="ProjectDossier_ContractBelowAcceptedValue" xml:space="preserve">
+    <value>The adjusted contract value is lower than the total accepted value.</value>
+  </data>
+  <data name="ProjectDossier_ReopenForScopeRequired" xml:space="preserve">
+    <value>Reopen the project before changing its scope or plan.</value>
+  </data>
+  <data name="ProjectDossier_CorrectionReasonRequired" xml:space="preserve">
+    <value>Enter a reason for the correction.</value>
+  </data>
+  <data name="ProjectDossier_PrivateFileProjectMismatch" xml:space="preserve">
+    <value>The private file does not belong to this project.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedContractFileRemovalNotAllowed" xml:space="preserve">
+    <value>Files cannot be removed from a confirmed contract.</value>
+  </data>
+  <data name="ProjectDossier_ContractFileNotAttached" xml:space="preserve">
+    <value>The file has not been attached to the contract.</value>
+  </data>
+  <data name="ProjectDossier_FileAlreadyAttached" xml:space="preserve">
+    <value>The file has already been attached to the document.</value>
+  </data>
+  <data name="ProjectDossier_AddendumFileNotAttached" xml:space="preserve">
+    <value>The file has not been attached to the addendum.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionFileNotAttached" xml:space="preserve">
+    <value>The file has not been attached to the version.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceFileNotAttached" xml:space="preserve">
+    <value>The file has not been attached to the acceptance record.</value>
+  </data>
+  <data name="ProjectDossier_DocumentKindInvalid" xml:space="preserve">
+    <value>Invalid document type.</value>
+  </data>
+  <data name="ProjectDossier_LockedDocumentFileRoleInvalid" xml:space="preserve">
+    <value>Locked documents can only receive signed copies, confirmation evidence, or supporting files.</value>
+  </data>
+  <data name="ProjectDossier_FinanceUpdateFieldRequired" xml:space="preserve">
+    <value>Send at least one field to update the figures.</value>
+  </data>
+  <data name="ProjectDossier_ExpectedPaymentPairRequired" xml:space="preserve">
+    <value>The expected payment date and amount must both have values or both be empty.</value>
+  </data>
+  <data name="ProjectDossier_AllocationPhaseSetInvalid" xml:space="preserve">
+    <value>The allocation table must include each tracked phase exactly once, including cancelled phases with financial history.</value>
+  </data>
+  <data name="ProjectDossier_AllocatedValueLabel" xml:space="preserve">
+    <value>Allocated value</value>
+  </data>
+  <data name="ProjectDossier_AllocationBelowAcceptedValue" xml:space="preserve">
+    <value>The allocation cannot be lower than the phase's accepted value.</value>
+  </data>
+  <data name="ProjectDossier_AllocationExceedsCurrentContract" xml:space="preserve">
+    <value>Total allocation exceeds the current contract value.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedProjectAllocationInvalid" xml:space="preserve">
+    <value>An accepted project must retain complete allocations matching the contract value.</value>
+  </data>
+  <data name="ProjectDossier_PhaseNotAccepted" xml:space="preserve">
+    <value>The phase has not been fully accepted.</value>
+  </data>
+  <data name="ProjectDossier_FinalAcceptanceRequired" xml:space="preserve">
+    <value>A signed, recognized acceptance record confirming completion of the phase is required.</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptanceStateInvalid" xml:space="preserve">
+    <value>The phase must be awaiting acceptance, be 100% complete, and have an actual start date.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceBeforeCompletion" xml:space="preserve">
+    <value>The acceptance date must be on or after the actual completion date.</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowCoverageRequired" xml:space="preserve">
+    <value>The final acceptance record does not reference all current statements of work for the phase.</value>
+  </data>
+  <data name="ProjectDossier_ReallocationRequired" xml:space="preserve">
+    <value>Send a new allocation table because total allocation exceeds the adjusted contract value.</value>
+  </data>
+  <data name="ProjectDossier_AddendumNotEffectiveWarning" xml:space="preserve">
+    <value>The addendum effective date has not been reached; today's current contract value is unchanged.</value>
+  </data>
+  <data name="ProjectDossier_AllocationPhasesIncomplete" xml:space="preserve">
+    <value>The allocation table does not include all tracked phases.</value>
+  </data>
+  <data name="ProjectDossier_AllocationLabel" xml:space="preserve">
+    <value>Allocation</value>
+  </data>
+  <data name="ProjectDossier_AllocationLessThanAccepted" xml:space="preserve">
+    <value>The allocation is lower than the accepted value.</value>
+  </data>
+  <data name="ProjectDossier_AllocationExceedsContract" xml:space="preserve">
+    <value>Total allocation exceeds the contract value.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedSowNumberLocked" xml:space="preserve">
+    <value>The number of a statement of work with a confirmed version cannot be changed.</value>
+  </data>
+  <data name="ProjectDossier_SowDraftAlreadyExists" xml:space="preserve">
+    <value>The statement of work already has a draft version or a version awaiting confirmation.</value>
+  </data>
+  <data name="ProjectDossier_SowDateOrderInvalid" xml:space="preserve">
+    <value>The statement of work end date must be on or after its start date.</value>
+  </data>
+  <data name="ProjectDossier_ReopenAffectedPhasesRequired" xml:space="preserve">
+    <value>The change affects accepted phases. Confirm that those phases will be reopened.</value>
+  </data>
+  <data name="ProjectDossier_SowRequired" xml:space="preserve">
+    <value>A statement of work is required.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedSowDeletionNotAllowed" xml:space="preserve">
+    <value>A statement of work that has ever been confirmed cannot be deleted.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionCannotBeConfirmed" xml:space="preserve">
+    <value>The version is not in a state that can be confirmed.</value>
+  </data>
+  <data name="ProjectDossier_SowSignedContractRequired" xml:space="preserve">
+    <value>A signed contract is required before confirming a statement of work.</value>
+  </data>
+  <data name="ProjectDossier_SowContentRequired" xml:space="preserve">
+    <value>A statement of work requires a name, scope, deliverables, acceptance criteria, and implementation phases.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmationDetailsInvalid" xml:space="preserve">
+    <value>A valid confirmation method and date are required.</value>
+  </data>
+  <data name="ProjectDossier_OtherConfirmationDescriptionRequired" xml:space="preserve">
+    <value>Describe the other confirmation method.</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowVersionChanged" xml:space="preserve">
+    <value>The current version has changed.</value>
+  </data>
+  <data name="ProjectDossier_CancelledPhaseScopeNotAllowed" xml:space="preserve">
+    <value>New implementation scope cannot be confirmed for a cancelled phase.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionNotPendingConfirmation" xml:space="preserve">
+    <value>The version is not awaiting confirmation.</value>
+  </data>
+  <data name="ProjectDossier_SowDraftCancellationNotAllowed" xml:space="preserve">
+    <value>This draft cannot be cancelled.</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowVersionRequired" xml:space="preserve">
+    <value>Only the current version can have its confirmation revoked.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionHasAcceptance" xml:space="preserve">
+    <value>The version is referenced by an acceptance record. Correct the acceptance record first.</value>
+  </data>
+  <data name="ProjectDossier_SowOperationInvalid" xml:space="preserve">
+    <value>Invalid statement of work action.</value>
+  </data>
+  <data name="ProjectDossier_RevisionMismatch" xml:space="preserve">
+    <value>The project has changed. Reload it before saving.</value>
+  </data>
+  <data name="ProjectField_AcceptanceCriteriaText" xml:space="preserve">
+    <value>Acceptance criteria</value>
+  </data>
+  <data name="ProjectField_AcceptanceId" xml:space="preserve">
+    <value>Acceptance record</value>
+  </data>
+  <data name="ProjectField_AcceptedContent" xml:space="preserve">
+    <value>Acceptance content</value>
+  </data>
+  <data name="ProjectField_AcceptedDate" xml:space="preserve">
+    <value>Phase acceptance date</value>
+  </data>
+  <data name="ProjectField_AcceptedValue" xml:space="preserve">
+    <value>Accepted value</value>
+  </data>
+  <data name="ProjectField_ActualCostCumulative" xml:space="preserve">
+    <value>Cumulative actual cost</value>
+  </data>
+  <data name="ProjectField_ActualEndDate" xml:space="preserve">
+    <value>Actual end date</value>
+  </data>
+  <data name="ProjectField_ActualStartDate" xml:space="preserve">
+    <value>Actual start date</value>
+  </data>
+  <data name="ProjectField_AdditionalFields" xml:space="preserve">
+    <value>Additional information</value>
+  </data>
+  <data name="ProjectField_AffectedScope" xml:space="preserve">
+    <value>Affected scope</value>
+  </data>
+  <data name="ProjectField_AllocatedValue" xml:space="preserve">
+    <value>Allocated value</value>
+  </data>
+  <data name="ProjectField_Allocations" xml:space="preserve">
+    <value>Allocations</value>
+  </data>
+  <data name="ProjectField_ArchitectureType" xml:space="preserve">
+    <value>Architecture type</value>
+  </data>
+  <data name="ProjectField_BasisAddendumIds" xml:space="preserve">
+    <value>Supporting addenda</value>
+  </data>
+  <data name="ProjectField_BasisAddendumId" xml:space="preserve">
+    <value>Supporting addendum</value>
+  </data>
+  <data name="ProjectField_BlockerSummary" xml:space="preserve">
+    <value>Blocker summary</value>
+  </data>
+  <data name="ProjectField_Blockers" xml:space="preserve">
+    <value>Blockers</value>
+  </data>
+  <data name="ProjectField_BudgetCost" xml:space="preserve">
+    <value>Cost budget</value>
+  </data>
+  <data name="ProjectField_BusinessValue" xml:space="preserve">
+    <value>Business value</value>
+  </data>
+  <data name="ProjectField_Caption" xml:space="preserve">
+    <value>File caption</value>
+  </data>
+  <data name="ProjectField_ChangeSummary" xml:space="preserve">
+    <value>Change summary</value>
+  </data>
+  <data name="ProjectField_Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="ProjectField_Configuration" xml:space="preserve">
+    <value>Configuration</value>
+  </data>
+  <data name="ProjectField_ConfirmationDate" xml:space="preserve">
+    <value>Confirmation date</value>
+  </data>
+  <data name="ProjectField_ConfirmationDescription" xml:space="preserve">
+    <value>Confirmation description</value>
+  </data>
+  <data name="ProjectField_ConfirmationMethod" xml:space="preserve">
+    <value>Confirmation method</value>
+  </data>
+  <data name="ProjectField_ContractNumber" xml:space="preserve">
+    <value>Contract number</value>
+  </data>
+  <data name="ProjectField_ContractValue" xml:space="preserve">
+    <value>Contract value</value>
+  </data>
+  <data name="ProjectField_Currency" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="ProjectField_CustomerPartnerId" xml:space="preserve">
+    <value>Customer</value>
+  </data>
+  <data name="ProjectField_CustomerResponsibilitiesText" xml:space="preserve">
+    <value>Customer responsibilities</value>
+  </data>
+  <data name="ProjectField_CustomerSignerName" xml:space="preserve">
+    <value>Customer signer name</value>
+  </data>
+  <data name="ProjectField_CustomerSignerTitle" xml:space="preserve">
+    <value>Customer signer title</value>
+  </data>
+  <data name="ProjectField_DelayWarningDays" xml:space="preserve">
+    <value>Delay warning days</value>
+  </data>
+  <data name="ProjectField_DeliverablesText" xml:space="preserve">
+    <value>Deliverables</value>
+  </data>
+  <data name="ProjectField_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="ProjectField_DocumentId" xml:space="preserve">
+    <value>Document</value>
+  </data>
+  <data name="ProjectField_EffectiveDate" xml:space="preserve">
+    <value>Effective date</value>
+  </data>
+  <data name="ProjectField_EstimatedManMonths" xml:space="preserve">
+    <value>Estimated person-months</value>
+  </data>
+  <data name="ProjectField_EstimatedRemainingCost" xml:space="preserve">
+    <value>Estimated remaining cost</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentAmount" xml:space="preserve">
+    <value>Expected payment amount</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentCondition" xml:space="preserve">
+    <value>Expected payment condition</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentDate" xml:space="preserve">
+    <value>Expected payment date</value>
+  </data>
+  <data name="ProjectField_ExpectedProjectRevision" xml:space="preserve">
+    <value>Expected project revision</value>
+  </data>
+  <data name="ProjectField_ExpiryDate" xml:space="preserve">
+    <value>Expiry date</value>
+  </data>
+  <data name="ProjectField_FeaturedLimit" xml:space="preserve">
+    <value>Featured project limit</value>
+  </data>
+  <data name="ProjectField_FeaturedTab" xml:space="preserve">
+    <value>Featured project tab</value>
+  </data>
+  <data name="ProjectField_FileId" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="ProjectField_FileRole" xml:space="preserve">
+    <value>File role</value>
+  </data>
+  <data name="ProjectField_Files" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="ProjectField_Headcount" xml:space="preserve">
+    <value>Headcount</value>
+  </data>
+  <data name="ProjectField_Id" xml:space="preserve">
+    <value>Identifier</value>
+  </data>
+  <data name="ProjectField_IndustryId" xml:space="preserve">
+    <value>Industry</value>
+  </data>
+  <data name="ProjectField_IndustryIds" xml:space="preserve">
+    <value>Industries</value>
+  </data>
+  <data name="ProjectField_Items" xml:space="preserve">
+    <value>Allocation items</value>
+  </data>
+  <data name="ProjectField_Kind" xml:space="preserve">
+    <value>Document type</value>
+  </data>
+  <data name="ProjectField_ManagerUserId" xml:space="preserve">
+    <value>Manager</value>
+  </data>
+  <data name="ProjectField_MaxContractRevenue" xml:space="preserve">
+    <value>Maximum contract revenue</value>
+  </data>
+  <data name="ProjectField_MaxContractValue" xml:space="preserve">
+    <value>Maximum contract value</value>
+  </data>
+  <data name="ProjectField_MinContractRevenue" xml:space="preserve">
+    <value>Minimum contract revenue</value>
+  </data>
+  <data name="ProjectField_MinContractValue" xml:space="preserve">
+    <value>Minimum contract value</value>
+  </data>
+  <data name="ProjectField_MissingSignedCopyReason" xml:space="preserve">
+    <value>Reason for missing signed copy or evidence</value>
+  </data>
+  <data name="ProjectField_Month" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="ProjectField_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ProjectField_NewExpiryDate" xml:space="preserve">
+    <value>New expiry date</value>
+  </data>
+  <data name="ProjectField_NewPaymentTerms" xml:space="preserve">
+    <value>New payment terms</value>
+  </data>
+  <data name="ProjectField_NextAction" xml:space="preserve">
+    <value>Next action</value>
+  </data>
+  <data name="ProjectField_NextActionDueDate" xml:space="preserve">
+    <value>Next action due date</value>
+  </data>
+  <data name="ProjectField_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="ProjectField_Number" xml:space="preserve">
+    <value>Document number</value>
+  </data>
+  <data name="ProjectField_Objective" xml:space="preserve">
+    <value>Objective</value>
+  </data>
+  <data name="ProjectField_OpenIssues" xml:space="preserve">
+    <value>Open issues</value>
+  </data>
+  <data name="ProjectField_Operation" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="ProjectField_OurSignerName" xml:space="preserve">
+    <value>Our signer name</value>
+  </data>
+  <data name="ProjectField_OurSignerTitle" xml:space="preserve">
+    <value>Our signer title</value>
+  </data>
+  <data name="ProjectField_OutOfScopeText" xml:space="preserve">
+    <value>Out-of-scope content</value>
+  </data>
+  <data name="ProjectField_OwnerUserId" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="ProjectField_Page" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="ProjectField_PageSize" xml:space="preserve">
+    <value>Page size</value>
+  </data>
+  <data name="ProjectField_PaidCostCumulative" xml:space="preserve">
+    <value>Cumulative paid cost</value>
+  </data>
+  <data name="ProjectField_PartnerId" xml:space="preserve">
+    <value>Partner</value>
+  </data>
+  <data name="ProjectField_PaymentTerms" xml:space="preserve">
+    <value>Payment terms</value>
+  </data>
+  <data name="ProjectField_PhaseId" xml:space="preserve">
+    <value>Phase</value>
+  </data>
+  <data name="ProjectField_Phases" xml:space="preserve">
+    <value>Phases</value>
+  </data>
+  <data name="ProjectField_PlannedAcceptanceDate" xml:space="preserve">
+    <value>Planned acceptance date</value>
+  </data>
+  <data name="ProjectField_PlannedEndDate" xml:space="preserve">
+    <value>Planned end date</value>
+  </data>
+  <data name="ProjectField_PlannedStartDate" xml:space="preserve">
+    <value>Planned start date</value>
+  </data>
+  <data name="ProjectField_ProductId" xml:space="preserve">
+    <value>Product</value>
+  </data>
+  <data name="ProjectField_ProgressMethod" xml:space="preserve">
+    <value>Progress calculation method</value>
+  </data>
+  <data name="ProjectField_ProgressPercent" xml:space="preserve">
+    <value>Progress percentage</value>
+  </data>
+  <data name="ProjectField_ProjectId" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="ProjectField_Q" xml:space="preserve">
+    <value>Search term</value>
+  </data>
+  <data name="ProjectField_Quarter" xml:space="preserve">
+    <value>Quarter</value>
+  </data>
+  <data name="ProjectField_Reason" xml:space="preserve">
+    <value>Correction reason</value>
+  </data>
+  <data name="ProjectField_ReceivedAmountCumulative" xml:space="preserve">
+    <value>Cumulative receipts</value>
+  </data>
+  <data name="ProjectField_RecognizedRevenueCumulative" xml:space="preserve">
+    <value>Cumulative recognized revenue</value>
+  </data>
+  <data name="ProjectField_RelationType" xml:space="preserve">
+    <value>Relationship type</value>
+  </data>
+  <data name="ProjectField_RemainingIssues" xml:space="preserve">
+    <value>Remaining issues</value>
+  </data>
+  <data name="ProjectField_ReopenPhaseIds" xml:space="preserve">
+    <value>Phases to reopen</value>
+  </data>
+  <data name="ProjectField_ReportedCumulativeAmount" xml:space="preserve">
+    <value>Reported cumulative amount</value>
+  </data>
+  <data name="ProjectField_ResultSummary" xml:space="preserve">
+    <value>Acceptance result summary</value>
+  </data>
+  <data name="ProjectField_ScheduleStatus" xml:space="preserve">
+    <value>Schedule status</value>
+  </data>
+  <data name="ProjectField_ScopeText" xml:space="preserve">
+    <value>Scope of work</value>
+  </data>
+  <data name="ProjectField_Sequence" xml:space="preserve">
+    <value>Sequence</value>
+  </data>
+  <data name="ProjectField_SignedDate" xml:space="preserve">
+    <value>Signature date</value>
+  </data>
+  <data name="ProjectField_SortBy" xml:space="preserve">
+    <value>Sort field</value>
+  </data>
+  <data name="ProjectField_SortDir" xml:space="preserve">
+    <value>Sort direction</value>
+  </data>
+  <data name="ProjectField_SowVersionIds" xml:space="preserve">
+    <value>Statement of work versions</value>
+  </data>
+  <data name="ProjectField_StartDate" xml:space="preserve">
+    <value>Start date</value>
+  </data>
+  <data name="ProjectField_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="ProjectField_Summary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="ProjectField_TaxAmount" xml:space="preserve">
+    <value>Tax amount</value>
+  </data>
+  <data name="ProjectField_TaxDelta" xml:space="preserve">
+    <value>Tax delta</value>
+  </data>
+  <data name="ProjectField_TechnologyStack" xml:space="preserve">
+    <value>Technology stack</value>
+  </data>
+  <data name="ProjectField_ToDate" xml:space="preserve">
+    <value>To date</value>
+  </data>
+  <data name="ProjectField_FromDate" xml:space="preserve">
+    <value>From date</value>
+  </data>
+  <data name="ProjectField_ValueDelta" xml:space="preserve">
+    <value>Value delta</value>
+  </data>
+  <data name="ProjectField_ValueKind" xml:space="preserve">
+    <value>Acceptance value type</value>
+  </data>
+  <data name="ProjectField_VersionId" xml:space="preserve">
+    <value>Document version</value>
+  </data>
+  <data name="ProjectField_Year" xml:space="preserve">
+    <value>Year</value>
+  </data>
 </root>

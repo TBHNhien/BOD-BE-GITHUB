@@ -26,7 +26,7 @@ public class UpsertProjectContractCommandHandler(
 
             var contract = await projects.GetContractAsync(project.Id, ct, tracked: true);
             if (request.Status != nameof(ProjectContractStatus.DRAFT) || contract is { Status: not ProjectContractStatus.DRAFT })
-                return AppResponse<ProjectContractResponse>.Fail("Hợp đồng đã xác nhận được điều chỉnh qua nghiệp vụ riêng. Dùng /contract/sign để ghi nhận ký.", statusCode: HttpStatusCode.Conflict);
+                return AppResponse<ProjectContractResponse>.Fail(MessageConstants.ProjectDossier.ContractDedicatedActionsRequired, statusCode: HttpStatusCode.Conflict);
             var today = DateOnly.FromDateTime(clock.SeaNow);
             if (request.SignedDate > today && request.Status != nameof(ProjectContractStatus.DRAFT))
                 return AppResponse<ProjectContractResponse>.Fail(MessageConstants.Project.ContractSignedDateRequired);
@@ -37,7 +37,7 @@ public class UpsertProjectContractCommandHandler(
 
             var isNewContract = contract == null;
             if (request.OwnerUserId.HasValue && !await dossier.UserExistsAsync(request.OwnerUserId.Value, ct))
-                return AppResponse<ProjectContractResponse>.Fail("Người phụ trách hợp đồng không tồn tại.");
+                return AppResponse<ProjectContractResponse>.Fail(MessageConstants.ProjectDossier.ContractOwnerNotFound);
             var currencyChanged = contract?.Currency != request.Currency;
             if (currencyChanged &&
                 await projects.AnyAsync(p => p.Id == project.Id &&

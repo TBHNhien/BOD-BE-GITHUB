@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using System.Net;
 using Application.Common.Models;
 using Application.Handlers.Projects.DTOs;
@@ -25,10 +26,10 @@ public class UploadProjectDocumentsCommandHandler(IProjectRepository projects, I
             return await uow.ExecuteInTransactionAsync(async ct =>
             {
                 var project = await projects.GetForUpdateAsync(request.ProjectId, false, false, ct)
-                    ?? throw new ProjectDossierException(404, "Không tìm thấy dự án.");
-                if (project.Revision != request.ExpectedProjectRevision) throw new ProjectDossierException(409, "Dự án đã thay đổi; cần tải lại.");
+                    ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectNotFound);
+                if (project.Revision != request.ExpectedProjectRevision) throw new ProjectDossierException(409, MessageConstants.ProjectDossier.ProjectChangedReload);
                 if (currentUser.UserId is not { } actor || !await dossier.UserExistsAsync(actor, ct))
-                    throw new ProjectDossierException(401, "Không xác định người cập nhật.");
+                    throw new ProjectDossierException(401, MessageConstants.ProjectDossier.UpdaterNotIdentified);
                 foreach (var file in request.Files)
                 {
                     await using var stream = file.OpenReadStream();

@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using FluentValidation;
 
 namespace Application.Handlers.Projects.DTOs;
@@ -38,7 +39,7 @@ public class ProjectAddendumWriteValidator : AbstractValidator<ProjectAddendumWr
         RuleFor(x => x.NewPaymentTerms).ProjectText(2000);
         RuleFor(x => x.AffectedScope).IsInEnum();
         RuleFor(x => x.Phases).NotNull().Must(x => x == null || x.All(p => p != null) && x.Select(p => p.PhaseId).Distinct().Count() == x.Count)
-            .WithMessage("Mỗi giai đoạn chỉ xuất hiện một lần.");
+            .WithMessage(_ => MessageConstants.ProjectDossier.DuplicatePhase);
         RuleForEach(x => x.Phases).NotNull().ChildRules(p =>
         { p.RuleFor(x => x.PhaseId).InclusiveBetween(1UL, (ulong)long.MaxValue); p.RuleFor(x => x.Notes).ProjectText(2000); });
     }

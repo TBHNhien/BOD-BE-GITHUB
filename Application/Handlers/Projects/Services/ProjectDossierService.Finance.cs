@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Handlers.Projects.DTOs;
 using Domain.Entities.Business;
 using Domain.Enums;
@@ -52,7 +53,7 @@ public partial class ProjectDossierService
         ExecuteAsync(r, async (s, actor, token) =>
         {
             Phase(s, r.PhaseId); Contract(s);
-            if (r.SpecifiedCount == 0) throw Invalid("Cần gửi ít nhất một trường số liệu cập nhật.");
+            if (r.SpecifiedCount == 0) throw Invalid(MessageConstants.ProjectDossier.FinanceUpdateFieldRequired);
             var f = CopyFinance(s, r.PhaseId, actor, ProjectFinanceUpdateOrigin.MANUAL, r.Notes);
             var previous = s.LatestPhaseFinances.GetValueOrDefault(r.PhaseId);
             if (r.Specifies(nameof(r.BudgetCost))) f.BudgetCost = r.BudgetCost;
@@ -65,7 +66,7 @@ public partial class ProjectDossierService
             if (r.Specifies(nameof(r.ExpectedPaymentAmount))) f.ExpectedPaymentAmount = r.ExpectedPaymentAmount;
             if (r.Specifies(nameof(r.ExpectedPaymentCondition))) f.ExpectedPaymentCondition = Text(r.ExpectedPaymentCondition);
             if (f.ExpectedPaymentAmount.HasValue != f.ExpectedPaymentDate.HasValue)
-                throw Invalid("Ngày và số tiền dự kiến thu phải cùng có giá trị hoặc cùng để trống.");
+                throw Invalid(MessageConstants.ProjectDossier.ExpectedPaymentPairRequired);
             if (previous != null && (f.ActualCostCumulative < previous.ActualCostCumulative ||
                 f.RecognizedRevenueCumulative < previous.RecognizedRevenueCumulative || f.ReceivedAmountCumulative < previous.ReceivedAmountCumulative ||
                 f.PaidCostCumulative < previous.PaidCostCumulative)) RequireReason(r.Notes);
@@ -81,20 +82,20 @@ public partial class ProjectDossierService
     {
         var relevant = s.Phases.Where(p => p.Status != ProjectPhaseStatus.CANCELLED || s.LatestPhaseFinances.ContainsKey(p.Id)).Select(p => p.Id).ToHashSet();
         if (items.Count != items.Select(i => i.PhaseId).Distinct().Count() || !relevant.SetEquals(items.Select(i => i.PhaseId)))
-            throw Invalid("Bảng phân bổ phải chứa đúng mỗi giai đoạn đang theo dõi một lần, gồm giai đoạn hủy còn lịch sử.");
+            throw Invalid(MessageConstants.ProjectDossier.AllocationPhaseSetInvalid);
         var total = 0m;
         foreach (var item in items)
         {
-            Amount(item.AllocatedValue, "Giá trị phân bổ");
+            Amount(item.AllocatedValue, MessageConstants.ProjectDossier.AllocatedValueLabel);
             total += item.AllocatedValue ?? 0;
             if (item.AllocatedValue < Accepted(s, item.PhaseId) || item.AllocatedValue == null && Accepted(s, item.PhaseId) > 0)
-                throw Conflict("Phân bổ không được thấp hơn giá trị đã nghiệm thu của giai đoạn.");
+                throw Conflict(MessageConstants.ProjectDossier.AllocationBelowAcceptedValue);
             var previous = s.LatestPhaseFinances.GetValueOrDefault(item.PhaseId)?.AllocatedValue;
             if (previous.HasValue && item.AllocatedValue != previous) RequireReason(reason);
         }
-        if (total > Terms(s).ContractValue) throw Conflict("Tổng phân bổ vượt giá trị hợp đồng hiện hành.");
+        if (total > Terms(s).ContractValue) throw Conflict(MessageConstants.ProjectDossier.AllocationExceedsCurrentContract);
         if (s.Project.Status == nameof(ProjectStatus.ACCEPTED) && (items.Any(i => i.AllocatedValue == null) || total != Terms(s).ContractValue))
-            throw Conflict("Dự án đã nghiệm thu phải giữ phân bổ đầy đủ và khớp hợp đồng.");
+            throw Conflict(MessageConstants.ProjectDossier.AcceptedProjectAllocationInvalid);
         foreach (var item in items)
         {
             var snapshot = CopyFinance(s, item.PhaseId, actor, ProjectFinanceUpdateOrigin.ALLOCATION, reason, addendum: sourceAddendum);
@@ -119,7 +120,7 @@ public partial class ProjectDossierService
             if (r.Reopen)
             {
                 RequireReason(r.Reason);
-                if (p.Status != ProjectPhaseStatus.ACCEPTED) throw Conflict("Giai đoạn chưa nghiệm thu hoàn tất.");
+                if (p.Status != ProjectPhaseStatus.ACCEPTED) throw Conflict(MessageConstants.ProjectDossier.PhaseNotAccepted);
                 if (s.Project.Status == nameof(ProjectStatus.ACCEPTED))
                 { s.Project.Status = nameof(ProjectStatus.ON_HOLD); s.Project.ActualEndDate = null; }
                 p.Status = ProjectPhaseStatus.PENDING_ACCEPTANCE; p.AcceptedDate = null; p.FinalAcceptanceId = null; p.Notes = Text(r.Reason);
@@ -129,14 +130,14 @@ public partial class ProjectDossierService
                 RequireOpenProject(s);
                 var a = Acceptance(s, r.AcceptanceId);
                 if (!ActiveAcceptances(s).Any(x => x.Id == a.Id) || !a.Phases.Any(x => x.PhaseId == p.Id && x.CompletesPhaseScope))
-                    throw Conflict("Cần BBNT đã ký, đang được công nhận và xác nhận hoàn tất giai đoạn.");
+                    throw Conflict(MessageConstants.ProjectDossier.FinalAcceptanceRequired);
                 if (p.Status != ProjectPhaseStatus.PENDING_ACCEPTANCE || p.ProgressPercent != 100 || p.ActualStartDate == null)
-                    throw Conflict("Giai đoạn phải đang chờ nghiệm thu, tiến độ 100% và có ngày bắt đầu thực tế.");
-                if (a.AcceptanceDate < (p.ActualEndDate ?? p.ActualStartDate)) throw Invalid("Ngày nghiệm thu phải từ ngày hoàn thành thực tế trở đi.");
+                    throw Conflict(MessageConstants.ProjectDossier.PhaseAcceptanceStateInvalid);
+                if (a.AcceptanceDate < (p.ActualEndDate ?? p.ActualStartDate)) throw Invalid(MessageConstants.ProjectDossier.AcceptanceBeforeCompletion);
                 var currentVersions = s.Sows.Where(x => x.CurrentVersionId != null).SelectMany(x => x.Versions.Where(v => v.Id == x.CurrentVersionId))
                     .Where(v => v.Phases.Any(l => l.PhaseId == p.Id)).Select(v => v.Id).ToHashSet();
                 var covered = a.Phases.Single(x => x.PhaseId == p.Id).Sows.Select(x => x.SowVersionId).ToHashSet();
-                if (!currentVersions.IsSubsetOf(covered)) throw Conflict("BBNT hoàn tất chưa viện dẫn đủ các SoW hiện hành của giai đoạn.");
+                if (!currentVersions.IsSubsetOf(covered)) throw Conflict(MessageConstants.ProjectDossier.CurrentSowCoverageRequired);
                 p.Status = ProjectPhaseStatus.ACCEPTED; p.AcceptedDate = a.AcceptanceDate; p.FinalAcceptanceId = a.Id;
             }
             await dossier.SaveAsync(token);
