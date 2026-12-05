@@ -1,0 +1,281 @@
+using Application.Common.Constants;
+using Application.Common.Extensions;
+using Application.Common.Helpers;
+using Application.Common.Models;
+using Application.Handlers.Projects.DTOs;
+using Application.Handlers.Projects.Services;
+using Application.Interfaces.Repositories.Business;
+using Application.Interfaces.Services;
+using Domain.Entities.Business;
+using Domain.Enums;
+using MediatR;
+namespace Application.Handlers.Projects.Queries.GetProjectDashboard;
+
+public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDateTimeService clock)
+    : IRequestHandler<GetProjectDashboardQuery, AppResponse<ProjectDashboardResponse>>
+{
+    public async Task<AppResponse<ProjectDashboardResponse>> Handle(GetProjectDashboardQuery r, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(clock.SeaNow); var period = ResolvePeriod(r, today);
+        var cutoff = period.ToDate.HasValue && period.ToDate < today ? period.ToDate.Value : today;
+        var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<Project>(r.Q, p => p.Code, p => p.Name);
+        var predicate = search.AndAlso(ProjectReportingScope.InPeriod(period.FromDate, period.ToDate)).AndAlso(p =>
+            (r.IndustryId == null || p.ProjectIndustries.Any(x => x.IndustryId == r.IndustryId && x.Industry.DeletedAt == null)) &&
+            (r.CustomerPartnerId == null || p.CustomerPartnerId == r.CustomerPartnerId) &&
+            (r.ManagerUserId == null || p.ManagerUserId == r.ManagerUserId) &&
+            (r.SalesUserId == null || p.SalesAccounts.Any(x => x.UserId == r.SalesUserId)) &&
+            (r.Currency == null || p.Currency == r.Currency));
+        var projects = await repository.GetDashboardProjectsAsync(predicate, ct);
+        var financial = Financial(projects, cutoff);
+        var progress = Progress(projects, cutoff);
+        var result = new ProjectDashboardResponse
+        {
+            PeriodInfo = new() { PeriodType = period.PeriodType, FromDate = period.FromDate, ToDate = period.ToDate, DisplayText = period.DisplayText },
+            Summary = new()
+            {
+                TotalProjects = projects.Count,
+                InProgressProjects = projects.Count(p => p.Status == "IN_PROGRESS"),
+                CompletedProjects = projects.Count(p => p.Status == "ACCEPTED"),
+                PlannedProjects = projects.Count(p => p.Status == "PLANNED"),
+                OnHoldProjects = projects.Count(p => p.Status == "ON_HOLD"),
+                CancelledProjects = projects.Count(p => p.Status == "CANCELLED"),
+                DelayedProjects = projects.Count(p => p.ScheduleStatus == "DELAYED"),
+                AverageProfitMarginPercent = financial.GrossMarginPercent
+            },
+            FinancialOverview = financial,
+            OverallProgress = progress,
+            IndustryBreakdown = projects.SelectMany(p => p.ProjectIndustries.Where(x => x.Industry != null).Select(x => new { p.Id, x.IndustryId, x.Industry.Code, x.Industry.Name }))
+                .GroupBy(x => x.IndustryId).Select(g => new ProjectIndustryBreakdownItemDto
+                {
+                    IndustryId = g.Key,
+                    Code = g.First().Code,
+                    Name = g.First().Name,
+                    ProjectCount = g.Select(x => x.Id).Distinct().Count(),
+                    Percentage = projects.Count == 0 ? 0 : g.Select(x => x.Id).Distinct().Count() * 100m / projects.Count
+                }).ToList(),
+            CustomerBreakdown = projects.GroupBy(p => p.CustomerPartnerId).Select(g => new ProjectCustomerBreakdownItemDto
+            {
+                CustomerPartnerId = g.Key,
+                Name = g.First().CustomerPartner?.Name ?? "",
+                ProjectCount = g.Count(),
+                Percentage = projects.Count == 0 ? 0 : g.Count() * 100m / projects.Count
+            }).ToList()
+        };
+        var schedule = projects.GroupBy(p => p.ScheduleStatus).ToDictionary(g => g.Key, g => g.Count());
+        var unassigned = projects.Count(p => !p.ProjectIndustries.Any(x => x.Industry != null));
+        if (unassigned > 0) result.IndustryBreakdown.Add(new()
+        {
+            Code = "UNASSIGNED",
+            Name = MessageConstants.ProjectDossier.Uncategorized,
+            ProjectCount = unassigned,
+            Percentage = unassigned * 100m / projects.Count
+        });
+        result.ScheduleHealth = new()
+        {
+            TotalProjects = projects.Count,
+            OnTrackCount = schedule.GetValueOrDefault("ON_TRACK"),
+            AtRiskCount = schedule.GetValueOrDefault("AT_RISK"),
+            DelayedCount = schedule.GetValueOrDefault("DELAYED"),
+            NotAssessedCount = schedule.GetValueOrDefault("NOT_ASSESSED"),
+            Items = schedule.Select(g => new ProjectScheduleHealthItemDto { ScheduleStatus = g.Key, Count = g.Value, Percentage = projects.Count == 0 ? 0 : g.Value * 100m / projects.Count }).ToList()
+        };
+        if (projects.Count > 0)
+        {
+            result.ScheduleHealth.OnTrackPercent = result.ScheduleHealth.OnTrackCount * 100m / projects.Count;
+            result.ScheduleHealth.AtRiskPercent = result.ScheduleHealth.AtRiskCount * 100m / projects.Count;
+            result.ScheduleHealth.DelayedPercent = result.ScheduleHealth.DelayedCount * 100m / projects.Count;
+            result.ScheduleHealth.NotAssessedPercent = result.ScheduleHealth.NotAssessedCount * 100m / projects.Count;
+        }
+        var months = Months(period, cutoff);
+        foreach (var month in months)
+        {
+            var end = new DateOnly(month.Year, month.Month, DateTime.DaysInMonth(month.Year, month.Month));
+            var date = end > cutoff ? cutoff : end; var future = month > cutoff;
+            var scope = projects.Where(p => ProjectReportingScope.Contains(p, period.FromDate ?? new DateOnly(month.Year, 1, 1), date)).ToList();
+            var f = future ? null : Financial(scope, date); var pr = future ? null : Progress(scope, date);
+            result.FinancialTrend.Add(new()
+            {
+                Label = $"T{month.Month}/{month.Year}",
+                Year = month.Year,
+                Month = month.Month,
+                Revenue = f?.TotalRecognizedRevenue,
+                Cost = f?.TotalCost,
+                Profit = f?.GrossProfit
+            });
+            result.OverallProgress.MonthlyPoints.Add(new()
+            {
+                Label = $"T{month.Month}/{month.Year}",
+                Year = month.Year,
+                Month = month.Month,
+                PlannedPercent = pr?.AveragePlannedProgressPercent,
+                ActualPercent = pr?.AverageActualProgressPercent
+            });
+        }
+        var tab = r.FeaturedTab ?? "ALL";
+        var featured = projects.Where(p => tab switch { "IN_PROGRESS" => p.Status == "IN_PROGRESS", "ACCEPTED" or "COMPLETED" => p.Status == "ACCEPTED", "DELAYED" => p.ScheduleStatus == "DELAYED", _ => true });
+        result.FeaturedProjects = new()
+        {
+            ActiveTab = tab,
+            AllCount = projects.Count,
+            InProgressCount = result.Summary.InProgressProjects,
+            CompletedCount = result.Summary.CompletedProjects,
+            DelayedCount = result.Summary.DelayedProjects,
+            Items = featured.Select(p =>
+            {
+                var f = ProjectFinancials.Project(p, cutoff); var profit = f.RecognizedRevenueCumulative - f.ActualCostCumulative;
+                var pr = LatestProgress(p, cutoff);
+                return new ProjectDashboardFeaturedItemDto
+                {
+                    Id = p.Id,
+                    Code = p.Code,
+                    Name = p.Name,
+                    Status = p.Status,
+                    ScheduleStatus = p.ScheduleStatus,
+                    CustomerPartnerId = p.CustomerPartnerId,
+                    CustomerName = p.CustomerPartner?.Name,
+                    ManagerUserId = p.ManagerUserId,
+                    ManagerName = p.ManagerUser?.FullName,
+                    Industries = p.ProjectIndustries.Where(x => x.Industry != null).Select(x => new ProjectIndustryResponse(x.IndustryId, x.Industry.Code, x.Industry.Name)).ToList(),
+                    StartDate = p.StartDate,
+                    PlannedEndDate = p.PlannedEndDate,
+                    ActualEndDate = p.ActualEndDate,
+                    ProgressPercent = pr?.ProgressPercent,
+                    ContractValue = f.ContractRevenue,
+                    RecognizedRevenue = f.RecognizedRevenueCumulative,
+                    TotalCost = f.ActualCostCumulative,
+                    Profit = profit,
+                    ProfitMarginPercent = f.RecognizedRevenueCumulative > 0 ? profit / f.RecognizedRevenueCumulative * 100 : null,
+                    Currency = p.Currency
+                };
+            }).OrderBy(x => !x.ContractValue.HasValue).ThenByDescending(x => x.ContractValue).ThenBy(x => x.Id).Take(r.FeaturedLimit).ToList()
+        };
+        return AppResponse<ProjectDashboardResponse>.Success(result);
+    }
+    private static ProjectProgressHistory? LatestProgress(Project p, DateOnly date) => p.ProgressHistories.Where(x => x.ReportDate <= date)
+        .OrderByDescending(x => x.ReportDate).ThenByDescending(x => x.RecordedAt).ThenByDescending(x => x.Id).FirstOrDefault();
+    private static ProjectOverallProgressDto Progress(List<Project> projects, DateOnly date)
+    {
+        var rows = projects.Select(p => LatestProgress(p, date)).Where(x => x?.ProgressPercent != null && x.PlannedProgressPercent != null).ToList();
+        var actual = rows.Count == 0 ? null : rows.Average(x => x!.ProgressPercent);
+        var planned = rows.Count == 0 ? null : rows.Average(x => x!.PlannedProgressPercent);
+        return new()
+        {
+            AverageActualProgressPercent = actual,
+            AveragePlannedProgressPercent = planned,
+            VariancePercent = actual - planned,
+            ReportedProjectCount = rows.Count,
+            TotalProjectCount = projects.Count
+        };
+    }
+    private static ProjectPortfolioFinancialOverviewDto Financial(List<Project> projects, DateOnly date)
+    {
+        var groups = projects.GroupBy(p => p.Currency).ToList();
+        if (groups.Count > 1) return new()
+        {
+            Currency = "MULTI",
+            ByCurrency = groups.Select(g => Financial(g.ToList(), date)).ToList(),
+            MissingFinancialDataCount = projects.Count(p =>
+            {
+                var f = ProjectFinancials.Project(p, date); return !f.RecognizedRevenueCumulative.HasValue || !f.ActualCostCumulative.HasValue;
+            })
+        };
+        var rows = projects.Select(p => ProjectFinancials.Project(p, date)).ToList();
+        var revenue = ProjectFinancials.SumComplete(rows.Select(f => f.RecognizedRevenueCumulative));
+        var cost = ProjectFinancials.SumComplete(rows.Select(f => f.ActualCostCumulative));
+        var complete = rows.Where(f => f.RecognizedRevenueCumulative.HasValue && f.ActualCostCumulative.HasValue).ToList();
+        var marginRevenue = complete.Sum(f => f.RecognizedRevenueCumulative!.Value); var marginProfit = complete.Sum(f => f.RecognizedRevenueCumulative!.Value - f.ActualCostCumulative!.Value);
+        return new()
+        {
+            Currency = groups.FirstOrDefault()?.Key ?? "VND",
+            TotalContractValue = ProjectFinancials.SumComplete(rows.Select(f => f.ContractRevenue)),
+            TotalRecognizedRevenue = revenue,
+            TotalCost = cost,
+            TotalBudgetCost = ProjectFinancials.SumComplete(rows.Select(f => f.BudgetCost)),
+            GrossProfit = revenue - cost,
+            GrossMarginPercent = marginRevenue > 0 ? marginProfit / marginRevenue * 100 : null,
+            IsComplete = rows.Count > 0 && rows.All(f => f.RecognizedRevenueCumulative.HasValue && f.ActualCostCumulative.HasValue),
+            MarginProjectCount = complete.Count,
+            MissingMarginProjectCount = rows.Count - complete.Count,
+            MissingFinancialDataCount = rows.Count - complete.Count
+        };
+    }
+    private static List<DateOnly> Months(ResolvedPeriod period, DateOnly cutoff)
+    {
+        var first = period.FromDate ?? cutoff.AddMonths(-11); var last = period.ToDate ?? cutoff;
+        var months = new List<DateOnly>(); var cur = new DateOnly(first.Year, first.Month, 1); var end = new DateOnly(last.Year, last.Month, 1);
+        while (cur <= end) { months.Add(cur); cur = cur.AddMonths(1); }
+        return months.TakeLast(24).ToList();
+    }
+    private static ResolvedPeriod ResolvePeriod(GetProjectDashboardQuery request, DateOnly today)
+    {
+        if (request.AllTime)
+        {
+            return new ResolvedPeriod("All", null, null, MessageConstants.ProjectDossier.AllTime);
+        }
+
+        var effectivePeriodType = request.PeriodType ?? (
+            request.FromDate.HasValue || request.ToDate.HasValue ? DashboardPeriodType.Custom :
+            request.SpecificDay.HasValue ? DashboardPeriodType.Day :
+            request.Month.HasValue ? DashboardPeriodType.Month :
+            request.Quarter.HasValue ? DashboardPeriodType.Quarter :
+            DashboardPeriodType.Year
+        );
+
+        switch (effectivePeriodType)
+        {
+            case DashboardPeriodType.Day:
+                {
+                    var day = request.SpecificDay ?? request.FromDate ?? today;
+                    return new ResolvedPeriod(nameof(DashboardPeriodType.Day), day, day, day.ToString("dd/MM/yyyy"));
+                }
+
+            case DashboardPeriodType.Month:
+                {
+                    int year = Math.Clamp(request.Year ?? request.ToDate?.Year ?? today.Year, 2000, 2100);
+                    int month = Math.Clamp(request.Month ?? request.ToDate?.Month ?? today.Month, 1, 12);
+                    var from = new DateOnly(year, month, 1);
+                    var to = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
+                    return new ResolvedPeriod(nameof(DashboardPeriodType.Month), from, to, MessageConstants.ProjectDossier.MonthDisplay(month, year));
+                }
+
+            case DashboardPeriodType.Quarter:
+                {
+                    int year = Math.Clamp(request.Year ?? request.ToDate?.Year ?? today.Year, 2000, 2100);
+                    int quarter = Math.Clamp(
+                        request.Quarter ?? ((request.ToDate?.Month ?? today.Month) - 1) / 3 + 1,
+                        1,
+                        4);
+                    int startMonth = (quarter - 1) * 3 + 1;
+                    int endMonth = startMonth + 2;
+                    var from = new DateOnly(year, startMonth, 1);
+                    var to = new DateOnly(year, endMonth, DateTime.DaysInMonth(year, endMonth));
+                    return new ResolvedPeriod(nameof(DashboardPeriodType.Quarter), from, to, MessageConstants.ProjectDossier.QuarterDisplay(quarter, year));
+                }
+
+            case DashboardPeriodType.Custom:
+                {
+                    var to = request.ToDate ?? today;
+                    var from = request.FromDate ?? to.AddMonths(-6);
+                    if (from > to)
+                        (from, to) = (to, from);
+                    return new ResolvedPeriod(
+                        nameof(DashboardPeriodType.Custom),
+                        from,
+                        to,
+                        $"{from:dd/MM/yyyy} - {to:dd/MM/yyyy}");
+                }
+
+            case DashboardPeriodType.Year:
+            default:
+                {
+                    int year = Math.Clamp(request.Year ?? request.ToDate?.Year ?? today.Year, 2000, 2100);
+                    var from = new DateOnly(year, 1, 1);
+                    var to = new DateOnly(year, 12, 31);
+                    return new ResolvedPeriod(nameof(DashboardPeriodType.Year), from, to, MessageConstants.ProjectDossier.YearDisplay(year));
+                }
+        }
+    }
+
+
+    private record ResolvedPeriod(string PeriodType, DateOnly? FromDate, DateOnly? ToDate, string DisplayText);
+}

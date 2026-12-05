@@ -1,0 +1,2473 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Contact_ContactNotFound" xml:space="preserve">
+    <value>Contact not found.</value>
+  </data>
+  <data name="Contact_ContactAlreadyExist" xml:space="preserve">
+    <value>The contact already exists.</value>
+  </data>
+  <data name="Contact_CreateContactSuccessfully" xml:space="preserve">
+    <value>Contact added successfully.</value>
+  </data>
+  <data name="Contact_UpdateContactSuccessfully" xml:space="preserve">
+    <value>Updated contact information successfully.</value>
+  </data>
+  <data name="Contact_DeleteContactSuccessfully" xml:space="preserve">
+    <value>Deleted the contact successfully.</value>
+  </data>
+  <data name="Contact_CreateContactFailed" xml:space="preserve">
+    <value>Adding contact failed.</value>
+  </data>
+  <data name="Contact_UpdateContactFailed" xml:space="preserve">
+    <value>Updating contact information failed.</value>
+  </data>
+  <data name="Contact_DeleteContactFailed" xml:space="preserve">
+    <value>Contact deleted successfully.</value>
+  </data>
+  <data name="Contact_InvalidPhoneNumber" xml:space="preserve">
+    <value>Invalid phone number. Must start with '+' and have between 8 and 15 digits.</value>
+  </data>
+  <data name="Contact_FullNameLength" xml:space="preserve">
+    <value>Contact name must be between 3 and 59 characters.</value>
+  </data>
+  <data name="Contact_PositionLength" xml:space="preserve">
+    <value>Position must be between 3 and 50 characters.</value>
+  </data>
+  <data name="Contact_InvalidEmail" xml:space="preserve">
+    <value>Invalid email.</value>
+  </data>
+  <data name="Contact_ContactExistDeal" xml:space="preserve">
+    <value>The contact person is currently in charge of the opportunity.</value>
+  </data>
+  <data name="Customer_CustomerNotFound" xml:space="preserve">
+    <value>Customer not found.</value>
+  </data>
+  <data name="Customer_CustomerCreatedSuccessfully" xml:space="preserve">
+    <value>Customer created successfully</value>
+  </data>
+  <data name="Customer_AssignEmployeeSuccessfully" xml:space="preserve">
+    <value>The person in charge was assigned successfully.</value>
+  </data>
+  <data name="Customer_CustomerUpdatedSuccessfully" xml:space="preserve">
+    <value>Successfully updated customer.</value>
+  </data>
+  <data name="Customer_CustomerDeletedSuccessfully" xml:space="preserve">
+    <value>Successfully deleted customer.</value>
+  </data>
+  <data name="Customer_RemoveEmployeeSuccessfully" xml:space="preserve">
+    <value>Successfully removed employee from the list in charge. </value>
+  </data>
+  <data name="Customer_CustomerCreatedFailed" xml:space="preserve">
+    <value>Customer creation failed.</value>
+  </data>
+  <data name="Customer_AssignEmployeeFailed" xml:space="preserve">
+    <value>Failed to assign person in charge</value>
+  </data>
+  <data name="Customer_CustomerUpdatedFailed" xml:space="preserve">
+    <value>Customer update failed.</value>
+  </data>
+  <data name="Customer_CustomerDeletedFailed" xml:space="preserve">
+    <value>Customer deletion failed.</value>
+  </data>
+  <data name="Customer_RemoveEmployeeFailed" xml:space="preserve">
+    <value>Failed to remove employee from assignment</value>
+  </data>
+  <data name="Customer_CompanyNameOrTaxCodeAlreadyExists" xml:space="preserve">
+    <value>Company name or tax code already exists.</value>
+  </data>
+  <data name="Customer_CannotDeleteWithActiveDeals" xml:space="preserve">
+    <value>Cannot delete customer while there are active deals</value>
+  </data>
+  <data name="Customer_CannotDeleteWithActiveContracts" xml:space="preserve">
+    <value>Cannot delete customer while there are active contracts</value>
+  </data>
+  <data name="Customer_CannotDeleteWithActiveProjects" xml:space="preserve">
+    <value>Cannot delete customer while there are active projects</value>
+  </data>
+  <data name="Customer_CustomerDateRule" xml:space="preserve">
+    <value>End date must be greater than Start date.</value>
+  </data>
+  <data name="Customer_CustomerNameRule" xml:space="preserve">
+    <value>Company name must be between 3 and 100 characters.</value>
+  </data>
+  <data name="Customer_NoPermissionOrNotFound" xml:space="preserve">
+    <value>The customer does not exist or you do not have permission to access it</value>
+  </data>
+  <data name="Customer_EmployeeAssigned" xml:space="preserve">
+    <value>The employee has already been assigned to this list.</value>
+  </data>
+  <data name="Customer_EmployeeNotAssigned" xml:space="preserve">
+    <value>The employee has not been assigned</value>
+  </data>
+  <data name="Customer_EmployeeDealExist" xml:space="preserve">
+    <value>The employee is already assigned to another deal</value>
+  </data>
+  <data name="Deal_DealNameRequired" xml:space="preserve">
+    <value>The deal name is required.</value>
+  </data>
+  <data name="Deal_DealNameLength" xml:space="preserve">
+    <value>The deal name must be between 3 and 150 characters.</value>
+  </data>
+  <data name="Deal_DealNameInvalidCharacters" xml:space="preserve">
+    <value>The deal name must not contain emojis or invalid special characters.</value>
+  </data>
+  <data name="Deal_DealNotFound" xml:space="preserve">
+    <value>Deal not found.</value>
+  </data>
+  <data name="Deal_DealCreatedSuccessfully" xml:space="preserve">
+    <value>Deal created successfully.</value>
+  </data>
+  <data name="Deal_DealUpdatedSuccessfully" xml:space="preserve">
+    <value>Deal updated successfully.</value>
+  </data>
+  <data name="Deal_DealDeletedSuccessfully" xml:space="preserve">
+    <value>Deal deleted successfully.</value>
+  </data>
+  <data name="Deal_DealCreatedFailed" xml:space="preserve">
+    <value>Failed to create the deal.</value>
+  </data>
+  <data name="Deal_DealUpdatedFailed" xml:space="preserve">
+    <value>Failed to update the deal.</value>
+  </data>
+  <data name="Deal_DealDeletedFailed" xml:space="preserve">
+    <value>Failed to delete the deal.</value>
+  </data>
+  <data name="Deal_CannotTransitionFromWon" xml:space="preserve">
+    <value>A deal in "Successful" status can only be moved to 'Archived'.</value>
+  </data>
+  <data name="Deal_RequireAttachmentForWon" xml:space="preserve">
+    <value>At least one document or contract must be attached before moving the deal to "Successful" status.</value>
+  </data>
+  <data name="Deal_RequireDealForWon" xml:space="preserve">
+    <value>The transaction must be in a successful state.</value>
+  </data>
+  <data name="Deal_CannotAddActivityToArchived" xml:space="preserve">
+    <value>New activities cannot be added to a deal in 'Archived' status.</value>
+  </data>
+  <data name="Deal_CannotAddAttachmentToArchived" xml:space="preserve">
+    <value>Documents cannot be added to a deal in 'Archived' status.</value>
+  </data>
+  <data name="Deal_ExpectedCloseDateMustBeLessThan5YearsLater" xml:space="preserve">
+    <value>The expected closing date must be within 5 years from now.</value>
+  </data>
+  <data name="Deal_DealEditNotAllowedWhenSuccess" xml:space="preserve">
+    <value>Deal information cannot be edited once the deal is marked as successful.</value>
+  </data>
+  <data name="Deal_DealArchiveReasonRequired" xml:space="preserve">
+    <value>Please enter the reason for storing the deal.</value>
+  </data>
+  <data name="Deal_DealDateRule" xml:space="preserve">
+    <value>End date must be greater than Start date.</value>
+  </data>
+  <data name="Deal_AssignValidCustomer" xml:space="preserve">
+    <value>Employees are not on the list in charge of this customer.</value>
+  </data>
+  <data name="Deal_NotAllowed" xml:space="preserve">
+    <value>You are not allowed to access this deal.</value>
+  </data>
+  <data name="Role_AlreadyExists" xml:space="preserve">
+    <value>Role already exists.</value>
+  </data>
+  <data name="Role_NotFound" xml:space="preserve">
+    <value>Role not found.</value>
+  </data>
+  <data name="DealAttachment_NotFound" xml:space="preserve">
+    <value>Deal attachment not found.</value>
+  </data>
+  <data name="DealAttachment_AlreadyExists" xml:space="preserve">
+    <value>This file has already been attached to the deal.</value>
+  </data>
+  <data name="DealAttachment_CreatedSuccessfully" xml:space="preserve">
+    <value>Attachment created successfully.</value>
+  </data>
+  <data name="DealAttachment_DeletedSuccessfully" xml:space="preserve">
+    <value>Attachment deleted successfully.</value>
+  </data>
+  <data name="DealAttachment_CreatedFailed" xml:space="preserve">
+    <value>Failed to create attachment.</value>
+  </data>
+  <data name="DealAttachment_DeletedFailed" xml:space="preserve">
+    <value>Failed to delete attachment.</value>
+  </data>
+  <data name="Notification_Success" xml:space="preserve">
+    <value>Success</value>
+  </data>
+  <data name="Notification_Fail" xml:space="preserve">
+    <value>Fail</value>
+  </data>
+  <data name="Notification_NotFound" xml:space="preserve">
+    <value>Notification not found</value>
+  </data>
+  <data name="Notification_NotYou" xml:space="preserve">
+    <value>Notification not for you</value>
+  </data>
+  <data name="Deal_CannotChangeStatusWithoutAmountandExpectedDate" xml:space="preserve">
+    <value>Status can only be changed to 'Success' when the Deal has both Value and Expected Close Date.</value>
+  </data>
+  <data name="Notification_UserNotFound" xml:space="preserve">
+    <value>User not found</value>
+  </data>
+  <data name="Notification_DeleteSuccess" xml:space="preserve">
+    <value>Notification deleted successfully.</value>
+  </data>
+  <data name="Notification_DeleteFail" xml:space="preserve">
+    <value>Failed to delete notification.</value>
+  </data>
+  <data name="Notification_DeleteAllSuccess" xml:space="preserve">
+    <value>Deleted {0} notifications successfully.</value>
+  </data>
+  <data name="Notification_MarkAllReadSuccess" xml:space="preserve">
+    <value>All notifications have been marked as read.</value>
+  </data>
+  <data name="Notification_AlreadyReadAll" xml:space="preserve">
+    <value>All your notifications have been read.</value>
+  </data>
+  <data name="Notification_NothingToDelete" xml:space="preserve">
+    <value>No notifications to delete.</value>
+  </data>
+  <data name="Contact_CustomerNotFound" xml:space="preserve">
+    <value>This company could not be found.</value>
+  </data>
+  <data name="Contact_EmailAlreadyExist" xml:space="preserve">
+    <value>Contact Email Already Exist</value>
+  </data>
+  <data name="Contact_PhoneAlreadyExist" xml:space="preserve">
+    <value>Contact Phone Already Exist</value>
+  </data>
+  <data name="DealActivity_DealActivityNotFound" xml:space="preserve">
+    <value>Deal activity not found.</value>
+  </data>
+  <data name="DealActivity_DealActivitiesNotFound" xml:space="preserve">
+    <value>No deal activities found.</value>
+  </data>
+  <data name="DealActivity_DealActivityCreatedSuccessfully" xml:space="preserve">
+    <value>Deal activity created successfully.</value>
+  </data>
+  <data name="DealActivity_DealActivityUpdatedSuccessfully" xml:space="preserve">
+    <value>Deal activity updated successfully.</value>
+  </data>
+  <data name="DealActivity_DealActivityDeletedSuccessfully" xml:space="preserve">
+    <value>Deal activity deleted successfully.</value>
+  </data>
+  <data name="DealActivity_DealActivityCreatedFailed" xml:space="preserve">
+    <value>Failed to create deal activity.</value>
+  </data>
+  <data name="DealActivity_DealActivityUpdatedFailed" xml:space="preserve">
+    <value>Failed to update deal activity.</value>
+  </data>
+  <data name="DealActivity_DealActivityDeletedFailed" xml:space="preserve">
+    <value>Failed to delete deal activity.</value>
+  </data>
+  <data name="DealActivity_RangeScheduleDate" xml:space="preserve">
+    <value>The scheduled date must be within 2 years from now.</value>
+  </data>
+  <data name="DealActivity_CannotCreateActivityWhenDealClosed" xml:space="preserve">
+    <value>Cannot create activity because the deal is already closed (Won or Lost).</value>
+  </data>
+  <data name="Bank_ErrorGetBank" xml:space="preserve">
+    <value>Failed to retrieve bank list.</value>
+  </data>
+  <data name="Address_ErrorGetProvince" xml:space="preserve">
+    <value>Failed to retrieve provinces and centrally governed cities.</value>
+  </data>
+  <data name="Address_ErrorGetDistricts" xml:space="preserve">
+    <value>Failed to retrieve districts.</value>
+  </data>
+  <data name="Address_ErrorGetWards" xml:space="preserve">
+    <value>Province/City does not exist.</value>
+  </data>
+  <data name="Customer_BothDatesRequired" xml:space="preserve">
+    <value>Both FromDate and ToDate must be provided or both left empty.</value>
+  </data>
+  <data name="Customer_ToDateAfterFromDate" xml:space="preserve">
+    <value>ToDate must be greater than or equal to FromDate.</value>
+  </data>
+  <data name="CallCenter_GetTokenFailed" xml:space="preserve">
+    <value>Failed to retrieve access token from Call Center service.</value>
+  </data>
+  <data name="CallCenter_WidgetAuthenticatedSuccessfully" xml:space="preserve">
+    <value>Call Center widget authenticated successfully.</value>
+  </data>
+  <data name="Rating_NotFoundRating" xml:space="preserve">
+    <value>No customer reviews found for this product.</value>
+  </data>
+  <data name="Lead_LeadNotFound" xml:space="preserve">
+    <value>Lead not found.</value>
+  </data>
+  <data name="User_ConfirmPassword" xml:space="preserve">
+    <value>The confirm password doesn't match.</value>
+  </data>
+  <data name="User_UserNameExists" xml:space="preserve">
+    <value>The username already exists.</value>
+  </data>
+  <data name="User_EmailExists" xml:space="preserve">
+    <value>This email address has already been used.</value>
+  </data>
+  <data name="User_PhoneExists" xml:space="preserve">
+    <value>This phone number is already in use.</value>
+  </data>
+  <data name="User_OnlyOneRole" xml:space="preserve">
+    <value>Each account can only have one role.</value>
+  </data>
+  <data name="User_Success" xml:space="preserve">
+    <value>Account successfully saved</value>
+  </data>
+  <data name="User_Fail" xml:space="preserve">
+    <value>Account save failed</value>
+  </data>
+  <data name="User_NotFound" xml:space="preserve">
+    <value>User account not found</value>
+  </data>
+  <data name="Credentials_UsernameRequired" xml:space="preserve">
+    <value>Username must not be empty</value>
+  </data>
+  <data name="Credentials_EmailInvalid" xml:space="preserve">
+    <value>Invalid email format, please check again</value>
+  </data>
+  <data name="Credentials_PasswordRequired" xml:space="preserve">
+    <value>Password must not be empty</value>
+  </data>
+  <data name="Credentials_PasswordTooShort" xml:space="preserve">
+    <value>Password must contain at least 8 characters</value>
+  </data>
+  <data name="Credentials_PasswordTooLong" xml:space="preserve">
+    <value>Password must not exceed 32 characters</value>
+  </data>
+  <data name="Credentials_PasswordRequireUpper" xml:space="preserve">
+    <value>Password must contain at least one uppercase letter</value>
+  </data>
+  <data name="Credentials_PasswordRequireLower" xml:space="preserve">
+    <value>Password must contain at least one lowercase letter</value>
+  </data>
+  <data name="Credentials_PasswordRequireDigit" xml:space="preserve">
+    <value>Password must contain at least one digit</value>
+  </data>
+  <data name="Credentials_PasswordRequireSpecial" xml:space="preserve">
+    <value>Password must contain at least one special character</value>
+  </data>
+  <data name="Credentials_PasswordNoWhitespace" xml:space="preserve">
+    <value>Password must not contain whitespace</value>
+  </data>
+  <data name="User_EmailRequired" xml:space="preserve">
+    <value>Email is required</value>
+  </data>
+  <data name="User_EmailInvalid" xml:space="preserve">
+    <value>Invalid email format</value>
+  </data>
+  <data name="User_UsernameRequired" xml:space="preserve">
+    <value>Username is required</value>
+  </data>
+  <data name="User_UsernameInvalid" xml:space="preserve">
+    <value>Username can only contain letters, numbers, and underscores. No spaces or special characters allowed</value>
+  </data>
+  <data name="User_FirstNameRequired" xml:space="preserve">
+    <value>First name is required</value>
+  </data>
+  <data name="User_LastNameRequired" xml:space="preserve">
+    <value>Last name is required</value>
+  </data>
+  <data name="User_PasswordRequired" xml:space="preserve">
+    <value>Password is required</value>
+  </data>
+  <data name="User_PasswordLength" xml:space="preserve">
+    <value>Password must be between 8 and 16 characters</value>
+  </data>
+  <data name="User_PasswordNoWhitespace" xml:space="preserve">
+    <value>Password must not contain whitespace</value>
+  </data>
+  <data name="User_PasswordRequireUpper" xml:space="preserve">
+    <value>Password must contain at least one uppercase letter</value>
+  </data>
+  <data name="User_PasswordRequireLower" xml:space="preserve">
+    <value>Password must contain at least one lowercase letter</value>
+  </data>
+  <data name="User_PasswordRequireDigit" xml:space="preserve">
+    <value>Password must contain at least one digit</value>
+  </data>
+  <data name="User_PasswordRequireSpecial" xml:space="preserve">
+    <value>Password must contain at least one special character</value>
+  </data>
+  <data name="User_ConfirmPasswordRequired" xml:space="preserve">
+    <value>Confirm password is required</value>
+  </data>
+  <data name="User_ConfirmPasswordNotMatch" xml:space="preserve">
+    <value>Confirm password does not match</value>
+  </data>
+  <data name="User_RoleRequired" xml:space="preserve">
+    <value>Role is required</value>
+  </data>
+  <data name="User_OnlyOneRoleAllowed" xml:space="preserve">
+    <value>Only one role is allowed</value>
+  </data>
+  <data name="User_ManagerRequired" xml:space="preserve">
+    <value>Manager is required</value>
+  </data>
+  <data name="User_StatusRequired" xml:space="preserve">
+    <value>Status is required</value>
+  </data>
+  <data name="User_InvalidPhoneNumber" xml:space="preserve">
+    <value>The phone number is not in the correct format.</value>
+  </data>
+  <data name="Task_NotFound" xml:space="preserve">
+    <value>Task not found</value>
+  </data>
+  <data name="Task_DeleteNotPermission" xml:space="preserve">
+    <value>You do not have permission to delete this task</value>
+  </data>
+  <data name="Task_DeleteSuccess" xml:space="preserve">
+    <value>Task deleted successfully</value>
+  </data>
+  <data name="Task_DeleteFailed" xml:space="preserve">
+    <value>Failed to delete task</value>
+  </data>
+  <data name="Task_UpdateSuccess" xml:space="preserve">
+    <value>Task updated successfully</value>
+  </data>
+  <data name="Task_UpdateFailed" xml:space="preserve">
+    <value>Failed to update task</value>
+  </data>
+  <data name="Task_NameRequired" xml:space="preserve">
+    <value>Task name is required</value>
+  </data>
+  <data name="Task_NameMaxLength" xml:space="preserve">
+    <value>Task name must not exceed 255 characters</value>
+  </data>
+  <data name="Task_DateDueInvalid" xml:space="preserve">
+    <value>Due date must be greater than or equal to start date</value>
+  </data>
+  <data name="Task_AssignedUserNotFound" xml:space="preserve">
+    <value>Assigned user does not exist</value>
+  </data>
+  <data name="Task_CreateSuccess" xml:space="preserve">
+    <value>Task created successfully</value>
+  </data>
+  <data name="Task_CreateFailed" xml:space="preserve">
+    <value>Failed to create task</value>
+  </data>
+  <data name="CannotChangeCompletedStatus" xml:space="preserve">
+    <value>Completed task cannot change status</value>
+  </data>
+  <data name="Task_InvalidStatusTransition" xml:space="preserve">
+    <value>Invalid status transition</value>
+  </data>
+  <data name="Task_ReopenRequireUpdateDueDate" xml:space="preserve">
+    <value>Please update the due date before reopening the task</value>
+  </data>
+  <data name="TaskStatus_NotStarted" xml:space="preserve">
+    <value>Not started</value>
+  </data>
+  <data name="TaskStatus_Started" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="TaskStatus_Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="TaskStatus_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="TaskStatus_Deferred" xml:space="preserve">
+    <value>Deferred</value>
+  </data>
+  <data name="User_InvalidEmailorPassword" xml:space="preserve">
+    <value>Email or Password is incorrect.</value>
+  </data>
+  <data name="Task_DateStartNotPast" xml:space="preserve">
+    <value>Start time cannot be in the past</value>
+  </data>
+  <data name="Task_DateDueNotPast" xml:space="preserve">
+    <value>Due date cannot be in the past</value>
+  </data>
+  <data name="Task_CancelReasonRequired" xml:space="preserve">
+    <value>Cancel reason is required when cancelling the task</value>
+  </data>
+  <data name="Task_StatusInvalid" xml:space="preserve">
+    <value>Invalid task status</value>
+  </data>
+  <data name="TaskReminder_NotFound" xml:space="preserve">
+    <value>No task reminders found.</value>
+  </data>
+  <data name="TaskReminder_ReminderTimeNotPast" xml:space="preserve">
+    <value>The reminder should not be about past tasks.</value>
+  </data>
+  <data name="TaskReminder_MethodNotAllow" xml:space="preserve">
+    <value>The method of sending task reminders is not allowed.</value>
+  </data>
+  <data name="TaskReminder_DeleteSucces" xml:space="preserve">
+    <value>Task reminder successfully deleted</value>
+  </data>
+  <data name="TaskReminder_CannotUpdate" xml:space="preserve">
+    <value>Unable to update task reminders.</value>
+  </data>
+  <data name="TaskReminder_UpdateSucces" xml:space="preserve">
+    <value>Task reminder Update successful</value>
+  </data>
+  <data name="TaskFollower_Followed" xml:space="preserve">
+    <value>You have been following this task.</value>
+  </data>
+  <data name="TaskFollower_FolloweSucces" xml:space="preserve">
+    <value>Follow this task to ensure its success.</value>
+  </data>
+  <data name="TaskFollower_NotFollowed" xml:space="preserve">
+    <value>You haven't followed this task yet.</value>
+  </data>
+  <data name="TaskFollower_UnFolloweSucces" xml:space="preserve">
+    <value>Unfollowing this task was successful.</value>
+  </data>
+  <data name="Task_RelatedInvalid" xml:space="preserve">
+    <value>Invalid linked data</value>
+  </data>
+  <data name="User_CannotDeleteSelf" xml:space="preserve">
+    <value>You cannot delete your own account.</value>
+  </data>
+  <data name="User_AlreadyDeleted" xml:space="preserve">
+    <value>This user has already been deleted.</value>
+  </data>
+  <data name="User_DeleteSuccess" xml:space="preserve">
+    <value>User deleted successfully.</value>
+  </data>
+  <data name="User_AuthenticationFailed" xml:space="preserve">
+    <value>Unable to authenticate the user.</value>
+  </data>
+  <data name="Role_CannotDeactivateWhenHasUsers" xml:space="preserve">
+    <value>Cannot deactivate role while it still has assigned users.</value>
+  </data>
+  <data name="Role_CannotDeleteWhenHasUsers" xml:space="preserve">
+    <value>Cannot delete role while it still has assigned users.</value>
+  </data>
+  <data name="Role_CannotUpdateSuperAdministrator" xml:space="preserve">
+    <value>Cannot update the Super Administrator role.</value>
+  </data>
+  <data name="Lead_ValidName" xml:space="preserve">
+    <value>Name must not exceed 200 characters</value>
+  </data>
+  <data name="Lead_Exsited" xml:space="preserve">
+    <value>This lead already exists with this customer.</value>
+  </data>
+  <data name="User_UserNotFound" xml:space="preserve">
+    <value>User account not found</value>
+  </data>
+  <data name="Lead_Success" xml:space="preserve">
+    <value>Lead successfully saved</value>
+  </data>
+  <data name="Lead_Delete" xml:space="preserve">
+    <value>Lead has been removed.</value>
+  </data>
+  <data name="Lead_PhoneDuplicate" xml:space="preserve">
+    <value>Phone number already exists in the system</value>
+  </data>
+  <data name="Lead_EmailDuplicate" xml:space="preserve">
+    <value>Email already exists in the system</value>
+  </data>
+  <data name="Lead_ConvertedCannotEdit" xml:space="preserve">
+    <value>Cannot edit a converted lead</value>
+  </data>
+  <data name="Lead_ConvertedCannotDelete" xml:space="preserve">
+    <value>Cannot delete a converted lead</value>
+  </data>
+  <data name="Lead_QualifiedToConvert" xml:space="preserve">
+    <value>Only leads in Qualified status can be converted</value>
+  </data>
+  <data name="Lead_ConvertSuccess" xml:space="preserve">
+    <value>Lead converted successfully</value>
+  </data>
+  <data name="Lead_ConvertFailed" xml:space="preserve">
+    <value>Failed to convert lead</value>
+  </data>
+  <data name="Lead_NameRequired" xml:space="preserve">
+    <value>Customer name is required</value>
+  </data>
+  <data name="Lead_NameLength" xml:space="preserve">
+    <value>Customer name must be between 3 and 255 characters</value>
+  </data>
+  <data name="Lead_NameWhitespace" xml:space="preserve">
+    <value>Customer name cannot contain only whitespace</value>
+  </data>
+  <data name="Lead_PhoneRequiredIfNoEmail" xml:space="preserve">
+    <value>Phone number is required when email is not provided</value>
+  </data>
+  <data name="Lead_PhoneFormat" xml:space="preserve">
+    <value>Phone number must be exactly 10 digits</value>
+  </data>
+  <data name="Lead_EmailFormat" xml:space="preserve">
+    <value>Invalid email format</value>
+  </data>
+  <data name="Lead_SourceRequired" xml:space="preserve">
+    <value>Lead source is required</value>
+  </data>
+  <data name="Lead_SourceInvalid" xml:space="preserve">
+    <value>Invalid lead source</value>
+  </data>
+  <data name="Lead_DescriptionLength" xml:space="preserve">
+    <value>Description must not exceed 2000 characters</value>
+  </data>
+  <data name="Lead_DisqualifiedReasonRequired" xml:space="preserve">
+    <value>Disqualified reason is required when status is Disqualified</value>
+  </data>
+  <data name="Lead_DisqualifiedReasonLength" xml:space="preserve">
+    <value>Disqualified reason must not exceed 500 characters</value>
+  </data>
+  <data name="Lead_StatusInvalid" xml:space="preserve">
+    <value>Invalid status</value>
+  </data>
+  <data name="Lead_NoSalesActive" xml:space="preserve">
+    <value>No active sales users found in the system</value>
+  </data>
+  <data name="Lead_StatusTransitionInvalid" xml:space="preserve">
+    <value>Cannot transition from {0} to {1}</value>
+  </data>
+  <data name="Lead_DuplicateFound" xml:space="preserve">
+    <value>Duplicate Leads detected in the system.</value>
+  </data>
+  <data name="User_CurrentPassIncorrect" xml:space="preserve">
+    <value>Current password is incorrect.</value>
+  </data>
+  <data name="User_ChangePasswordSuccessFully" xml:space="preserve">
+    <value>Password changed successfully.</value>
+  </data>
+  <data name="User_VerifyPassword" xml:space="preserve">
+    <value>Password must have at least 8 characters, including uppercase letters, lowercase letters, numbers and special characters.</value>
+  </data>
+  <data name="User_BirthdayInvalid" xml:space="preserve">
+    <value>Invalid date of birth.</value>
+  </data>
+  <data name="User_GenderInvalid" xml:space="preserve">
+    <value>Invalid gender specified.</value>
+  </data>
+  <data name="User_FullNameRequired" xml:space="preserve">
+    <value>Full name is required.</value>
+  </data>
+  <data name="User_FullNameLength" xml:space="preserve">
+    <value>Full name exceeds the maximum allowed length.</value>
+  </data>
+  <data name="User_CannotUpdateProfile" xml:space="preserve">
+    <value>Cannot update user profile.</value>
+  </data>
+  <data name="User_ManagerNotFound" xml:space="preserve">
+    <value>Manager not found.</value>
+  </data>
+  <data name="User_CannotBeOwnManager" xml:space="preserve">
+    <value>User cannot be their own manager.</value>
+  </data>
+  <data name="User_OtpResendCooldown" xml:space="preserve">
+    <value>Please wait before requesting to resend the OTP.</value>
+  </data>
+  <data name="User_ResetTokenInvalid" xml:space="preserve">
+    <value>Invalid password reset token.</value>
+  </data>
+  <data name="User_OtpInvalid" xml:space="preserve">
+    <value>OTP code is not valid.</value>
+  </data>
+  <data name="User_Otp" xml:space="preserve">
+    <value>Your OTP code</value>
+  </data>
+  <data name="Product_NotFound" xml:space="preserve">
+    <value>Product not found.</value>
+  </data>
+  <data name="Product_OutOfStock" xml:space="preserve">
+    <value>Product {0} is temporarily out of stock</value>
+  </data>
+  <data name="Product_Discontinued" xml:space="preserve">
+    <value>Product {0} has been discontinued.</value>
+  </data>
+  <data name="Product_Unavailable" xml:space="preserve">
+    <value>Product {0} is currently unavailable for ordering.</value>
+  </data>
+  <data name="Product_AlreadyExists" xml:space="preserve">
+    <value>Product already exists.</value>
+  </data>
+  <data name="Product_CreatedSuccessfully" xml:space="preserve">
+    <value>Product created successfully.</value>
+  </data>
+  <data name="Product_CreatedFailed" xml:space="preserve">
+    <value>Product creation failed.</value>
+  </data>
+  <data name="Product_SlugAlreadyExists" xml:space="preserve">
+    <value>Product slug already exists.</value>
+  </data>
+  <data name="Product_UpdatedSuccessfully" xml:space="preserve">
+    <value>Product updated successfully.</value>
+  </data>
+  <data name="Product_CannotActivateWhenCategoryInactive " xml:space="preserve">
+    <value>Cannot activate the product while its category is disabled.</value>
+  </data>
+  <data name="Product_DeletedSuccessfully" xml:space="preserve">
+    <value>Product deleted successfully.</value>
+  </data>
+  <data name="Product_CannotUpdateWhenHasOrderItems" xml:space="preserve">
+    <value>Cannot update a product that already has order items.</value>
+  </data>
+  <data name="Product_CannotDeleteWhenHasOrderItems" xml:space="preserve">
+    <value>Cannot delete a product that already has order items.</value>
+  </data>
+  <data name="Product_AddOnCustomizationRequiresCustomizableBase" xml:space="preserve">
+    <value>Normal products cannot have add-on customization options.</value>
+  </data>
+  <data name="Product_HaveNoChaBoOptionWithCustomizableBase" xml:space="preserve">
+    <value>The customizable banh mi product cannot include the Chả bò option.</value>
+  </data>
+  <data name="Product_CategoryNotFound" xml:space="preserve">
+    <value>Product category not found.</value>
+  </data>
+  <data name="Product_InvalidCustomizationConfiguration" xml:space="preserve">
+    <value>Invalid product customization configuration.</value>
+  </data>
+  <data name="Ingredient_NotFound" xml:space="preserve">
+    <value>Ingredient not found.</value>
+  </data>
+  <data name="Cart_NotFound" xml:space="preserve">
+    <value>Cart not found.</value>
+  </data>
+  <data name="Cart_ItemNotFound" xml:space="preserve">
+    <value>Cart item not found.</value>
+  </data>
+  <data name="Cart_CustomizationNotFound" xml:space="preserve">
+    <value>Customization option not found.</value>
+  </data>
+  <data name="Cart_CustomizationOptionIdInvalid" xml:space="preserve">
+    <value>Invalid customization option id.</value>
+  </data>
+  <data name="Cart_CustomNoteLength" xml:space="preserve">
+    <value>Custom note must not exceed 500 characters.</value>
+  </data>
+  <data name="Cart_InvalidQuantity" xml:space="preserve">
+    <value>Invalid product quantity.</value>
+  </data>
+  <data name="Cart_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cart item updated successfully.</value>
+  </data>
+  <data name="Cart_DeletedSuccessfully" xml:space="preserve">
+    <value>Cart item deleted successfully.</value>
+  </data>
+  <data name="Store_NotFound" xml:space="preserve">
+    <value>Store not found.</value>
+  </data>
+  <data name="Store_AlreadyExists" xml:space="preserve">
+    <value>Store already exists.</value>
+  </data>
+  <data name="Store_CreatedSuccessfully" xml:space="preserve">
+    <value>Store created successfully.</value>
+  </data>
+  <data name="Store_CreatedFailed" xml:space="preserve">
+    <value>Failed to create store.</value>
+  </data>
+  <data name="Store_UpdatedSuccessfully" xml:space="preserve">
+    <value>Store updated successfully.</value>
+  </data>
+  <data name="Store_UpdatedFailed" xml:space="preserve">
+    <value>Failed to update store.</value>
+  </data>
+  <data name="Store_DeletedSuccessfully" xml:space="preserve">
+    <value>Store deleted successfully.</value>
+  </data>
+  <data name="Store_DeletedFailed" xml:space="preserve">
+    <value>Failed to delete store.</value>
+  </data>
+  <data name="Store_InvalidOpenCloseTime" xml:space="preserve">
+    <value>Open time must be earlier than close time.</value>
+  </data>
+  <data name="Store_ProvinceNotFound" xml:space="preserve">
+    <value>Province/City not found.</value>
+  </data>
+  <data name="Store_WardNotFound" xml:space="preserve">
+    <value>Ward/Commune not found.</value>
+  </data>
+  <data name="Store_NameRequired" xml:space="preserve">
+    <value>Store name is required.</value>
+  </data>
+  <data name="Store_NameMaxLength" xml:space="preserve">
+    <value>Store name exceeds maximum length.</value>
+  </data>
+  <data name="Store_CodeRequired" xml:space="preserve">
+    <value>Store code is required.</value>
+  </data>
+  <data name="Store_CodeMaxLength" xml:space="preserve">
+    <value>Store code exceeds maximum length.</value>
+  </data>
+  <data name="Store_CodeAlreadyExists" xml:space="preserve">
+    <value>Store code already exists.</value>
+  </data>
+  <data name="Store_AddressMaxLength" xml:space="preserve">
+    <value>Address exceeds maximum length.</value>
+  </data>
+  <data name="Store_InvalidPhoneNumber" xml:space="preserve">
+    <value>Invalid phone number.</value>
+  </data>
+  <data name="Store_LatitudeInvalid" xml:space="preserve">
+    <value>Invalid latitude value.</value>
+  </data>
+  <data name="Store_LongitudeInvalid" xml:space="preserve">
+    <value>Invalid longitude value.</value>
+  </data>
+  <data name="Store_AlreadyDeleted" xml:space="preserve">
+    <value>Store has already been deleted.</value>
+  </data>
+  <data name="Order_ScheduledTimeRequired" xml:space="preserve">
+    <value>Scheduled time is required for scheduled delivery.</value>
+  </data>
+  <data name="Order_InvalidScheduledAt" xml:space="preserve">
+    <value>Please choose the current or a future time.</value>
+  </data>
+  <data name="Order_CustomerNameAndPhoneRequired" xml:space="preserve">
+    <value>Customer name and phone are required</value>
+  </data>
+  <data name="Order_CustomerNameRequired" xml:space="preserve">
+    <value>Customer name is required.</value>
+  </data>
+  <data name="Order_CustomerPhoneRequired" xml:space="preserve">
+    <value>Customer phone is required.</value>
+  </data>
+  <data name="Order_DeliveryAddressRequired" xml:space="preserve">
+    <value>Delivery address is required.</value>
+  </data>
+  <data name="Order_DeliveryTypeInvalid" xml:space="preserve">
+    <value>Invalid delivery type.</value>
+  </data>
+  <data name="Order_EmailIsRequired" xml:space="preserve">
+    <value>Email is required</value>
+  </data>
+  <data name="Order_EmailMustBeFrom5To100Characters" xml:space="preserve">
+    <value>Email must be from 5 to 100 characters</value>
+  </data>
+  <data name="Order_EmailNotValid" xml:space="preserve">
+    <value>Email not valid</value>
+  </data>
+  <data name="Order_DeliveryFeeInvalid" xml:space="preserve">
+    <value>Invalid delivery fee.</value>
+  </data>
+  <data name="Order_DiscountAmountInvalid" xml:space="preserve">
+    <value>Invalid discount amount.</value>
+  </data>
+  <data name="Order_ProductIdInvalid" xml:space="preserve">
+    <value>Invalid product.</value>
+  </data>
+  <data name="Order_InvalidItems" xml:space="preserve">
+    <value>Invalid product list.</value>
+  </data>
+  <data name="Order_MaxItemsPerOrder" xml:space="preserve">
+    <value>Total product quantity in an order must not exceed 1000.</value>
+  </data>
+  <data name="Order_QuantityInvalid" xml:space="preserve">
+    <value>You can only buy a maximum of 999 units per product.</value>
+  </data>
+  <data name="Order_CustomizationOptionIdInvalid" xml:space="preserve">
+    <value>Invalid customization option.</value>
+  </data>
+  <data name="Payment_InvalidMethod" xml:space="preserve">
+    <value>Invalid payment method.</value>
+  </data>
+  <data name="Device_NotFound" xml:space="preserve">
+    <value>Device not found.</value>
+  </data>
+  <data name="Device_CodeAlreadyExists" xml:space="preserve">
+    <value>Device code already exists.</value>
+  </data>
+  <data name="Device_CreatedSuccessfully" xml:space="preserve">
+    <value>Device created successfully.</value>
+  </data>
+  <data name="Device_UpdatedSuccessfully" xml:space="preserve">
+    <value>Device updated successfully.</value>
+  </data>
+  <data name="Device_CreatedFailed" xml:space="preserve">
+    <value>Failed to create device.</value>
+  </data>
+  <data name="Device_UpdatedFailed" xml:space="preserve">
+    <value>Failed to update device.</value>
+  </data>
+  <data name="Device_RetrievedSuccessfully" xml:space="preserve">
+    <value>Device retrieved successfully.</value>
+  </data>
+  <data name="Device_ListRetrievedSuccessfully" xml:space="preserve">
+    <value>Device list retrieved successfully.</value>
+  </data>
+  <data name="ProductCategory_NotFound" xml:space="preserve">
+    <value>Product category not found.</value>
+  </data>
+  <data name="ProductCategory_CodeAlreadyExists" xml:space="preserve">
+    <value>Category code already exists.</value>
+  </data>
+  <data name="ProductCategory_CannotDeleteWhenHasProducts" xml:space="preserve">
+    <value>Cannot delete category because it contains products.</value>
+  </data>
+  <data name="ProductCategory_CreatedSuccessfully" xml:space="preserve">
+    <value>Product category created successfully.</value>
+  </data>
+  <data name="ProductCategory_UpdatedSuccessfully" xml:space="preserve">
+    <value>Product category updated successfully.</value>
+  </data>
+  <data name="ProductCategory_DeletedSuccessfully" xml:space="preserve">
+    <value>Product category deleted successfully.</value>
+  </data>
+  <data name="ProductCategory_ListRetrievedSuccessfully" xml:space="preserve">
+    <value>Product category list retrieved successfully.</value>
+  </data>
+  <data name="CustomizationOption_NotFound" xml:space="preserve">
+    <value>Customization option not found.</value>
+  </data>
+  <data name="CustomizationOption_ListRetrievedSuccessfully" xml:space="preserve">
+    <value>Customization option list retrieved successfully.</value>
+  </data>
+  <data name="User_LoginRateLimitExceeded" xml:space="preserve">
+    <value>You have logged in too many times. Please try again after 1 minute.</value>
+  </data>
+  <data name="CustomizationOption_AlreadyExists" xml:space="preserve">
+    <value>Customization option already exists.</value>
+  </data>
+  <data name="CustomizationOption_CreatedSuccessfully" xml:space="preserve">
+    <value>Customization option created successfully.</value>
+  </data>
+  <data name="CustomizationOption_UpdatedSuccessfully" xml:space="preserve">
+    <value>Customization option updated successfully.</value>
+  </data>
+  <data name="CustomizationOption_DeletedSuccessfully" xml:space="preserve">
+    <value>Customization option deleted successfully.</value>
+  </data>
+  <data name="Order_NotFound" xml:space="preserve">
+    <value>Order not found.</value>
+  </data>
+  <data name="Order_CreatedSuccessfully" xml:space="preserve">
+    <value>Order created successfully.</value>
+  </data>
+  <data name="Order_InvalidProvince" xml:space="preserve">
+    <value>Invalid province or city.</value>
+  </data>
+  <data name="Order_InvalidWard" xml:space="preserve">
+    <value>Invalid ward or commune.</value>
+  </data>
+  <data name="Order_InvalidCheckoutData" xml:space="preserve">
+    <value>Invalid checkout data.</value>
+  </data>
+  <data name="Order_PhoneAndOrderCodeRequired" xml:space="preserve">
+    <value>Phone number and order code are required.</value>
+  </data>
+  <data name="Order_TrackingTokenRequired" xml:space="preserve">
+    <value>Tracking token is required.</value>
+  </data>
+  <data name="Order_PaymentTokenRequired" xml:space="preserve">
+    <value>Payment token is required.</value>
+  </data>
+  <data name="Order_LookupFound" xml:space="preserve">
+    <value>Order lookup loaded successfully.</value>
+  </data>
+  <data name="Order_TrackingLoaded" xml:space="preserve">
+    <value>Order tracking loaded successfully.</value>
+  </data>
+  <data name="Order_ResultLoaded" xml:space="preserve">
+    <value>Order result loaded successfully.</value>
+  </data>
+  <data name="Order_CustomerNameTooShort" xml:space="preserve">
+    <value>Customer name is too short. Please enter at least 2 characters.</value>
+  </data>
+  <data name="Order_CustomerNameTooLong" xml:space="preserve">
+    <value>Customer name cannot exceed 100 characters.</value>
+  </data>
+  <data name="Order_CustomerPhoneInvalid" xml:space="preserve">
+    <value>Invalid Vietnamese phone number format. Please check again.</value>
+  </data>
+  <data name="Order_ScheduledSlotInvalidFormat" xml:space="preserve">
+    <value>Delivery time slot format is invalid.</value>
+  </data>
+  <data name="WorkingHour_NotFound" xml:space="preserve">
+    <value>Working hour not found.</value>
+  </data>
+  <data name="WorkingHour_AssignedTimeInvalid" xml:space="preserve">
+    <value>Assigned start time must be before end time.</value>
+  </data>
+  <data name="WorkingHour_ActualTimeInvalid" xml:space="preserve">
+    <value>Actual start time must be before end time.</value>
+  </data>
+  <data name="WorkingHour_TimeConflict" xml:space="preserve">
+    <value>Assigned time conflicts with another working hour today.</value>
+  </data>
+  <data name="WorkingHour_RecalculateSuccess" xml:space="preserve">
+    <value>Attendance statuses recalculated successfully.</value>
+  </data>
+  <data name="WorkingHour_CannotDeleteWithActualTime" xml:space="preserve">
+    <value>Cannot delete a working hour that has actual attendance data.</value>
+  </data>
+  <data name="WorkingHour_CheckOutSuccess" xml:space="preserve">
+    <value>Checked out successfully.</value>
+  </data>
+  <data name="WorkingHour_CheckInNotFound" xml:space="preserve">
+    <value>No assigned working hour found for today, or you have already checked in.</value>
+  </data>
+  <data name="WorkingHour_CheckOutNotFound" xml:space="preserve">
+    <value>No ongoing working hour found to check out (You haven't checked in or already checked out).</value>
+  </data>
+  <data name="WorkingHour_TimeInvalid" xml:space="preserve">
+    <value>Start time must be before end time (on the same day).</value>
+  </data>
+  <data name="LeaveRequest_EmployeeNotFound" xml:space="preserve">
+    <value>Employee information not found.</value>
+  </data>
+  <data name="LeaveRequest_InvalidDateRange" xml:space="preserve">
+    <value>Start date must be before or equal to end date.</value>
+  </data>
+  <data name="LeaveRequest_OverlappingRequest" xml:space="preserve">
+    <value>You already have a pending or approved leave request that overlaps with this period.</value>
+  </data>
+  <data name="LeaveRequest_NotFound" xml:space="preserve">
+    <value>Leave request not found.</value>
+  </data>
+  <data name="LeaveRequest_InvalidStatusForReview" xml:space="preserve">
+    <value>Only Pending or Additional Info Requested requests can be reviewed.</value>
+  </data>
+  <data name="LeaveRequest_InvalidTargetStatus" xml:space="preserve">
+    <value>Invalid target status.</value>
+  </data>
+  <data name="TimekeepingRequest_EmployeeNotFound" xml:space="preserve">
+    <value>Employee information not found.</value>
+  </data>
+  <data name="TimekeepingRequest_InvalidProposedTime" xml:space="preserve">
+    <value>Proposed start time must be before proposed end time.</value>
+  </data>
+  <data name="TimekeepingRequest_DuplicateRequest" xml:space="preserve">
+    <value>You already have a pending or approved timekeeping request for {0}.</value>
+  </data>
+  <data name="TimekeepingRequest_NotFound" xml:space="preserve">
+    <value>Timekeeping request not found.</value>
+  </data>
+  <data name="TimekeepingRequest_InvalidStatusForReview" xml:space="preserve">
+    <value>Only Pending requests can be reviewed.</value>
+  </data>
+  <data name="TimekeepingRequest_InvalidTargetStatus" xml:space="preserve">
+    <value>Invalid target status.</value>
+  </data>
+  <data name="TimekeepingRequest_InvalidAdjustedTime" xml:space="preserve">
+    <value>Adjusted start time must be before adjusted end time.</value>
+  </data>
+  <data name="TimekeepingRequest_NoWorkingHour" xml:space="preserve">
+    <value>You don't have an assigned working hour on this date, cannot submit a timekeeping request.</value>
+  </data>
+  <data name="Store_OpenTimeRequired" xml:space="preserve">
+    <value>Opening time is required.</value>
+  </data>
+  <data name="Store_CloseTimeRequired" xml:space="preserve">
+    <value>Closing time is required.</value>
+  </data>
+  <data name="Dashboard_DateRangeRequired" xml:space="preserve">
+    <value>From and To are required.</value>
+  </data>
+  <data name="Dashboard_InvalidDateRange" xml:space="preserve">
+    <value>From must be less than To.</value>
+  </data>
+  <data name="MessageResponse_Success" xml:space="preserve">
+    <value>Success</value>
+  </data>
+  <data name="MessageResponse_Fail" xml:space="preserve">
+    <value>Fail</value>
+  </data>
+  <data name="Activity_NotFound" xml:space="preserve">
+    <value>Activity not found.</value>
+  </data>
+  <data name="Activity_CreatedSuccessfully" xml:space="preserve">
+    <value>Activity created successfully.</value>
+  </data>
+  <data name="Activity_UpdatedSuccessfully" xml:space="preserve">
+    <value>Activity updated successfully.</value>
+  </data>
+  <data name="Activity_DeletedSuccessfully" xml:space="preserve">
+    <value>Activity deleted successfully.</value>
+  </data>
+  <data name="Activity_CreatedFailed" xml:space="preserve">
+    <value>Activity creation failed.</value>
+  </data>
+  <data name="Activity_UpdatedFailed" xml:space="preserve">
+    <value>Activity update failed.</value>
+  </data>
+  <data name="Activity_DeletedFailed" xml:space="preserve">
+    <value>Activity deletion failed.</value>
+  </data>
+  <data name="Activity_RelatedEntityNotFound" xml:space="preserve">
+    <value>Related entity not found.</value>
+  </data>
+  <data name="Employee_BankNotFound" xml:space="preserve">
+    <value>Invalid bank.</value>
+  </data>
+  <data name="Employee_BankAccountNumberInvalid" xml:space="preserve">
+    <value>Bank account number is invalid.</value>
+  </data>
+  <data name="Employee_BankCurrencyInvalid" xml:space="preserve">
+    <value>Currency is invalid.</value>
+  </data>
+  <data name="Employee_CompensationProfileRequired" xml:space="preserve">
+    <value>Employee compensation profile is not configured.</value>
+  </data>
+  <data name="Employee_PayrollNotFound" xml:space="preserve">
+    <value>Payroll not found.</value>
+  </data>
+  <data name="Employee_PayrollAlreadyPaid" xml:space="preserve">
+    <value>Payroll has already been confirmed as paid.</value>
+  </data>
+  <data name="Employee_PayrollGeneratedSuccessfully" xml:space="preserve">
+    <value>Payroll generated successfully.</value>
+  </data>
+  <data name="Employee_PayrollUpdatedSuccessfully" xml:space="preserve">
+    <value>Payroll updated successfully.</value>
+  </data>
+  <data name="Employee_PayrollConfirmedSuccessfully" xml:space="preserve">
+    <value>Payroll payment confirmed successfully.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentAlreadyExists" xml:space="preserve">
+    <value>File attachment already exists.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentNotFound" xml:space="preserve">
+    <value>File attachment not found.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentCreatedSuccessfully" xml:space="preserve">
+    <value>File attachment created successfully.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentUpdatedSuccessfully" xml:space="preserve">
+    <value>File attachment updated successfully.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentDeletedSuccessfully" xml:space="preserve">
+    <value>File attachment deleted successfully.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentCreatedFailed" xml:space="preserve">
+    <value>File attachment creation failed.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentUpdatedFailed" xml:space="preserve">
+    <value>File attachment update failed.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentDeletedFailed" xml:space="preserve">
+    <value>File attachment deletion failed.</value>
+  </data>
+  <data name="FileAttachmentMessages_InvalidId" xml:space="preserve">
+    <value>Invalid file attachment id.</value>
+  </data>
+  <data name="UserGroup_NotFound" xml:space="preserve">
+    <value>User group not found.</value>
+  </data>
+  <data name="UserGroup_AlreadyExists" xml:space="preserve">
+    <value>User group name already exists.</value>
+  </data>
+  <data name="UserGroup_CreatedSuccessfully" xml:space="preserve">
+    <value>User group created successfully.</value>
+  </data>
+  <data name="UserGroup_UpdatedSuccessfully" xml:space="preserve">
+    <value>User group updated successfully.</value>
+  </data>
+  <data name="UserGroup_DeletedSuccessfully" xml:space="preserve">
+    <value>User group deleted successfully.</value>
+  </data>
+  <data name="UserGroup_CreatedFailed" xml:space="preserve">
+    <value>User group creation failed.</value>
+  </data>
+  <data name="UserGroup_UpdatedFailed" xml:space="preserve">
+    <value>User group update failed.</value>
+  </data>
+  <data name="UserGroup_DeletedFailed" xml:space="preserve">
+    <value>User group deletion failed.</value>
+  </data>
+  <data name="Tax_TaxNotFound" xml:space="preserve">
+    <value>The tax code is invalid. Please check again!</value>
+  </data>
+  <data name="Lead_AssignedSuccessfully" xml:space="preserve">
+    <value>Lead assigned successfully.</value>
+  </data>
+  <data name="Lead_AssignedFailed" xml:space="preserve">
+    <value>Lead assignment failed.</value>
+  </data>
+  <data name="Lead_AssigneeNotTelesale" xml:space="preserve">
+    <value>The assignee must have the Telesale role.</value>
+  </data>
+  <data name="Lead_CannotAssignConverted" xml:space="preserve">
+    <value>Cannot assign a lead that has already been converted or disqualified.</value>
+  </data>
+  <data name="Vietmap_OnlyHoChiMinhMessage" xml:space="preserve">
+    <value>Only addresses within Ho Chi Minh City are supported.</value>
+  </data>
+  <data name="Payment_WebhookDataMismatch" xml:space="preserve">
+    <value>Webhook data does not match the payment session.</value>
+  </data>
+  <data name="User_OtpExpired" xml:space="preserve">
+    <value>OTP code has expired.</value>
+  </data>
+  <data name="Vietmap_SelectedLocationOutsideHoChiMinh" xml:space="preserve">
+    <value>The location is out of Ho Chi Minh City</value>
+  </data>
+  <data name="StoreOverview_DateRangeRequired" xml:space="preserve">
+    <value>From and To are required.</value>
+  </data>
+  <data name="StoreOverview_InvalidDateRange" xml:space="preserve">
+    <value>From must be less than To.</value>
+  </data>
+  <data name="Payment_PublicTokenRequired" xml:space="preserve">
+    <value>paymentPublicToken is required.</value>
+  </data>
+  <data name="Payment_NotFound" xml:space="preserve">
+    <value>Payment session was not found.</value>
+  </data>
+  <data name="Payment_AlreadyCompleted" xml:space="preserve">
+    <value>This payment session has already been completed.</value>
+  </data>
+  <data name="Payment_CannotCancel" xml:space="preserve">
+    <value>This payment session cannot be cancelled.</value>
+  </data>
+  <data name="Payment_ResultLoaded" xml:space="preserve">
+    <value>Payment result loaded successfully.</value>
+  </data>
+  <data name="Payment_FailedToCreateLink" xml:space="preserve">
+    <value>Failed to create payment link.</value>
+  </data>
+  <data name="Payment_FailedToCancelLink" xml:space="preserve">
+    <value>Failed to cancel payment link.</value>
+  </data>
+  <data name="Payment_CancelledSuccessfully" xml:space="preserve">
+    <value>Payment session cancelled successfully.</value>
+  </data>
+  <data name="Payment_InvalidWebhookSignature" xml:space="preserve">
+    <value>Invalid PayOS webhook signature.</value>
+  </data>
+  <data name="Payment_WebhookProcessed" xml:space="preserve">
+    <value>Payment webhook processed.</value>
+  </data>
+  <data name="Payment_WebhookAlreadyProcessed" xml:space="preserve">
+    <value>Payment webhook has already been processed.</value>
+  </data>
+  <data name="Auth_EmployeeResigned" xml:space="preserve">
+    <value>Employees who have resigned are not allowed to sign in.</value>
+  </data>
+  <data name="Partner_NotFound" xml:space="preserve">
+    <value>Partner not found.</value>
+  </data>
+  <data name="Partner_AlreadyExists" xml:space="preserve">
+    <value>Partner code already exists.</value>
+  </data>
+  <data name="Partner_CreatedSuccessfully" xml:space="preserve">
+    <value>Partner created successfully.</value>
+  </data>
+  <data name="Partner_UpdatedSuccessfully" xml:space="preserve">
+    <value>Partner updated successfully.</value>
+  </data>
+  <data name="Partner_DeletedSuccessfully" xml:space="preserve">
+    <value>Partner deleted successfully.</value>
+  </data>
+  <data name="Product_IndustryNotFound" xml:space="preserve">
+    <value>One or more industries do not exist.</value>
+  </data>
+  <data name="Industry_NotFound" xml:space="preserve"><value>Industry not found.</value></data>
+  <data name="Industry_AlreadyExists" xml:space="preserve"><value>Industry code already exists.</value></data>
+  <data name="Industry_CreatedSuccessfully" xml:space="preserve"><value>Industry created successfully.</value></data>
+  <data name="Industry_UpdatedSuccessfully" xml:space="preserve"><value>Industry updated successfully.</value></data>
+  <data name="Industry_DeletedSuccessfully" xml:space="preserve"><value>Industry deleted successfully.</value></data>
+  <data name="Http_Error" xml:space="preserve">
+    <value>An error occurred</value>
+  </data>
+  <data name="Http_RequestFailed" xml:space="preserve">
+    <value>The request could not be processed.</value>
+  </data>
+  <data name="Http_BadRequest" xml:space="preserve">
+    <value>Bad Request</value>
+  </data>
+  <data name="Http_Unauthorized" xml:space="preserve">
+    <value>Unauthorized</value>
+  </data>
+  <data name="Http_AuthenticationRequired" xml:space="preserve">
+    <value>Authentication is required.</value>
+  </data>
+  <data name="Http_Forbidden" xml:space="preserve">
+    <value>Forbidden</value>
+  </data>
+  <data name="Http_PermissionRequired" xml:space="preserve">
+    <value>You do not have permission to access this resource.</value>
+  </data>
+  <data name="Http_NotFound" xml:space="preserve">
+    <value>Not Found</value>
+  </data>
+  <data name="Http_MethodNotAllowed" xml:space="preserve">
+    <value>Method Not Allowed</value>
+  </data>
+  <data name="Http_Conflict" xml:space="preserve">
+    <value>Conflict</value>
+  </data>
+  <data name="Http_ContentTooLarge" xml:space="preserve">
+    <value>Payload Too Large</value>
+  </data>
+  <data name="Http_UnsupportedMediaType" xml:space="preserve">
+    <value>Unsupported Media Type</value>
+  </data>
+  <data name="Http_UnprocessableEntity" xml:space="preserve">
+    <value>Unprocessable Entity</value>
+  </data>
+  <data name="Http_TooManyRequests" xml:space="preserve">
+    <value>Too Many Requests</value>
+  </data>
+  <data name="Http_InternalServerError" xml:space="preserve">
+    <value>Internal Server Error</value>
+  </data>
+  <data name="Http_DuplicateData" xml:space="preserve">
+    <value>Duplicate data detected.</value>
+  </data>
+  <data name="Validation_Failed" xml:space="preserve">
+    <value>One or more validation errors occurred.</value>
+  </data>
+  <data name="Validation_PageOutOfRange" xml:space="preserve">
+    <value>The requested page exceeds the supported pagination range.</value>
+  </data>
+  <data name="Validation_DuplicateIndustryIds" xml:space="preserve">
+    <value>IndustryIds must not contain duplicate IDs.</value>
+  </data>
+  <data name="Validation_InvalidDemoUrl" xml:space="preserve">
+    <value>DemoUrl must be an absolute HTTP or HTTPS URL.</value>
+  </data>
+  <data name="Validation_DuplicatePartnerLinks" xml:space="preserve">
+    <value>Items must not contain duplicate PartnerId and RelationType pairs.</value>
+  </data>
+  <data name="Validation_DuplicateProductLinks" xml:space="preserve">
+    <value>Items must not contain duplicate ProductId and RelationType pairs.</value>
+  </data>
+  <data name="Validation_NoNullCharacters" xml:space="preserve">
+    <value>{0} must not contain null characters.</value>
+  </data>
+  <data name="Validation_FinanceAdjustmentNotesRequired" xml:space="preserve">
+    <value>Notes are required when reducing cumulative actual cost compared to the previous snapshot.</value>
+  </data>
+  <data name="Validation_InvalidPartnerSortBy" xml:space="preserve">
+    <value>SortBy must be name, code, createdAt or updatedAt.</value>
+  </data>
+  <data name="Validation_InvalidProjectSortBy" xml:space="preserve">
+    <value>SortBy must be updatedAt, code, name, progressPercent, startDate, plannedAcceptanceDate, contractValue, contractRevenue, plannedPnL or budgetUsagePercent.</value>
+  </data>
+  <data name="Validation_InvalidSortDirection" xml:space="preserve">
+    <value>SortDir must be asc or desc.</value>
+  </data>
+  <data name="Validation_FilesRequired" xml:space="preserve">
+    <value>Files cannot be empty.</value>
+  </data>
+  <data name="FileAttachment_InvalidExtension" xml:space="preserve">
+    <value>Invalid extension for file {0}. Supported extensions: {1}.</value>
+  </data>
+  <data name="FileAttachment_InvalidMimeType" xml:space="preserve">
+    <value>Unsupported MIME type for file {0}.</value>
+  </data>
+  <data name="FileAttachment_UnsafeSvg" xml:space="preserve">
+    <value>SVG file {0} does not meet the safety requirements.</value>
+  </data>
+  <data name="FileAttachment_MimeTypeMismatch" xml:space="preserve">
+    <value>The MIME type of file {0} does not match its extension.</value>
+  </data>
+  <data name="FileAttachment_ProcessedFiles" xml:space="preserve">
+    <value>Processed {0} files.</value>
+  </data>
+  <data name="Notification_InvalidCursor" xml:space="preserve">
+    <value>Invalid cursor.</value>
+  </data>
+  <data name="Notification_SystemCreatorName" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="AuditLog_DeletedLogs" xml:space="preserve">
+    <value>Deleted {0} audit logs.</value>
+  </data>
+  <data name="Auth_UnsupportedGrantType" xml:space="preserve">
+    <value>The grant type is not supported.</value>
+  </data>
+  <data name="Auth_IdentityServerUnavailable" xml:space="preserve">
+    <value>Cannot connect to the identity server.</value>
+  </data>
+  <data name="Auth_LogoutFailed" xml:space="preserve">
+    <value>Could not log out. Please try again.</value>
+  </data>
+  <data name="User_ChangePasswordFailed" xml:space="preserve">
+    <value>Could not change the password. Please try again.</value>
+  </data>
+  <data name="Order_StatusUpdatedSuccessfully" xml:space="preserve">
+    <value>Order status updated successfully.</value>
+  </data>
+  <data name="Order_StoreCurrentlyClosed" xml:space="preserve">
+    <value>The store is currently closed. Please place your order during opening hours.</value>
+  </data>
+  <data name="Project_AlreadyExists" xml:space="preserve">
+    <value>The project code already exists.</value>
+  </data>
+  <data name="Project_IndustryNotFound" xml:space="preserve">
+    <value>One or more industries were not found.</value>
+  </data>
+  <data name="Project_NotFound" xml:space="preserve">
+    <value>Project not found.</value>
+  </data>
+  <data name="Project_PartnerNotFound" xml:space="preserve">
+    <value>One or more partners were not found.</value>
+  </data>
+  <data name="Store_AddressAlreadyExists" xml:space="preserve">
+    <value>The store address already exists.</value>
+  </data>
+  <data name="Store_AddressRequired" xml:space="preserve">
+    <value>The store address is required.</value>
+  </data>
+  <data name="Store_NameAlreadyExists" xml:space="preserve">
+    <value>The store name already exists.</value>
+  </data>
+  <data name="Store_PhoneNumberRequired" xml:space="preserve">
+    <value>The store phone number is required.</value>
+  </data>
+  <data name="Auth_AzureAdNotConfigured" xml:space="preserve">
+    <value>Azure AD authentication is not configured.</value>
+  </data>
+  <data name="Auth_CannotFindUser" xml:space="preserve">
+    <value>User not found.</value>
+  </data>
+  <data name="Auth_InvalidRefreshToken" xml:space="preserve">
+    <value>The refresh token is invalid or has expired.</value>
+  </data>
+  <data name="Auth_InvalidToken" xml:space="preserve">
+    <value>The authentication token is invalid.</value>
+  </data>
+  <data name="Auth_TokenIsValid" xml:space="preserve">
+    <value>The authentication token is valid.</value>
+  </data>
+  <data name="Auth_UserDisabled" xml:space="preserve">
+    <value>The account has been disabled.</value>
+  </data>
+  <data name="Common_InvalidValue" xml:space="preserve">
+    <value>Invalid value.</value>
+  </data>
+  <data name="Common_MaximumAllowedEachBase64FileSizeIs" xml:space="preserve">
+    <value>Each Base64 file must be at most {0} KB.</value>
+  </data>
+  <data name="Common_OneFileIsAllowed" xml:space="preserve">
+    <value>Only one file can be submitted.</value>
+  </data>
+  <data name="Common_OnlyExtensionsAreAllowed" xml:space="preserve">
+    <value>Only the following extensions are allowed: {0}.</value>
+  </data>
+  <data name="Validation_InvalidCurrencyCode" xml:space="preserve">
+    <value>Currency code must be 3 uppercase letters (e.g., USD, VND).</value>
+  </data>
+  <data name="Validation_InvalidProductAiModelStatus" xml:space="preserve">
+    <value>Invalid AI model status (allowed: ACTIVE, INACTIVE, DEPRECATED).</value>
+  </data>
+  <data name="ProductAiModel_NotFound" xml:space="preserve">
+    <value>Product AI model not found.</value>
+  </data>
+  <data name="ProductAiModel_AlreadyExists" xml:space="preserve">
+    <value>This AI model already exists in the product.</value>
+  </data>
+  <data name="ProductAiModel_ExternalKeyAlreadyExists" xml:space="preserve">
+    <value>The external key is already in use by another AI model.</value>
+  </data>
+  <data name="ProductAiModel_CreatedSuccessfully" xml:space="preserve">
+    <value>Product AI model created successfully.</value>
+  </data>
+  <data name="ProductAiModel_UpdatedSuccessfully" xml:space="preserve">
+    <value>Product AI model updated successfully.</value>
+  </data>
+  <data name="ProductAiModel_DeletedSuccessfully" xml:space="preserve">
+    <value>Product AI model deleted successfully.</value>
+  </data>
+  <data name="ProductAiUsage_NotFound" xml:space="preserve">
+    <value>Product AI usage record not found.</value>
+  </data>
+  <data name="ProductAiUsage_AlreadyExists" xml:space="preserve">
+    <value>A usage record for this task on the selected date already exists.</value>
+  </data>
+  <data name="ProductAiUsage_CreatedSuccessfully" xml:space="preserve">
+    <value>Product AI usage record created successfully.</value>
+  </data>
+  <data name="ProductAiUsage_UpdatedSuccessfully" xml:space="preserve">
+    <value>Product AI usage record updated successfully.</value>
+  </data>
+  <data name="ProductAiUsage_DeletedSuccessfully" xml:space="preserve">
+    <value>Product AI usage record deleted successfully.</value>
+  </data>
+  <data name="Project_CustomerRequired" xml:space="preserve">
+    <value>Select a primary customer for the project.</value>
+  </data>
+  <data name="Project_CustomerInvalid" xml:space="preserve">
+    <value>The primary customer must be an existing partner marked as a customer.</value>
+  </data>
+  <data name="Project_CustomerLocked" xml:space="preserve">
+    <value>The primary customer cannot change after a contract is signed or finance has been recorded.</value>
+  </data>
+  <data name="Project_ProjectActivationRequirements" xml:space="preserve">
+    <value>To start a project, provide a valid customer, a signed or effective contract, and at least one phase that is not cancelled.</value>
+  </data>
+  <data name="Project_ContractRequired" xml:space="preserve">
+    <value>A main contract is required before recording phase finance.</value>
+  </data>
+  <data name="Project_ContractSignedDateRequired" xml:space="preserve">
+    <value>A signed date is required for a contract beyond draft.</value>
+  </data>
+  <data name="Project_ContractDraftConflict" xml:space="preserve">
+    <value>A contract that has been signed cannot return to draft.</value>
+  </data>
+  <data name="Project_ContractCurrencyLocked" xml:space="preserve">
+    <value>The currency cannot change after finance has been recorded.</value>
+  </data>
+  <data name="Project_PhaseNotFound" xml:space="preserve">
+    <value>The phase was not found in this project.</value>
+  </data>
+  <data name="Project_PhaseConflict" xml:space="preserve">
+    <value>The phase code or sequence is already used in this project.</value>
+  </data>
+  <data name="Project_PhaseInitialStatus" xml:space="preserve">
+    <value>A new phase must have the PLANNED status.</value>
+  </data>
+  <data name="Project_PhaseStatusTransition" xml:space="preserve">
+    <value>The phase cannot transition to the selected status.</value>
+  </data>
+  <data name="Project_PhaseProgressLocked" xml:space="preserve">
+    <value>Progress must stay unchanged when putting a phase on hold, cancelling it, or editing a cancelled phase.</value>
+  </data>
+  <data name="Project_PhaseDeleteConflict" xml:space="preserve">
+    <value>Only phases that have not started and have no finance records can be deleted.</value>
+  </data>
+  <data name="Project_ExpectedPaymentPairRequired" xml:space="preserve">
+    <value>Provide both expected payment date and amount, or leave both blank.</value>
+  </data>
+  <data name="Project_PhaseFinanceRecordedAt" xml:space="preserve">
+    <value>The recording time must not be in the future or earlier than the latest finance snapshot for the project or phase.</value>
+  </data>
+  <data name="Project_AllocationExceedsContract" xml:space="preserve">
+    <value>The total phase allocation exceeds the contract value.</value>
+  </data>
+  <data name="Project_AllocationIncomplete" xml:space="preserve">
+    <value>To accept the project, complete the phase allocations and make sure their total matches the contract value.</value>
+  </data>
+  <data name="Project_RollupPrecisionExceeded" xml:space="preserve">
+    <value>A financial total exceeds the supported storage precision.</value>
+  </data>
+  <data name="Project_AcceptanceContractRequired" xml:space="preserve">
+    <value>A valid main contract is required to accept the project.</value>
+  </data>
+  <data name="Project_AcceptancePhasesRequired" xml:space="preserve">
+    <value>At least one phase must remain, and every phase that is not cancelled must be accepted.</value>
+  </data>
+  <data name="Project_AcceptedProjectPhaseLocked" xml:space="preserve">
+    <value>Reopen the accepted project before changing its phase composition or phase statuses.</value>
+  </data>
+  <data name="Project_CancelledPhaseFinanceNotFound" xml:space="preserve">
+    <value>A cancelled phase must have a finance snapshot before its allocation can be adjusted.</value>
+  </data>
+  <data name="Project_CancelledPhaseAllocationOnly" xml:space="preserve">
+    <value>For a cancelled phase, supply only the allocated value and an explanation. The recording time is optional.</value>
+  </data>
+  <data name="Project_InitialFinanceRetired" xml:space="preserve">
+    <value>Record project finance through phase finance after creating the project.</value>
+  </data>
+  <data name="Partner_PrimaryCustomerInUse" xml:space="preserve">
+    <value>This partner is the primary customer for an active project.</value>
+  </data>
+  <data name="ProjectDossier_PhaseOwnerNotFound" xml:space="preserve">
+    <value>The phase owner does not exist.</value>
+  </data>
+  <data name="ProjectDossier_ReopenForProgressRequired" xml:space="preserve">
+    <value>Reopen the project before changing progress reports.</value>
+  </data>
+  <data name="ProjectDossier_UsePhaseAcceptanceAction" xml:space="preserve">
+    <value>Use the phase acceptance action with a signed acceptance record.</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptanceDateReadOnly" xml:space="preserve">
+    <value>The acceptance date comes from the final acceptance record and cannot be edited directly.</value>
+  </data>
+  <data name="ProjectDossier_ClosedProjectCorrectionPermission" xml:space="preserve">
+    <value>Document correction permission is required to change a closed project's status.</value>
+  </data>
+  <data name="ProjectDossier_ClosedProjectReasonRequired" xml:space="preserve">
+    <value>A reason is required to reopen or correct a closed project.</value>
+  </data>
+  <data name="ProjectDossier_ProjectNotFound" xml:space="preserve">
+    <value>Project not found.</value>
+  </data>
+  <data name="ProjectDossier_ProjectChangedReload" xml:space="preserve">
+    <value>The project has changed. Reload it before saving.</value>
+  </data>
+  <data name="ProjectDossier_UpdaterNotIdentified" xml:space="preserve">
+    <value>The updating user could not be identified.</value>
+  </data>
+  <data name="ProjectDossier_UploadFileInvalid" xml:space="preserve">
+    <value>Invalid file; each file must be no larger than 20 MiB.</value>
+  </data>
+  <data name="ProjectDossier_OfficeFileInvalid" xml:space="preserve">
+    <value>Invalid Office file content.</value>
+  </data>
+  <data name="ProjectDossier_ContractDedicatedActionsRequired" xml:space="preserve">
+    <value>Use the dedicated actions to correct a confirmed contract. Use /contract/sign to record its signature.</value>
+  </data>
+  <data name="ProjectDossier_ContractOwnerNotFound" xml:space="preserve">
+    <value>The contract owner does not exist.</value>
+  </data>
+  <data name="ProjectDossier_DuplicatePhase" xml:space="preserve">
+    <value>Each phase can appear only once.</value>
+  </data>
+  <data name="ProjectDossier_ProjectFileNotFound" xml:space="preserve">
+    <value>File not found in the project.</value>
+  </data>
+  <data name="ProjectDossier_FileContentNotFound" xml:space="preserve">
+    <value>File content not found.</value>
+  </data>
+  <data name="ProjectDossier_Uncategorized" xml:space="preserve">
+    <value>Uncategorized</value>
+  </data>
+  <data name="ProjectDossier_AllTime" xml:space="preserve">
+    <value>All time</value>
+  </data>
+  <data name="ProjectDossier_MonthDisplay" xml:space="preserve">
+    <value>Month {0:D2}/{1}</value>
+  </data>
+  <data name="ProjectDossier_QuarterDisplay" xml:space="preserve">
+    <value>Quarter {0}/{1}</value>
+  </data>
+  <data name="ProjectDossier_YearDisplay" xml:space="preserve">
+    <value>Year {0}</value>
+  </data>
+  <data name="ProjectDossier_ContractMissingWarning" xml:space="preserve">
+    <value>No contract has been added.</value>
+  </data>
+  <data name="ProjectDossier_AllocationIncompleteWarning" xml:space="preserve">
+    <value>Phase allocations are incomplete or do not match the current contract value.</value>
+  </data>
+  <data name="ProjectDossier_DocumentEvidenceMissingWarning" xml:space="preserve">
+    <value>Some documents are missing signed copies or confirmation evidence.</value>
+  </data>
+  <data name="ProjectDossier_ContractSignedCopyMissingWarning" xml:space="preserve">
+    <value>The contract is missing its signed copy.</value>
+  </data>
+  <data name="ProjectDossier_PhaseOverdueWarning" xml:space="preserve">
+    <value>Some phases are past their planned end dates.</value>
+  </data>
+  <data name="ProjectDossier_NextActionOverdueWarning" xml:space="preserve">
+    <value>Some next actions are overdue.</value>
+  </data>
+  <data name="ProjectDossier_ExpectedPaymentOverdueWarning" xml:space="preserve">
+    <value>Some expected payment dates have passed; update the collection status.</value>
+  </data>
+  <data name="ProjectDossier_FinanceStaleWarning" xml:space="preserve">
+    <value>Some phases have not had their figures updated in 14 days.</value>
+  </data>
+  <data name="ProjectDossier_BudgetExceededWarning" xml:space="preserve">
+    <value>Some phases are over budget.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNotFound" xml:space="preserve">
+    <value>Document not found in the project.</value>
+  </data>
+  <data name="ProjectDossier_SowNotLinkedToPhase" xml:space="preserve">
+    <value>The statement of work is not linked to the phase being accepted.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceDateInvalid" xml:space="preserve">
+    <value>The acceptance date is required, cannot be in the future, and cannot be after the signature date.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceContentRequired" xml:space="preserve">
+    <value>An acceptance record requires a name, a result summary, and at least one phase.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceSignedContractRequired" xml:space="preserve">
+    <value>A signed contract is required before confirming an acceptance record.</value>
+  </data>
+  <data name="ProjectDossier_OriginalAcceptanceUnavailable" xml:space="preserve">
+    <value>The original acceptance record is no longer recognized or has already been replaced.</value>
+  </data>
+  <data name="ProjectDossier_ReopenPhaseForAcceptanceRequired" xml:space="preserve">
+    <value>Reopen the phase before recording additional acceptance.</value>
+  </data>
+  <data name="ProjectDossier_PhaseStartBeforeAcceptanceRequired" xml:space="preserve">
+    <value>The phase must have an actual start date on or before the acceptance date.</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptedContentRequired" xml:space="preserve">
+    <value>Acceptance content is required for each phase.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceValueKindMismatch" xml:space="preserve">
+    <value>Monetary acceptance requires an amount; technical-only acceptance must not have an amount.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedValueLabel" xml:space="preserve">
+    <value>Accepted value</value>
+  </data>
+  <data name="ProjectDossier_PhaseSowRequired" xml:space="preserve">
+    <value>Select the supporting statement of work versions for each phase.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceSowInvalid" xml:space="preserve">
+    <value>The acceptance record must reference confirmed statement of work versions linked to the corresponding phase.</value>
+  </data>
+  <data name="ProjectDossier_BasisAddendumUnsigned" xml:space="preserve">
+    <value>The supporting addendum has not been signed.</value>
+  </data>
+  <data name="ProjectDossier_MonetaryAcceptanceAllocationRequired" xml:space="preserve">
+    <value>Allocate a value to the phase before confirming monetary acceptance.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedValueExceedsAllocation" xml:space="preserve">
+    <value>Cumulative accepted value exceeds the phase allocation.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceNotPendingSignature" xml:space="preserve">
+    <value>The acceptance record is not awaiting signature.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceVoidNotAllowed" xml:space="preserve">
+    <value>Only a recognized acceptance record without a signed replacement can be voided.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceReplacementNotAllowed" xml:space="preserve">
+    <value>Another replacement cannot be created for this acceptance record.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceOperationInvalid" xml:space="preserve">
+    <value>Invalid acceptance record action.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedAllocationInvalid" xml:space="preserve">
+    <value>Accepted value after this action exceeds the phase allocation. Adjust the allocation first.</value>
+  </data>
+  <data name="ProjectDossier_AddendumSignedContractRequired" xml:space="preserve">
+    <value>A signed or effective contract is required before confirming an addendum.</value>
+  </data>
+  <data name="ProjectDossier_AddendumEffectiveDateRequired" xml:space="preserve">
+    <value>The addendum effective date is required.</value>
+  </data>
+  <data name="ProjectDossier_AddendumChangeTypeRequired" xml:space="preserve">
+    <value>Select at least one type of change.</value>
+  </data>
+  <data name="ProjectDossier_AddendumChangeSummaryRequired" xml:space="preserve">
+    <value>A description of the changes is required.</value>
+  </data>
+  <data name="ProjectDossier_AddendumValueDeltaMustBeZero" xml:space="preserve">
+    <value>An addendum that does not change the contract value must have a value delta of zero.</value>
+  </data>
+  <data name="ProjectDossier_AddendumTaxDeltaNotAllowed" xml:space="preserve">
+    <value>A tax delta can be entered only when the addendum changes tax.</value>
+  </data>
+  <data name="ProjectDossier_AddendumExpiryDateRequired" xml:space="preserve">
+    <value>The new contract expiry date is required.</value>
+  </data>
+  <data name="ProjectDossier_AddendumPaymentTermsRequired" xml:space="preserve">
+    <value>The new payment terms are required.</value>
+  </data>
+  <data name="ProjectDossier_AddendumPhasesRequired" xml:space="preserve">
+    <value>Select the affected phases.</value>
+  </data>
+  <data name="ProjectDossier_WholeProjectPhasesNotAllowed" xml:space="preserve">
+    <value>Whole-project scope cannot include a separately selected list of phases.</value>
+  </data>
+  <data name="ProjectDossier_OriginalAddendumUnavailable" xml:space="preserve">
+    <value>The original addendum has already been replaced or is no longer recognized.</value>
+  </data>
+  <data name="ProjectDossier_ReplacementEffectiveDateMustMatch" xml:space="preserve">
+    <value>A correction must keep the effective date of the addendum it replaces.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNotPendingSignature" xml:space="preserve">
+    <value>The document is not awaiting signature.</value>
+  </data>
+  <data name="ProjectDossier_AddendumVoidNotAllowed" xml:space="preserve">
+    <value>Only a recognized addendum without a signed replacement can be voided.</value>
+  </data>
+  <data name="ProjectDossier_AddendumHasDependents" xml:space="preserve">
+    <value>The addendum is referenced by a statement of work or acceptance record. Correct the dependent documents first.</value>
+  </data>
+  <data name="ProjectDossier_AddendumReplacementNotAllowed" xml:space="preserve">
+    <value>Another replacement cannot be created for this addendum.</value>
+  </data>
+  <data name="ProjectDossier_AddendumOperationInvalid" xml:space="preserve">
+    <value>Invalid addendum action.</value>
+  </data>
+  <data name="ProjectDossier_ProjectNotClosed" xml:space="preserve">
+    <value>The project is not closed or cancelled.</value>
+  </data>
+  <data name="ProjectDossier_ContractValueRequired" xml:space="preserve">
+    <value>The contract value cannot be empty.</value>
+  </data>
+  <data name="ProjectDossier_ContractNumberRequired" xml:space="preserve">
+    <value>The contract number is required.</value>
+  </data>
+  <data name="ProjectDossier_ContractNameRequired" xml:space="preserve">
+    <value>The contract name is required.</value>
+  </data>
+  <data name="ProjectDossier_ContractDraftTransitionNotAllowed" xml:space="preserve">
+    <value>This action cannot be used to transition a draft contract.</value>
+  </data>
+  <data name="ProjectDossier_ContractAlreadySigned" xml:space="preserve">
+    <value>The contract has already been signed.</value>
+  </data>
+  <data name="ProjectDossier_ContractEffectiveDateNotReached" xml:space="preserve">
+    <value>An effective contract requires an effective date that has been reached.</value>
+  </data>
+  <data name="ProjectDossier_ContractDateOrderInvalid" xml:space="preserve">
+    <value>The contract dates are not in a valid order.</value>
+  </data>
+  <data name="ProjectDossier_UpdatingUserNotIdentified" xml:space="preserve">
+    <value>The updating user could not be identified.</value>
+  </data>
+  <data name="ProjectDossier_CorrectionPermissionRequired" xml:space="preserve">
+    <value>You do not have permission to perform this correction.</value>
+  </data>
+  <data name="ProjectDossier_ProjectUpdatedReload" xml:space="preserve">
+    <value>The project has been updated. Reload it before saving.</value>
+  </data>
+  <data name="ProjectDossier_MainContractRequired" xml:space="preserve">
+    <value>The project does not have a main contract.</value>
+  </data>
+  <data name="ProjectDossier_AddendumNotFound" xml:space="preserve">
+    <value>Addendum not found in the project.</value>
+  </data>
+  <data name="ProjectDossier_SowNotFound" xml:space="preserve">
+    <value>Statement of work not found in the project.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionNotFound" xml:space="preserve">
+    <value>Statement of work version not found in the document and project.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceNotFound" xml:space="preserve">
+    <value>Acceptance record not found in the project.</value>
+  </data>
+  <data name="ProjectDossier_PhaseNotFound" xml:space="preserve">
+    <value>Phase not found in the project.</value>
+  </data>
+  <data name="ProjectDossier_OwnerNotFound" xml:space="preserve">
+    <value>The owner does not exist.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNumberUsed" xml:space="preserve">
+    <value>The document number has already been used in this project, including voided or deleted documents.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNumberRequired" xml:space="preserve">
+    <value>Enter a document number before confirming.</value>
+  </data>
+  <data name="ProjectDossier_DraftDocumentRequired" xml:space="preserve">
+    <value>Only draft documents can be edited or deleted.</value>
+  </data>
+  <data name="ProjectDossier_DraftSowVersionRequired" xml:space="preserve">
+    <value>Only draft versions can be edited or deleted.</value>
+  </data>
+  <data name="ProjectDossier_DocumentCannotBeSigned" xml:space="preserve">
+    <value>The document is not in a state that can be signed.</value>
+  </data>
+  <data name="ProjectDossier_SignedDateInvalid" xml:space="preserve">
+    <value>The signature date is required and cannot be in the future.</value>
+  </data>
+  <data name="ProjectDossier_EvidenceRequired" xml:space="preserve">
+    <value>A signed copy, confirmation evidence, or a reason for the missing file is required.</value>
+  </data>
+  <data name="ProjectDossier_AmountInvalid" xml:space="preserve">
+    <value>{0} is invalid; use at most 17 integer digits and two decimal places.</value>
+  </data>
+  <data name="ProjectDossier_AdjustedContractValueLabel" xml:space="preserve">
+    <value>Adjusted contract value</value>
+  </data>
+  <data name="ProjectDossier_AdjustedTaxAmountLabel" xml:space="preserve">
+    <value>Adjusted tax amount</value>
+  </data>
+  <data name="ProjectDossier_ContractBelowAcceptedValue" xml:space="preserve">
+    <value>The adjusted contract value is lower than the total accepted value.</value>
+  </data>
+  <data name="ProjectDossier_ReopenForScopeRequired" xml:space="preserve">
+    <value>Reopen the project before changing its scope or plan.</value>
+  </data>
+  <data name="ProjectDossier_CorrectionReasonRequired" xml:space="preserve">
+    <value>Enter a reason for the correction.</value>
+  </data>
+  <data name="ProjectDossier_PrivateFileProjectMismatch" xml:space="preserve">
+    <value>The private file does not belong to this project.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedContractFileRemovalNotAllowed" xml:space="preserve">
+    <value>Files cannot be removed from a confirmed contract.</value>
+  </data>
+  <data name="ProjectDossier_ContractFileNotAttached" xml:space="preserve">
+    <value>The file has not been attached to the contract.</value>
+  </data>
+  <data name="ProjectDossier_FileAlreadyAttached" xml:space="preserve">
+    <value>The file has already been attached to the document.</value>
+  </data>
+  <data name="ProjectDossier_AddendumFileNotAttached" xml:space="preserve">
+    <value>The file has not been attached to the addendum.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionFileNotAttached" xml:space="preserve">
+    <value>The file has not been attached to the version.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceFileNotAttached" xml:space="preserve">
+    <value>The file has not been attached to the acceptance record.</value>
+  </data>
+  <data name="ProjectDossier_DocumentKindInvalid" xml:space="preserve">
+    <value>Invalid document type.</value>
+  </data>
+  <data name="ProjectDossier_LockedDocumentFileRoleInvalid" xml:space="preserve">
+    <value>Locked documents can only receive signed copies, confirmation evidence, or supporting files.</value>
+  </data>
+  <data name="ProjectDossier_FinanceUpdateFieldRequired" xml:space="preserve">
+    <value>Send at least one field to update the figures.</value>
+  </data>
+  <data name="ProjectDossier_ExpectedPaymentPairRequired" xml:space="preserve">
+    <value>The expected payment date and amount must both have values or both be empty.</value>
+  </data>
+  <data name="ProjectDossier_AllocationPhaseSetInvalid" xml:space="preserve">
+    <value>The allocation table must include each tracked phase exactly once, including cancelled phases with financial history.</value>
+  </data>
+  <data name="ProjectDossier_AllocatedValueLabel" xml:space="preserve">
+    <value>Allocated value</value>
+  </data>
+  <data name="ProjectDossier_AllocationBelowAcceptedValue" xml:space="preserve">
+    <value>The allocation cannot be lower than the phase's accepted value.</value>
+  </data>
+  <data name="ProjectDossier_AllocationExceedsCurrentContract" xml:space="preserve">
+    <value>Total allocation exceeds the current contract value.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedProjectAllocationInvalid" xml:space="preserve">
+    <value>An accepted project must retain complete allocations matching the contract value.</value>
+  </data>
+  <data name="ProjectDossier_PhaseNotAccepted" xml:space="preserve">
+    <value>The phase has not been fully accepted.</value>
+  </data>
+  <data name="ProjectDossier_FinalAcceptanceRequired" xml:space="preserve">
+    <value>A signed, recognized acceptance record confirming completion of the phase is required.</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptanceStateInvalid" xml:space="preserve">
+    <value>The phase must be awaiting acceptance, be 100% complete, and have an actual start date.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceBeforeCompletion" xml:space="preserve">
+    <value>The acceptance date must be on or after the actual completion date.</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowCoverageRequired" xml:space="preserve">
+    <value>The final acceptance record does not reference all current statements of work for the phase.</value>
+  </data>
+  <data name="ProjectDossier_ReallocationRequired" xml:space="preserve">
+    <value>Send a new allocation table because total allocation exceeds the adjusted contract value.</value>
+  </data>
+  <data name="ProjectDossier_AddendumNotEffectiveWarning" xml:space="preserve">
+    <value>The addendum effective date has not been reached; today's current contract value is unchanged.</value>
+  </data>
+  <data name="ProjectDossier_AllocationPhasesIncomplete" xml:space="preserve">
+    <value>The allocation table does not include all tracked phases.</value>
+  </data>
+  <data name="ProjectDossier_AllocationLabel" xml:space="preserve">
+    <value>Allocation</value>
+  </data>
+  <data name="ProjectDossier_AllocationLessThanAccepted" xml:space="preserve">
+    <value>The allocation is lower than the accepted value.</value>
+  </data>
+  <data name="ProjectDossier_AllocationExceedsContract" xml:space="preserve">
+    <value>Total allocation exceeds the contract value.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedSowNumberLocked" xml:space="preserve">
+    <value>The number of a statement of work with a confirmed version cannot be changed.</value>
+  </data>
+  <data name="ProjectDossier_SowDraftAlreadyExists" xml:space="preserve">
+    <value>The statement of work already has a draft version or a version awaiting confirmation.</value>
+  </data>
+  <data name="ProjectDossier_SowDateOrderInvalid" xml:space="preserve">
+    <value>The statement of work end date must be on or after its start date.</value>
+  </data>
+  <data name="ProjectDossier_ReopenAffectedPhasesRequired" xml:space="preserve">
+    <value>The change affects accepted phases. Confirm that those phases will be reopened.</value>
+  </data>
+  <data name="ProjectDossier_SowRequired" xml:space="preserve">
+    <value>A statement of work is required.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedSowDeletionNotAllowed" xml:space="preserve">
+    <value>A statement of work that has ever been confirmed cannot be deleted.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionCannotBeConfirmed" xml:space="preserve">
+    <value>The version is not in a state that can be confirmed.</value>
+  </data>
+  <data name="ProjectDossier_SowSignedContractRequired" xml:space="preserve">
+    <value>A signed contract is required before confirming a statement of work.</value>
+  </data>
+  <data name="ProjectDossier_SowContentRequired" xml:space="preserve">
+    <value>A statement of work requires a name, scope, deliverables, acceptance criteria, and implementation phases.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmationDetailsInvalid" xml:space="preserve">
+    <value>A valid confirmation method and date are required.</value>
+  </data>
+  <data name="ProjectDossier_OtherConfirmationDescriptionRequired" xml:space="preserve">
+    <value>Describe the other confirmation method.</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowVersionChanged" xml:space="preserve">
+    <value>The current version has changed.</value>
+  </data>
+  <data name="ProjectDossier_CancelledPhaseScopeNotAllowed" xml:space="preserve">
+    <value>New implementation scope cannot be confirmed for a cancelled phase.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionNotPendingConfirmation" xml:space="preserve">
+    <value>The version is not awaiting confirmation.</value>
+  </data>
+  <data name="ProjectDossier_SowDraftCancellationNotAllowed" xml:space="preserve">
+    <value>This draft cannot be cancelled.</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowVersionRequired" xml:space="preserve">
+    <value>Only the current version can have its confirmation revoked.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionHasAcceptance" xml:space="preserve">
+    <value>The version is referenced by an acceptance record. Correct the acceptance record first.</value>
+  </data>
+  <data name="ProjectDossier_SowOperationInvalid" xml:space="preserve">
+    <value>Invalid statement of work action.</value>
+  </data>
+  <data name="ProjectDossier_RevisionMismatch" xml:space="preserve">
+    <value>The project has changed. Reload it before saving.</value>
+  </data>
+  <data name="ProjectField_AcceptanceCriteriaText" xml:space="preserve">
+    <value>Acceptance criteria</value>
+  </data>
+  <data name="ProjectField_AcceptanceId" xml:space="preserve">
+    <value>Acceptance record</value>
+  </data>
+  <data name="ProjectField_AcceptedContent" xml:space="preserve">
+    <value>Acceptance content</value>
+  </data>
+  <data name="ProjectField_AcceptedDate" xml:space="preserve">
+    <value>Phase acceptance date</value>
+  </data>
+  <data name="ProjectField_AcceptedValue" xml:space="preserve">
+    <value>Accepted value</value>
+  </data>
+  <data name="ProjectField_ActualCostCumulative" xml:space="preserve">
+    <value>Cumulative actual cost</value>
+  </data>
+  <data name="ProjectField_ActualEndDate" xml:space="preserve">
+    <value>Actual end date</value>
+  </data>
+  <data name="ProjectField_ActualStartDate" xml:space="preserve">
+    <value>Actual start date</value>
+  </data>
+  <data name="ProjectField_AdditionalFields" xml:space="preserve">
+    <value>Additional information</value>
+  </data>
+  <data name="ProjectField_AffectedScope" xml:space="preserve">
+    <value>Affected scope</value>
+  </data>
+  <data name="ProjectField_AllocatedValue" xml:space="preserve">
+    <value>Allocated value</value>
+  </data>
+  <data name="ProjectField_Allocations" xml:space="preserve">
+    <value>Allocations</value>
+  </data>
+  <data name="ProjectField_ArchitectureType" xml:space="preserve">
+    <value>Architecture type</value>
+  </data>
+  <data name="ProjectField_BasisAddendumIds" xml:space="preserve">
+    <value>Supporting addenda</value>
+  </data>
+  <data name="ProjectField_BasisAddendumId" xml:space="preserve">
+    <value>Supporting addendum</value>
+  </data>
+  <data name="ProjectField_BlockerSummary" xml:space="preserve">
+    <value>Blocker summary</value>
+  </data>
+  <data name="ProjectField_Blockers" xml:space="preserve">
+    <value>Blockers</value>
+  </data>
+  <data name="ProjectField_BudgetCost" xml:space="preserve">
+    <value>Cost budget</value>
+  </data>
+  <data name="ProjectField_BusinessValue" xml:space="preserve">
+    <value>Business value</value>
+  </data>
+  <data name="ProjectField_Caption" xml:space="preserve">
+    <value>File caption</value>
+  </data>
+  <data name="ProjectField_ChangeSummary" xml:space="preserve">
+    <value>Change summary</value>
+  </data>
+  <data name="ProjectField_Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="ProjectField_Configuration" xml:space="preserve">
+    <value>Configuration</value>
+  </data>
+  <data name="ProjectField_ConfirmationDate" xml:space="preserve">
+    <value>Confirmation date</value>
+  </data>
+  <data name="ProjectField_ConfirmationDescription" xml:space="preserve">
+    <value>Confirmation description</value>
+  </data>
+  <data name="ProjectField_ConfirmationMethod" xml:space="preserve">
+    <value>Confirmation method</value>
+  </data>
+  <data name="ProjectField_ContractNumber" xml:space="preserve">
+    <value>Contract number</value>
+  </data>
+  <data name="ProjectField_ContractValue" xml:space="preserve">
+    <value>Contract value</value>
+  </data>
+  <data name="ProjectField_Currency" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="ProjectField_CustomerPartnerId" xml:space="preserve">
+    <value>Customer</value>
+  </data>
+  <data name="ProjectField_CustomerResponsibilitiesText" xml:space="preserve">
+    <value>Customer responsibilities</value>
+  </data>
+  <data name="ProjectField_CustomerSignerName" xml:space="preserve">
+    <value>Customer signer name</value>
+  </data>
+  <data name="ProjectField_CustomerSignerTitle" xml:space="preserve">
+    <value>Customer signer title</value>
+  </data>
+  <data name="ProjectField_DelayWarningDays" xml:space="preserve">
+    <value>Delay warning days</value>
+  </data>
+  <data name="ProjectField_DeliverablesText" xml:space="preserve">
+    <value>Deliverables</value>
+  </data>
+  <data name="ProjectField_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="ProjectField_DocumentId" xml:space="preserve">
+    <value>Document</value>
+  </data>
+  <data name="ProjectField_EffectiveDate" xml:space="preserve">
+    <value>Effective date</value>
+  </data>
+  <data name="ProjectField_EstimatedManMonths" xml:space="preserve">
+    <value>Estimated person-months</value>
+  </data>
+  <data name="ProjectField_EstimatedRemainingCost" xml:space="preserve">
+    <value>Estimated remaining cost</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentAmount" xml:space="preserve">
+    <value>Expected payment amount</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentCondition" xml:space="preserve">
+    <value>Expected payment condition</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentDate" xml:space="preserve">
+    <value>Expected payment date</value>
+  </data>
+  <data name="ProjectField_ExpectedProjectRevision" xml:space="preserve">
+    <value>Expected project revision</value>
+  </data>
+  <data name="ProjectField_ExpiryDate" xml:space="preserve">
+    <value>Expiry date</value>
+  </data>
+  <data name="ProjectField_FeaturedLimit" xml:space="preserve">
+    <value>Featured project limit</value>
+  </data>
+  <data name="ProjectField_FeaturedTab" xml:space="preserve">
+    <value>Featured project tab</value>
+  </data>
+  <data name="ProjectField_FileId" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="ProjectField_FileRole" xml:space="preserve">
+    <value>File role</value>
+  </data>
+  <data name="ProjectField_Files" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="ProjectField_Headcount" xml:space="preserve">
+    <value>Headcount</value>
+  </data>
+  <data name="ProjectField_Id" xml:space="preserve">
+    <value>Identifier</value>
+  </data>
+  <data name="ProjectField_IndustryId" xml:space="preserve">
+    <value>Industry</value>
+  </data>
+  <data name="ProjectField_IndustryIds" xml:space="preserve">
+    <value>Industries</value>
+  </data>
+  <data name="ProjectField_Items" xml:space="preserve">
+    <value>Allocation items</value>
+  </data>
+  <data name="ProjectField_Kind" xml:space="preserve">
+    <value>Document type</value>
+  </data>
+  <data name="ProjectField_ManagerUserId" xml:space="preserve">
+    <value>Manager</value>
+  </data>
+  <data name="ProjectField_MaxContractRevenue" xml:space="preserve">
+    <value>Maximum contract revenue</value>
+  </data>
+  <data name="ProjectField_MaxContractValue" xml:space="preserve">
+    <value>Maximum contract value</value>
+  </data>
+  <data name="ProjectField_MinContractRevenue" xml:space="preserve">
+    <value>Minimum contract revenue</value>
+  </data>
+  <data name="ProjectField_MinContractValue" xml:space="preserve">
+    <value>Minimum contract value</value>
+  </data>
+  <data name="ProjectField_MissingSignedCopyReason" xml:space="preserve">
+    <value>Reason for missing signed copy or evidence</value>
+  </data>
+  <data name="ProjectField_Month" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="ProjectField_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ProjectField_NewExpiryDate" xml:space="preserve">
+    <value>New expiry date</value>
+  </data>
+  <data name="ProjectField_NewPaymentTerms" xml:space="preserve">
+    <value>New payment terms</value>
+  </data>
+  <data name="ProjectField_NextAction" xml:space="preserve">
+    <value>Next action</value>
+  </data>
+  <data name="ProjectField_NextActionDueDate" xml:space="preserve">
+    <value>Next action due date</value>
+  </data>
+  <data name="ProjectField_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="ProjectField_Number" xml:space="preserve">
+    <value>Document number</value>
+  </data>
+  <data name="ProjectField_Objective" xml:space="preserve">
+    <value>Objective</value>
+  </data>
+  <data name="ProjectField_OpenIssues" xml:space="preserve">
+    <value>Open issues</value>
+  </data>
+  <data name="ProjectField_Operation" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="ProjectField_OurSignerName" xml:space="preserve">
+    <value>Our signer name</value>
+  </data>
+  <data name="ProjectField_OurSignerTitle" xml:space="preserve">
+    <value>Our signer title</value>
+  </data>
+  <data name="ProjectField_OutOfScopeText" xml:space="preserve">
+    <value>Out-of-scope content</value>
+  </data>
+  <data name="ProjectField_OwnerUserId" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="ProjectField_Page" xml:space="preserve">
+    <value>Page</value>
+  </data>
+  <data name="ProjectField_PageSize" xml:space="preserve">
+    <value>Page size</value>
+  </data>
+  <data name="ProjectField_PaidCostCumulative" xml:space="preserve">
+    <value>Cumulative paid cost</value>
+  </data>
+  <data name="ProjectField_PartnerId" xml:space="preserve">
+    <value>Partner</value>
+  </data>
+  <data name="ProjectField_PaymentTerms" xml:space="preserve">
+    <value>Payment terms</value>
+  </data>
+  <data name="ProjectField_PhaseId" xml:space="preserve">
+    <value>Phase</value>
+  </data>
+  <data name="ProjectField_Phases" xml:space="preserve">
+    <value>Phases</value>
+  </data>
+  <data name="ProjectField_PlannedAcceptanceDate" xml:space="preserve">
+    <value>Planned acceptance date</value>
+  </data>
+  <data name="ProjectField_PlannedEndDate" xml:space="preserve">
+    <value>Planned end date</value>
+  </data>
+  <data name="ProjectField_PlannedStartDate" xml:space="preserve">
+    <value>Planned start date</value>
+  </data>
+  <data name="ProjectField_ProductId" xml:space="preserve">
+    <value>Product</value>
+  </data>
+  <data name="ProjectField_ProgressMethod" xml:space="preserve">
+    <value>Progress calculation method</value>
+  </data>
+  <data name="ProjectField_ProgressPercent" xml:space="preserve">
+    <value>Progress percentage</value>
+  </data>
+  <data name="ProjectField_ProjectId" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="ProjectField_Q" xml:space="preserve">
+    <value>Search term</value>
+  </data>
+  <data name="ProjectField_Quarter" xml:space="preserve">
+    <value>Quarter</value>
+  </data>
+  <data name="ProjectField_Reason" xml:space="preserve">
+    <value>Correction reason</value>
+  </data>
+  <data name="ProjectField_ReceivedAmountCumulative" xml:space="preserve">
+    <value>Cumulative receipts</value>
+  </data>
+  <data name="ProjectField_RecognizedRevenueCumulative" xml:space="preserve">
+    <value>Cumulative recognized revenue</value>
+  </data>
+  <data name="ProjectField_RelationType" xml:space="preserve">
+    <value>Relationship type</value>
+  </data>
+  <data name="ProjectField_RemainingIssues" xml:space="preserve">
+    <value>Remaining issues</value>
+  </data>
+  <data name="ProjectField_ReopenPhaseIds" xml:space="preserve">
+    <value>Phases to reopen</value>
+  </data>
+  <data name="ProjectField_ReportedCumulativeAmount" xml:space="preserve">
+    <value>Reported cumulative amount</value>
+  </data>
+  <data name="ProjectField_ResultSummary" xml:space="preserve">
+    <value>Acceptance result summary</value>
+  </data>
+  <data name="ProjectField_ScheduleStatus" xml:space="preserve">
+    <value>Schedule status</value>
+  </data>
+  <data name="ProjectField_ScopeText" xml:space="preserve">
+    <value>Scope of work</value>
+  </data>
+  <data name="ProjectField_Sequence" xml:space="preserve">
+    <value>Sequence</value>
+  </data>
+  <data name="ProjectField_SignedDate" xml:space="preserve">
+    <value>Signature date</value>
+  </data>
+  <data name="ProjectField_SortBy" xml:space="preserve">
+    <value>Sort field</value>
+  </data>
+  <data name="ProjectField_SortDir" xml:space="preserve">
+    <value>Sort direction</value>
+  </data>
+  <data name="ProjectField_SowVersionIds" xml:space="preserve">
+    <value>Statement of work versions</value>
+  </data>
+  <data name="ProjectField_StartDate" xml:space="preserve">
+    <value>Start date</value>
+  </data>
+  <data name="ProjectField_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="ProjectField_Summary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
+  <data name="ProjectField_TaxAmount" xml:space="preserve">
+    <value>Tax amount</value>
+  </data>
+  <data name="ProjectField_TaxDelta" xml:space="preserve">
+    <value>Tax delta</value>
+  </data>
+  <data name="ProjectField_TechnologyStack" xml:space="preserve">
+    <value>Technology stack</value>
+  </data>
+  <data name="ProjectField_ToDate" xml:space="preserve">
+    <value>To date</value>
+  </data>
+  <data name="ProjectField_FromDate" xml:space="preserve">
+    <value>From date</value>
+  </data>
+  <data name="ProjectField_ValueDelta" xml:space="preserve">
+    <value>Value delta</value>
+  </data>
+  <data name="ProjectField_ValueKind" xml:space="preserve">
+    <value>Acceptance value type</value>
+  </data>
+  <data name="ProjectField_VersionId" xml:space="preserve">
+    <value>Document version</value>
+  </data>
+  <data name="ProjectField_Year" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="ProjectDossier_FinancialTotalTooLarge" xml:space="preserve"><value>Project financial total exceeds numeric(19,2).</value></data>
+  <data name="ProjectDossier_GeneralFinanceFlagLocked" xml:space="preserve"><value>The general finance flag cannot change after financial reports exist.</value></data>
+  <data name="ProjectDossier_GeneralFinanceAlreadyExists" xml:space="preserve"><value>A project can have only one general finance row.</value></data>
+  <data name="ProjectDossier_GeneralFinanceNoProgress" xml:space="preserve"><value>General finance rows do not report progress.</value></data>
+  <data name="ProjectDossier_ReportDateRequired" xml:space="preserve"><value>A report date on or before today is required.</value></data>
+  <data name="ProjectDossier_FinancialGroupRequired" xml:space="preserve"><value>At least one financial group is required.</value></data>
+  <data name="ProjectDossier_DocumentFileRequired" xml:space="preserve"><value>A file is required.</value></data>
+  <data name="ProjectDossier_DocumentFileImmutable" xml:space="preserve"><value>Create a new document to attach a different file.</value></data>
+  <data name="ProjectDossier_DocumentTypeRequired" xml:space="preserve"><value>A document type is required.</value></data>
+  <data name="ProjectDossier_DocumentPhaseInvalid" xml:space="preserve"><value>Only an acceptance document can link a real phase of this project.</value></data>
+  <data name="ProjectDossier_UploadOperationConflict" xml:space="preserve"><value>Upload operation ID was already used with a different payload.</value></data>
+</root>

@@ -1,0 +1,38 @@
+using System.Linq.Expressions;
+using Application.Handlers.PlannedExpenses.DTOs;
+using Domain.Entities.Business;
+using Domain.Enums;
+
+namespace Application.Interfaces.Repositories.Business;
+
+public interface IMonthlyMetricSheetRepository : IBaseRepository<MonthlyMetricSheet>
+{
+    /// <summary>Loads the tracked sheet with its values and locks the row until the transaction ends.</summary>
+    Task<MonthlyMetricSheet?> GetForUpdateAsync(
+        DateOnly periodStart, MonthlyMetricSection section, CancellationToken cancellationToken);
+
+    /// <summary>Flags the sheet as changed so its last-modified stamp is refreshed on save.</summary>
+    void MarkModified(MonthlyMetricSheet sheet);
+
+    Task<List<MonthlyMetricSheet>> GetRangeAsync(
+        DateOnly from, DateOnly to, MonthlyMetricSection? section, CancellationToken cancellationToken);
+}
+
+public interface IPlannedExpenseRepository : IBaseRepository<PlannedExpense>
+{
+    Task<PlannedExpense?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken);
+
+    /// <summary>Reads expenses with their category, including a category that was later deleted.</summary>
+    Task<List<PlannedExpenseResponse>> GetListForReportingAsync(
+        Expression<Func<PlannedExpense, bool>> predicate, CancellationToken cancellationToken);
+}
+
+public interface IPaymentMilestoneRepository : IBaseRepository<PaymentMilestone>
+{
+    Task<PaymentMilestone?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken);
+}
+
+public interface ISaasSubscriptionRepository : IBaseRepository<SaasSubscription>
+{
+    Task<SaasSubscription?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken);
+}

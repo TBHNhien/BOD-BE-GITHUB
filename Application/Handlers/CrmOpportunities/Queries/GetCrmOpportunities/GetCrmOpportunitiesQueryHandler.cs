@@ -1,0 +1,101 @@
+using Application.Common.Extensions;
+using Application.Common.Helpers;
+using Application.Common.Models;
+using Application.Handlers.CrmOpportunities.DTOs;
+using Application.Interfaces.Paginate;
+using Application.Interfaces.Repositories.Business;
+using Domain.Entities.Business;
+using Domain.Enums;
+using MediatR;
+
+namespace Application.Handlers.CrmOpportunities.Queries.GetCrmOpportunities;
+
+public class GetCrmOpportunitiesQueryHandler(ICrmOpportunityRepository opportunityRepository)
+    : IRequestHandler<GetCrmOpportunitiesQuery, AppResponse<IPaginate<CrmOpportunityListItemResponse>>>
+{
+    public async Task<AppResponse<IPaginate<CrmOpportunityListItemResponse>>> Handle(
+        GetCrmOpportunitiesQuery request,
+        CancellationToken cancellationToken)
+    {
+        var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<CrmOpportunity>(
+            request.Q,
+            x => x.Code,
+            x => x.Name);
+
+        var result = await opportunityRepository.GetPagingListAsync(
+            selector: x => new CrmOpportunityListItemResponse
+            {
+                Id = x.Id,
+                Code = x.Code,
+                Name = x.Name,
+                LeadId = x.LeadId,
+                LeadCode = x.Lead != null ? x.Lead.Code : null,
+                LeadCompanyName = x.Lead != null ? x.Lead.CompanyName : null,
+                PartnerId = x.PartnerId,
+                PartnerCode = x.Partner != null ? x.Partner.Code : null,
+                PartnerName = x.Partner != null ? x.Partner.Name : null,
+                ProjectId = x.ProjectId,
+                ProjectCode = x.Project != null ? x.Project.Code : null,
+                ProjectName = x.Project != null ? x.Project.Name : null,
+                OpportunityType = x.OpportunityType.ToString(),
+                Stage = x.Stage.ToString(),
+                ExpectedValue = x.ExpectedValue,
+                WeightedValue = Math.Round(x.ExpectedValue * x.Probability / 100m, 2),
+                Probability = x.Probability,
+                ExpectedCloseDate = x.ExpectedCloseDate,
+                ClosedAt = x.ClosedAt,
+                OwnerUserId = x.OwnerUserId,
+                OwnerName = x.OwnerUser != null
+                    ? (((x.OwnerUser.LastName ?? "") + " " + (x.OwnerUser.FirstName ?? "")).Trim() != ""
+                        ? ((x.OwnerUser.LastName ?? "") + " " + (x.OwnerUser.FirstName ?? "")).Trim()
+                        : (x.OwnerUser.UserName ?? x.OwnerUser.Email))
+                    : null,
+                CreatedAt = x.CreatedAt,
+                UpdatedAt = x.LastModifiedAt
+            },
+            predicate: search.AndAlso(x =>
+                (!request.Stage.HasValue || x.Stage == request.Stage.Value) &&
+                (!request.OpportunityType.HasValue || x.OpportunityType == request.OpportunityType.Value) &&
+                (!request.OwnerUserId.HasValue || x.OwnerUserId == request.OwnerUserId.Value) &&
+                (!request.PartnerId.HasValue || x.PartnerId == request.PartnerId.Value) &&
+                (!request.LeadId.HasValue || x.LeadId == request.LeadId.Value)),
+            orderBy: q => OrderOpportunities(q, request.SortBy, request.SortDir),
+            page: request.Page,
+            size: request.PageSize,
+            cancellationToken: cancellationToken);
+
+        foreach (var item in result.Items)
+        {
+            if (Enum.TryParse<CrmPipelineStage>(item.Stage, out var parsed))
+            {
+                item.StageLabel = parsed.GetDisplayLabel();
+                item.WorkflowStep = parsed.ToWorkflowStep().ToString();
+            }
+        }
+
+        return AppResponse<IPaginate<CrmOpportunityListItemResponse>>.Success(result);
+    }
+
+    private static IOrderedQueryable<CrmOpportunity> OrderOpportunities(
+        IQueryable<CrmOpportunity> query, string sortBy, string sortDir)
+    {
+        var dir = sortDir?.Trim().ToLowerInvariant();
+        var ordered = (sortBy?.Trim().ToLowerInvariant(), dir) switch
+        {
+            ("name", "asc") => query.OrderBy(x => x.Name),
+            ("name", _) => query.OrderByDescending(x => x.Name),
+            ("expectedvalue", "asc") => query.OrderBy(x => x.ExpectedValue),
+            ("expectedvalue", _) => query.OrderByDescending(x => x.ExpectedValue),
+            ("probability", "asc") => query.OrderBy(x => x.Probability),
+            ("probability", _) => query.OrderByDescending(x => x.Probability),
+            ("expectedclosedate", "asc") => query.OrderBy(x => x.ExpectedCloseDate == null).ThenBy(x => x.ExpectedCloseDate),
+            ("expectedclosedate", _) => query.OrderBy(x => x.ExpectedCloseDate == null).ThenByDescending(x => x.ExpectedCloseDate),
+            ("createdat", "asc") => query.OrderBy(x => x.CreatedAt == null).ThenBy(x => x.CreatedAt),
+            ("createdat", _) => query.OrderBy(x => x.CreatedAt == null).ThenByDescending(x => x.CreatedAt),
+            (_, "asc") => query.OrderBy(x => x.LastModifiedAt == null).ThenBy(x => x.LastModifiedAt),
+            _ => query.OrderBy(x => x.LastModifiedAt == null).ThenByDescending(x => x.LastModifiedAt)
+        };
+
+        return ordered.ThenBy(x => x.Id);
+    }
+}

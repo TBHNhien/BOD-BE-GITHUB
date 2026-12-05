@@ -1,0 +1,81 @@
+using Application.Handlers.Dashboard.DTOs;
+
+namespace Application.Handlers.Hr.DTOs;
+
+public class ExecutiveHrOverviewResponse
+{
+    public DashboardPeriodInfoDto PeriodInfo { get; set; } = new();
+    public HrSummaryDto Summary { get; set; } = new();
+    public List<HrDepartmentHeadcountDto> Departments { get; set; } = [];
+    public List<HrOrgChartNodeDto> OrgChart { get; set; } = [];
+    public HrComparisonDto Comparison { get; set; } = new();
+    public List<HrMonthlyPointDto> Monthly { get; set; } = [];
+    public List<HrTenureBucketDto> Tenures { get; set; } = [];
+}
+
+/// <summary>Quân số cuối kỳ này / kỳ trước và tuyển mới, nghỉ việc của kỳ so sánh.</summary>
+public class HrComparisonDto
+{
+    public int HeadcountAtPeriodEnd { get; set; }
+    public int HeadcountAtComparePeriodEnd { get; set; }
+    public int NewHiresInComparePeriod { get; set; }
+    public int ResignationsInComparePeriod { get; set; }
+}
+
+/// <summary>Một tháng trong kỳ: quân số cuối tháng, tuyển mới, nghỉ việc, tỷ lệ nghỉ việc (%) theo quân số bình quân.</summary>
+public class HrMonthlyPointDto
+{
+    /// <summary>Ngày đầu tháng.</summary>
+    public DateOnly Month { get; set; }
+    public int Headcount { get; set; }
+    public int NewHires { get; set; }
+    public int Resignations { get; set; }
+    public decimal AttritionPercent { get; set; }
+}
+
+/// <summary>Nhóm thâm niên của nhân sự đang làm tại cuối kỳ: Under1Year, From1To2Years, Over2Years.</summary>
+public class HrTenureBucketDto
+{
+    public string Code { get; set; } = string.Empty;
+    public int EmployeeCount { get; set; }
+}
+
+public class HrSummaryDto
+{
+    public int TotalEmployees { get; set; }
+    public int NewHiresInPeriod { get; set; }
+    public int ResignationsInPeriod { get; set; }
+    public int ActiveCount { get; set; }
+    public int OnboardingCount { get; set; }
+    public int OffboardingCount { get; set; }
+    public int OnLeaveCount { get; set; }
+    public int TerminatedCount { get; set; }
+    public int InactiveCount { get; set; }
+    public DateTime? LastSyncedAt { get; set; }
+}
+
+public class HrDepartmentHeadcountDto
+{
+    public ulong? DepartmentId { get; set; }
+    public string? ExternalId { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public int EmployeeCount { get; set; }
+    public int NewHiresInPeriod { get; set; }
+    public int ResignationsInPeriod { get; set; }
+}
+
+public class HrOrgChartNodeDto
+{
+    public ulong Id { get; set; }
+    public string ExternalId { get; set; } = string.Empty;
+    public string EmployeeCode { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string? JobTitle { get; set; }
+    public string? DepartmentCode { get; set; }
+    public string? DepartmentName { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public int DirectReportCount { get; set; }
+    public int TotalSubordinateCount { get; set; }
+    public List<HrOrgChartNodeDto> Children { get; set; } = [];
+}

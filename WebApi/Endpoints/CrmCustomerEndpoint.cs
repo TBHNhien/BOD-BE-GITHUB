@@ -1,0 +1,148 @@
+using Application.Common.Constants;
+using Application.Common.Models;
+using Application.Handlers.CrmAnalytics.DTOs;
+using Application.Handlers.CrmCustomers.Commands.CreateCrmCrossSell;
+using Application.Handlers.CrmCustomers.Commands.CreateCrmCustomer;
+using Application.Handlers.CrmCustomers.Commands.UpdateCrmCustomer;
+using Application.Handlers.CrmCustomers.Queries.GetCrmCustomer360;
+using Application.Handlers.CrmCustomers.Queries.GetCrmCustomerPortfolio;
+using Application.Handlers.CrmOpportunities.DTOs;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using WebApi.Extensions;
+
+namespace WebApi.Endpoints;
+
+public class CrmCustomerEndpoint : IEndpoint
+{
+    public IServiceCollection AddServices(IServiceCollection service) => service;
+
+    public IEndpointRouteBuilder MapEndpoints(IEndpointRouteBuilder endpoint)
+    {
+        var group = endpoint.MapGroup("/api/crm/customers")
+            .RequireAuthorization()
+            .WithTags("CRM Customers")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapGet("/portfolio", GetPortfolioAsync)
+            .RequireAuthorization(Permissions.CrmCustomer.ReadAll)
+            .WithName("CrmCustomer.GetPortfolio")
+            .WithSummary("Get CRM customer portfolio")
+            .WithDescription("Return paged customers along with total customers, new customers in period, annual revenue, and open cross-sell KPIs.")
+            .Produces<AppResponse<CrmCustomerPortfolioResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem();
+
+        group.MapGet("/{id}/360", GetCustomer360Async)
+            .RequireAuthorization(Permissions.CrmCustomer.Read)
+            .WithName("CrmCustomer.Get360")
+            .WithSummary("Get customer 360 profile")
+            .WithDescription("Return unified customer profile including linked projects, SaaS products, revenue summary, opportunities, and leads.")
+            .Produces<AppResponse<CrmCustomer360Response>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("", CreateCustomerAsync)
+            .RequireAuthorization(Permissions.CrmCustomer.Create)
+            .WithName("CrmCustomer.Create")
+            .WithSummary("Create CRM customer")
+            .WithDescription("Manually create a CRM customer directly without going through Lead or Opportunity.")
+            .Accepts<CreateCrmCustomerCommand>("application/json")
+            .Produces<AppResponse<CrmCustomerCreatedResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPut("/{id}", UpdateCustomerAsync)
+            .RequireAuthorization(Permissions.CrmCustomer.Update)
+            .WithName("CrmCustomer.Update")
+            .WithSummary("Update CRM customer")
+            .Accepts<UpdateCrmCustomerCommand>("application/json")
+            .Produces<AppResponse>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id}/cross-sell", CreateCrossSellAsync)
+            .RequireAuthorization(Permissions.CrmOpportunity.Create)
+            .WithName("CrmCustomer.CreateCrossSell")
+            .WithSummary("Create a cross-sell/upsell opportunity directly from Customer 360")
+            .Accepts<CreateCrmCrossSellCommand>("application/json")
+            .Produces<AppResponse<CrmOpportunityCreatedResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        return endpoint;
+    }
+
+    private static async Task<IResult> GetPortfolioAsync(
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken,
+        [FromQuery] string? q = null,
+        [FromQuery] int? year = null,
+        [FromQuery] ulong? industryId = null,
+        [FromQuery] ulong? ownerUserId = null,
+        [FromQuery] string? status = null,
+        [FromQuery] bool? isCustomer = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = AppConstants.DefaultPageSize)
+    {
+        var response = await mediator.Send(new GetCrmCustomerPortfolioQuery
+        {
+            Q = q,
+            Year = year,
+            IndustryId = industryId,
+            OwnerUserId = ownerUserId,
+            Status = status,
+            IsCustomer = isCustomer,
+            Page = page,
+            PageSize = pageSize
+        }, cancellationToken);
+
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> GetCustomer360Async(
+        [FromRoute] ulong id,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new GetCrmCustomer360Query { Id = id }, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> CreateCustomerAsync(
+        [FromBody] CreateCrmCustomerCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> UpdateCustomerAsync(
+        [FromRoute] ulong id,
+        [FromBody] UpdateCrmCustomerCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> CreateCrossSellAsync(
+        [FromRoute] ulong id,
+        [FromBody] CreateCrmCrossSellCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        request.CustomerId = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+}

@@ -1,0 +1,33 @@
+using Application.Common.Constants;
+using FluentValidation;
+using Application.Handlers.Products.DTOs;
+
+namespace Application.Handlers.Products.Commands.UpdateProduct;
+
+public class UpdateProductCommandValidator : AbstractValidator<UpdateProductCommand>
+{
+    public UpdateProductCommandValidator()
+    {
+        RuleFor(x => x.Partners).NotNull().When(x => x.PartnersSpecified);
+        RuleFor(x => x.Partners!).SetValidator(new ProductPartnerLinksValidator())
+            .When(x => x.Partners != null);
+        RuleFor(x => x.Id).InclusiveBetween(1UL, (ulong)long.MaxValue);
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.Description).MaximumLength(2000);
+        RuleFor(x => x.Status).NotEmpty().MaximumLength(50);
+        RuleFor(x => x.PricingModel).MaximumLength(100);
+        RuleFor(x => x.IndustryIds).NotNull()
+            .When(x => x.IndustryIdsSpecified);
+        RuleFor(x => x.IndustryIds)
+            .Must(ids => ids == null || ids.Distinct().Count() == ids.Length)
+            .WithMessage(_ => MessageConstants.Validation.DuplicateIndustryIds);
+        RuleForEach(x => x.IndustryIds).InclusiveBetween(1UL, (ulong)long.MaxValue);
+        RuleFor(x => x.OwnerUserId).InclusiveBetween(1UL, (ulong)long.MaxValue)
+            .When(x => x.OwnerUserId.HasValue);
+        RuleFor(x => x.DemoUrl).MaximumLength(2048)
+            .Must(url => Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+                         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            .WithMessage(_ => MessageConstants.Validation.InvalidDemoUrl)
+            .When(x => x.DemoUrl != null);
+    }
+}

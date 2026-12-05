@@ -1,0 +1,2473 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Contact_ContactNotFound" xml:space="preserve">
+    <value>Không tìm thấy người liên hệ</value>
+  </data>
+  <data name="Contact_ContactAlreadyExist" xml:space="preserve">
+    <value>Người liên hệ đã tồn tại</value>
+  </data>
+  <data name="Contact_CreateContactSuccessfully" xml:space="preserve">
+    <value>Thêm người liên hệ thành công</value>
+  </data>
+  <data name="Contact_UpdateContactSuccessfully" xml:space="preserve">
+    <value>Cập nhập thông tin người liên hệ thành công</value>
+  </data>
+  <data name="Contact_DeleteContactSuccessfully" xml:space="preserve">
+    <value>Xóa người liên hệ thành công</value>
+  </data>
+  <data name="Contact_CreateContactFailed" xml:space="preserve">
+    <value>Thêm người liên hệ thất bại</value>
+  </data>
+  <data name="Contact_UpdateContactFailed" xml:space="preserve">
+    <value>Cập nhập thông tin người liên hệ thất bại</value>
+  </data>
+  <data name="Contact_DeleteContactFailed" xml:space="preserve">
+    <value>Xóa người liên hệ thất bại</value>
+  </data>
+  <data name="Contact_InvalidPhoneNumber" xml:space="preserve">
+    <value>Số điện thoại không hợp lệ. Phải bắt đầu bằng '+' và có từ 8 đến 15 chữ số.</value>
+  </data>
+  <data name="Contact_FullNameLength" xml:space="preserve">
+    <value>Họ tên liên hệ phải từ 3 đến 59 ký tự</value>
+  </data>
+  <data name="Contact_PositionLength" xml:space="preserve">
+    <value>Chức vụ phải từ 3 đến 50 ký tự</value>
+  </data>
+  <data name="Contact_InvalidEmail" xml:space="preserve">
+    <value>Email không hợp lệ</value>
+  </data>
+  <data name="Contact_ContactExistDeal" xml:space="preserve">
+    <value>Người liên hệ đang có phụ trách</value>
+  </data>
+  <data name="Customer_CustomerNotFound" xml:space="preserve">
+    <value>Không tìm thấy khách hàng</value>
+  </data>
+  <data name="Customer_CustomerCreatedSuccessfully" xml:space="preserve">
+    <value>Tạo khách hàng thành công</value>
+  </data>
+  <data name="Customer_AssignEmployeeSuccessfully" xml:space="preserve">
+    <value>Thêm người phụ trách thành công</value>
+  </data>
+  <data name="Customer_CustomerUpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật khách hàng thành công</value>
+  </data>
+  <data name="Customer_CustomerDeletedSuccessfully" xml:space="preserve">
+    <value>Xóa khách hàng thành công</value>
+  </data>
+  <data name="Customer_RemoveEmployeeSuccessfully" xml:space="preserve">
+    <value>Xóa nhân viên ra khỏi danh sách phụ trách thành công</value>
+  </data>
+  <data name="Customer_CustomerCreatedFailed" xml:space="preserve">
+    <value>Tạo khách hàng thất bại</value>
+  </data>
+  <data name="Customer_AssignEmployeeFailed" xml:space="preserve">
+    <value>Thêm người phụ trách thất bại</value>
+  </data>
+  <data name="Customer_CustomerUpdatedFailed" xml:space="preserve">
+    <value>Cập nhật khách hàng thất bại</value>
+  </data>
+  <data name="Customer_CustomerDeletedFailed" xml:space="preserve">
+    <value>Xóa khách hàng thất bại</value>
+  </data>
+  <data name="Customer_RemoveEmployeeFailed" xml:space="preserve">
+    <value>Xóa nhân viên ra khỏi danh sách phụ trách thất bại</value>
+  </data>
+  <data name="Customer_CompanyNameOrTaxCodeAlreadyExists" xml:space="preserve">
+    <value>Tên công ty hoặc mã số thuế đã tồn tại</value>
+  </data>
+  <data name="Customer_CannotDeleteWithActiveDeals" xml:space="preserve">
+    <value>Không thể xóa khách hàng khi vẫn còn cơ hội đang hoạt động</value>
+  </data>
+  <data name="Customer_CannotDeleteWithActiveContracts" xml:space="preserve">
+    <value>Không thể xóa khách hàng khi vẫn còn hợp đồng hiệu lực</value>
+  </data>
+  <data name="Customer_CannotDeleteWithActiveProjects" xml:space="preserve">
+    <value>Không thể xóa khách hàng khi dự án đang hoạt động</value>
+  </data>
+  <data name="Customer_CustomerDateRule" xml:space="preserve">
+    <value>Ngày kết thúc phải lớn hơn Ngày bắt đầu</value>
+  </data>
+  <data name="Customer_CustomerNameRule" xml:space="preserve">
+    <value>Tên công ty phải từ 3 đến 100 ký tự</value>
+  </data>
+  <data name="Customer_NoPermissionOrNotFound" xml:space="preserve">
+    <value>Công ty không tồn tại hoặc không thuộc quyền quản lý của bạn</value>
+  </data>
+  <data name="Customer_EmployeeAssigned" xml:space="preserve">
+    <value>Nhân viên đã được thêm vào danh sách phụ trách từ trước</value>
+  </data>
+  <data name="Customer_EmployeeNotAssigned" xml:space="preserve">
+    <value>Nhân viên chưa được thêm vào danh sách phụ trách</value>
+  </data>
+  <data name="Customer_EmployeeDealExist" xml:space="preserve">
+    <value>Nhân viên đang được phụ trách cơ hội khác</value>
+  </data>
+  <data name="Deal_DealNameRequired" xml:space="preserve">
+    <value>Tên deal không được để trống.</value>
+  </data>
+  <data name="Deal_DealNameLength" xml:space="preserve">
+    <value>Tên deal phải từ 3 đến 150 ký tự.</value>
+  </data>
+  <data name="Deal_DealNameInvalidCharacters" xml:space="preserve">
+    <value>Tên deal không được chứa Emoji hoặc ký tự đặc biệt không hợp lệ.</value>
+  </data>
+  <data name="Deal_DealNotFound" xml:space="preserve">
+    <value>Không tìm thấy cơ hội.</value>
+  </data>
+  <data name="Deal_DealCreatedSuccessfully" xml:space="preserve">
+    <value>Tạo cơ hội thành công.</value>
+  </data>
+  <data name="Deal_DealUpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật cơ hội thành công.</value>
+  </data>
+  <data name="Deal_DealDeletedSuccessfully" xml:space="preserve">
+    <value>Xóa cơ hội thành công.</value>
+  </data>
+  <data name="Deal_DealCreatedFailed" xml:space="preserve">
+    <value>Tạo cơ hội thất bại.</value>
+  </data>
+  <data name="Deal_DealUpdatedFailed" xml:space="preserve">
+    <value>Cập nhật cơ hội thất bại.</value>
+  </data>
+  <data name="Deal_DealDeletedFailed" xml:space="preserve">
+    <value>Xóa cơ hội thất bại.</value>
+  </data>
+  <data name="Deal_CannotTransitionFromWon" xml:space="preserve">
+    <value>Cơ hội ở trạng thái Thành công chỉ có thể chuyển sang Lưu trữ</value>
+  </data>
+  <data name="Deal_RequireAttachmentForWon" xml:space="preserve">
+    <value>Cần ít nhất một tài liệu hoặc hợp đồng đính kèm để chuyển sang trạng thái Thành công.</value>
+  </data>
+  <data name="Deal_RequireDealForWon" xml:space="preserve">
+    <value>Cần giao dịch ở trạng thái Thành công.</value>
+  </data>
+  <data name="Deal_CannotAddActivityToArchived" xml:space="preserve">
+    <value>Không thể thêm hoạt động mới cho cơ hội đang ở trạng thái Lưu trữ</value>
+  </data>
+  <data name="Deal_CannotAddAttachmentToArchived" xml:space="preserve">
+    <value>Không thể thêm tài liệu cho cơ hội đang ở trạng thái Lưu trữ.</value>
+  </data>
+  <data name="Deal_ExpectedCloseDateMustBeLessThan5YearsLater" xml:space="preserve">
+    <value>Ngày dự kiến đóng phải nhỏ hơn 5 năm kể từ hiện tại.</value>
+  </data>
+  <data name="Deal_DealEditNotAllowedWhenSuccess" xml:space="preserve">
+    <value>Không thể chỉnh sửa thông tin cơ hội khi đã chuyển sang thành công.</value>
+  </data>
+  <data name="Deal_DealArchiveReasonRequired" xml:space="preserve">
+    <value>Vui lòng nhập lý do lưu trữ cơ hội.</value>
+  </data>
+  <data name="Deal_DealDateRule" xml:space="preserve">
+    <value>Ngày kết thúc phải lớn hơn Ngày bắt đầu.</value>
+  </data>
+  <data name="Deal_AssignValidCustomer" xml:space="preserve">
+    <value>Nhân viên không thuộc danh sách phụ trách khách</value>
+  </data>
+  <data name="Deal_NotAllowed" xml:space="preserve">
+    <value>Bạn không có quyền truy cập cơ hội này.</value>
+  </data>
+  <data name="Role_AlreadyExists" xml:space="preserve">
+    <value>Vai trò hệ thống đã tồn tại.</value>
+  </data>
+  <data name="Role_NotFound" xml:space="preserve">
+    <value>Không tìm thấy vai trò hệ thống.</value>
+  </data>
+  <data name="DealAttachment_NotFound" xml:space="preserve">
+    <value>Không tìm thấy tệp đính kèm của cơ hội.</value>
+  </data>
+  <data name="DealAttachment_AlreadyExists" xml:space="preserve">
+    <value>Tệp này đã được đính kèm vào cơ hội.</value>
+  </data>
+  <data name="DealAttachment_CreatedSuccessfully" xml:space="preserve">
+    <value>Tạo tệp đính kèm thành công.</value>
+  </data>
+  <data name="DealAttachment_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa tệp đính kèm thành công.</value>
+  </data>
+  <data name="DealAttachment_CreatedFailed" xml:space="preserve">
+    <value>Tạo tệp đính kèm thất bại.</value>
+  </data>
+  <data name="DealAttachment_DeletedFailed" xml:space="preserve">
+    <value>Xóa tệp đính kèm thất bại.</value>
+  </data>
+  <data name="Notification_Success" xml:space="preserve">
+    <value>Thành Công.</value>
+  </data>
+  <data name="Notification_Fail" xml:space="preserve">
+    <value>Thất Bại.</value>
+  </data>
+  <data name="Notification_NotFound" xml:space="preserve">
+    <value>Không tìm thấy thông báo.</value>
+  </data>
+  <data name="Notification_NotYou" xml:space="preserve">
+    <value>Thông báo này không phải của bạn.</value>
+  </data>
+  <data name="Deal_CannotChangeStatusWithoutAmountandExpectedDate" xml:space="preserve">
+    <value>Thời gian bắt đầu phải lớn hơn thời gian kết thúc</value>
+  </data>
+  <data name="Notification_UserNotFound" xml:space="preserve">
+    <value>Không tìm thấy người dùng này</value>
+  </data>
+  <data name="Notification_DeleteSuccess" xml:space="preserve">
+    <value>Xóa thông báo thành công.</value>
+  </data>
+  <data name="Notification_DeleteFail" xml:space="preserve">
+    <value>Xóa thông báo thất bại.</value>
+  </data>
+  <data name="Notification_DeleteAllSuccess" xml:space="preserve">
+    <value>Đã xóa {0} thông báo.</value>
+  </data>
+  <data name="Notification_MarkAllReadSuccess" xml:space="preserve">
+    <value>Đã đánh dấu đã đọc tất cả thông báo</value>
+  </data>
+  <data name="Notification_AlreadyReadAll" xml:space="preserve">
+    <value>Tất cả thông báo của bạn đều đã được đọc</value>
+  </data>
+  <data name="Notification_NothingToDelete" xml:space="preserve">
+    <value>Không có thông báo nào để xóa.</value>
+  </data>
+  <data name="Contact_CustomerNotFound" xml:space="preserve">
+    <value>Không tìm thấy công ty khách hàng này</value>
+  </data>
+  <data name="Contact_EmailAlreadyExist" xml:space="preserve">
+    <value>Email người liên hệ này đã bị trùng</value>
+  </data>
+  <data name="Contact_PhoneAlreadyExist" xml:space="preserve">
+    <value>Số điện thoại này đã bị trùng</value>
+  </data>
+  <data name="DealActivity_DealActivityNotFound" xml:space="preserve">
+    <value>Không tìm thấy hoạt động của cơ hội.</value>
+  </data>
+  <data name="DealActivity_DealActivitiesNotFound" xml:space="preserve">
+    <value>Không tìm thấy hoạt động nào của cơ hội.</value>
+  </data>
+  <data name="DealActivity_DealActivityCreatedSuccessfully" xml:space="preserve">
+    <value>Tạo hoạt động cơ hội thành công.</value>
+  </data>
+  <data name="DealActivity_DealActivityUpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật hoạt động cơ hội thành công.</value>
+  </data>
+  <data name="DealActivity_DealActivityDeletedSuccessfully" xml:space="preserve">
+    <value>Xóa hoạt động cơ hội thành công.</value>
+  </data>
+  <data name="DealActivity_DealActivityCreatedFailed" xml:space="preserve">
+    <value>Tạo hoạt động cơ hội thất bại.</value>
+  </data>
+  <data name="DealActivity_DealActivityUpdatedFailed" xml:space="preserve">
+    <value>Cập nhật hoạt động cơ hội thất bại.</value>
+  </data>
+  <data name="DealActivity_DealActivityDeletedFailed" xml:space="preserve">
+    <value>Xóa hoạt động cơ hội thất bại.</value>
+  </data>
+  <data name="DealActivity_RangeScheduleDate" xml:space="preserve">
+    <value>Ngày lên lịch phải nằm trong vòng 2 năm kể từ hiện tại.</value>
+  </data>
+  <data name="DealActivity_CannotCreateActivityWhenDealClosed" xml:space="preserve">
+    <value>Không thể tạo hoạt động vì cơ hội đã đóng (Thắng hoặc Thất bại).</value>
+  </data>
+  <data name="Bank_ErrorGetBank" xml:space="preserve">
+    <value>Không lấy được danh sách ngân hàng.</value>
+  </data>
+  <data name="Address_ErrorGetProvince" xml:space="preserve">
+    <value>Không lấy được danh sách tỉnh và thành phố trung ương.</value>
+  </data>
+  <data name="Address_ErrorGetDistricts" xml:space="preserve">
+    <value>Không lấy được danh sách quận/huyện/thành phố.</value>
+  </data>
+  <data name="Address_ErrorGetWards" xml:space="preserve">
+    <value>Tỉnh/Thành phố không tồn tại.</value>
+  </data>
+  <data name="Customer_BothDatesRequired" xml:space="preserve">
+    <value>Phải nhập cả FromDate và ToDate hoặc để trống cả hai.</value>
+  </data>
+  <data name="Customer_ToDateAfterFromDate" xml:space="preserve">
+    <value>ToDate phải lớn hơn hoặc bằng FromDate.</value>
+  </data>
+  <data name="CallCenter_GetTokenFailed" xml:space="preserve">
+    <value>Không thể lấy access token từ dịch vụ Call Center.</value>
+  </data>
+  <data name="CallCenter_WidgetAuthenticatedSuccessfully" xml:space="preserve">
+    <value>Widget Call Center đã được xác thực thành công.</value>
+  </data>
+  <data name="Rating_NotFoundRating" xml:space="preserve">
+    <value>Không tìm thấy đánh giá khách hàng này</value>
+  </data>
+  <data name="Lead_LeadNotFound" xml:space="preserve">
+    <value>Không tìm thấy Lead phù hợp.</value>
+  </data>
+  <data name="User_ConfirmPassword" xml:space="preserve">
+    <value>Mật khẩu xác nhận không trùng khớp </value>
+  </data>
+  <data name="User_UserNameExists" xml:space="preserve">
+    <value>Tên người dùng đã tồn tại</value>
+  </data>
+  <data name="User_EmailExists" xml:space="preserve">
+    <value>Email này đã được sử dụng</value>
+  </data>
+  <data name="User_PhoneExists" xml:space="preserve">
+    <value>Số điện thoại này đã được sử dụng</value>
+  </data>
+  <data name="User_OnlyOneRole" xml:space="preserve">
+    <value>Tài khoản chỉ được có 1 vai trò</value>
+  </data>
+  <data name="User_Success" xml:space="preserve">
+    <value>Tài khoản được lưu thành công</value>
+  </data>
+  <data name="User_Fail" xml:space="preserve">
+    <value>Tài khoản lưu thất bại</value>
+  </data>
+  <data name="User_NotFound" xml:space="preserve">
+    <value>Không tìm thấy tài khoản người dùng</value>
+  </data>
+  <data name="Credentials_UsernameRequired" xml:space="preserve">
+    <value>Tên đăng nhập không được để trống</value>
+  </data>
+  <data name="Credentials_EmailInvalid" xml:space="preserve">
+    <value>Email không đúng định dạng, vui lòng kiểm tra lại</value>
+  </data>
+  <data name="Credentials_PasswordRequired" xml:space="preserve">
+    <value>Mật khẩu không được để trống</value>
+  </data>
+  <data name="Credentials_PasswordTooShort" xml:space="preserve">
+    <value>Mật khẩu phải có ít nhất 8 ký tự</value>
+  </data>
+  <data name="Credentials_PasswordTooLong" xml:space="preserve">
+    <value>Mật khẩu không được vượt quá 32 ký tự</value>
+  </data>
+  <data name="Credentials_PasswordRequireUpper" xml:space="preserve">
+    <value>Mật khẩu phải chứa ít nhất 1 ký tự in hoa</value>
+  </data>
+  <data name="Credentials_PasswordRequireLower" xml:space="preserve">
+    <value>Mật khẩu phải chứa ít nhất 1 ký tự thường</value>
+  </data>
+  <data name="Credentials_PasswordRequireDigit" xml:space="preserve">
+    <value>Mật khẩu phải chứa ít nhất 1 chữ số</value>
+  </data>
+  <data name="Credentials_PasswordRequireSpecial" xml:space="preserve">
+    <value>Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt</value>
+  </data>
+  <data name="Credentials_PasswordNoWhitespace" xml:space="preserve">
+    <value>Mật khẩu không được chứa khoảng trắng</value>
+  </data>
+  <data name="User_EmailRequired" xml:space="preserve">
+    <value>Email là bắt buộc</value>
+  </data>
+  <data name="User_EmailInvalid" xml:space="preserve">
+    <value>Email không hợp lệ</value>
+  </data>
+  <data name="User_UsernameRequired" xml:space="preserve">
+    <value>Tên đăng nhập là bắt buộc</value>
+  </data>
+  <data name="User_UsernameInvalid" xml:space="preserve">
+    <value>Tên đăng nhập chỉ được chứa chữ cái, số và dấu gạch dưới, không có khoảng trắng hoặc ký tự đặc biệt</value>
+  </data>
+  <data name="User_FirstNameRequired" xml:space="preserve">
+    <value>Tên là bắt buộc</value>
+  </data>
+  <data name="User_LastNameRequired" xml:space="preserve">
+    <value>Họ là bắt buộc</value>
+  </data>
+  <data name="User_PasswordRequired" xml:space="preserve">
+    <value>Mật khẩu là bắt buộc</value>
+  </data>
+  <data name="User_PasswordLength" xml:space="preserve">
+    <value>Mật khẩu phải từ 8 đến 16 ký tự</value>
+  </data>
+  <data name="User_PasswordNoWhitespace" xml:space="preserve">
+    <value>Mật khẩu không được chứa khoảng trắng</value>
+  </data>
+  <data name="User_PasswordRequireUpper" xml:space="preserve">
+    <value>Mật khẩu phải chứa ít nhất 1 chữ hoa</value>
+  </data>
+  <data name="User_PasswordRequireLower" xml:space="preserve">
+    <value>Mật khẩu phải chứa ít nhất 1 chữ thường</value>
+  </data>
+  <data name="User_PasswordRequireDigit" xml:space="preserve">
+    <value>Mật khẩu phải chứa ít nhất 1 chữ số</value>
+  </data>
+  <data name="User_PasswordRequireSpecial" xml:space="preserve">
+    <value>Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt</value>
+  </data>
+  <data name="User_ConfirmPasswordRequired" xml:space="preserve">
+    <value>Xác nhận mật khẩu là bắt buộc</value>
+  </data>
+  <data name="User_ConfirmPasswordNotMatch" xml:space="preserve">
+    <value>Xác nhận mật khẩu không khớp</value>
+  </data>
+  <data name="User_RoleRequired" xml:space="preserve">
+    <value>Vai trò là bắt buộc</value>
+  </data>
+  <data name="User_OnlyOneRoleAllowed" xml:space="preserve">
+    <value>Chỉ được phép chọn 1 vai trò</value>
+  </data>
+  <data name="User_ManagerRequired" xml:space="preserve">
+    <value>Người quản lý là bắt buộc</value>
+  </data>
+  <data name="User_StatusRequired" xml:space="preserve">
+    <value>Trạng thái là bắt buộc</value>
+  </data>
+  <data name="User_InvalidPhoneNumber" xml:space="preserve">
+    <value>Số điện thoại không đúng định dạng</value>
+  </data>
+  <data name="Task_NotFound" xml:space="preserve">
+    <value>Không tìm thấy nhiệm vụ này</value>
+  </data>
+  <data name="Task_DeleteNotPermission" xml:space="preserve">
+    <value>Bạn không có quyền xoá công việc này</value>
+  </data>
+  <data name="Task_DeleteSuccess" xml:space="preserve">
+    <value>Xóa công việc thành công</value>
+  </data>
+  <data name="Task_DeleteFailed" xml:space="preserve">
+    <value>Xóa công việc thất bại</value>
+  </data>
+  <data name="Task_UpdateSuccess" xml:space="preserve">
+    <value>Cập nhật công việc thành công</value>
+  </data>
+  <data name="Task_UpdateFailed" xml:space="preserve">
+    <value>Cập nhật công việc thất bại</value>
+  </data>
+  <data name="Task_NameRequired" xml:space="preserve">
+    <value>Tên công việc không được để trống</value>
+  </data>
+  <data name="Task_NameMaxLength" xml:space="preserve">
+    <value>Tên công việc không được vượt quá 255 ký tự</value>
+  </data>
+  <data name="Task_DateDueInvalid" xml:space="preserve">
+    <value>Ngày đến hạn phải lớn hơn hoặc bằng ngày bắt đầu</value>
+  </data>
+  <data name="Task_AssignedUserNotFound" xml:space="preserve">
+    <value>Người được giao không tồn tại</value>
+  </data>
+  <data name="Task_CreateSuccess" xml:space="preserve">
+    <value>Thêm mới công việc thành công</value>
+  </data>
+  <data name="Task_CreateFailed" xml:space="preserve">
+    <value>Thêm mới công việc thất bại</value>
+  </data>
+  <data name="CannotChangeCompletedStatus" xml:space="preserve">
+    <value>Công việc đã hoàn thành không thể chuyển trạng thái</value>
+  </data>
+  <data name="Task_InvalidStatusTransition" xml:space="preserve">
+    <value>Chuyển đổi trạng thái không hợp lệ</value>
+  </data>
+  <data name="Task_ReopenRequireUpdateDueDate" xml:space="preserve">
+    <value>Vui lòng cập nhật lại hạn chót trước khi mở lại</value>
+  </data>
+  <data name="TaskStatus_NotStarted" xml:space="preserve">
+    <value>Chưa bắt đầu</value>
+  </data>
+  <data name="TaskStatus_Started" xml:space="preserve">
+    <value>Đang thực hiện</value>
+  </data>
+  <data name="TaskStatus_Completed" xml:space="preserve">
+    <value>Hoàn thành</value>
+  </data>
+  <data name="TaskStatus_Cancelled" xml:space="preserve">
+    <value>Đã huỷ</value>
+  </data>
+  <data name="TaskStatus_Deferred" xml:space="preserve">
+    <value>Tạm hoãn</value>
+  </data>
+  <data name="User_InvalidEmailorPassword" xml:space="preserve">
+    <value>Email hoặc Mật khẩu bị sai.</value>
+  </data>
+  <data name="Task_DateStartNotPast" xml:space="preserve">
+    <value>Thời gian bắt đầu không được là thời gian trong quá khứ</value>
+  </data>
+  <data name="Task_DateDueNotPast" xml:space="preserve">
+    <value>Hạn chót không được là thời gian trong quá khứ</value>
+  </data>
+  <data name="Task_CancelReasonRequired" xml:space="preserve">
+    <value>Lý do hủy là bắt buộc khi hủy công việc</value>
+  </data>
+  <data name="Task_StatusInvalid" xml:space="preserve">
+    <value>Trạng thái công việc không hợp lệ</value>
+  </data>
+  <data name="TaskReminder_NotFound" xml:space="preserve">
+    <value>Không tìm thấy lời nhắc công việc</value>
+  </data>
+  <data name="TaskReminder_ReminderTimeNotPast" xml:space="preserve">
+    <value>Lời nhắc công việc không được trong quá khứ</value>
+  </data>
+  <data name="TaskReminder_MethodNotAllow" xml:space="preserve">
+    <value>Phương thức nhắc nhở công việc không được phép</value>
+  </data>
+  <data name="TaskReminder_DeleteSucces" xml:space="preserve">
+    <value>Lời nhắc công việc đã xoá thành công</value>
+  </data>
+  <data name="TaskReminder_CannotUpdate" xml:space="preserve">
+    <value>Không thể cập nhật lời nhắc công việc</value>
+  </data>
+  <data name="TaskReminder_UpdateSucces" xml:space="preserve">
+    <value>Lời nhắc công việc cập nhật thành công </value>
+  </data>
+  <data name="TaskFollower_Followed" xml:space="preserve">
+    <value>Bạn đã theo dõi công việc này</value>
+  </data>
+  <data name="TaskFollower_FolloweSucces" xml:space="preserve">
+    <value>Theo dõi công việc này thành công</value>
+  </data>
+  <data name="TaskFollower_NotFollowed" xml:space="preserve">
+    <value>Chưa theo dõi công việc này</value>
+  </data>
+  <data name="TaskFollower_UnFolloweSucces" xml:space="preserve">
+    <value>Đã bỏ theo dõi công việc này</value>
+  </data>
+  <data name="Task_RelatedInvalid" xml:space="preserve">
+    <value>Dữ liệu liên kết không hợp lệ</value>
+  </data>
+  <data name="User_CannotDeleteSelf" xml:space="preserve">
+    <value>Bạn không thể tự xóa tài khoản của chính mình.</value>
+  </data>
+  <data name="User_AlreadyDeleted" xml:space="preserve">
+    <value>Người dùng này đã bị xóa.</value>
+  </data>
+  <data name="User_DeleteSuccess" xml:space="preserve">
+    <value>Xóa người dùng thành công.</value>
+  </data>
+  <data name="User_AuthenticationFailed" xml:space="preserve">
+    <value>Không thể xác thực người dùng.</value>
+  </data>
+  <data name="Role_CannotDeactivateWhenHasUsers" xml:space="preserve">
+    <value>Không thể khoá vai trò khi vẫn còn người dùng.</value>
+  </data>
+  <data name="Role_CannotDeleteWhenHasUsers" xml:space="preserve">
+    <value>Không thể xóa vai trò khi vẫn còn người dùng.</value>
+  </data>
+  <data name="Role_CannotUpdateSuperAdministrator" xml:space="preserve">
+    <value>Không thể chỉnh sửa vai trò Quản trị viên hệ thống.</value>
+  </data>
+  <data name="Lead_ValidName" xml:space="preserve">
+    <value>Tên Lead không được quá 200 kí tự</value>
+  </data>
+  <data name="Lead_Exsited" xml:space="preserve">
+    <value>Lead này đã tồn tại với khách hàng này</value>
+  </data>
+  <data name="User_UserNotFound" xml:space="preserve">
+    <value>Không tìm thấy tài khoản người dùng</value>
+  </data>
+  <data name="Lead_Success" xml:space="preserve">
+    <value>Lead được lưu thành công </value>
+  </data>
+  <data name="Lead_Delete" xml:space="preserve">
+    <value>Lead đã được xoá bỏ</value>
+  </data>
+  <data name="Lead_PhoneDuplicate" xml:space="preserve">
+    <value>Số điện thoại đã tồn tại trong hệ thống</value>
+  </data>
+  <data name="Lead_EmailDuplicate" xml:space="preserve">
+    <value>Email đã tồn tại trong hệ thống</value>
+  </data>
+  <data name="Lead_ConvertedCannotEdit" xml:space="preserve">
+    <value>Không thể chỉnh sửa Lead đã được chuyển đổi</value>
+  </data>
+  <data name="Lead_ConvertedCannotDelete" xml:space="preserve">
+    <value>Không thể xóa Lead đã được chuyển đổi</value>
+  </data>
+  <data name="Lead_QualifiedToConvert" xml:space="preserve">
+    <value>Chỉ có thể chuyển đổi Lead ở trạng thái Qualified</value>
+  </data>
+  <data name="Lead_ConvertSuccess" xml:space="preserve">
+    <value>Chuyển đổi Lead thành công</value>
+  </data>
+  <data name="Lead_ConvertFailed" xml:space="preserve">
+    <value>Chuyển đổi Lead thất bại</value>
+  </data>
+  <data name="Lead_NameRequired" xml:space="preserve">
+    <value>Tên khách hàng là bắt buộc</value>
+  </data>
+  <data name="Lead_NameLength" xml:space="preserve">
+    <value>Tên khách hàng phải từ 3 đến 255 ký tự</value>
+  </data>
+  <data name="Lead_NameWhitespace" xml:space="preserve">
+    <value>Tên khách hàng không được chỉ chứa khoảng trắng</value>
+  </data>
+  <data name="Lead_PhoneRequiredIfNoEmail" xml:space="preserve">
+    <value>Số điện thoại là bắt buộc khi không có email</value>
+  </data>
+  <data name="Lead_PhoneFormat" xml:space="preserve">
+    <value>Số điện thoại phải gồm đúng 10 chữ số</value>
+  </data>
+  <data name="Lead_EmailFormat" xml:space="preserve">
+    <value>Email không đúng định dạng</value>
+  </data>
+  <data name="Lead_SourceRequired" xml:space="preserve">
+    <value>Nguồn lead là bắt buộc</value>
+  </data>
+  <data name="Lead_SourceInvalid" xml:space="preserve">
+    <value>Nguồn lead không hợp lệ</value>
+  </data>
+  <data name="Lead_DescriptionLength" xml:space="preserve">
+    <value>Ghi chú tối đa 2000 ký tự</value>
+  </data>
+  <data name="Lead_DisqualifiedReasonRequired" xml:space="preserve">
+    <value>Lý do Disqualified là bắt buộc khi trạng thái là Disqualified</value>
+  </data>
+  <data name="Lead_DisqualifiedReasonLength" xml:space="preserve">
+    <value>Lý do Disqualified tối đa 500 ký tự</value>
+  </data>
+  <data name="Lead_StatusInvalid" xml:space="preserve">
+    <value>Trạng thái không hợp lệ</value>
+  </data>
+  <data name="Lead_NoSalesActive" xml:space="preserve">
+    <value>Không tìm thấy nhân viên Sale nào đang hoạt động trong hệ thống</value>
+  </data>
+  <data name="Lead_StatusTransitionInvalid" xml:space="preserve">
+    <value>Không thể chuyển trạng thái từ {0} sang {1}</value>
+  </data>
+  <data name="Lead_DuplicateFound" xml:space="preserve">
+    <value>Phát hiện Lead trùng lặp trong hệ thống</value>
+  </data>
+  <data name="User_CurrentPassIncorrect" xml:space="preserve">
+    <value>Mật khẩu hiện tại không đúng.</value>
+  </data>
+  <data name="User_ChangePasswordSuccessFully" xml:space="preserve">
+    <value>Thay đổi mật khẩu thành công.</value>
+  </data>
+  <data name="User_VerifyPassword" xml:space="preserve">
+    <value>Mật khẩu phải có ít nhất 8 ký tự, bao gồm chữ hoa, chữ thường, số và kí tự đặc biệt.</value>
+  </data>
+  <data name="User_BirthdayInvalid" xml:space="preserve">
+    <value>Ngày sinh không hợp lệ.</value>
+  </data>
+  <data name="User_GenderInvalid" xml:space="preserve">
+    <value>Giới tính được chỉ định không hợp lệ.</value>
+  </data>
+  <data name="User_FullNameRequired" xml:space="preserve">
+    <value>Họ và tên không được để trống.</value>
+  </data>
+  <data name="User_FullNameLength" xml:space="preserve">
+    <value>Họ và tên vượt quá độ dài cho phép.</value>
+  </data>
+  <data name="User_CannotUpdateProfile" xml:space="preserve">
+    <value>Không thể cập nhật hồ sơ người dùng.</value>
+  </data>
+  <data name="User_ManagerNotFound" xml:space="preserve">
+    <value>Người quản lý không được tìm thấy.</value>
+  </data>
+  <data name="User_CannotBeOwnManager" xml:space="preserve">
+    <value>Người dùng không thể là quản lý của chính mình.</value>
+  </data>
+  <data name="User_OtpResendCooldown" xml:space="preserve">
+    <value>Vui lòng chờ trước khi yêu cầu gửi lại OTP.</value>
+  </data>
+  <data name="User_ResetTokenInvalid" xml:space="preserve">
+    <value>Token đặt lại mật khẩu không hợp lệ.</value>
+  </data>
+  <data name="User_OtpInvalid" xml:space="preserve">
+    <value>Mã OTP không hợp lệ.</value>
+  </data>
+  <data name="User_Otp" xml:space="preserve">
+    <value>Mã Otp của bạn</value>
+  </data>
+  <data name="Product_NotFound" xml:space="preserve">
+    <value>Không tìm thấy sản phẩm.</value>
+  </data>
+  <data name="Product_OutOfStock" xml:space="preserve">
+    <value>Sản phẩm {0} hiện đang tạm hết</value>
+  </data>
+  <data name="Product_Discontinued" xml:space="preserve">
+    <value>Sản phẩm {0} đã ngừng kinh doanh.</value>
+  </data>
+  <data name="Product_Unavailable" xml:space="preserve">
+    <value>Sản phẩm {0} hiện không thể đặt hàng.</value>
+  </data>
+  <data name="Product_AlreadyExists" xml:space="preserve">
+    <value>Sản phẩm đã tồn tại.</value>
+  </data>
+  <data name="Product_CreatedSuccessfully" xml:space="preserve">
+    <value>Tạo sản phẩm thành công.</value>
+  </data>
+  <data name="Product_CreatedFailed" xml:space="preserve">
+    <value>Tạo sản phẩm thất bại.</value>
+  </data>
+  <data name="Product_SlugAlreadyExists" xml:space="preserve">
+    <value>Slug sản phẩm đã tồn tại.</value>
+  </data>
+  <data name="Product_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật sản phẩm thành công.</value>
+  </data>
+  <data name="Product_CannotActivateWhenCategoryInactive " xml:space="preserve">
+    <value>Không thể bật sản phẩm khi danh mục đang tắt.</value>
+  </data>
+  <data name="Product_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa sản phẩm thành công.</value>
+  </data>
+  <data name="Product_CannotUpdateWhenHasOrderItems" xml:space="preserve">
+    <value>Không thể cập nhật sản phẩm khi đã phát sinh đơn hàng.</value>
+  </data>
+  <data name="Product_CannotDeleteWhenHasOrderItems" xml:space="preserve">
+    <value>Không thể xóa sản phẩm khi đã phát sinh đơn hàng.</value>
+  </data>
+  <data name="Product_AddOnCustomizationRequiresCustomizableBase" xml:space="preserve">
+    <value>Sản phẩm thường không được có option chọn thêm.</value>
+  </data>
+  <data name="Product_HaveNoChaBoOptionWithCustomizableBase" xml:space="preserve">
+    <value>Bánh Mì Theo Lựa Chọn không được có option Chả bò.</value>
+  </data>
+  <data name="Product_CategoryNotFound" xml:space="preserve">
+    <value>Không tìm thấy danh mục sản phẩm.</value>
+  </data>
+  <data name="Product_InvalidCustomizationConfiguration" xml:space="preserve">
+    <value>Cấu hình tùy chọn sản phẩm không hợp lệ.</value>
+  </data>
+  <data name="Ingredient_NotFound" xml:space="preserve">
+    <value>Không tìm thấy nguyên liệu.</value>
+  </data>
+  <data name="Cart_NotFound" xml:space="preserve">
+    <value>Không tìm thấy giỏ hàng.</value>
+  </data>
+  <data name="Cart_ItemNotFound" xml:space="preserve">
+    <value>Không tìm thấy sản phẩm trong giỏ hàng.</value>
+  </data>
+  <data name="Cart_CustomizationNotFound" xml:space="preserve">
+    <value>Không tìm thấy tùy chọn sản phẩm.</value>
+  </data>
+  <data name="Cart_CustomizationOptionIdInvalid" xml:space="preserve">
+    <value>Mã tùy chọn sản phẩm không hợp lệ.</value>
+  </data>
+  <data name="Cart_CustomNoteLength" xml:space="preserve">
+    <value>Ghi chú sản phẩm không được vượt quá 500 ký tự.</value>
+  </data>
+  <data name="Cart_InvalidQuantity" xml:space="preserve">
+    <value>Số lượng sản phẩm không hợp lệ.</value>
+  </data>
+  <data name="Cart_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật sản phẩm trong giỏ hàng thành công.</value>
+  </data>
+  <data name="Cart_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa sản phẩm khỏi giỏ hàng thành công.</value>
+  </data>
+  <data name="Store_NotFound" xml:space="preserve">
+    <value>Không tìm thấy cửa hàng.</value>
+  </data>
+  <data name="Store_AlreadyExists" xml:space="preserve">
+    <value>Cửa hàng đã tồn tại.</value>
+  </data>
+  <data name="Store_NameAlreadyExists" xml:space="preserve">
+    <value>Tên cửa hàng đã tồn tại.</value>
+  </data>
+  <data name="Store_AddressAlreadyExists" xml:space="preserve">
+    <value>Địa chỉ cửa hàng đã tồn tại.</value>
+  </data>
+  <data name="Store_CreatedSuccessfully" xml:space="preserve">
+    <value>Tạo cửa hàng thành công.</value>
+  </data>
+  <data name="Store_CreatedFailed" xml:space="preserve">
+    <value>Tạo cửa hàng thất bại.</value>
+  </data>
+  <data name="Store_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật cửa hàng thành công.</value>
+  </data>
+  <data name="Store_UpdatedFailed" xml:space="preserve">
+    <value>Cập nhật cửa hàng thất bại.</value>
+  </data>
+  <data name="Store_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa cửa hàng thành công.</value>
+  </data>
+  <data name="Store_DeletedFailed" xml:space="preserve">
+    <value>Xóa cửa hàng thất bại.</value>
+  </data>
+  <data name="Store_InvalidOpenCloseTime" xml:space="preserve">
+    <value>Thời gian mở cửa phải nhỏ hơn thời gian đóng cửa.</value>
+  </data>
+  <data name="Store_ProvinceNotFound" xml:space="preserve">
+    <value>Không tìm thấy tỉnh/thành phố.</value>
+  </data>
+  <data name="Store_WardNotFound" xml:space="preserve">
+    <value>Không tìm thấy phường/xã.</value>
+  </data>
+  <data name="Store_NameRequired" xml:space="preserve">
+    <value>Tên cửa hàng là bắt buộc.</value>
+  </data>
+  <data name="Store_NameMaxLength" xml:space="preserve">
+    <value>Tên cửa hàng không được vượt quá 100 ký tự.</value>
+  </data>
+  <data name="Store_CodeRequired" xml:space="preserve">
+    <value>Mã cửa hàng là bắt buộc.</value>
+  </data>
+  <data name="Store_CodeMaxLength" xml:space="preserve">
+    <value>Mã cửa hàng không được vượt quá độ dài cho phép.</value>
+  </data>
+  <data name="Store_CodeAlreadyExists" xml:space="preserve">
+    <value>Mã cửa hàng đã tồn tại.</value>
+  </data>
+  <data name="Store_AddressRequired" xml:space="preserve">
+    <value>Địa chỉ cửa hàng không được để trống.</value>
+  </data>
+  <data name="Store_AddressMaxLength" xml:space="preserve">
+    <value>Địa chỉ không được vượt quá độ dài cho phép.</value>
+  </data>
+  <data name="Store_PhoneNumberRequired" xml:space="preserve">
+    <value>Số điện thoại cửa hàng không được để trống.</value>
+  </data>
+  <data name="Store_InvalidPhoneNumber" xml:space="preserve">
+    <value>Số điện thoại không hợp lệ.</value>
+  </data>
+  <data name="Store_LatitudeInvalid" xml:space="preserve">
+    <value>Vĩ độ không hợp lệ.</value>
+  </data>
+  <data name="Store_LongitudeInvalid" xml:space="preserve">
+    <value>Kinh độ không hợp lệ.</value>
+  </data>
+  <data name="Store_AlreadyDeleted" xml:space="preserve">
+    <value>Cửa hàng đã bị xóa trước đó.</value>
+  </data>
+  <data name="Order_ScheduledTimeRequired" xml:space="preserve">
+    <value>Vui lòng nhập thời gian giao hàng.</value>
+  </data>
+  <data name="Order_InvalidScheduledAt" xml:space="preserve">
+    <value>Vui lòng chọn giờ hiện tại hoặc tương lai.</value>
+  </data>
+  <data name="Order_CustomerNameAndPhoneRequired" xml:space="preserve">
+    <value>Tên khách hàng và số điện thoại là bắt buộc.</value>
+  </data>
+  <data name="Order_CustomerNameRequired" xml:space="preserve">
+    <value>Tên khách hàng là bắt buộc.</value>
+  </data>
+  <data name="Order_CustomerPhoneRequired" xml:space="preserve">
+    <value>Số điện thoại khách hàng là bắt buộc.</value>
+  </data>
+  <data name="Order_DeliveryAddressRequired" xml:space="preserve">
+    <value>Địa chỉ giao hàng là bắt buộc.</value>
+  </data>
+  <data name="Order_DeliveryTypeInvalid" xml:space="preserve">
+    <value>Hình thức giao hàng không hợp lệ.</value>
+  </data>
+  <data name="Order_EmailIsRequired" xml:space="preserve">
+    <value>Email không được để trống.</value>
+  </data>
+  <data name="Order_EmailMustBeFrom5To100Characters" xml:space="preserve">
+    <value>Email phải từ 5 đến 100 ký tự.</value>
+  </data>
+  <data name="Order_EmailNotValid" xml:space="preserve">
+    <value>Định dạng Email không hợp lệ.</value>
+  </data>
+  <data name="Order_DeliveryFeeInvalid" xml:space="preserve">
+    <value>Phí giao hàng không hợp lệ.</value>
+  </data>
+  <data name="Order_DiscountAmountInvalid" xml:space="preserve">
+    <value>Số tiền giảm giá không hợp lệ.</value>
+  </data>
+  <data name="Order_ProductIdInvalid" xml:space="preserve">
+    <value>Sản phẩm không hợp lệ.</value>
+  </data>
+  <data name="Order_InvalidItems" xml:space="preserve">
+    <value>Danh sách sản phẩm không hợp lệ.</value>
+  </data>
+  <data name="Order_MaxItemsPerOrder" xml:space="preserve">
+    <value>Tổng số lượng sản phẩm trong đơn hàng không được vượt quá 1000.</value>
+  </data>
+  <data name="Order_QuantityInvalid" xml:space="preserve">
+    <value>Bạn chỉ được mua tối đa 999 lần cho một sản phẩm</value>
+  </data>
+  <data name="Order_CustomizationOptionIdInvalid" xml:space="preserve">
+    <value>Tùy chọn sản phẩm không hợp lệ.</value>
+  </data>
+  <data name="Payment_InvalidMethod" xml:space="preserve">
+    <value>Phương thức thanh toán không hợp lệ.</value>
+  </data>
+  <data name="Device_NotFound" xml:space="preserve">
+    <value>Không tìm thấy thiết bị.</value>
+  </data>
+  <data name="Device_CodeAlreadyExists" xml:space="preserve">
+    <value>Mã thiết bị đã tồn tại.</value>
+  </data>
+  <data name="Device_CreatedSuccessfully" xml:space="preserve">
+    <value>Tạo thiết bị thành công.</value>
+  </data>
+  <data name="Device_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật thiết bị thành công.</value>
+  </data>
+  <data name="Device_CreatedFailed" xml:space="preserve">
+    <value>Tạo thiết bị thất bại.</value>
+  </data>
+  <data name="Device_UpdatedFailed" xml:space="preserve">
+    <value>Cập nhật thiết bị thất bại.</value>
+  </data>
+  <data name="Device_RetrievedSuccessfully" xml:space="preserve">
+    <value>Lấy thông tin thiết bị thành công.</value>
+  </data>
+  <data name="Device_ListRetrievedSuccessfully" xml:space="preserve">
+    <value>Lấy danh sách thiết bị thành công.</value>
+  </data>
+  <data name="ProductCategory_NotFound" xml:space="preserve">
+    <value>Không tìm thấy danh mục sản phẩm.</value>
+  </data>
+  <data name="ProductCategory_CodeAlreadyExists" xml:space="preserve">
+    <value>Mã danh mục đã tồn tại.</value>
+  </data>
+  <data name="ProductCategory_CannotDeleteWhenHasProducts" xml:space="preserve">
+    <value>Không thể xóa danh mục vì đang chứa sản phẩm.</value>
+  </data>
+  <data name="ProductCategory_CreatedSuccessfully" xml:space="preserve">
+    <value>Tạo danh mục sản phẩm thành công.</value>
+  </data>
+  <data name="ProductCategory_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật danh mục sản phẩm thành công.</value>
+  </data>
+  <data name="ProductCategory_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa danh mục sản phẩm thành công.</value>
+  </data>
+  <data name="ProductCategory_ListRetrievedSuccessfully" xml:space="preserve">
+    <value>Lấy danh sách danh mục sản phẩm thành công.</value>
+  </data>
+  <data name="CustomizationOption_NotFound" xml:space="preserve">
+    <value>Không tìm thấy tùy chọn tùy biến.</value>
+  </data>
+  <data name="CustomizationOption_ListRetrievedSuccessfully" xml:space="preserve">
+    <value>Lấy danh sách tùy chọn tùy biến thành công.</value>
+  </data>
+  <data name="User_LoginRateLimitExceeded" xml:space="preserve">
+    <value>Bạn đã đăng nhập quá nhiều lần. Vui lòng thử lại sau 1 phút.</value>
+  </data>
+  <data name="CustomizationOption_AlreadyExists" xml:space="preserve">
+    <value>Tùy chọn tùy biến đã tồn tại.</value>
+  </data>
+  <data name="CustomizationOption_CreatedSuccessfully" xml:space="preserve">
+    <value>Tạo tùy chọn tùy biến thành công.</value>
+  </data>
+  <data name="CustomizationOption_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật tùy chọn tùy biến thành công.</value>
+  </data>
+  <data name="CustomizationOption_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa tùy chọn tùy biến thành công.</value>
+  </data>
+  <data name="Order_NotFound" xml:space="preserve">
+    <value>Không tìm thấy đơn hàng.</value>
+  </data>
+  <data name="Order_CreatedSuccessfully" xml:space="preserve">
+    <value>Tạo đơn hàng thành công.</value>
+  </data>
+  <data name="Order_InvalidProvince" xml:space="preserve">
+    <value>Tỉnh hoặc thành phố không hợp lệ.</value>
+  </data>
+  <data name="Order_InvalidWard" xml:space="preserve">
+    <value>Phường hoặc xã không hợp lệ.</value>
+  </data>
+  <data name="Order_InvalidCheckoutData" xml:space="preserve">
+    <value>Dữ liệu checkout không hợp lệ.</value>
+  </data>
+  <data name="Order_PhoneAndOrderCodeRequired" xml:space="preserve">
+    <value>Số điện thoại và mã đơn hàng là bắt buộc.</value>
+  </data>
+  <data name="Order_TrackingTokenRequired" xml:space="preserve">
+    <value>Tracking token là bắt buộc.</value>
+  </data>
+  <data name="Order_PaymentTokenRequired" xml:space="preserve">
+    <value>Payment token là bắt buộc.</value>
+  </data>
+  <data name="Order_LookupFound" xml:space="preserve">
+    <value>Tra cứu đơn hàng thành công.</value>
+  </data>
+  <data name="Order_TrackingLoaded" xml:space="preserve">
+    <value>Tải thông tin theo dõi đơn hàng thành công.</value>
+  </data>
+  <data name="Order_ResultLoaded" xml:space="preserve">
+    <value>Tải kết quả đơn hàng thành công.</value>
+  </data>
+  <data name="Order_CustomerNameTooShort" xml:space="preserve">
+    <value>Tên khách hàng quá ngắn. Vui lòng nhập tối thiểu 2 ký tự.</value>
+  </data>
+  <data name="Order_CustomerNameTooLong" xml:space="preserve">
+    <value>Tên khách hàng không được vượt quá 100 ký tự.</value>
+  </data>
+  <data name="Order_CustomerPhoneInvalid" xml:space="preserve">
+    <value>Số điện thoại không đúng định dạng Việt Nam. Vui lòng kiểm tra lại.</value>
+  </data>
+  <data name="Order_ScheduledSlotInvalidFormat" xml:space="preserve">
+    <value>Khung giờ giao hàng không đúng định dạng.</value>
+  </data>
+  <data name="WorkingHour_NotFound" xml:space="preserve">
+    <value>Không tìm thấy ca làm việc.</value>
+  </data>
+  <data name="WorkingHour_AssignedTimeInvalid" xml:space="preserve">
+    <value>Thời gian phân công bắt đầu phải trước thời gian kết thúc.</value>
+  </data>
+  <data name="WorkingHour_ActualTimeInvalid" xml:space="preserve">
+    <value>Thời gian thực tế bắt đầu phải trước thời gian kết thúc.</value>
+  </data>
+  <data name="WorkingHour_TimeConflict" xml:space="preserve">
+    <value>Thời gian phân công bị trùng với một ca làm việc khác trong ngày.</value>
+  </data>
+  <data name="WorkingHour_RecalculateSuccess" xml:space="preserve">
+    <value>Đã tính toán và cập nhật lại trạng thái điểm danh thành công.</value>
+  </data>
+  <data name="WorkingHour_CannotDeleteWithActualTime" xml:space="preserve">
+    <value>Không thể xóa ca làm việc đã có dữ liệu chấm công thực tế.</value>
+  </data>
+  <data name="WorkingHour_CheckOutSuccess" xml:space="preserve">
+    <value>Check-out thành công.</value>
+  </data>
+  <data name="WorkingHour_CheckInNotFound" xml:space="preserve">
+    <value>Không tìm thấy ca làm việc nào được phân công cho bạn vào hôm nay, hoặc bạn đã check-in rồi.</value>
+  </data>
+  <data name="WorkingHour_CheckOutNotFound" xml:space="preserve">
+    <value>Không tìm thấy ca làm việc nào đang diễn ra để check-out (Bạn chưa check-in hoặc đã check-out rồi).</value>
+  </data>
+  <data name="WorkingHour_TimeInvalid" xml:space="preserve">
+    <value>Thời gian bắt đầu phải trước thời gian kết thúc (trong cùng một ngày).</value>
+  </data>
+  <data name="LeaveRequest_EmployeeNotFound" xml:space="preserve">
+    <value>Không tìm thấy thông tin nhân viên.</value>
+  </data>
+  <data name="LeaveRequest_InvalidDateRange" xml:space="preserve">
+    <value>Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</value>
+  </data>
+  <data name="LeaveRequest_OverlappingRequest" xml:space="preserve">
+    <value>Bạn đã có đơn nghỉ phép khác trùng với khoảng thời gian này đang chờ duyệt hoặc đã được duyệt.</value>
+  </data>
+  <data name="LeaveRequest_NotFound" xml:space="preserve">
+    <value>Không tìm thấy đơn xin nghỉ phép.</value>
+  </data>
+  <data name="LeaveRequest_InvalidStatusForReview" xml:space="preserve">
+    <value>Chỉ có thể duyệt các đơn đang ở trạng thái Chờ duyệt hoặc Yêu cầu bổ sung thông tin.</value>
+  </data>
+  <data name="LeaveRequest_InvalidTargetStatus" xml:space="preserve">
+    <value>Trạng thái đích không hợp lệ.</value>
+  </data>
+  <data name="TimekeepingRequest_EmployeeNotFound" xml:space="preserve">
+    <value>Không tìm thấy thông tin nhân viên.</value>
+  </data>
+  <data name="TimekeepingRequest_InvalidProposedTime" xml:space="preserve">
+    <value>Giờ bắt đầu đề xuất phải nhỏ hơn giờ kết thúc đề xuất.</value>
+  </data>
+  <data name="TimekeepingRequest_DuplicateRequest" xml:space="preserve">
+    <value>Bạn đã có một đơn giải trình chấm công cho ngày {0} đang chờ duyệt hoặc đã được duyệt.</value>
+  </data>
+  <data name="TimekeepingRequest_NotFound" xml:space="preserve">
+    <value>Không tìm thấy đơn giải trình chấm công.</value>
+  </data>
+  <data name="TimekeepingRequest_InvalidStatusForReview" xml:space="preserve">
+    <value>Chỉ có thể duyệt các đơn đang ở trạng thái Chờ duyệt.</value>
+  </data>
+  <data name="TimekeepingRequest_InvalidTargetStatus" xml:space="preserve">
+    <value>Trạng thái đích không hợp lệ.</value>
+  </data>
+  <data name="TimekeepingRequest_InvalidAdjustedTime" xml:space="preserve">
+    <value>Giờ bắt đầu điều chỉnh phải nhỏ hơn giờ kết thúc điều chỉnh.</value>
+  </data>
+  <data name="TimekeepingRequest_NoWorkingHour" xml:space="preserve">
+    <value>Bạn không có ca làm việc nào được phân công vào ngày này, không thể nộp đơn giải trình.</value>
+  </data>
+  <data name="Store_OpenTimeRequired" xml:space="preserve">
+    <value>Giờ mở cửa không được để trống.</value>
+  </data>
+  <data name="Store_CloseTimeRequired" xml:space="preserve">
+    <value>Giờ đóng cửa không được để trống.</value>
+  </data>
+  <data name="Dashboard_DateRangeRequired" xml:space="preserve">
+    <value>Ngày bắt đầu và ngày kết thúc không được để trống.</value>
+  </data>
+  <data name="Dashboard_InvalidDateRange" xml:space="preserve">
+    <value>Ngày bắt đầu phải nhỏ hơn ngày kết thúc.</value>
+  </data>
+  <data name="MessageResponse_Success" xml:space="preserve">
+    <value>Thành công</value>
+  </data>
+  <data name="MessageResponse_Fail" xml:space="preserve">
+    <value>Thất bại</value>
+  </data>
+  <data name="Activity_NotFound" xml:space="preserve">
+    <value>Không tìm thấy hoạt động.</value>
+  </data>
+  <data name="Activity_CreatedSuccessfully" xml:space="preserve">
+    <value>Tạo hoạt động thành công.</value>
+  </data>
+  <data name="Activity_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật hoạt động thành công.</value>
+  </data>
+  <data name="Activity_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa hoạt động thành công.</value>
+  </data>
+  <data name="Activity_CreatedFailed" xml:space="preserve">
+    <value>Tạo hoạt động thất bại.</value>
+  </data>
+  <data name="Activity_UpdatedFailed" xml:space="preserve">
+    <value>Cập nhật hoạt động thất bại.</value>
+  </data>
+  <data name="Activity_DeletedFailed" xml:space="preserve">
+    <value>Xóa hoạt động thất bại.</value>
+  </data>
+  <data name="Activity_RelatedEntityNotFound" xml:space="preserve">
+    <value>Không tìm thấy đối tượng liên quan.</value>
+  </data>
+  <data name="Employee_BankNotFound" xml:space="preserve">
+    <value>Ngân hàng không hợp lệ.</value>
+  </data>
+  <data name="Employee_BankAccountNumberInvalid" xml:space="preserve">
+    <value>Số tài khoản không hợp lệ.</value>
+  </data>
+  <data name="Employee_BankCurrencyInvalid" xml:space="preserve">
+    <value>Loại tiền tệ không hợp lệ.</value>
+  </data>
+  <data name="Employee_CompensationProfileRequired" xml:space="preserve">
+    <value>Thông tin lương cơ bản của nhân viên chưa được thiết lập.</value>
+  </data>
+  <data name="Employee_PayrollNotFound" xml:space="preserve">
+    <value>Không tìm thấy bảng lương.</value>
+  </data>
+  <data name="Employee_PayrollAlreadyPaid" xml:space="preserve">
+    <value>Bảng lương đã được xác nhận chi trả.</value>
+  </data>
+  <data name="Employee_PayrollGeneratedSuccessfully" xml:space="preserve">
+    <value>Tạo bảng lương thành công.</value>
+  </data>
+  <data name="Employee_PayrollUpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật bảng lương thành công.</value>
+  </data>
+  <data name="Employee_PayrollConfirmedSuccessfully" xml:space="preserve">
+    <value>Xác nhận chi trả bảng lương thành công.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentAlreadyExists" xml:space="preserve">
+    <value>Tệp đính kèm đã tồn tại.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentNotFound" xml:space="preserve">
+    <value>Không tìm thấy tệp đính kèm.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentCreatedSuccessfully" xml:space="preserve">
+    <value>Tạo tệp đính kèm thành công.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentUpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật tệp đính kèm thành công.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentDeletedSuccessfully" xml:space="preserve">
+    <value>Xóa tệp đính kèm thành công.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentCreatedFailed" xml:space="preserve">
+    <value>Tạo tệp đính kèm thất bại.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentUpdatedFailed" xml:space="preserve">
+    <value>Cập nhật tệp đính kèm thất bại.</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentDeletedFailed" xml:space="preserve">
+    <value>Xóa tệp đính kèm thất bại.</value>
+  </data>
+  <data name="FileAttachmentMessages_InvalidId" xml:space="preserve">
+    <value>Id tệp đính kèm không hợp lệ.</value>
+  </data>
+  <data name="UserGroup_NotFound" xml:space="preserve">
+    <value>Không tìm thấy nhóm người dùng.</value>
+  </data>
+  <data name="UserGroup_AlreadyExists" xml:space="preserve">
+    <value>Tên nhóm người dùng đã tồn tại.</value>
+  </data>
+  <data name="UserGroup_CreatedSuccessfully" xml:space="preserve">
+    <value>Tạo nhóm người dùng thành công.</value>
+  </data>
+  <data name="UserGroup_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật nhóm người dùng thành công.</value>
+  </data>
+  <data name="UserGroup_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa nhóm người dùng thành công.</value>
+  </data>
+  <data name="UserGroup_CreatedFailed" xml:space="preserve">
+    <value>Tạo nhóm người dùng thất bại.</value>
+  </data>
+  <data name="UserGroup_UpdatedFailed" xml:space="preserve">
+    <value>Cập nhật nhóm người dùng thất bại.</value>
+  </data>
+  <data name="UserGroup_DeletedFailed" xml:space="preserve">
+    <value>Xóa nhóm người dùng thất bại.</value>
+  </data>
+  <data name="Tax_TaxNotFound" xml:space="preserve">
+    <value>Mã số thuế nhập không đúng. Vui lòng kiểm tra lại!</value>
+  </data>
+  <data name="Lead_AssignedSuccessfully" xml:space="preserve">
+    <value>Phân công lead thành công.</value>
+  </data>
+  <data name="Lead_AssignedFailed" xml:space="preserve">
+    <value>Phân công lead thất bại.</value>
+  </data>
+  <data name="Lead_AssigneeNotTelesale" xml:space="preserve">
+    <value>Người được phân công phải có vai trò Telesale.</value>
+  </data>
+  <data name="Lead_CannotAssignConverted" xml:space="preserve">
+    <value>Không thể phân công lead đã chuyển đổi hoặc bị loại.</value>
+  </data>
+  <data name="Vietmap_OnlyHoChiMinhMessage" xml:space="preserve">
+    <value>Chỉ hỗ trợ địa chỉ trong TP. Hồ Chí Minh.</value>
+  </data>
+  <data name="Payment_WebhookDataMismatch" xml:space="preserve">
+    <value>Dữ liệu webhook không khớp với phiên thanh toán.</value>
+  </data>
+  <data name="User_OtpExpired" xml:space="preserve">
+    <value>Mã OTP đã hết hạn.</value>
+  </data>
+  <data name="Vietmap_SelectedLocationOutsideHoChiMinh" xml:space="preserve">
+    <value>Địa điểm nằm ngoài thành phố Hồ Chí Minh!</value>
+  </data>
+  <data name="Payment_PublicTokenRequired" xml:space="preserve">
+    <value>Thiếu paymentPublicToken.</value>
+  </data>
+  <data name="Payment_NotFound" xml:space="preserve">
+    <value>Không tìm thấy phiên thanh toán.</value>
+  </data>
+  <data name="Payment_AlreadyCompleted" xml:space="preserve">
+    <value>Phiên thanh toán này đã hoàn tất.</value>
+  </data>
+  <data name="Payment_CannotCancel" xml:space="preserve">
+    <value>Phiên thanh toán hiện tại không thể hủy.</value>
+  </data>
+  <data name="Payment_ResultLoaded" xml:space="preserve">
+    <value>Tải kết quả thanh toán thành công.</value>
+  </data>
+  <data name="Payment_FailedToCreateLink" xml:space="preserve">
+    <value>Không thể tạo link thanh toán.</value>
+  </data>
+  <data name="Payment_FailedToCancelLink" xml:space="preserve">
+    <value>Không thể hủy link thanh toán.</value>
+  </data>
+  <data name="Payment_CancelledSuccessfully" xml:space="preserve">
+    <value>Hủy phiên thanh toán thành công.</value>
+  </data>
+  <data name="Payment_InvalidWebhookSignature" xml:space="preserve">
+    <value>Chữ ký webhook PayOS không hợp lệ.</value>
+  </data>
+  <data name="Payment_WebhookProcessed" xml:space="preserve">
+    <value>Đã xử lý webhook thanh toán.</value>
+  </data>
+  <data name="Payment_WebhookAlreadyProcessed" xml:space="preserve">
+    <value>Webhook thanh toán đã được xử lý trước đó.</value>
+  </data>
+  <data name="Auth_EmployeeResigned" xml:space="preserve">
+    <value>Tài khoản nhân viên đã nghỉ việc không được phép đăng nhập.</value>
+  </data>
+  <data name="Order_StoreCurrentlyClosed" xml:space="preserve">
+    <value>Cửa hàng hiện đã đóng cửa. Vui lòng đặt hàng trong giờ hoạt động.</value>
+  </data>
+  <data name="Order_StatusUpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật trạng thái đơn hàng thành công.</value>
+  </data>
+  <data name="Project_NotFound" xml:space="preserve">
+    <value>Không tìm thấy dự án.</value>
+  </data>
+  <data name="Project_AlreadyExists" xml:space="preserve">
+    <value>Mã dự án đã tồn tại.</value>
+  </data>
+  <data name="Project_IndustryNotFound" xml:space="preserve">
+    <value>Một hoặc nhiều lĩnh vực không tồn tại.</value>
+  </data>
+  <data name="Project_PartnerNotFound" xml:space="preserve">
+    <value>Một hoặc nhiều đối tác không tồn tại.</value>
+  </data>
+  <data name="Partner_NotFound" xml:space="preserve">
+    <value>Không tìm thấy đối tác.</value>
+  </data>
+  <data name="Partner_AlreadyExists" xml:space="preserve">
+    <value>Mã đối tác đã tồn tại.</value>
+  </data>
+  <data name="Partner_CreatedSuccessfully" xml:space="preserve">
+    <value>Tạo đối tác thành công.</value>
+  </data>
+  <data name="Partner_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật đối tác thành công.</value>
+  </data>
+  <data name="Partner_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa đối tác thành công.</value>
+  </data>
+  <data name="Product_IndustryNotFound" xml:space="preserve">
+    <value>Một hoặc nhiều lĩnh vực không tồn tại.</value>
+  </data>
+  <data name="Industry_NotFound" xml:space="preserve"><value>Không tìm thấy lĩnh vực.</value></data>
+  <data name="Industry_AlreadyExists" xml:space="preserve"><value>Mã lĩnh vực đã tồn tại.</value></data>
+  <data name="Industry_CreatedSuccessfully" xml:space="preserve"><value>Tạo lĩnh vực thành công.</value></data>
+  <data name="Industry_UpdatedSuccessfully" xml:space="preserve"><value>Cập nhật lĩnh vực thành công.</value></data>
+  <data name="Industry_DeletedSuccessfully" xml:space="preserve"><value>Xóa lĩnh vực thành công.</value></data>
+  <data name="Http_Error" xml:space="preserve">
+    <value>Đã xảy ra lỗi</value>
+  </data>
+  <data name="Http_RequestFailed" xml:space="preserve">
+    <value>Không thể xử lý yêu cầu.</value>
+  </data>
+  <data name="Http_BadRequest" xml:space="preserve">
+    <value>Yêu cầu không hợp lệ</value>
+  </data>
+  <data name="Http_Unauthorized" xml:space="preserve">
+    <value>Chưa xác thực</value>
+  </data>
+  <data name="Http_AuthenticationRequired" xml:space="preserve">
+    <value>Bạn cần đăng nhập để tiếp tục.</value>
+  </data>
+  <data name="Http_Forbidden" xml:space="preserve">
+    <value>Truy cập bị từ chối</value>
+  </data>
+  <data name="Http_PermissionRequired" xml:space="preserve">
+    <value>Bạn không có quyền truy cập tài nguyên này.</value>
+  </data>
+  <data name="Http_NotFound" xml:space="preserve">
+    <value>Không tìm thấy tài nguyên</value>
+  </data>
+  <data name="Http_MethodNotAllowed" xml:space="preserve">
+    <value>Phương thức HTTP không được hỗ trợ</value>
+  </data>
+  <data name="Http_Conflict" xml:space="preserve">
+    <value>Xung đột dữ liệu</value>
+  </data>
+  <data name="Http_ContentTooLarge" xml:space="preserve">
+    <value>Nội dung yêu cầu quá lớn</value>
+  </data>
+  <data name="Http_UnsupportedMediaType" xml:space="preserve">
+    <value>Định dạng nội dung không được hỗ trợ</value>
+  </data>
+  <data name="Http_UnprocessableEntity" xml:space="preserve">
+    <value>Không thể xử lý nội dung yêu cầu</value>
+  </data>
+  <data name="Http_TooManyRequests" xml:space="preserve">
+    <value>Quá nhiều yêu cầu</value>
+  </data>
+  <data name="Http_InternalServerError" xml:space="preserve">
+    <value>Lỗi máy chủ</value>
+  </data>
+  <data name="Http_DuplicateData" xml:space="preserve">
+    <value>Dữ liệu đã tồn tại.</value>
+  </data>
+  <data name="Validation_Failed" xml:space="preserve">
+    <value>Dữ liệu gửi lên có lỗi.</value>
+  </data>
+  <data name="Validation_PageOutOfRange" xml:space="preserve">
+    <value>Trang yêu cầu vượt quá phạm vi phân trang được hỗ trợ.</value>
+  </data>
+  <data name="Validation_DuplicateIndustryIds" xml:space="preserve">
+    <value>IndustryIds không được chứa ID trùng lặp.</value>
+  </data>
+  <data name="Validation_InvalidDemoUrl" xml:space="preserve">
+    <value>DemoUrl phải là URL HTTP hoặc HTTPS tuyệt đối.</value>
+  </data>
+  <data name="Validation_DuplicatePartnerLinks" xml:space="preserve">
+    <value>Items không được chứa cặp PartnerId và RelationType trùng lặp.</value>
+  </data>
+  <data name="Validation_DuplicateProductLinks" xml:space="preserve">
+    <value>Items không được chứa cặp ProductId và RelationType trùng lặp.</value>
+  </data>
+  <data name="Validation_NoNullCharacters" xml:space="preserve">
+    <value>{0} không được chứa ký tự null.</value>
+  </data>
+  <data name="Validation_FinanceAdjustmentNotesRequired" xml:space="preserve">
+    <value>Phải nhập ghi chú giải trình khi điều chỉnh giảm chi phí thực tế lũy kế so với bản chụp trước.</value>
+  </data>
+  <data name="Validation_InvalidPartnerSortBy" xml:space="preserve">
+    <value>SortBy phải là name, code, createdAt hoặc updatedAt.</value>
+  </data>
+  <data name="Validation_InvalidProjectSortBy" xml:space="preserve">
+    <value>SortBy phải là updatedAt, code, name, progressPercent, startDate, plannedAcceptanceDate, contractValue, contractRevenue, plannedPnL hoặc budgetUsagePercent.</value>
+  </data>
+  <data name="Validation_InvalidSortDirection" xml:space="preserve">
+    <value>SortDir phải là asc hoặc desc.</value>
+  </data>
+  <data name="Validation_FilesRequired" xml:space="preserve">
+    <value>Danh sách tệp không được để trống.</value>
+  </data>
+  <data name="FileAttachment_InvalidExtension" xml:space="preserve">
+    <value>Phần mở rộng của tệp {0} không hợp lệ. Các phần mở rộng được hỗ trợ: {1}.</value>
+  </data>
+  <data name="FileAttachment_InvalidMimeType" xml:space="preserve">
+    <value>Loại MIME của tệp {0} không được hỗ trợ.</value>
+  </data>
+  <data name="FileAttachment_UnsafeSvg" xml:space="preserve">
+    <value>Tệp SVG {0} không đáp ứng yêu cầu an toàn.</value>
+  </data>
+  <data name="FileAttachment_MimeTypeMismatch" xml:space="preserve">
+    <value>Loại MIME của tệp {0} không khớp với phần mở rộng.</value>
+  </data>
+  <data name="FileAttachment_ProcessedFiles" xml:space="preserve">
+    <value>Đã xử lý {0} tệp.</value>
+  </data>
+  <data name="Notification_InvalidCursor" xml:space="preserve">
+    <value>Con trỏ phân trang không hợp lệ.</value>
+  </data>
+  <data name="Notification_SystemCreatorName" xml:space="preserve">
+    <value>Hệ thống</value>
+  </data>
+  <data name="AuditLog_DeletedLogs" xml:space="preserve">
+    <value>Đã xóa {0} nhật ký kiểm toán.</value>
+  </data>
+  <data name="Auth_UnsupportedGrantType" xml:space="preserve">
+    <value>Loại cấp quyền không được hỗ trợ.</value>
+  </data>
+  <data name="Auth_IdentityServerUnavailable" xml:space="preserve">
+    <value>Không thể kết nối với máy chủ xác thực.</value>
+  </data>
+  <data name="Auth_LogoutFailed" xml:space="preserve">
+    <value>Không thể đăng xuất. Vui lòng thử lại.</value>
+  </data>
+  <data name="User_ChangePasswordFailed" xml:space="preserve">
+    <value>Không thể đổi mật khẩu. Vui lòng thử lại.</value>
+  </data>
+  <data name="StoreOverview_DateRangeRequired" xml:space="preserve">
+    <value>Cần cung cấp cả From và To.</value>
+  </data>
+  <data name="StoreOverview_InvalidDateRange" xml:space="preserve">
+    <value>From phải nhỏ hơn To.</value>
+  </data>
+  <data name="Auth_AzureAdNotConfigured" xml:space="preserve">
+    <value>Chưa cấu hình xác thực Azure AD.</value>
+  </data>
+  <data name="Auth_CannotFindUser" xml:space="preserve">
+    <value>Không tìm thấy người dùng.</value>
+  </data>
+  <data name="Auth_InvalidRefreshToken" xml:space="preserve">
+    <value>Token làm mới không hợp lệ hoặc đã hết hạn.</value>
+  </data>
+  <data name="Auth_InvalidToken" xml:space="preserve">
+    <value>Token xác thực không hợp lệ.</value>
+  </data>
+  <data name="Auth_TokenIsValid" xml:space="preserve">
+    <value>Token xác thực hợp lệ.</value>
+  </data>
+  <data name="Auth_UserDisabled" xml:space="preserve">
+    <value>Tài khoản đã bị vô hiệu hóa.</value>
+  </data>
+  <data name="Common_InvalidValue" xml:space="preserve">
+    <value>Giá trị không hợp lệ.</value>
+  </data>
+  <data name="Common_MaximumAllowedEachBase64FileSizeIs" xml:space="preserve">
+    <value>Mỗi tệp Base64 được phép có dung lượng tối đa {0} KB.</value>
+  </data>
+  <data name="Common_OneFileIsAllowed" xml:space="preserve">
+    <value>Chỉ được gửi một tệp.</value>
+  </data>
+  <data name="Common_OnlyExtensionsAreAllowed" xml:space="preserve">
+    <value>Chỉ chấp nhận các phần mở rộng sau: {0}.</value>
+  </data>
+  <data name="Validation_InvalidCurrencyCode" xml:space="preserve">
+    <value>Mã tiền tệ phải gồm 3 chữ cái in hoa (ví dụ: USD, VND).</value>
+  </data>
+  <data name="Validation_InvalidProductAiModelStatus" xml:space="preserve">
+    <value>Trạng thái AI không hợp lệ (chỉ chấp nhận ACTIVE, INACTIVE, DEPRECATED).</value>
+  </data>
+  <data name="ProductAiModel_NotFound" xml:space="preserve">
+    <value>Không tìm thấy cấu hình AI của sản phẩm.</value>
+  </data>
+  <data name="ProductAiModel_AlreadyExists" xml:space="preserve">
+    <value>Model AI này đã tồn tại trong sản phẩm.</value>
+  </data>
+  <data name="ProductAiModel_ExternalKeyAlreadyExists" xml:space="preserve">
+    <value>Mã liên kết ngoài (External Key) đã được sử dụng cho một AI khác.</value>
+  </data>
+  <data name="ProductAiModel_CreatedSuccessfully" xml:space="preserve">
+    <value>Thêm cấu hình AI cho sản phẩm thành công.</value>
+  </data>
+  <data name="ProductAiModel_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật cấu hình AI thành công.</value>
+  </data>
+  <data name="ProductAiModel_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa cấu hình AI thành công.</value>
+  </data>
+  <data name="ProductAiUsage_NotFound" xml:space="preserve">
+    <value>Không tìm thấy dữ liệu tiêu thụ AI.</value>
+  </data>
+  <data name="ProductAiUsage_AlreadyExists" xml:space="preserve">
+    <value>Dữ liệu tiêu thụ cho tác vụ này trong ngày đã tồn tại.</value>
+  </data>
+  <data name="ProductAiUsage_CreatedSuccessfully" xml:space="preserve">
+    <value>Thêm dữ liệu tiêu thụ AI thành công.</value>
+  </data>
+  <data name="ProductAiUsage_UpdatedSuccessfully" xml:space="preserve">
+    <value>Cập nhật dữ liệu tiêu thụ AI thành công.</value>
+  </data>
+  <data name="ProductAiUsage_DeletedSuccessfully" xml:space="preserve">
+    <value>Xóa dữ liệu tiêu thụ AI thành công.</value>
+  </data>
+  <data name="Project_CustomerRequired" xml:space="preserve">
+    <value>Cần chọn khách hàng chính cho dự án.</value>
+  </data>
+  <data name="Project_CustomerInvalid" xml:space="preserve">
+    <value>Khách hàng chính phải là đối tác đang tồn tại và được đánh dấu là khách hàng.</value>
+  </data>
+  <data name="Project_CustomerLocked" xml:space="preserve">
+    <value>Không thể đổi khách hàng chính sau khi đã ký hợp đồng hoặc phát sinh tài chính.</value>
+  </data>
+  <data name="Project_ProjectActivationRequirements" xml:space="preserve">
+    <value>Cần khách hàng hợp lệ, hợp đồng đã ký hoặc có hiệu lực và ít nhất một giai đoạn chưa hủy để triển khai.</value>
+  </data>
+  <data name="Project_ContractRequired" xml:space="preserve">
+    <value>Cần hợp đồng chính trước khi ghi tài chính giai đoạn.</value>
+  </data>
+  <data name="Project_ContractSignedDateRequired" xml:space="preserve">
+    <value>Cần ngày ký cho hợp đồng đã qua giai đoạn bản nháp.</value>
+  </data>
+  <data name="Project_ContractDraftConflict" xml:space="preserve">
+    <value>Không thể đưa hợp đồng đã ký về bản nháp.</value>
+  </data>
+  <data name="Project_ContractCurrencyLocked" xml:space="preserve">
+    <value>Không thể đổi tiền tệ sau khi đã phát sinh tài chính.</value>
+  </data>
+  <data name="Project_PhaseNotFound" xml:space="preserve">
+    <value>Không tìm thấy giai đoạn thuộc dự án này.</value>
+  </data>
+  <data name="Project_PhaseConflict" xml:space="preserve">
+    <value>Mã hoặc thứ tự giai đoạn đã được sử dụng trong dự án.</value>
+  </data>
+  <data name="Project_PhaseInitialStatus" xml:space="preserve">
+    <value>Giai đoạn mới phải ở trạng thái PLANNED.</value>
+  </data>
+  <data name="Project_PhaseStatusTransition" xml:space="preserve">
+    <value>Không thể chuyển giai đoạn sang trạng thái đã chọn.</value>
+  </data>
+  <data name="Project_PhaseProgressLocked" xml:space="preserve">
+    <value>Tiến độ phải giữ nguyên khi tạm dừng, hủy hoặc chỉnh sửa giai đoạn đã hủy.</value>
+  </data>
+  <data name="Project_PhaseDeleteConflict" xml:space="preserve">
+    <value>Chỉ có thể xóa giai đoạn chưa triển khai và chưa có dữ liệu tài chính.</value>
+  </data>
+  <data name="Project_ExpectedPaymentPairRequired" xml:space="preserve">
+    <value>Cần nhập cả ngày và số tiền dự kiến thu, hoặc để trống cả hai.</value>
+  </data>
+  <data name="Project_PhaseFinanceRecordedAt" xml:space="preserve">
+    <value>Thời điểm ghi không được ở tương lai hoặc trước snapshot tài chính mới nhất của dự án hoặc giai đoạn.</value>
+  </data>
+  <data name="Project_AllocationExceedsContract" xml:space="preserve">
+    <value>Tổng phân bổ các giai đoạn vượt giá trị hợp đồng.</value>
+  </data>
+  <data name="Project_AllocationIncomplete" xml:space="preserve">
+    <value>Để nghiệm thu dự án, cần xác định đầy đủ phân bổ giai đoạn và tổng phân bổ phải khớp giá trị hợp đồng.</value>
+  </data>
+  <data name="Project_RollupPrecisionExceeded" xml:space="preserve">
+    <value>Tổng giá trị của một chỉ tiêu tài chính vượt giới hạn lưu trữ.</value>
+  </data>
+  <data name="Project_AcceptanceContractRequired" xml:space="preserve">
+    <value>Cần hợp đồng chính hợp lệ để nghiệm thu dự án.</value>
+  </data>
+  <data name="Project_AcceptancePhasesRequired" xml:space="preserve">
+    <value>Cần ít nhất một giai đoạn chưa hủy và tất cả giai đoạn chưa hủy phải đã nghiệm thu.</value>
+  </data>
+  <data name="Project_AcceptedProjectPhaseLocked" xml:space="preserve">
+    <value>Dự án đã nghiệm thu. Cần mở lại dự án trước khi thay đổi thành phần hoặc trạng thái giai đoạn.</value>
+  </data>
+  <data name="Project_CancelledPhaseFinanceNotFound" xml:space="preserve">
+    <value>Giai đoạn đã hủy cần có snapshot tài chính trước khi điều chỉnh phân bổ.</value>
+  </data>
+  <data name="Project_CancelledPhaseAllocationOnly" xml:space="preserve">
+    <value>Đối với giai đoạn đã hủy, chỉ gửi giá trị phân bổ và ghi chú giải thích. Có thể kèm thời điểm ghi.</value>
+  </data>
+  <data name="Project_InitialFinanceRetired" xml:space="preserve">
+    <value>Tài chính dự án được ghi qua tài chính giai đoạn sau khi tạo dự án.</value>
+  </data>
+  <data name="Partner_PrimaryCustomerInUse" xml:space="preserve">
+    <value>Đối tác đang là khách hàng chính của một dự án chưa xóa.</value>
+  </data>
+  <data name="ProjectDossier_PhaseOwnerNotFound" xml:space="preserve">
+    <value>Người phụ trách giai đoạn không tồn tại.</value>
+  </data>
+  <data name="ProjectDossier_ReopenForProgressRequired" xml:space="preserve">
+    <value>Cần mở lại dự án trước khi thay đổi báo cáo tiến độ.</value>
+  </data>
+  <data name="ProjectDossier_UsePhaseAcceptanceAction" xml:space="preserve">
+    <value>Dùng nghiệp vụ nghiệm thu giai đoạn theo BBNT đã ký.</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptanceDateReadOnly" xml:space="preserve">
+    <value>Ngày nghiệm thu lấy từ BBNT hoàn tất, không sửa trực tiếp.</value>
+  </data>
+  <data name="ProjectDossier_ClosedProjectCorrectionPermission" xml:space="preserve">
+    <value>Cần quyền điều chỉnh hồ sơ để thay đổi trạng thái dự án đã đóng.</value>
+  </data>
+  <data name="ProjectDossier_ClosedProjectReasonRequired" xml:space="preserve">
+    <value>Cần lý do mở lại hoặc điều chỉnh dự án đã đóng.</value>
+  </data>
+  <data name="ProjectDossier_ProjectNotFound" xml:space="preserve">
+    <value>Không tìm thấy dự án.</value>
+  </data>
+  <data name="ProjectDossier_ProjectChangedReload" xml:space="preserve">
+    <value>Dự án đã thay đổi; cần tải lại.</value>
+  </data>
+  <data name="ProjectDossier_UpdaterNotIdentified" xml:space="preserve">
+    <value>Không xác định người cập nhật.</value>
+  </data>
+  <data name="ProjectDossier_UploadFileInvalid" xml:space="preserve">
+    <value>File không hợp lệ; tối đa 20 MB mỗi file.</value>
+  </data>
+  <data name="ProjectDossier_OfficeFileInvalid" xml:space="preserve">
+    <value>Nội dung file Office không hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_ContractDedicatedActionsRequired" xml:space="preserve">
+    <value>Hợp đồng đã xác nhận được điều chỉnh qua nghiệp vụ riêng. Dùng /contract/sign để ghi nhận ký.</value>
+  </data>
+  <data name="ProjectDossier_ContractOwnerNotFound" xml:space="preserve">
+    <value>Người phụ trách hợp đồng không tồn tại.</value>
+  </data>
+  <data name="ProjectDossier_DuplicatePhase" xml:space="preserve">
+    <value>Mỗi giai đoạn chỉ xuất hiện một lần.</value>
+  </data>
+  <data name="ProjectDossier_ProjectFileNotFound" xml:space="preserve">
+    <value>Không tìm thấy file trong dự án.</value>
+  </data>
+  <data name="ProjectDossier_FileContentNotFound" xml:space="preserve">
+    <value>Không tìm thấy nội dung file.</value>
+  </data>
+  <data name="ProjectDossier_Uncategorized" xml:space="preserve">
+    <value>Chưa phân loại</value>
+  </data>
+  <data name="ProjectDossier_AllTime" xml:space="preserve">
+    <value>Tất cả thời gian</value>
+  </data>
+  <data name="ProjectDossier_MonthDisplay" xml:space="preserve">
+    <value>Tháng {0:D2}/{1}</value>
+  </data>
+  <data name="ProjectDossier_QuarterDisplay" xml:space="preserve">
+    <value>Quý {0}/{1}</value>
+  </data>
+  <data name="ProjectDossier_YearDisplay" xml:space="preserve">
+    <value>Năm {0}</value>
+  </data>
+  <data name="ProjectDossier_ContractMissingWarning" xml:space="preserve">
+    <value>Chưa có hợp đồng.</value>
+  </data>
+  <data name="ProjectDossier_AllocationIncompleteWarning" xml:space="preserve">
+    <value>Phân bổ giai đoạn chưa đầy đủ hoặc chưa khớp hợp đồng hiện hành.</value>
+  </data>
+  <data name="ProjectDossier_DocumentEvidenceMissingWarning" xml:space="preserve">
+    <value>Có hồ sơ chưa bổ sung bản ký/bằng chứng xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_ContractSignedCopyMissingWarning" xml:space="preserve">
+    <value>Hợp đồng chưa bổ sung bản ký.</value>
+  </data>
+  <data name="ProjectDossier_PhaseOverdueWarning" xml:space="preserve">
+    <value>Có giai đoạn quá hạn kế hoạch.</value>
+  </data>
+  <data name="ProjectDossier_NextActionOverdueWarning" xml:space="preserve">
+    <value>Có việc xử lý tiếp theo đã quá hạn.</value>
+  </data>
+  <data name="ProjectDossier_ExpectedPaymentOverdueWarning" xml:space="preserve">
+    <value>Có mốc dự kiến thu đã qua; cần cập nhật tình hình thu.</value>
+  </data>
+  <data name="ProjectDossier_FinanceStaleWarning" xml:space="preserve">
+    <value>Có giai đoạn chưa cập nhật số liệu trong 14 ngày.</value>
+  </data>
+  <data name="ProjectDossier_BudgetExceededWarning" xml:space="preserve">
+    <value>Có giai đoạn vượt ngân sách.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNotFound" xml:space="preserve">
+    <value>Không tìm thấy hồ sơ trong dự án.</value>
+  </data>
+  <data name="ProjectDossier_SowNotLinkedToPhase" xml:space="preserve">
+    <value>SoW chưa liên kết với giai đoạn được nghiệm thu.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceDateInvalid" xml:space="preserve">
+    <value>Ngày nghiệm thu bắt buộc, không ở tương lai và không sau ngày ký.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceContentRequired" xml:space="preserve">
+    <value>BBNT cần tên, kết quả và ít nhất một giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceSignedContractRequired" xml:space="preserve">
+    <value>Cần hợp đồng đã ký trước khi xác nhận BBNT.</value>
+  </data>
+  <data name="ProjectDossier_OriginalAcceptanceUnavailable" xml:space="preserve">
+    <value>BBNT gốc không còn được công nhận hoặc đã bị thay thế.</value>
+  </data>
+  <data name="ProjectDossier_ReopenPhaseForAcceptanceRequired" xml:space="preserve">
+    <value>Cần mở lại giai đoạn trước khi ghi nhận thêm nghiệm thu.</value>
+  </data>
+  <data name="ProjectDossier_PhaseStartBeforeAcceptanceRequired" xml:space="preserve">
+    <value>Giai đoạn phải có ngày bắt đầu thực tế không sau ngày nghiệm thu.</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptedContentRequired" xml:space="preserve">
+    <value>Cần nội dung nghiệm thu của từng giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceValueKindMismatch" xml:space="preserve">
+    <value>Nghiệm thu có giá trị cần số tiền; nghiệm thu kỹ thuật không nhập số tiền.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedValueLabel" xml:space="preserve">
+    <value>Giá trị nghiệm thu</value>
+  </data>
+  <data name="ProjectDossier_PhaseSowRequired" xml:space="preserve">
+    <value>Cần chọn phiên bản SoW làm căn cứ cho từng giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceSowInvalid" xml:space="preserve">
+    <value>BBNT phải viện dẫn phiên bản SoW đã xác nhận và thuộc giai đoạn tương ứng.</value>
+  </data>
+  <data name="ProjectDossier_BasisAddendumUnsigned" xml:space="preserve">
+    <value>Phụ lục làm căn cứ chưa được ký.</value>
+  </data>
+  <data name="ProjectDossier_MonetaryAcceptanceAllocationRequired" xml:space="preserve">
+    <value>Cần phân bổ giá trị cho giai đoạn trước khi xác nhận nghiệm thu có giá trị.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedValueExceedsAllocation" xml:space="preserve">
+    <value>Giá trị nghiệm thu lũy kế vượt phân bổ giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceNotPendingSignature" xml:space="preserve">
+    <value>BBNT không đang chờ ký.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceVoidNotAllowed" xml:space="preserve">
+    <value>Chỉ hủy BBNT được công nhận và chưa có bản thay thế đã ký.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceReplacementNotAllowed" xml:space="preserve">
+    <value>BBNT không thể tạo thêm bản thay thế.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceOperationInvalid" xml:space="preserve">
+    <value>Thao tác BBNT không hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedAllocationInvalid" xml:space="preserve">
+    <value>Giá trị nghiệm thu sau thao tác vượt phân bổ giai đoạn. Cần điều chỉnh phân bổ trước.</value>
+  </data>
+  <data name="ProjectDossier_AddendumSignedContractRequired" xml:space="preserve">
+    <value>Cần hợp đồng đã ký hoặc đang hiệu lực trước khi xác nhận phụ lục.</value>
+  </data>
+  <data name="ProjectDossier_AddendumEffectiveDateRequired" xml:space="preserve">
+    <value>Cần ngày hiệu lực của phụ lục.</value>
+  </data>
+  <data name="ProjectDossier_AddendumChangeTypeRequired" xml:space="preserve">
+    <value>Cần chọn ít nhất một nhóm thay đổi.</value>
+  </data>
+  <data name="ProjectDossier_AddendumChangeSummaryRequired" xml:space="preserve">
+    <value>Cần nội dung thay đổi.</value>
+  </data>
+  <data name="ProjectDossier_AddendumValueDeltaMustBeZero" xml:space="preserve">
+    <value>Phụ lục không thay đổi giá trị phải có chênh lệch bằng 0.</value>
+  </data>
+  <data name="ProjectDossier_AddendumTaxDeltaNotAllowed" xml:space="preserve">
+    <value>Chỉ nhập chênh lệch thuế khi phụ lục có thay đổi thuế.</value>
+  </data>
+  <data name="ProjectDossier_AddendumExpiryDateRequired" xml:space="preserve">
+    <value>Cần thời hạn hợp đồng mới.</value>
+  </data>
+  <data name="ProjectDossier_AddendumPaymentTermsRequired" xml:space="preserve">
+    <value>Cần điều khoản thanh toán mới.</value>
+  </data>
+  <data name="ProjectDossier_AddendumPhasesRequired" xml:space="preserve">
+    <value>Cần chọn giai đoạn bị ảnh hưởng.</value>
+  </data>
+  <data name="ProjectDossier_WholeProjectPhasesNotAllowed" xml:space="preserve">
+    <value>Phạm vi toàn dự án không đi kèm danh sách giai đoạn chọn riêng.</value>
+  </data>
+  <data name="ProjectDossier_OriginalAddendumUnavailable" xml:space="preserve">
+    <value>Phụ lục gốc đã bị thay thế hoặc không còn được công nhận.</value>
+  </data>
+  <data name="ProjectDossier_ReplacementEffectiveDateMustMatch" xml:space="preserve">
+    <value>Bản sửa lỗi phải giữ ngày hiệu lực của phụ lục được thay thế.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNotPendingSignature" xml:space="preserve">
+    <value>Hồ sơ không đang chờ ký.</value>
+  </data>
+  <data name="ProjectDossier_AddendumVoidNotAllowed" xml:space="preserve">
+    <value>Chỉ hủy phụ lục đang được công nhận và chưa có bản thay thế đã ký.</value>
+  </data>
+  <data name="ProjectDossier_AddendumHasDependents" xml:space="preserve">
+    <value>Phụ lục đang là căn cứ của SoW hoặc BBNT. Cần điều chỉnh hồ sơ phụ thuộc trước.</value>
+  </data>
+  <data name="ProjectDossier_AddendumReplacementNotAllowed" xml:space="preserve">
+    <value>Phụ lục không thể tạo thêm bản thay thế.</value>
+  </data>
+  <data name="ProjectDossier_AddendumOperationInvalid" xml:space="preserve">
+    <value>Thao tác phụ lục không hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_ProjectNotClosed" xml:space="preserve">
+    <value>Dự án chưa đóng hoặc hủy.</value>
+  </data>
+  <data name="ProjectDossier_ContractValueRequired" xml:space="preserve">
+    <value>Giá trị hợp đồng không được để trống.</value>
+  </data>
+  <data name="ProjectDossier_ContractNumberRequired" xml:space="preserve">
+    <value>Cần số hợp đồng.</value>
+  </data>
+  <data name="ProjectDossier_ContractNameRequired" xml:space="preserve">
+    <value>Cần tên hợp đồng.</value>
+  </data>
+  <data name="ProjectDossier_ContractDraftTransitionNotAllowed" xml:space="preserve">
+    <value>Không dùng thao tác này để chuyển hợp đồng nháp.</value>
+  </data>
+  <data name="ProjectDossier_ContractAlreadySigned" xml:space="preserve">
+    <value>Hợp đồng đã được ký.</value>
+  </data>
+  <data name="ProjectDossier_ContractEffectiveDateNotReached" xml:space="preserve">
+    <value>Hợp đồng đang hiệu lực cần ngày hiệu lực đã đến.</value>
+  </data>
+  <data name="ProjectDossier_ContractDateOrderInvalid" xml:space="preserve">
+    <value>Thứ tự các ngày hợp đồng không hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_UpdatingUserNotIdentified" xml:space="preserve">
+    <value>Không xác định được người cập nhật.</value>
+  </data>
+  <data name="ProjectDossier_CorrectionPermissionRequired" xml:space="preserve">
+    <value>Không có quyền thực hiện phần điều chỉnh này.</value>
+  </data>
+  <data name="ProjectDossier_ProjectUpdatedReload" xml:space="preserve">
+    <value>Dự án đã được cập nhật. Hãy tải lại dữ liệu trước khi lưu.</value>
+  </data>
+  <data name="ProjectDossier_MainContractRequired" xml:space="preserve">
+    <value>Dự án chưa có hợp đồng chính.</value>
+  </data>
+  <data name="ProjectDossier_AddendumNotFound" xml:space="preserve">
+    <value>Không tìm thấy phụ lục trong dự án.</value>
+  </data>
+  <data name="ProjectDossier_SowNotFound" xml:space="preserve">
+    <value>Không tìm thấy SoW trong dự án.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionNotFound" xml:space="preserve">
+    <value>Không tìm thấy phiên bản SoW trong hồ sơ và dự án.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceNotFound" xml:space="preserve">
+    <value>Không tìm thấy BBNT trong dự án.</value>
+  </data>
+  <data name="ProjectDossier_PhaseNotFound" xml:space="preserve">
+    <value>Không tìm thấy giai đoạn trong dự án.</value>
+  </data>
+  <data name="ProjectDossier_OwnerNotFound" xml:space="preserve">
+    <value>Người phụ trách không tồn tại.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNumberUsed" xml:space="preserve">
+    <value>Số hồ sơ đã được sử dụng trong dự án, kể cả hồ sơ đã hủy hoặc xóa.</value>
+  </data>
+  <data name="ProjectDossier_DocumentNumberRequired" xml:space="preserve">
+    <value>Cần nhập số hồ sơ trước khi xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_DraftDocumentRequired" xml:space="preserve">
+    <value>Chỉ được sửa hoặc xóa hồ sơ nháp.</value>
+  </data>
+  <data name="ProjectDossier_DraftSowVersionRequired" xml:space="preserve">
+    <value>Chỉ được sửa hoặc xóa phiên bản nháp.</value>
+  </data>
+  <data name="ProjectDossier_DocumentCannotBeSigned" xml:space="preserve">
+    <value>Hồ sơ không ở trạng thái có thể ký.</value>
+  </data>
+  <data name="ProjectDossier_SignedDateInvalid" xml:space="preserve">
+    <value>Ngày ký bắt buộc và không được ở tương lai.</value>
+  </data>
+  <data name="ProjectDossier_EvidenceRequired" xml:space="preserve">
+    <value>Cần bản ký/bằng chứng xác nhận hoặc lý do chưa bổ sung file.</value>
+  </data>
+  <data name="ProjectDossier_AmountInvalid" xml:space="preserve">
+    <value>{0} không hợp lệ; tối đa 17 chữ số nguyên, hai chữ số thập phân.</value>
+  </data>
+  <data name="ProjectDossier_AdjustedContractValueLabel" xml:space="preserve">
+    <value>Giá trị hợp đồng sau điều chỉnh</value>
+  </data>
+  <data name="ProjectDossier_AdjustedTaxAmountLabel" xml:space="preserve">
+    <value>Tiền thuế sau điều chỉnh</value>
+  </data>
+  <data name="ProjectDossier_ContractBelowAcceptedValue" xml:space="preserve">
+    <value>Giá trị hợp đồng sau điều chỉnh thấp hơn tổng giá trị đã nghiệm thu.</value>
+  </data>
+  <data name="ProjectDossier_ReopenForScopeRequired" xml:space="preserve">
+    <value>Cần mở lại dự án trước khi thay đổi phạm vi hoặc kế hoạch.</value>
+  </data>
+  <data name="ProjectDossier_CorrectionReasonRequired" xml:space="preserve">
+    <value>Cần nhập lý do cho thao tác điều chỉnh.</value>
+  </data>
+  <data name="ProjectDossier_PrivateFileProjectMismatch" xml:space="preserve">
+    <value>File riêng tư không thuộc dự án.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedContractFileRemovalNotAllowed" xml:space="preserve">
+    <value>Không gỡ file của hợp đồng đã xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_ContractFileNotAttached" xml:space="preserve">
+    <value>File chưa được gắn vào hợp đồng.</value>
+  </data>
+  <data name="ProjectDossier_FileAlreadyAttached" xml:space="preserve">
+    <value>File đã được gắn vào hồ sơ.</value>
+  </data>
+  <data name="ProjectDossier_AddendumFileNotAttached" xml:space="preserve">
+    <value>File chưa được gắn vào phụ lục.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionFileNotAttached" xml:space="preserve">
+    <value>File chưa được gắn vào phiên bản.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceFileNotAttached" xml:space="preserve">
+    <value>File chưa được gắn vào BBNT.</value>
+  </data>
+  <data name="ProjectDossier_DocumentKindInvalid" xml:space="preserve">
+    <value>Loại hồ sơ không hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_LockedDocumentFileRoleInvalid" xml:space="preserve">
+    <value>Hồ sơ đã khóa chỉ được bổ sung bản ký, bằng chứng hoặc tài liệu hỗ trợ.</value>
+  </data>
+  <data name="ProjectDossier_FinanceUpdateFieldRequired" xml:space="preserve">
+    <value>Cần gửi ít nhất một trường số liệu cập nhật.</value>
+  </data>
+  <data name="ProjectDossier_ExpectedPaymentPairRequired" xml:space="preserve">
+    <value>Ngày và số tiền dự kiến thu phải cùng có giá trị hoặc cùng để trống.</value>
+  </data>
+  <data name="ProjectDossier_AllocationPhaseSetInvalid" xml:space="preserve">
+    <value>Bảng phân bổ phải chứa đúng mỗi giai đoạn đang theo dõi một lần, gồm giai đoạn hủy còn lịch sử.</value>
+  </data>
+  <data name="ProjectDossier_AllocatedValueLabel" xml:space="preserve">
+    <value>Giá trị phân bổ</value>
+  </data>
+  <data name="ProjectDossier_AllocationBelowAcceptedValue" xml:space="preserve">
+    <value>Phân bổ không được thấp hơn giá trị đã nghiệm thu của giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_AllocationExceedsCurrentContract" xml:space="preserve">
+    <value>Tổng phân bổ vượt giá trị hợp đồng hiện hành.</value>
+  </data>
+  <data name="ProjectDossier_AcceptedProjectAllocationInvalid" xml:space="preserve">
+    <value>Dự án đã nghiệm thu phải giữ phân bổ đầy đủ và khớp hợp đồng.</value>
+  </data>
+  <data name="ProjectDossier_PhaseNotAccepted" xml:space="preserve">
+    <value>Giai đoạn chưa nghiệm thu hoàn tất.</value>
+  </data>
+  <data name="ProjectDossier_FinalAcceptanceRequired" xml:space="preserve">
+    <value>Cần BBNT đã ký, đang được công nhận và xác nhận hoàn tất giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptanceStateInvalid" xml:space="preserve">
+    <value>Giai đoạn phải đang chờ nghiệm thu, tiến độ 100% và có ngày bắt đầu thực tế.</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceBeforeCompletion" xml:space="preserve">
+    <value>Ngày nghiệm thu phải từ ngày hoàn thành thực tế trở đi.</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowCoverageRequired" xml:space="preserve">
+    <value>BBNT hoàn tất chưa viện dẫn đủ các SoW hiện hành của giai đoạn.</value>
+  </data>
+  <data name="ProjectDossier_ReallocationRequired" xml:space="preserve">
+    <value>Cần gửi bảng phân bổ mới vì tổng phân bổ vượt giá trị hợp đồng sau điều chỉnh.</value>
+  </data>
+  <data name="ProjectDossier_AddendumNotEffectiveWarning" xml:space="preserve">
+    <value>Phụ lục chưa tới ngày hiệu lực; giá trị hiện hành hôm nay chưa thay đổi.</value>
+  </data>
+  <data name="ProjectDossier_AllocationPhasesIncomplete" xml:space="preserve">
+    <value>Bảng phân bổ chưa đủ các giai đoạn đang theo dõi.</value>
+  </data>
+  <data name="ProjectDossier_AllocationLabel" xml:space="preserve">
+    <value>Phân bổ</value>
+  </data>
+  <data name="ProjectDossier_AllocationLessThanAccepted" xml:space="preserve">
+    <value>Phân bổ thấp hơn giá trị đã nghiệm thu.</value>
+  </data>
+  <data name="ProjectDossier_AllocationExceedsContract" xml:space="preserve">
+    <value>Tổng phân bổ vượt giá trị hợp đồng.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedSowNumberLocked" xml:space="preserve">
+    <value>Không đổi số SoW đã có phiên bản xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_SowDraftAlreadyExists" xml:space="preserve">
+    <value>SoW đã có phiên bản nháp hoặc chờ xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_SowDateOrderInvalid" xml:space="preserve">
+    <value>Ngày kết thúc SoW phải từ ngày bắt đầu trở đi.</value>
+  </data>
+  <data name="ProjectDossier_ReopenAffectedPhasesRequired" xml:space="preserve">
+    <value>Thay đổi ảnh hưởng giai đoạn đã nghiệm thu. Cần xác nhận mở lại các giai đoạn đó.</value>
+  </data>
+  <data name="ProjectDossier_SowRequired" xml:space="preserve">
+    <value>Thiếu SoW.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedSowDeletionNotAllowed" xml:space="preserve">
+    <value>Không xóa hồ sơ SoW đã từng xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionCannotBeConfirmed" xml:space="preserve">
+    <value>Phiên bản không ở trạng thái có thể xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_SowSignedContractRequired" xml:space="preserve">
+    <value>Cần hợp đồng đã ký trước khi xác nhận SoW.</value>
+  </data>
+  <data name="ProjectDossier_SowContentRequired" xml:space="preserve">
+    <value>SoW cần tên, phạm vi, kết quả bàn giao, tiêu chí nghiệm thu và giai đoạn thực hiện.</value>
+  </data>
+  <data name="ProjectDossier_ConfirmationDetailsInvalid" xml:space="preserve">
+    <value>Cần phương thức và ngày xác nhận hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_OtherConfirmationDescriptionRequired" xml:space="preserve">
+    <value>Cần diễn giải hình thức xác nhận khác.</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowVersionChanged" xml:space="preserve">
+    <value>Phiên bản hiện hành đã thay đổi.</value>
+  </data>
+  <data name="ProjectDossier_CancelledPhaseScopeNotAllowed" xml:space="preserve">
+    <value>Không xác nhận phạm vi thực hiện mới vào giai đoạn đã hủy.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionNotPendingConfirmation" xml:space="preserve">
+    <value>Phiên bản không đang chờ xác nhận.</value>
+  </data>
+  <data name="ProjectDossier_SowDraftCancellationNotAllowed" xml:space="preserve">
+    <value>Không thể hủy nháp này.</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowVersionRequired" xml:space="preserve">
+    <value>Chỉ hủy xác nhận phiên bản đang áp dụng.</value>
+  </data>
+  <data name="ProjectDossier_SowVersionHasAcceptance" xml:space="preserve">
+    <value>Phiên bản đang là căn cứ BBNT; cần điều chỉnh BBNT trước.</value>
+  </data>
+  <data name="ProjectDossier_SowOperationInvalid" xml:space="preserve">
+    <value>Thao tác SoW không hợp lệ.</value>
+  </data>
+  <data name="ProjectDossier_RevisionMismatch" xml:space="preserve">
+    <value>Dự án đã thay đổi. Hãy tải lại dữ liệu trước khi lưu.</value>
+  </data>
+  <data name="ProjectField_AcceptanceCriteriaText" xml:space="preserve">
+    <value>Tiêu chí nghiệm thu</value>
+  </data>
+  <data name="ProjectField_AcceptanceId" xml:space="preserve">
+    <value>Biên bản nghiệm thu</value>
+  </data>
+  <data name="ProjectField_AcceptedContent" xml:space="preserve">
+    <value>Nội dung nghiệm thu</value>
+  </data>
+  <data name="ProjectField_AcceptedDate" xml:space="preserve">
+    <value>Ngày nghiệm thu giai đoạn</value>
+  </data>
+  <data name="ProjectField_AcceptedValue" xml:space="preserve">
+    <value>Giá trị nghiệm thu</value>
+  </data>
+  <data name="ProjectField_ActualCostCumulative" xml:space="preserve">
+    <value>Chi phí thực tế lũy kế</value>
+  </data>
+  <data name="ProjectField_ActualEndDate" xml:space="preserve">
+    <value>Ngày kết thúc thực tế</value>
+  </data>
+  <data name="ProjectField_ActualStartDate" xml:space="preserve">
+    <value>Ngày bắt đầu thực tế</value>
+  </data>
+  <data name="ProjectField_AdditionalFields" xml:space="preserve">
+    <value>Thông tin bổ sung</value>
+  </data>
+  <data name="ProjectField_AffectedScope" xml:space="preserve">
+    <value>Phạm vi ảnh hưởng</value>
+  </data>
+  <data name="ProjectField_AllocatedValue" xml:space="preserve">
+    <value>Giá trị phân bổ</value>
+  </data>
+  <data name="ProjectField_Allocations" xml:space="preserve">
+    <value>Bảng phân bổ</value>
+  </data>
+  <data name="ProjectField_ArchitectureType" xml:space="preserve">
+    <value>Kiến trúc hệ thống</value>
+  </data>
+  <data name="ProjectField_BasisAddendumIds" xml:space="preserve">
+    <value>Phụ lục căn cứ</value>
+  </data>
+  <data name="ProjectField_BasisAddendumId" xml:space="preserve">
+    <value>Phụ lục căn cứ</value>
+  </data>
+  <data name="ProjectField_BlockerSummary" xml:space="preserve">
+    <value>Tóm tắt vướng mắc</value>
+  </data>
+  <data name="ProjectField_Blockers" xml:space="preserve">
+    <value>Vướng mắc</value>
+  </data>
+  <data name="ProjectField_BudgetCost" xml:space="preserve">
+    <value>Ngân sách chi phí</value>
+  </data>
+  <data name="ProjectField_BusinessValue" xml:space="preserve">
+    <value>Giá trị kinh doanh</value>
+  </data>
+  <data name="ProjectField_Caption" xml:space="preserve">
+    <value>Chú thích file</value>
+  </data>
+  <data name="ProjectField_ChangeSummary" xml:space="preserve">
+    <value>Nội dung thay đổi</value>
+  </data>
+  <data name="ProjectField_Code" xml:space="preserve">
+    <value>Mã</value>
+  </data>
+  <data name="ProjectField_Configuration" xml:space="preserve">
+    <value>Cấu hình</value>
+  </data>
+  <data name="ProjectField_ConfirmationDate" xml:space="preserve">
+    <value>Ngày xác nhận</value>
+  </data>
+  <data name="ProjectField_ConfirmationDescription" xml:space="preserve">
+    <value>Diễn giải xác nhận</value>
+  </data>
+  <data name="ProjectField_ConfirmationMethod" xml:space="preserve">
+    <value>Phương thức xác nhận</value>
+  </data>
+  <data name="ProjectField_ContractNumber" xml:space="preserve">
+    <value>Số hợp đồng</value>
+  </data>
+  <data name="ProjectField_ContractValue" xml:space="preserve">
+    <value>Giá trị hợp đồng</value>
+  </data>
+  <data name="ProjectField_Currency" xml:space="preserve">
+    <value>Loại tiền</value>
+  </data>
+  <data name="ProjectField_CustomerPartnerId" xml:space="preserve">
+    <value>Khách hàng</value>
+  </data>
+  <data name="ProjectField_CustomerResponsibilitiesText" xml:space="preserve">
+    <value>Trách nhiệm khách hàng</value>
+  </data>
+  <data name="ProjectField_CustomerSignerName" xml:space="preserve">
+    <value>Người ký bên khách hàng</value>
+  </data>
+  <data name="ProjectField_CustomerSignerTitle" xml:space="preserve">
+    <value>Chức danh người ký bên khách hàng</value>
+  </data>
+  <data name="ProjectField_DelayWarningDays" xml:space="preserve">
+    <value>Số ngày cảnh báo chậm</value>
+  </data>
+  <data name="ProjectField_DeliverablesText" xml:space="preserve">
+    <value>Kết quả bàn giao</value>
+  </data>
+  <data name="ProjectField_Description" xml:space="preserve">
+    <value>Mô tả</value>
+  </data>
+  <data name="ProjectField_DocumentId" xml:space="preserve">
+    <value>Hồ sơ</value>
+  </data>
+  <data name="ProjectField_EffectiveDate" xml:space="preserve">
+    <value>Ngày hiệu lực</value>
+  </data>
+  <data name="ProjectField_EstimatedManMonths" xml:space="preserve">
+    <value>Số tháng công dự kiến</value>
+  </data>
+  <data name="ProjectField_EstimatedRemainingCost" xml:space="preserve">
+    <value>Chi phí còn lại dự kiến</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentAmount" xml:space="preserve">
+    <value>Số tiền dự kiến thu</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentCondition" xml:space="preserve">
+    <value>Điều kiện dự kiến thu</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentDate" xml:space="preserve">
+    <value>Ngày dự kiến thu</value>
+  </data>
+  <data name="ProjectField_ExpectedProjectRevision" xml:space="preserve">
+    <value>Phiên bản dữ liệu dự án</value>
+  </data>
+  <data name="ProjectField_ExpiryDate" xml:space="preserve">
+    <value>Ngày hết hạn</value>
+  </data>
+  <data name="ProjectField_FeaturedLimit" xml:space="preserve">
+    <value>Số dự án nổi bật</value>
+  </data>
+  <data name="ProjectField_FeaturedTab" xml:space="preserve">
+    <value>Nhóm dự án nổi bật</value>
+  </data>
+  <data name="ProjectField_FileId" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="ProjectField_FileRole" xml:space="preserve">
+    <value>Vai trò file</value>
+  </data>
+  <data name="ProjectField_Files" xml:space="preserve">
+    <value>Danh sách file</value>
+  </data>
+  <data name="ProjectField_Headcount" xml:space="preserve">
+    <value>Số nhân sự</value>
+  </data>
+  <data name="ProjectField_Id" xml:space="preserve">
+    <value>Mã định danh</value>
+  </data>
+  <data name="ProjectField_IndustryId" xml:space="preserve">
+    <value>Lĩnh vực</value>
+  </data>
+  <data name="ProjectField_IndustryIds" xml:space="preserve">
+    <value>Danh sách lĩnh vực</value>
+  </data>
+  <data name="ProjectField_Items" xml:space="preserve">
+    <value>Danh sách phân bổ</value>
+  </data>
+  <data name="ProjectField_Kind" xml:space="preserve">
+    <value>Loại hồ sơ</value>
+  </data>
+  <data name="ProjectField_ManagerUserId" xml:space="preserve">
+    <value>Người quản lý</value>
+  </data>
+  <data name="ProjectField_MaxContractRevenue" xml:space="preserve">
+    <value>Doanh thu hợp đồng tối đa</value>
+  </data>
+  <data name="ProjectField_MaxContractValue" xml:space="preserve">
+    <value>Giá trị hợp đồng tối đa</value>
+  </data>
+  <data name="ProjectField_MinContractRevenue" xml:space="preserve">
+    <value>Doanh thu hợp đồng tối thiểu</value>
+  </data>
+  <data name="ProjectField_MinContractValue" xml:space="preserve">
+    <value>Giá trị hợp đồng tối thiểu</value>
+  </data>
+  <data name="ProjectField_MissingSignedCopyReason" xml:space="preserve">
+    <value>Lý do thiếu bản ký hoặc bằng chứng</value>
+  </data>
+  <data name="ProjectField_Month" xml:space="preserve">
+    <value>Tháng</value>
+  </data>
+  <data name="ProjectField_Name" xml:space="preserve">
+    <value>Tên</value>
+  </data>
+  <data name="ProjectField_NewExpiryDate" xml:space="preserve">
+    <value>Ngày hết hạn mới</value>
+  </data>
+  <data name="ProjectField_NewPaymentTerms" xml:space="preserve">
+    <value>Điều khoản thanh toán mới</value>
+  </data>
+  <data name="ProjectField_NextAction" xml:space="preserve">
+    <value>Việc xử lý tiếp theo</value>
+  </data>
+  <data name="ProjectField_NextActionDueDate" xml:space="preserve">
+    <value>Hạn xử lý tiếp theo</value>
+  </data>
+  <data name="ProjectField_Notes" xml:space="preserve">
+    <value>Ghi chú</value>
+  </data>
+  <data name="ProjectField_Number" xml:space="preserve">
+    <value>Số hồ sơ</value>
+  </data>
+  <data name="ProjectField_Objective" xml:space="preserve">
+    <value>Mục tiêu</value>
+  </data>
+  <data name="ProjectField_OpenIssues" xml:space="preserve">
+    <value>Tồn tại chưa xử lý</value>
+  </data>
+  <data name="ProjectField_Operation" xml:space="preserve">
+    <value>Thao tác</value>
+  </data>
+  <data name="ProjectField_OurSignerName" xml:space="preserve">
+    <value>Người ký bên mình</value>
+  </data>
+  <data name="ProjectField_OurSignerTitle" xml:space="preserve">
+    <value>Chức danh người ký bên mình</value>
+  </data>
+  <data name="ProjectField_OutOfScopeText" xml:space="preserve">
+    <value>Nội dung ngoài phạm vi</value>
+  </data>
+  <data name="ProjectField_OwnerUserId" xml:space="preserve">
+    <value>Người phụ trách</value>
+  </data>
+  <data name="ProjectField_Page" xml:space="preserve">
+    <value>Trang</value>
+  </data>
+  <data name="ProjectField_PageSize" xml:space="preserve">
+    <value>Số dòng mỗi trang</value>
+  </data>
+  <data name="ProjectField_PaidCostCumulative" xml:space="preserve">
+    <value>Chi phí đã chi lũy kế</value>
+  </data>
+  <data name="ProjectField_PartnerId" xml:space="preserve">
+    <value>Đối tác</value>
+  </data>
+  <data name="ProjectField_PaymentTerms" xml:space="preserve">
+    <value>Điều khoản thanh toán</value>
+  </data>
+  <data name="ProjectField_PhaseId" xml:space="preserve">
+    <value>Giai đoạn</value>
+  </data>
+  <data name="ProjectField_Phases" xml:space="preserve">
+    <value>Danh sách giai đoạn</value>
+  </data>
+  <data name="ProjectField_PlannedAcceptanceDate" xml:space="preserve">
+    <value>Ngày nghiệm thu dự kiến</value>
+  </data>
+  <data name="ProjectField_PlannedEndDate" xml:space="preserve">
+    <value>Ngày kết thúc dự kiến</value>
+  </data>
+  <data name="ProjectField_PlannedStartDate" xml:space="preserve">
+    <value>Ngày bắt đầu dự kiến</value>
+  </data>
+  <data name="ProjectField_ProductId" xml:space="preserve">
+    <value>Sản phẩm</value>
+  </data>
+  <data name="ProjectField_ProgressMethod" xml:space="preserve">
+    <value>Cách tính tiến độ</value>
+  </data>
+  <data name="ProjectField_ProgressPercent" xml:space="preserve">
+    <value>Tiến độ</value>
+  </data>
+  <data name="ProjectField_ProjectId" xml:space="preserve">
+    <value>Dự án</value>
+  </data>
+  <data name="ProjectField_Q" xml:space="preserve">
+    <value>Từ khóa tìm kiếm</value>
+  </data>
+  <data name="ProjectField_Quarter" xml:space="preserve">
+    <value>Quý</value>
+  </data>
+  <data name="ProjectField_Reason" xml:space="preserve">
+    <value>Lý do điều chỉnh</value>
+  </data>
+  <data name="ProjectField_ReceivedAmountCumulative" xml:space="preserve">
+    <value>Tiền thu lũy kế</value>
+  </data>
+  <data name="ProjectField_RecognizedRevenueCumulative" xml:space="preserve">
+    <value>Doanh thu ghi nhận lũy kế</value>
+  </data>
+  <data name="ProjectField_RelationType" xml:space="preserve">
+    <value>Loại liên kết</value>
+  </data>
+  <data name="ProjectField_RemainingIssues" xml:space="preserve">
+    <value>Tồn tại còn lại</value>
+  </data>
+  <data name="ProjectField_ReopenPhaseIds" xml:space="preserve">
+    <value>Giai đoạn cần mở lại</value>
+  </data>
+  <data name="ProjectField_ReportedCumulativeAmount" xml:space="preserve">
+    <value>Giá trị lũy kế đối chiếu</value>
+  </data>
+  <data name="ProjectField_ResultSummary" xml:space="preserve">
+    <value>Kết quả nghiệm thu</value>
+  </data>
+  <data name="ProjectField_ScheduleStatus" xml:space="preserve">
+    <value>Tình trạng lịch trình</value>
+  </data>
+  <data name="ProjectField_ScopeText" xml:space="preserve">
+    <value>Phạm vi công việc</value>
+  </data>
+  <data name="ProjectField_Sequence" xml:space="preserve">
+    <value>Thứ tự</value>
+  </data>
+  <data name="ProjectField_SignedDate" xml:space="preserve">
+    <value>Ngày ký</value>
+  </data>
+  <data name="ProjectField_SortBy" xml:space="preserve">
+    <value>Trường sắp xếp</value>
+  </data>
+  <data name="ProjectField_SortDir" xml:space="preserve">
+    <value>Chiều sắp xếp</value>
+  </data>
+  <data name="ProjectField_SowVersionIds" xml:space="preserve">
+    <value>Phiên bản phạm vi công việc</value>
+  </data>
+  <data name="ProjectField_StartDate" xml:space="preserve">
+    <value>Ngày bắt đầu</value>
+  </data>
+  <data name="ProjectField_Status" xml:space="preserve">
+    <value>Trạng thái</value>
+  </data>
+  <data name="ProjectField_Summary" xml:space="preserve">
+    <value>Tóm tắt</value>
+  </data>
+  <data name="ProjectField_TaxAmount" xml:space="preserve">
+    <value>Tiền thuế</value>
+  </data>
+  <data name="ProjectField_TaxDelta" xml:space="preserve">
+    <value>Chênh lệch tiền thuế</value>
+  </data>
+  <data name="ProjectField_TechnologyStack" xml:space="preserve">
+    <value>Công nghệ sử dụng</value>
+  </data>
+  <data name="ProjectField_ToDate" xml:space="preserve">
+    <value>Đến ngày</value>
+  </data>
+  <data name="ProjectField_FromDate" xml:space="preserve">
+    <value>Từ ngày</value>
+  </data>
+  <data name="ProjectField_ValueDelta" xml:space="preserve">
+    <value>Chênh lệch giá trị</value>
+  </data>
+  <data name="ProjectField_ValueKind" xml:space="preserve">
+    <value>Loại giá trị nghiệm thu</value>
+  </data>
+  <data name="ProjectField_VersionId" xml:space="preserve">
+    <value>Phiên bản hồ sơ</value>
+  </data>
+  <data name="ProjectField_Year" xml:space="preserve">
+    <value>Năm</value>
+  </data>
+  <data name="ProjectDossier_FinancialTotalTooLarge" xml:space="preserve"><value>Tổng tài chính dự án vượt giới hạn lưu trữ.</value></data>
+  <data name="ProjectDossier_GeneralFinanceFlagLocked" xml:space="preserve"><value>Không thể đổi loại dòng tài chính chung sau khi đã có báo cáo tài chính.</value></data>
+  <data name="ProjectDossier_GeneralFinanceAlreadyExists" xml:space="preserve"><value>Mỗi dự án chỉ có một dòng tài chính chung.</value></data>
+  <data name="ProjectDossier_GeneralFinanceNoProgress" xml:space="preserve"><value>Dòng tài chính chung không nhập tiến độ.</value></data>
+  <data name="ProjectDossier_ReportDateRequired" xml:space="preserve"><value>Ngày báo cáo là bắt buộc và không được sau ngày hiện tại.</value></data>
+  <data name="ProjectDossier_FinancialGroupRequired" xml:space="preserve"><value>Cần nhập ít nhất một nhóm dữ liệu tài chính.</value></data>
+  <data name="ProjectDossier_DocumentFileRequired" xml:space="preserve"><value>Cần chọn tệp tài liệu.</value></data>
+  <data name="ProjectDossier_DocumentFileImmutable" xml:space="preserve"><value>Tạo tài liệu mới để liên kết một tệp khác.</value></data>
+  <data name="ProjectDossier_DocumentTypeRequired" xml:space="preserve"><value>Cần chọn loại tài liệu.</value></data>
+  <data name="ProjectDossier_DocumentPhaseInvalid" xml:space="preserve"><value>Chỉ BBNT được liên kết giai đoạn thực thuộc cùng dự án.</value></data>
+  <data name="ProjectDossier_UploadOperationConflict" xml:space="preserve"><value>Mã thao tác tải lên đã được sử dụng cho nội dung khác.</value></data>
+</root>

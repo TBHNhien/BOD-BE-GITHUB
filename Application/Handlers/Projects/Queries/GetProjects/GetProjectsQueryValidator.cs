@@ -1,0 +1,29 @@
+using Application.Common.Constants;
+using Application.Handlers.Projects.DTOs;
+using Domain.Enums;
+using FluentValidation;
+
+namespace Application.Handlers.Projects.Queries.GetProjects;
+
+public class GetProjectsQueryValidator : AbstractValidator<GetProjectsQuery>
+{
+    public GetProjectsQueryValidator()
+    {
+        RuleFor(x => x.Page).GreaterThanOrEqualTo(1)
+            .Must((request, page) => (page - 1L) * request.PageSize <= int.MaxValue)
+            .WithMessage(_ => MessageConstants.Validation.PageOutOfRange);
+        RuleFor(x => x.PageSize).InclusiveBetween(1, AppConstants.MaxPageSize);
+        Include(new ProjectFiltersValidator());
+        RuleFor(x => x.Status).IsEnumName(typeof(ProjectStatus), caseSensitive: true);
+        RuleFor(x => x.MinContractRevenue).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+        RuleFor(x => x.MaxContractRevenue).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true)
+            .GreaterThanOrEqualTo(x => x.MinContractRevenue)
+            .When(x => x.MinContractRevenue.HasValue && x.MaxContractRevenue.HasValue, ApplyConditionTo.CurrentValidator);
+        RuleFor(x => x.SortBy)
+            .Must(value => value is "updatedat" or "code" or "name" or "progresspercent" or "startdate" or
+                "plannedacceptancedate" or "contractvalue" or "contractrevenue" or "plannedpnl" or "budgetusagepercent")
+            .WithMessage(_ => MessageConstants.Validation.InvalidProjectSortBy);
+        RuleFor(x => x.SortDir).Must(value => value is "asc" or "desc")
+            .WithMessage(_ => MessageConstants.Validation.InvalidSortDirection);
+    }
+}

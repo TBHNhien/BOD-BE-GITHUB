@@ -1,0 +1,23 @@
+using System.Text.Json.Serialization;
+using Application.Common.Models;
+using Application.Handlers.CrmOpportunities.DTOs;
+using Domain.Enums;
+using MediatR;
+
+namespace Application.Handlers.CrmOpportunities.Commands.UpdateCrmOpportunityStage;
+
+public class UpdateCrmOpportunityStageCommand : IRequest<AppResponse<UpdateCrmOpportunityStageResultDto>>
+{
+    [JsonIgnore] public ulong Id { get; set; }
+    public CrmPipelineStage Stage { get; set; }
+    public int? Probability { get; set; }
+    public decimal? ExpectedValue { get; set; }
+    public DateOnly? ClosedAt { get; set; }
+    public ulong? ProjectId { get; set; }
+    public string? CustomerName { get; set => field = TrimOptional(value); }
+    public string? TaxCode { get; set => field = TrimOptional(value); }
+    public string? LostReason { get; set => field = TrimOptional(value); }
+    public string? Notes { get; set => field = TrimOptional(value); }
+
+    private static string? TrimOptional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}
