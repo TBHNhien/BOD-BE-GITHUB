@@ -44,12 +44,12 @@ public class ExecutiveDashboardService(
             var latestFinance = GetFinanceAsOf(p, period.ToDate);
             if (latestFinance != null)
             {
+                // Dự án chưa nhập tài chính được bỏ qua, không làm trống cả kỳ.
                 var (pRev, pCost, pPnl) = CalculateProjectFinancials(latestFinance);
-                revenue += pRev;
-                cost += pCost;
-                pnl += pPnl;
+                revenue += pRev ?? 0;
+                cost += pCost ?? 0;
+                pnl += pPnl ?? 0;
             }
-            else { revenue = null; cost = null; pnl = null; }
         }
 
         // Apply the same reporting scope and metric resolver to the comparison period.
@@ -73,10 +73,9 @@ public class ExecutiveDashboardService(
             if (latestFinance != null)
             {
                 var (pRev, _, pPnl) = CalculateProjectFinancials(latestFinance);
-                compareRevenue += pRev;
-                comparePnl += pPnl;
+                compareRevenue += pRev ?? 0;
+                comparePnl += pPnl ?? 0;
             }
-            else { compareRevenue = null; comparePnl = null; }
         }
 
         var currencies = currentFinancialProjects.Select(p => p.Currency).Distinct().ToList();
@@ -733,12 +732,12 @@ public class ExecutiveDashboardService(
                 var latestFinance = GetFinanceAsOf(p, new DateOnly(year, month, DateTime.DaysInMonth(year, month)));
                 if (latestFinance != null)
                 {
+                    // Dự án chưa nhập tài chính được bỏ qua, không làm trống cả tháng.
                     var (pRev, pCost, pPnl) = CalculateProjectFinancials(latestFinance);
-                    mRev += pRev;
-                    mCost += pCost;
-                    mPnl += pPnl;
+                    mRev += pRev ?? 0;
+                    mCost += pCost ?? 0;
+                    mPnl += pPnl ?? 0;
                 }
-                else { mRev = null; mCost = null; mPnl = null; }
             }
 
             if (new DateOnly(year, month, 1) > DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) || monthProjects.Select(p => p.Currency).Distinct().Count() > 1)
