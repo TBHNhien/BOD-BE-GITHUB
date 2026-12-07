@@ -5,5 +5,8 @@ using MediatR;
 
 namespace Application.Handlers.SaasSubscriptions.Queries.GetSaasSubscriptions;
 
-public record GetSaasSubscriptionsQuery(SaasSubscriptionStatus? Status = null, ulong? ProductId = null)
+public record GetSaasSubscriptionsQuery(
+    SaasSubscriptionStatus? Status = null,
+    ulong? ProductId = null,
+    ulong? SaasCategoryId = null)
     : IRequest<AppResponse<List<SaasSubscriptionResponse>>>;

@@ -11,11 +11,11 @@ public class GetSaasSubscriptionsQueryHandler(ISaasSubscriptionRepository reposi
     public async Task<AppResponse<List<SaasSubscriptionResponse>>> Handle(
         GetSaasSubscriptionsQuery request, CancellationToken cancellationToken)
     {
-        var subscriptions = await repository.GetAllAsync<SaasSubscriptionResponse>(
-            predicate: x => (!request.Status.HasValue || x.Status == request.Status.Value) &&
-                            (!request.ProductId.HasValue || x.ProductId == request.ProductId.Value),
-            orderBy: q => q.OrderByDescending(x => x.StartDate).ThenByDescending(x => x.Id),
-            asNoTracking: true, cancellationToken: cancellationToken);
+        var subscriptions = await repository.GetListForReportingAsync(
+            x => (!request.Status.HasValue || x.Status == request.Status.Value) &&
+                 (!request.ProductId.HasValue || x.ProductId == request.ProductId.Value) &&
+                 (!request.SaasCategoryId.HasValue || x.SaasCategoryId == request.SaasCategoryId.Value),
+            cancellationToken);
         return AppResponse<List<SaasSubscriptionResponse>>.Success(subscriptions);
     }
 }

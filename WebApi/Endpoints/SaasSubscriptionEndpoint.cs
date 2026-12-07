@@ -28,7 +28,7 @@ public class SaasSubscriptionEndpoint : IEndpoint
             .RequireAuthorization(Permissions.SaasSubscription.ReadAll)
             .WithName("SaasSubscription.GetSaasSubscriptions")
             .WithSummary("List SaaS subscriptions")
-            .WithDescription("Filter by status or product. Newest start date first. MRR is monthly recurring revenue in VND.")
+            .WithDescription("Filter by status, product or SaaS category. Newest start date first. MRR is monthly recurring revenue in VND.")
             .Produces<AppResponse<List<SaasSubscriptionResponse>>>()
             .ProducesValidationProblem();
 
@@ -61,8 +61,10 @@ public class SaasSubscriptionEndpoint : IEndpoint
 
     private static async Task<IResult> GetSaasSubscriptionsAsync(
         IMediator mediator, CancellationToken cancellationToken,
-        [FromQuery] SaasSubscriptionStatus? status = null, [FromQuery] ulong? productId = null) =>
-        (await mediator.Send(new GetSaasSubscriptionsQuery(status, productId), cancellationToken)).ToResult();
+        [FromQuery] SaasSubscriptionStatus? status = null,
+        [FromQuery] ulong? productId = null,
+        [FromQuery] ulong? saasCategoryId = null) =>
+        (await mediator.Send(new GetSaasSubscriptionsQuery(status, productId, saasCategoryId), cancellationToken)).ToResult();
 
     private static async Task<IResult> CreateAsync(
         [FromBody] CreateSaasSubscriptionCommand request, IMediator mediator, CancellationToken cancellationToken) =>
