@@ -69,17 +69,13 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
         var c = p.Contract;
         if (r.ContractValueSpecified || r.TaxAmountSpecified)
         {
-            CheckReportDate(r.ValueAsOfDate);
-            var previous = ProjectContractTerms.Resolve(c, r.ValueAsOfDate!.Value);
-            if (c.ValueReports.Count > 0 && (r.ValueAsOfDate < Today || r.ContractValueSpecified && r.ContractValue < previous.ContractValue))
-            {
-                await RequirePermissionAsync(Permissions.Project.DocumentCorrect);
-                if (string.IsNullOrWhiteSpace(r.Reason)) throw Invalid(MessageConstants.ProjectDossier.CorrectionReasonRequired);
-            }
+            // Contract values are edited directly; keep observations without a correction workflow.
+            var reportDate = r.ValueAsOfDate ?? Today;
+            CheckReportDate(reportDate);
             c.ValueReports.Add(new()
             {
                 ProjectId = p.Id,
-                ReportDate = r.ValueAsOfDate.Value,
+                ReportDate = reportDate,
                 RecordedAt = Now,
                 ContractValue = r.ContractValue,
                 TaxAmount = r.TaxAmount,

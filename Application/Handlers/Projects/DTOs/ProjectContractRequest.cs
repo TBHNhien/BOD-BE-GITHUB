@@ -43,7 +43,6 @@ internal class ProjectContractRequestValidator : AbstractValidator<ProjectContra
         RuleFor(x => x.ContractValue).ProjectAmount(); RuleFor(x => x.TaxAmount).ProjectAmount();
         RuleFor(x => x.Currency).Matches("^[A-Z]{3}$").When(x => x.Currency != null);
         RuleFor(x => x.Status).IsEnumName(typeof(ProjectContractStatus), true).When(x => x.Status != null);
-        RuleFor(x => x.ValueAsOfDate).NotNull().When(x => x.ContractValueSpecified || x.TaxAmountSpecified);
         RuleFor(x => x.EffectiveDate).GreaterThanOrEqualTo(x => x.SignedDate).When(x => x.EffectiveDate.HasValue && x.SignedDate.HasValue);
         RuleFor(x => x.ExpiryDate).GreaterThanOrEqualTo(x => x.EffectiveDate ?? x.SignedDate).When(x => x.ExpiryDate.HasValue && (x.EffectiveDate.HasValue || x.SignedDate.HasValue));
     }
