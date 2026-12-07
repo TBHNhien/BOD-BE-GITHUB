@@ -12,9 +12,11 @@ public record ProjectPhaseResponse(ulong Id, ulong ProjectId, string Code, strin
     public bool IsGeneralFinance { get; init; }
     public decimal? CollectibleAmount { get; init; }
     public decimal? Profit => Revenue - ActualCost;
-    // Phase-only management metric; independent of the manually reported Project AR.
+    // Net management balance; Project AR sums these balances.
     public decimal? PhaseReceivableAmount => ContractValue - Revenue;
-    public bool IsAssignedToMonth => ActualEndDate.HasValue;
+    public bool IsAssignedToMonth { get; init; }
+    public string FinanceMode { get; init; } = "LEGACY";
+    public string AmountBasis { get; init; } = "NET_EXCLUDING_TAX";
     public IReadOnlyList<ProjectPhaseCashMonthResponse> MonthlyCash { get; init; } = [];
     public string CashSource { get; init; } = "UNKNOWN";
     public ProjectPhaseContractValueCheckResponse? ContractValueCheck { get; init; }
@@ -24,9 +26,12 @@ public record ProjectPhaseResponse(ulong Id, ulong ProjectId, string Code, strin
     {
         ProjectRevision = p.Project?.Revision ?? 0,
         IsGeneralFinance = p.IsGeneralFinance,
-        MonthlyCash = ProjectPhaseMonthlyCash.Read(p, asOfDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))),
-        CashSource = ProjectPhaseMonthlyCash.HasSource(p) ? "MONTHLY_CASH" :
+        MonthlyCash = p.UsesReceiptFinance ? [] : ProjectPhaseMonthlyCash.Read(p, asOfDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))),
+        FinanceMode = p.UsesReceiptFinance ? "RECEIPT_NET" : "LEGACY",
+        AmountBasis = p.UsesReceiptFinance || p.Project?.ReceiptsIncludeVat == false ? "NET_EXCLUDING_TAX" : "LEGACY_CASH_INCLUDING_TAX",
+        IsAssignedToMonth = ProjectFinancials.AllocationDate(p).HasValue,
+        CashSource = p.UsesReceiptFinance ? "PHASE_RECEIPT_NET" : ProjectPhaseMonthlyCash.HasSource(p) ? "MONTHLY_CASH" :
             f?.ReceivedAmount != null || f?.PaidAmount != null ? "LEGACY_UNASSIGNED_TOTAL" : "UNKNOWN",
-        CollectibleAmount = p.Project?.ReceiptsIncludeVat == false ? p.AllocatedValue : p.AllocatedValue + p.TaxAmount
+        CollectibleAmount = p.UsesReceiptFinance || p.Project?.ReceiptsIncludeVat == false ? p.AllocatedValue : p.AllocatedValue + p.TaxAmount
     };
 }

@@ -8,10 +8,9 @@ public class SaveProjectFinancialDetailsCommandValidator : AbstractValidator<Sav
     {
         Include(new ProjectDossierMutationValidator());
 
-        RuleFor(x => x).Must(x => x.CostBreakdown != null || x.AccountsReceivable != null);
+        RuleFor(x => x.CostBreakdown).NotNull();
         When(x => x.CostBreakdown != null, () =>
         {
-            RuleFor(x => x.CostBreakdown!.ReportDate).NotNull();
             RuleFor(x => x.CostBreakdown!.Notes).MaximumLength(2000);
             RuleFor(x => x.CostBreakdown!.Items).NotNull().Must(items => items != null && items.All(i => i != null) && items.Select(i => i.Category).Distinct().Count() == items.Count);
             RuleForEach(x => x.CostBreakdown!.Items).NotNull().ChildRules(v =>
@@ -20,12 +19,5 @@ public class SaveProjectFinancialDetailsCommandValidator : AbstractValidator<Sav
                 v.RuleFor(x => x.Amount).ProjectAmount();
             });
         });
-        When(x => x.AccountsReceivable != null, () =>
-        {
-            RuleFor(x => x.AccountsReceivable!.ReportDate).NotNull();
-            RuleFor(x => x.AccountsReceivable!.Amount).ProjectAmount();
-            RuleFor(x => x.AccountsReceivable!.Notes).MaximumLength(2000);
-        });
-
     }
 }

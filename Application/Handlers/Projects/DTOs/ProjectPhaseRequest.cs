@@ -15,11 +15,7 @@ public class ProjectPhaseRequest
     public string? Status { get; set => field = Track(value?.Trim()); }
     public decimal? ContractValue { get; set => field = Track(value); }
     public decimal? TaxAmount { get; set => field = Track(value); }
-    public decimal? Revenue { get; set => field = Track(value); }
-    public decimal? ActualCost { get; set => field = Track(value); }
     public decimal? ReceivedAmount { get; set => field = Track(value); }
-    public decimal? PaidAmount { get; set => field = Track(value); }
-    public ProjectPhaseCashMonthRequest[]? MonthlyCash { get; set => field = Track(value); }
     public DateOnly? ActualStartDate { get; set => field = Track(value); }
     public DateOnly? ActualEndDate { get; set => field = Track(value); }
     public DateOnly? AcceptedDate { get; set => field = Track(value); }
@@ -30,10 +26,7 @@ public class ProjectPhaseRequest
     internal ProjectFinanceUpdateRequest? FinanceUpdate()
     {
         var r = new ProjectFinanceUpdateRequest { ExpectedProjectRevision = ExpectedProjectRevision, Notes = Notes };
-        if (Specifies(nameof(Revenue))) r.Revenue = Revenue;
-        if (Specifies(nameof(ActualCost))) r.ActualCost = ActualCost;
         if (Specifies(nameof(ReceivedAmount))) r.ReceivedAmount = ReceivedAmount;
-        if (Specifies(nameof(PaidAmount))) r.PaidAmount = PaidAmount;
         return r.ChangedFields.Length == 0 ? null : r;
     }
     internal void ApplyTo(ProjectPhase p)
@@ -57,18 +50,9 @@ internal class ProjectPhaseRequestValidator : AbstractValidator<ProjectPhaseRequ
         RuleFor(x => x.ExpectedProjectRevision).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Name).NotEmpty().ProjectText(200).When(x => creating || x.Specifies(nameof(x.Name)));
         RuleFor(x => x.Sequence).NotNull().GreaterThan(0).When(x => x.Specifies(nameof(x.Sequence)));
-        RuleFor(x => x.Status).NotEmpty().IsEnumName(typeof(ProjectPhaseStatus), true).When(x => x.Specifies(nameof(x.Status)));
+        RuleFor(x => x.Status).NotEmpty().Must(s => ProjectPhaseStatuses.Editable.Contains(s)).When(x => x.Specifies(nameof(x.Status)));
         RuleFor(x => x.ContractValue).ProjectAmount(); RuleFor(x => x.TaxAmount).ProjectAmount();
-        RuleFor(x => x.Revenue).ProjectAmount(); RuleFor(x => x.ActualCost).ProjectAmount();
-        RuleFor(x => x.ReceivedAmount).ProjectAmount(); RuleFor(x => x.PaidAmount).ProjectAmount();
-        RuleFor(x => x.MonthlyCash).NotNull().When(x => x.Specifies(nameof(x.MonthlyCash)));
-        RuleFor(x => x.MonthlyCash).Must(rows => rows == null || rows.All(row => row != null) &&
-            rows.Select(row => row.Month).Distinct().Count() == rows.Length)
-            .WithMessage(_ => Application.Common.Constants.MessageConstants.ProjectDossier.CashMonthDuplicate);
-        RuleForEach(x => x.MonthlyCash!).SetValidator(new ProjectPhaseCashMonthValidator()).When(x => x.MonthlyCash != null);
-        RuleFor(x => x).Must(x => !x.Specifies(nameof(x.MonthlyCash)) ||
-            !x.Specifies(nameof(x.ReceivedAmount)) && !x.Specifies(nameof(x.PaidAmount)))
-            .WithMessage(_ => Application.Common.Constants.MessageConstants.ProjectDossier.CashMonthTotalsReadOnly);
+        RuleFor(x => x.ReceivedAmount).ProjectAmount();
         RuleFor(x => x.Notes).ProjectText(2000);
     }
 }
@@ -77,9 +61,6 @@ internal class ProjectPhaseStateValidator : AbstractValidator<ProjectPhase>
     public ProjectPhaseStateValidator(DateOnly today)
     {
         RuleFor(x => x.ActualEndDate).GreaterThanOrEqualTo(x => x.ActualStartDate).When(x => x.ActualStartDate.HasValue && x.ActualEndDate.HasValue);
-        RuleFor(x => x.AcceptedDate).GreaterThanOrEqualTo(x => x.ActualEndDate ?? x.ActualStartDate).When(x => x.AcceptedDate.HasValue && (x.ActualEndDate.HasValue || x.ActualStartDate.HasValue));
-        RuleFor(x => x.ActualStartDate).LessThanOrEqualTo(today);
-        RuleFor(x => x.ActualEndDate).LessThanOrEqualTo(today);
         RuleFor(x => x.AcceptedDate).LessThanOrEqualTo(today);
     }
 }

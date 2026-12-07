@@ -16,8 +16,7 @@ public class ProjectFinanceUpdateValidator : AbstractValidator<ProjectFinanceUpd
     {
         Include(new ProjectDossierMutationValidator());
         RuleFor(x => x.PhaseId).InclusiveBetween(1UL, (ulong)long.MaxValue);
-        RuleFor(x => x.Revenue).ProjectAmount(); RuleFor(x => x.ActualCost).ProjectAmount();
-        RuleFor(x => x.ReceivedAmount).ProjectAmount(); RuleFor(x => x.PaidAmount).ProjectAmount();
+        RuleFor(x => x.ReceivedAmount).ProjectAmount();
         RuleFor(x => x.ChangedFields).NotEmpty(); RuleFor(x => x.Notes).MaximumLength(2000);
     }
 }

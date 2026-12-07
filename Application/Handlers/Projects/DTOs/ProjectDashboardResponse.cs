@@ -74,6 +74,10 @@ public class ProjectProgressTrendPointDto
 
 public class ProjectPortfolioFinancialOverviewDto
 {
+    public int LegacyFinancePhaseCount { get; set; }
+    public string RevenueBasis => LegacyFinancePhaseCount > 0 ? "NET_RECEIPT_WITH_LEGACY_REVENUE" : "NET_RECEIPT";
+    public string CostSource => "PROJECT_COST_BREAKDOWN";
+    public bool HasMonthlyCostSource => false;
     public int UnassignedPhaseCount { get; set; }
     public bool IsComplete { get; set; }
     public int MissingFinancialDataCount { get; set; }

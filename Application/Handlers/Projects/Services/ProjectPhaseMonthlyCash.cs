@@ -1,14 +1,11 @@
 using System.Globalization;
-using Application.Common.Constants;
 using Application.Handlers.Projects.DTOs;
 using Domain.Entities.Business;
 using Domain.Enums;
-using FluentValidation;
-using FluentValidation.Results;
 
 namespace Application.Handlers.Projects.Services;
 
-// Monthly observations reuse the append-only phase finance table. ReportDate is a month key,
+// Read-only legacy compatibility: monthly observations reuse the append-only phase finance table. ReportDate is a month key,
 // not an invented transaction date. Two null amounts are an internal removal observation.
 public static class ProjectPhaseMonthlyCash
 {
@@ -27,20 +24,4 @@ public static class ProjectPhaseMonthlyCash
         .Select(row => new ProjectPhaseCashMonthResponse(row.ReportDate.ToString("yyyy-MM", CultureInfo.InvariantCulture),
             row.ReceivedAmountCumulative, row.PaidCostCumulative, row.RecordedAt)).ToList();
 
-    public static void Validate(ProjectPhase phase, IReadOnlyList<ProjectPhaseCashMonthRequest> rows, DateOnly today)
-    {
-        var errors = new List<ValidationFailure>();
-        if (rows.Count > 0 && phase.ActualStartDate == null)
-            errors.Add(new(nameof(phase.ActualStartDate), MessageConstants.ProjectDossier.CashMonthStartRequired));
-        var first = phase.ActualStartDate.HasValue ? MonthStart(phase.ActualStartDate.Value) : (DateOnly?)null;
-        var last = MonthStart(phase.ActualEndDate ?? today);
-        if (last > MonthStart(today)) last = MonthStart(today);
-        for (var i = 0; i < rows.Count; i++)
-        {
-            if (!ProjectPhaseCashMonthRequest.TryMonth(rows[i].Month, out var month) ||
-                month > last || first.HasValue && month < first.Value)
-                errors.Add(new($"MonthlyCash[{i}].Month", MessageConstants.ProjectDossier.CashMonthOutsidePhase));
-        }
-        if (errors.Count > 0) throw new ValidationException(errors);
-    }
 }

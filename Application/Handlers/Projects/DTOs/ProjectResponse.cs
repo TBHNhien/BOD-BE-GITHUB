@@ -79,7 +79,7 @@ public class ProjectDetailResponse : ProjectResponse
     {
         var d = Fill(new ProjectDetailResponse(), p, date); d.Objective = p.Objective; d.BusinessValue = p.BusinessValue;
         d.PhaseCount = p.Phases.Count(x => !x.IsGeneralFinance); d.AcceptedPhaseCount = p.Phases.Count(x => !x.IsGeneralFinance && x.Status == ProjectPhaseStatus.ACCEPTED);
-        d.InProgressPhaseCount = p.Phases.Count(x => !x.IsGeneralFinance && x.Status == ProjectPhaseStatus.IN_PROGRESS);
+        d.InProgressPhaseCount = p.Phases.Count(x => !x.IsGeneralFinance && x.Status is ProjectPhaseStatus.IN_PROGRESS or ProjectPhaseStatus.UAT or ProjectPhaseStatus.PENDING_ACCEPTANCE or ProjectPhaseStatus.PARTIALLY_ACCEPTED);
         d.Products = p.ProjectProducts.Where(x => x.Product != null).Select(x => new ProjectProductResponse(x.ProductId, x.Product.Code, x.Product.Name, x.RelationType)).ToList();
         d.Partners = p.ProjectPartners.Where(x => x.Partner != null).Select(x => new ProjectPartnerResponse(x.PartnerId, x.Partner.Code, x.Partner.Name, x.RelationType, x.Notes)).ToList();
         d.Resources = ProjectDossierReader.Resources(p);
