@@ -36,6 +36,9 @@ public static class MonthlyMetricCatalog
         Money(MonthlyMetricSection.FINANCE, "cogsService"),
         Money(MonthlyMetricSection.FINANCE, "cogsOther"),
         Money(MonthlyMetricSection.FINANCE, "taxAmount"),
+        // Tổng toàn công ty nhập tay theo tháng (họp BOD 07/12/2026). Không cộng từ các mã thành phần ở trên.
+        Money(MonthlyMetricSection.FINANCE, "revenueTotal"),
+        Money(MonthlyMetricSection.FINANCE, "costTotal"),
 
         Balance(MonthlyMetricSection.BALANCE_SHEET, "currentAssets"),
         Balance(MonthlyMetricSection.BALANCE_SHEET, "nonCurrentAssets"),
