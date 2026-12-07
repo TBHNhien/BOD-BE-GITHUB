@@ -62,6 +62,7 @@ public static class ConfigureServices
         services.AddSingleton<IHelperService, HelperService>();
         services.AddSingleton<IStorageService, LocalStorageService>();
         services.AddSingleton<IStorageService, ProjectPrivateStorageService>();
+        services.AddSingleton<IStorageService, AccountingPrivateStorageService>();
         services.AddSingleton<IStorageService, ExternalStorageService>();
         services.AddSingleton<IStorageService, AzureBlobStorageService>();
         services.AddSingleton<IFileService, FileService>();
@@ -82,6 +83,8 @@ public static class ConfigureServices
         services.AddScoped<IProjectDossierRepository, ProjectDossierRepository>();
         services.AddScoped<ICompanyExpenseRepository, CompanyExpenseRepository>();
         services.AddScoped<ICompanyExpenseCategoryRepository, CompanyExpenseCategoryRepository>();
+        services.AddScoped<IAccountingDocumentCategoryRepository, AccountingDocumentCategoryRepository>();
+        services.AddScoped<IAccountingDocumentRepository, AccountingDocumentRepository>();
         services.AddScoped<IMonthlyMetricSheetRepository, MonthlyMetricSheetRepository>();
         services.AddScoped<IPlannedExpenseRepository, PlannedExpenseRepository>();
         services.AddScoped<IPaymentMilestoneRepository, PaymentMilestoneRepository>();
