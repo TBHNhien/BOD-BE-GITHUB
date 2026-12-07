@@ -1,5 +1,7 @@
 using Application.Common.Constants;
 using Application.Common.Models;
+using Application.Handlers.AccountingDocuments.DTOs;
+using Application.Handlers.AccountingDocuments.Queries.GetExecutiveAccountingDocuments;
 using Application.Handlers.Dashboard.DTOs;
 using Application.Handlers.Dashboard.Queries.GetExecutiveCustomerSegments;
 using Application.Handlers.Dashboard.Queries.GetExecutiveHrOverview;
@@ -70,6 +72,25 @@ public class DashboardEndpoint : IEndpoint
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
+        group.MapGet("/accounting-documents", GetExecutiveAccountingDocumentsAsync)
+            .RequireAuthorization(Permissions.Dashboard.ExecutiveRead)
+            .WithName("GetExecutiveAccountingDocuments")
+            .WithSummary("Get accounting documents grouped by category for executive dashboard")
+            .WithDescription("Returns accounting documents for the requested year (defaults to current year) grouped by category.")
+            .Produces<AppResponse<List<AccountingDocumentCategoryGroupResponse>>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+        group.MapGet("/accounting-documents/{id}/file", GetExecutiveAccountingDocumentFileAsync)
+            .RequireAuthorization(Permissions.Dashboard.ExecutiveRead)
+            .WithName("GetExecutiveAccountingDocumentFile")
+            .WithSummary("View or download an accounting document PDF from executive dashboard")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound);
+
         return endpoint;
     }
 
@@ -119,4 +140,22 @@ public class DashboardEndpoint : IEndpoint
         var result = await mediator.Send(query);
         return result.ToResult(context);
     }
+
+    private static async Task<IResult> GetExecutiveAccountingDocumentsAsync(
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken,
+        [FromQuery] int? year = null)
+    {
+        var result = await mediator.Send(new GetExecutiveAccountingDocumentsQuery(year), cancellationToken);
+        return result.ToResult(context);
+    }
+
+    private static Task<IResult> GetExecutiveAccountingDocumentFileAsync(
+        [FromRoute] ulong id,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken,
+        [FromQuery] bool download = false) =>
+        AccountingDocumentEndpoint.StreamPdfFileAsync(id, download, mediator, context, cancellationToken);
 }
