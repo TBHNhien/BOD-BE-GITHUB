@@ -33,8 +33,12 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
     }
     public static ProjectARResponse AR(Project p, DateOnly date)
     {
-        var ar = p.ARReports.Where(a => a.ReportDate <= date).OrderByDescending(a => a.ReportDate).ThenByDescending(a => a.RecordedAt).ThenByDescending(a => a.Id).FirstOrDefault();
-        return new(ar?.Amount, p.Currency, ar?.ReportDate, ar?.RecordedAt);
+        var phases = p.Phases.Where(ph => !ph.IsGeneralFinance).ToList();
+        var values = phases.Select(ph => ProjectFinancials.PhaseReceivable(ph, date)).ToList();
+        return new(ProjectFinancials.SumComplete(values), p.Currency, null, null)
+        {
+            Source = "PHASE_ROLLUP", KnownPhaseCount = values.Count(v => v.HasValue), ExpectedPhaseCount = phases.Count
+        };
     }
     public static object Resources(Project p)
     {
@@ -58,7 +62,7 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
     }
     public static object Cost(Project p, DateOnly date)
     {
-        var cost = p.CostBreakdowns.Where(c => c.ReportDate <= date).OrderByDescending(c => c.ReportDate).ThenByDescending(c => c.RecordedAt).ThenByDescending(c => c.Id).FirstOrDefault();
+        var cost = ProjectFinancials.LatestCost(p, date);
         var items = new Dictionary<string, decimal?>
         {
             ["PERSONNEL"] = cost?.Personnel,
@@ -76,7 +80,9 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
             currency = p.Currency,
             reportDate = cost?.ReportDate,
             recordedAt = cost?.RecordedAt,
-            phaseTotalCost = phaseCost,
+            source = "PROJECT_COST_BREAKDOWN",
+            projectTotalCost = phaseCost,
+            phaseTotalCost = (decimal?)null,
             totalBreakdown = total,
             knownSubtotal = items.Values.Where(x => x.HasValue).Sum(x => x!.Value),
             difference = total - phaseCost,
@@ -128,6 +134,8 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
                 ar = AR(x, date).Amount
             }).ToList();
         var warnings = new List<string>();
+        if (p.Phases.Any(ph => !ph.UsesReceiptFinance)) warnings.Add("LEGACY_PHASE_FINANCE_REQUIRES_REVIEW");
+        warnings.Add("MONTHLY_COST_AND_PAID_AMOUNT_UNAVAILABLE");
         if (p.Contract == null) warnings.Add("CONTRACT_MISSING");
         if (p.CustomerPartnerId == null) warnings.Add("CUSTOMER_MISSING");
         if (!finance.RecognizedRevenueCumulative.HasValue || !finance.ActualCostCumulative.HasValue) warnings.Add("FINANCE_INCOMPLETE");
@@ -156,7 +164,7 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
                 cumulativeProfit = cumulative?.RecognizedRevenueCumulative - cumulative?.ActualCostCumulative,
                 receivedAmount = f?.ReceivedAmountCumulative,
                 paidAmount = f?.PaidCostCumulative,
-                cashAllocationBasis = "REPORTED_MONTH",
+                cashAllocationBasis = "ACCEPTED_DATE_WITH_LEGACY_MONTHS",
                 finance = f == null ? null : ProjectFinanceResponse.From(f),
                 progressPercent = future ? null : progress?.ProgressPercent,
                 plannedProgressPercent = future ? null : progress?.PlannedProgressPercent,
@@ -166,7 +174,7 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
         var phases = p.Phases.Where(x => !x.IsGeneralFinance).OrderBy(x => x.Sequence).Select(phase =>
         {
             var f = ProjectFinancials.Phase(phase, date);
-            var total = ProjectFinancials.Collectible(p, phase.AllocatedValue, phase.TaxAmount);
+            var total = phase.UsesReceiptFinance ? phase.AllocatedValue : ProjectFinancials.Collectible(p, phase.AllocatedValue, phase.TaxAmount);
             var receipt = f?.ReceivedAmountCumulative;
             var remaining = total.HasValue && receipt.HasValue ? Math.Max(total.Value - receipt.Value, 0) : (decimal?)null;
             var paymentStatus = total is not > 0 || receipt == null ? "UNKNOWN" : receipt == 0 ? "NOT_RECEIVED" : receipt < total ? "PARTIAL" : "COLLECTED";
@@ -253,14 +261,17 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
             },
             finance = ProjectFinanceResponse.From(finance),
             monthlyFinance = monthly,
-            unassignedPhaseCount = p.Phases.Count(ph => !ph.ActualEndDate.HasValue),
-            monthlyAllocationBasis = "ACTUAL_END_DATE",
-            monthlyCashAllocationBasis = "REPORTED_MONTH",
-            unassignedLegacyCashPhaseCount = p.Phases.Count(ph => !ProjectPhaseMonthlyCash.HasSource(ph) &&
+            unassignedPhaseCount = p.Phases.Count(ph => !ProjectFinancials.AllocationDate(ph).HasValue),
+            receiptAmountBasis = "NET_EXCLUDING_TAX",
+            costSource = "PROJECT_COST_BREAKDOWN",
+            hasMonthlyCostSource = false,
+            monthlyAllocationBasis = "ACCEPTED_DATE_WITH_LEGACY_ACTUAL_END_DATE",
+            monthlyCashAllocationBasis = "ACCEPTED_DATE_WITH_LEGACY_MONTHS",
+            unassignedLegacyCashPhaseCount = p.Phases.Count(ph => !ph.UsesReceiptFinance && !ProjectPhaseMonthlyCash.HasSource(ph) &&
                 ProjectFinancials.Phase(ph, date) is { } legacy && (legacy.ReceivedAmountCumulative.HasValue || legacy.PaidCostCumulative.HasValue)),
             costBreakdown = Cost(p, date),
             accountsReceivable = AR(p, date),
-            cashCollection = ProjectFinancials.Collection(ProjectFinancials.Collectible(p, terms?.ContractValue, terms?.TaxAmount), finance.ReceivedAmountCumulative, p.Currency, p.ReceiptsIncludeVat),
+            cashCollection = ProjectFinancials.Collection(terms?.ContractValue, finance.ReceivedAmountCumulative, p.Currency, false),
             documents = p.Documents.Select(Document),
             phases,
             warnings

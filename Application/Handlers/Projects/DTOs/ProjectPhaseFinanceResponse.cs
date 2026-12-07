@@ -8,6 +8,7 @@ public record ProjectPhaseFinanceResponse(ulong Id, ulong PhaseId, decimal? Reve
     public long ProjectRevision { get; init; }
     public Guid? ChangeSetId { get; init; }
     public ProjectFinanceUpdateOrigin UpdateOrigin { get; init; }
+    public DateOnly? ReceiptDate { get; init; }
     public string? CashMonth { get; init; }
     public decimal? Profit => Revenue - ActualCost;
     public decimal? NetCashFlow => ReceivedAmount - PaidAmount;
@@ -15,6 +16,7 @@ public record ProjectPhaseFinanceResponse(ulong Id, ulong PhaseId, decimal? Reve
         new(f.Id, f.PhaseId, f.RecognizedRevenueCumulative, f.ActualCostCumulative, f.ReceivedAmountCumulative,
             f.PaidCostCumulative, f.Currency, f.RecordedAt, f.CreatedByUserId, f.Notes)
         {
+            ReceiptDate = f.ReceiptDate,
             ProjectRevision = f.ProjectRevision,
             ChangeSetId = f.ChangeSetId,
             UpdateOrigin = f.UpdateOrigin,

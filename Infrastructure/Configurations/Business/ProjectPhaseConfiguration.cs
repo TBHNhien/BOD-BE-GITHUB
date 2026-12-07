@@ -18,16 +18,15 @@ public class ProjectPhaseConfiguration : IEntityTypeConfiguration<ProjectPhase>
         {
             table.HasCheckConstraint("ck_project_phases_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_project_phases_status",
-                "status IN ('PLANNED', 'IN_PROGRESS', 'PENDING_ACCEPTANCE', 'ACCEPTED', 'ON_HOLD', 'CANCELLED')");
+                "status IN ('PLANNED', 'IN_PROGRESS', 'PENDING_ACCEPTANCE', 'ACCEPTED', 'ON_HOLD', 'CANCELLED', 'NOT_ACCEPTED', 'UAT', 'PARTIALLY_ACCEPTED')");
             table.HasCheckConstraint("ck_project_phases_values", "(allocated_value IS NULL OR (allocated_value >= 0 AND allocated_value <> 'NaN'::numeric)) AND (tax_amount IS NULL OR (tax_amount >= 0 AND tax_amount <> 'NaN'::numeric)) AND (expected_payment_amount IS NULL OR (expected_payment_amount >= 0 AND expected_payment_amount <> 'NaN'::numeric)) AND (planned_progress_percent IS NULL OR planned_progress_percent BETWEEN 0 AND 100)");
             table.HasCheckConstraint("ck_project_phases_sequence", "sequence > 0");
             table.HasCheckConstraint("ck_project_phases_progress_percent", "progress_percent BETWEEN 0 AND 100");
             table.HasCheckConstraint("ck_project_phases_planned_dates", "planned_start_date <= planned_end_date");
             table.HasCheckConstraint("ck_project_phases_actual_dates", "actual_start_date <= actual_end_date");
-            table.HasCheckConstraint("ck_project_phases_accepted_date",
-                "accepted_date >= COALESCE(actual_end_date, actual_start_date)");
         });
 
+        builder.Property(e => e.UsesReceiptFinance).HasDefaultValue(false);
         builder.Property(e => e.Code).HasMaxLength(100).IsRequired();
         builder.Property(e => e.Name).HasMaxLength(200).IsRequired();
         builder.Property(e => e.Description).HasMaxLength(2000);

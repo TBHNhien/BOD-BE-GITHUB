@@ -11,7 +11,7 @@ public class ProjectFinanceRollup(IProjectRepository projects, IProjectDossierRe
     {
         await projects.SaveChangesAsync(ct);
         var loaded = await dossier.LoadAsync(project.Id, false, ct);
-        if (loaded == null || !loaded.Phases.Any(p => p.Finances.Count > 0)) return;
+        if (loaded == null || !loaded.Phases.Any(p => p.Finances.Count > 0) && loaded.CostBreakdowns.Count == 0) return;
         var date = DateOnly.FromDateTime(clock.SeaNow);
         var snapshot = ProjectFinancials.Project(loaded, date);
         snapshot.RecordedAt = ToDatabaseTime(clock.UtcNow); snapshot.CreatedByUserId = currentUser.UserId!.Value;
