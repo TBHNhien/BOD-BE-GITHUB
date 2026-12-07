@@ -4,6 +4,7 @@ using Application.Handlers.SaasSubscriptions.DTOs;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
+using Domain.Enums;
 using Mapster;
 using MediatR;
 
@@ -36,12 +37,18 @@ public class CreateSaasSubscriptionCommandHandler(
 
             var subscription = new SaasSubscription { StartDate = request.StartDate };
             request.ApplyTo(subscription);
+            subscription.ListPrice = category?.Price;
+            if (!subscription.Mrr.HasValue && category?.Price is { } categoryPrice)
+                subscription.Mrr = category.BillingCycle.ToMonthlyAmount(categoryPrice);
+
             repository.Add(subscription);
             await repository.SaveChangesAsync(ct);
 
             var response = subscription.Adapt<SaasSubscriptionResponse>();
             response.SaasCategoryCode = category?.Code;
             response.SaasCategoryName = category?.Name;
+            response.SaasCategoryPrice = category?.Price;
+            response.SaasCategoryBillingCycle = category?.BillingCycle;
             return AppResponse<SaasSubscriptionResponse>.Success(response);
         }, cancellationToken: cancellationToken);
 }

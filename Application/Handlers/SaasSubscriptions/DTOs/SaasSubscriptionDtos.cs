@@ -15,7 +15,10 @@ public class SaasSubscriptionResponse
     public ulong? SaasCategoryId { get; set; }
     public string? SaasCategoryCode { get; set; }
     public string? SaasCategoryName { get; set; }
+    public decimal? SaasCategoryPrice { get; set; }
+    public SaasBillingCycle? SaasCategoryBillingCycle { get; set; }
     public SaasPlanTier? PlanTier { get; set; }
+    public decimal? ListPrice { get; set; }
     public decimal? Mrr { get; set; }
     public string Currency => "VND";
     public DateOnly StartDate { get; set; }
@@ -33,7 +36,10 @@ public class SaasSubscriptionResponse
         public void Register(TypeAdapterConfig config) =>
             config.NewConfig<SaasSubscription, SaasSubscriptionResponse>()
                 .Map(x => x.SaasCategoryCode, x => x.SaasCategory != null ? x.SaasCategory.Code : null)
-                .Map(x => x.SaasCategoryName, x => x.SaasCategory != null ? x.SaasCategory.Name : null);
+                .Map(x => x.SaasCategoryName, x => x.SaasCategory != null ? x.SaasCategory.Name : null)
+                .Map(x => x.SaasCategoryPrice, x => x.SaasCategory != null ? x.SaasCategory.Price : null)
+                .Map(x => x.SaasCategoryBillingCycle,
+                    x => x.SaasCategory != null ? (SaasBillingCycle?)x.SaasCategory.BillingCycle : null);
     }
 }
 
