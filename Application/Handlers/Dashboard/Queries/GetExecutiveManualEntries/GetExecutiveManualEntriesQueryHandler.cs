@@ -26,9 +26,7 @@ public class GetExecutiveManualEntriesQueryHandler(
             PaymentMilestones = await paymentMilestoneRepository.GetAllAsync<PaymentMilestoneResponse>(
                 orderBy: q => q.OrderBy(x => x.DueDate).ThenBy(x => x.Id),
                 asNoTracking: true, cancellationToken: cancellationToken),
-            Subscriptions = await subscriptionRepository.GetAllAsync<SaasSubscriptionResponse>(
-                orderBy: q => q.OrderByDescending(x => x.StartDate).ThenByDescending(x => x.Id),
-                asNoTracking: true, cancellationToken: cancellationToken)
+            Subscriptions = await subscriptionRepository.GetListForReportingAsync(_ => true, cancellationToken)
         });
     }
 }

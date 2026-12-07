@@ -2,6 +2,7 @@ using Application.Common.Constants;
 using Domain.Entities.Business;
 using Domain.Enums;
 using FluentValidation;
+using Mapster;
 
 namespace Application.Handlers.SaasSubscriptions.DTOs;
 
@@ -11,7 +12,10 @@ public class SaasSubscriptionResponse
     public ulong? ProductId { get; set; }
     public string ProductName { get; set; } = string.Empty;
     public string CustomerName { get; set; } = string.Empty;
-    public SaasPlanTier PlanTier { get; set; }
+    public ulong? SaasCategoryId { get; set; }
+    public string? SaasCategoryCode { get; set; }
+    public string? SaasCategoryName { get; set; }
+    public SaasPlanTier? PlanTier { get; set; }
     public decimal? Mrr { get; set; }
     public string Currency => "VND";
     public DateOnly StartDate { get; set; }
@@ -23,6 +27,14 @@ public class SaasSubscriptionResponse
     public DateTime? CreatedAt { get; set; }
     public ulong? LastModifierId { get; set; }
     public DateTime? LastModifiedAt { get; set; }
+
+    private class Mapping : IRegister
+    {
+        public void Register(TypeAdapterConfig config) =>
+            config.NewConfig<SaasSubscription, SaasSubscriptionResponse>()
+                .Map(x => x.SaasCategoryCode, x => x.SaasCategory != null ? x.SaasCategory.Code : null)
+                .Map(x => x.SaasCategoryName, x => x.SaasCategory != null ? x.SaasCategory.Name : null);
+    }
 }
 
 public class SaasSubscriptionWriteRequest
@@ -30,7 +42,8 @@ public class SaasSubscriptionWriteRequest
     public ulong? ProductId { get; set; }
     public string ProductName { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string CustomerName { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
-    public SaasPlanTier PlanTier { get; set; } = SaasPlanTier.STARTER;
+    public ulong? SaasCategoryId { get; set; }
+    public SaasPlanTier? PlanTier { get; set; }
     public decimal? Mrr { get; set; }
     public DateOnly StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
@@ -43,6 +56,7 @@ public class SaasSubscriptionWriteRequest
         subscription.ProductId = ProductId;
         subscription.ProductName = ProductName;
         subscription.CustomerName = CustomerName;
+        subscription.SaasCategoryId = SaasCategoryId;
         subscription.PlanTier = PlanTier;
         subscription.Mrr = Mrr;
         subscription.StartDate = StartDate;
@@ -64,6 +78,7 @@ internal class SaasSubscriptionWriteRequestValidator : AbstractValidator<SaasSub
         RuleFor(x => x.CustomerName).NotEmpty().MaximumLength(255)
             .Must(name => !name.Contains('\0'))
             .WithMessage(_ => MessageConstants.Validation.NoNullCharacters("CustomerName"));
+        RuleFor(x => x.SaasCategoryId).InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.PlanTier).IsInEnum();
         RuleFor(x => x.Mrr).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
         RuleFor(x => x.StartDate).Must(date => date.Year is >= 2000 and <= 2100)

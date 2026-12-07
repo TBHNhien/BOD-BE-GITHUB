@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Application.Common.Extensions;
 using Application.Handlers.PlannedExpenses.DTOs;
+using Application.Handlers.SaasSubscriptions.DTOs;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
 using Domain.Enums;
@@ -77,4 +78,15 @@ public class SaasSubscriptionRepository(IDbContextResolver dbContextResolver)
         GetDbContext().SaasSubscriptions
             .FromSql($"SELECT * FROM saas_subscriptions WHERE id = {checked((long)id)} AND deleted_at IS NULL FOR UPDATE")
             .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<List<SaasSubscriptionResponse>> GetListForReportingAsync(
+        Expression<Func<SaasSubscription, bool>> predicate, CancellationToken cancellationToken)
+    {
+        // Keep subscriptions whose category was deleted later, but never a deleted subscription.
+        using var scope = GetDbContext().DisableSoftDelete();
+        return await GetAllAsync<SaasSubscriptionResponse>(
+            predicate: predicate.AndAlso(x => x.DeletedAt == null),
+            orderBy: q => q.OrderByDescending(x => x.StartDate).ThenByDescending(x => x.Id),
+            asNoTracking: true, cancellationToken: cancellationToken);
+    }
 }

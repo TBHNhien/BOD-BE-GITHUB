@@ -4,13 +4,17 @@ using Application.Common.Models;
 using Application.Handlers.SaasSubscriptions.DTOs;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
+using Domain.Entities.Business;
 using Mapster;
 using MediatR;
 
 namespace Application.Handlers.SaasSubscriptions.Commands.UpdateSaasSubscription;
 
 public class UpdateSaasSubscriptionCommandHandler(
-    ISaasSubscriptionRepository repository, IProductRepository productRepository, IUnitOfWork unitOfWork)
+    ISaasSubscriptionRepository repository,
+    IProductRepository productRepository,
+    ISaasCategoryRepository saasCategoryRepository,
+    IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateSaasSubscriptionCommand, AppResponse<SaasSubscriptionResponse>>
 {
     public Task<AppResponse<SaasSubscriptionResponse>> Handle(
@@ -27,8 +31,31 @@ public class UpdateSaasSubscriptionCommandHandler(
                 !await productRepository.AnyAsync(x => x.Id == productId, ct))
                 return AppResponse<SaasSubscriptionResponse>.Fail("Product does not exist.");
 
+            SaasCategory? category = null;
+            if (request.SaasCategoryId is { } saasCategoryId)
+            {
+                if (saasCategoryId != subscription.SaasCategoryId)
+                {
+                    category = await saasCategoryRepository.FirstOrDefaultAsync(
+                        predicate: x => x.Id == saasCategoryId && x.IsActive,
+                        asNoTracking: true,
+                        cancellationToken: ct);
+                    if (category == null)
+                        return AppResponse<SaasSubscriptionResponse>.Fail("SaaS category does not exist or is inactive.");
+                }
+                else
+                {
+                    // Keep the existing category link even if the category was later deactivated or soft-deleted.
+                    category = await saasCategoryRepository.GetByIdIncludingDeletedAsync(saasCategoryId, ct);
+                }
+            }
+
             request.ApplyTo(subscription);
             await repository.SaveChangesAsync(ct);
-            return AppResponse<SaasSubscriptionResponse>.Success(subscription.Adapt<SaasSubscriptionResponse>());
+
+            var response = subscription.Adapt<SaasSubscriptionResponse>();
+            response.SaasCategoryCode = category?.Code;
+            response.SaasCategoryName = category?.Name;
+            return AppResponse<SaasSubscriptionResponse>.Success(response);
         }, cancellationToken: cancellationToken);
 }

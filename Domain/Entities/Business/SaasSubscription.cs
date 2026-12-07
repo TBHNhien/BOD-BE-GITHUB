@@ -11,7 +11,9 @@ public class SaasSubscription : DeletionAuditedEntity
     /// <summary>Product name as entered. Kept even when the product link is removed.</summary>
     public string ProductName { get; set; } = string.Empty;
     public string CustomerName { get; set; } = string.Empty;
-    public SaasPlanTier PlanTier { get; set; } = SaasPlanTier.STARTER;
+    public ulong? SaasCategoryId { get; set; }
+    public SaasCategory? SaasCategory { get; set; }
+    public SaasPlanTier? PlanTier { get; set; }
     /// <summary>Monthly recurring revenue in VND.</summary>
     public decimal? Mrr { get; set; }
     public required DateOnly StartDate { get; set; }

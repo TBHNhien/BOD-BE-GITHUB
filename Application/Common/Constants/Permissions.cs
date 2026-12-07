@@ -165,6 +165,15 @@ public static class Permissions
         public const string Delete = "PaymentMilestone.Delete";
     }
 
+    public static class SaasCategory
+    {
+        public const string Read = "SaasCategory.Read";
+        public const string ReadAll = "SaasCategory.ReadAll";
+        public const string Create = "SaasCategory.Create";
+        public const string Update = "SaasCategory.Update";
+        public const string Delete = "SaasCategory.Delete";
+    }
+
     public static class SaasSubscription
     {
         public const string ReadAll = "SaasSubscription.ReadAll";
@@ -297,6 +306,7 @@ public static class Permissions
                 "PlannedExpense" => ("Dự chi", "Planned expenses", 87),
                 "PaymentMilestone" => ("Lịch thu tiền", "Payment milestones", 88),
                 "SaasSubscription" => ("Thuê bao SaaS", "SaaS subscriptions", 89),
+                "SaasCategory" => ("Danh mục SaaS", "SaaS categories", 190),
                 "Industry" => ("Lĩnh vực", "Industries", 90),
                 "Partner" => ("Đối tác", "Partners", 100),
                 "Dashboard" => ("Tổng quan", "Dashboard", 110),
@@ -378,6 +388,12 @@ public static class Permissions
             Define(PaymentMilestone.Create, "Tạo đợt thu tiền", "Create payment milestone", "PaymentMilestone"),
             Define(PaymentMilestone.Update, "Cập nhật đợt thu tiền", "Update payment milestone", "PaymentMilestone"),
             Define(PaymentMilestone.Delete, "Xóa đợt thu tiền", "Delete payment milestone", "PaymentMilestone"),
+
+            Define(SaasCategory.Read, "Xem danh mục SaaS", "View SaaS category", "SaasCategory"),
+            Define(SaasCategory.ReadAll, "Xem danh sách danh mục SaaS", "View SaaS categories", "SaasCategory"),
+            Define(SaasCategory.Create, "Tạo danh mục SaaS", "Create SaaS category", "SaasCategory"),
+            Define(SaasCategory.Update, "Cập nhật danh mục SaaS", "Update SaaS category", "SaasCategory"),
+            Define(SaasCategory.Delete, "Xóa danh mục SaaS", "Delete SaaS category", "SaasCategory"),
 
             Define(SaasSubscription.ReadAll, "Xem thuê bao SaaS", "View SaaS subscriptions", "SaasSubscription"),
             Define(SaasSubscription.Create, "Tạo thuê bao SaaS", "Create SaaS subscription", "SaasSubscription"),

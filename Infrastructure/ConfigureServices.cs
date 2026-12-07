@@ -85,6 +85,7 @@ public static class ConfigureServices
         services.AddScoped<IMonthlyMetricSheetRepository, MonthlyMetricSheetRepository>();
         services.AddScoped<IPlannedExpenseRepository, PlannedExpenseRepository>();
         services.AddScoped<IPaymentMilestoneRepository, PaymentMilestoneRepository>();
+        services.AddScoped<ISaasCategoryRepository, SaasCategoryRepository>();
         services.AddScoped<ISaasSubscriptionRepository, SaasSubscriptionRepository>();
         services.AddScoped<IPartnerRepository, PartnerRepository>();
         services.AddScoped<IIndustryRepository, IndustryRepository>();
