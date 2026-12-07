@@ -51,31 +51,18 @@ public static class MonthlyMetricCatalog
         Balance(MonthlyMetricSection.CASH_FUND, "cashOnHand"),
         new("operatingReserveMonths", MonthlyMetricSection.CASH_FUND, MonthlyMetricKind.Stock, 0m, 999m),
 
-        new("trainingHours", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Flow, 0m, 1_000_000m),
-        new("mandatoryTrainingPercent", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Ratio, 0m, 100m),
-        new("enps", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Ratio, -100m, 100m),
+        // Giờ đào tạo, % đào tạo bắt buộc, eNPS và kế hoạch tuyển (HIRING_PLAN) đã bỏ 07/12/2026: không màn nào hiển thị.
         new("headcount", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("hires", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Flow, 0m, 100_000m),
         new("leavers", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Flow, 0m, 100_000m),
-        new("tenureUnder1", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("tenureFrom1To2", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("tenureOver2", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        // 4 mốc thâm niên liên tục theo họp BOD 04/12/2026 (3 mốc cũ ở trên giữ để đọc dữ liệu cũ).
+        // 4 mốc thâm niên theo họp BOD 04/12/2026. Mốc cũ và số theo phòng ban đã bỏ; số đã lưu vẫn đọc được vì đọc không qua danh mục.
         new("tenureUnder3Months", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("tenure3To6Months", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("tenure6To12Months", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("tenureOver1Year", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("deptKD", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("deptSP", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("deptCN", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("deptTK", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("deptVH", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("deptTC", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("levelExecutive", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("levelManager", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("levelStaff", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-
-        new("plannedHires", MonthlyMetricSection.HIRING_PLAN, MonthlyMetricKind.Flow, 0m, 100_000m),
 
         Money(MonthlyMetricSection.PERSONNEL_COST, "baseSalary"),
         Money(MonthlyMetricSection.PERSONNEL_COST, "bonusAllowance"),
