@@ -105,19 +105,22 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
             var f = await ApplyFinanceAsync(p, phase, r, token);
             return (f.Id, "RECORDED", new { phaseId = phase.Id });
         }, ct);
-    public async Task<ProjectPhaseFinance> ApplyFinanceAsync(Project p, ProjectPhase phase, ProjectFinanceUpdateRequest r, CancellationToken ct)
+    public async Task<ProjectPhaseFinance> ApplyFinanceAsync(Project p, ProjectPhase phase, ProjectFinanceUpdateRequest r, CancellationToken ct, bool monthlyCashWrite = false)
     {
         await RequirePermissionAsync(Permissions.Project.FinanceUpdate);
         r.ProjectId = p.Id; r.PhaseId = phase.Id;
-        await new ProjectFinanceUpdateValidator().ValidateAndThrowAsync(r, ct); CheckReportDate(r.ReportDate);
+        await new ProjectFinanceUpdateValidator().ValidateAndThrowAsync(r, ct);
+        if (!monthlyCashWrite && ProjectPhaseMonthlyCash.HasSource(phase) &&
+            (r.Specifies(nameof(r.ReceivedAmount)) || r.Specifies(nameof(r.PaidAmount))))
+            throw Invalid(MessageConstants.ProjectDossier.CashMonthTotalsReadOnly);
         var actor = await ActorAsync(ct);
-        var previous = ProjectFinancials.Phase(phase, r.ReportDate!.Value);
+        var previous = ProjectFinancials.Phase(phase, Today);
         var f = new ProjectPhaseFinance
         {
             ProjectId = p.Id,
             PhaseId = phase.Id,
             Currency = p.Currency,
-            ReportDate = r.ReportDate.Value,
+            ReportDate = Today,
             RecordedAt = Now,
             CreatedByUserId = actor,
             LastManualUpdatedAt = Now,
@@ -126,16 +129,12 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
             ChangeSetId = operation.ChangeSetId,
             UpdateOrigin = ProjectFinanceUpdateOrigin.MANUAL,
             Notes = r.Notes,
-            ChangedFields = r.ChangedFields
+            ChangedFields = ProjectFinancials.Metrics.Keys.ToArray()
         };
+        // Store an automatic snapshot using the existing schema. These are replacements, never deltas.
+        foreach (var (name, get) in ProjectFinancials.Metrics) ProjectFinancials.Set(f, name, previous == null ? null : get(previous));
         foreach (var name in r.ChangedFields)
-        {
-            var value = (decimal?)typeof(ProjectFinanceUpdateRequest).GetProperty(name)!.GetValue(r);
-            if (previous != null && name is not (nameof(f.BudgetCost) or nameof(f.EstimatedRemainingCost)) &&
-                value < ProjectFinancials.Metrics[name](previous) && string.IsNullOrWhiteSpace(r.Notes))
-                throw Invalid(MessageConstants.ProjectDossier.CorrectionReasonRequired);
-            ProjectFinancials.Set(f, name, value);
-        }
+            ProjectFinancials.Set(f, ProjectFinanceUpdateRequest.StorageFields[name], (decimal?)typeof(ProjectFinanceUpdateRequest).GetProperty(name)!.GetValue(r));
         phase.Finances.Add(f);
         await rollup.RefreshAsync(p, ct);
         await dossier.SaveAsync(ct);
