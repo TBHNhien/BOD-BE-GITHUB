@@ -788,29 +788,38 @@ public class ExecutiveDashboardService(
 
         ResolvedPeriod? period = hasPeriodFilter ? ResolvePeriod(filter) : null;
 
-        // 1. Project segment: distinct customer/partner IDs across non-cancelled projects
+        // 1. Project segment: distinct non-digital-transformation customer/partner IDs across non-cancelled projects
         var projectsQuery = context.Projects
             .AsNoTracking()
             .Where(p => p.DeletedAt == null && p.Status != nameof(ProjectStatus.CANCELLED));
 
         if (period != null)
-            projectsQuery = projectsQuery.Where(p => p.StartDate <= period.ToDate);
+            projectsQuery = projectsQuery.Where(p => p.StartDate == null || p.StartDate <= period.ToDate);
 
         var projectInfo = await projectsQuery
-            .Select(p => new { p.Id, p.CustomerPartnerId })
+            .Select(p => new
+            {
+                p.Id,
+                p.CustomerPartnerId,
+                IsDigitalTransformation = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null && p.CustomerPartner.IsDigitalTransformation,
+                ProvinceId = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null ? p.CustomerPartner.ProvinceId : null
+            })
             .ToListAsync(cancellationToken);
 
-        var projectIds = projectInfo.Select(p => p.Id).ToList();
-        var projectCustomerIds = projectInfo
+        var regularProjectInfo = projectInfo.Where(p => !p.IsDigitalTransformation).ToList();
+        var regularProjectIds = regularProjectInfo.Select(p => p.Id).ToList();
+        var projectCustomerIds = regularProjectInfo
             .Where(p => p.CustomerPartnerId.HasValue)
             .Select(p => p.CustomerPartnerId!.Value)
             .ToHashSet();
 
-        if (projectIds.Count > 0)
+        if (regularProjectIds.Count > 0)
         {
             var linkedPartnerIds = await context.ProjectPartners
                 .AsNoTracking()
-                .Where(pp => projectIds.Contains(pp.ProjectId) && pp.Partner.DeletedAt == null)
+                .Where(pp => regularProjectIds.Contains(pp.ProjectId)
+                             && pp.Partner.DeletedAt == null
+                             && !pp.Partner.IsDigitalTransformation)
                 .Select(pp => pp.PartnerId)
                 .Distinct()
                 .ToListAsync(cancellationToken);
@@ -843,22 +852,12 @@ public class ExecutiveDashboardService(
             .Distinct()
             .Count();
 
-        // 3. Digital Transformation segment: distinct provinces with positive revenue
-        var dtQuery = context.DigitalTransformationRevenues
-            .AsNoTracking()
-            .Where(r => r.DeletedAt == null && r.Revenue > 0m);
-
-        if (period != null)
-        {
-            var fromMonth = new DateOnly(period.FromDate.Year, period.FromDate.Month, 1);
-            var toMonth = new DateOnly(period.ToDate.Year, period.ToDate.Month, 1);
-            dtQuery = dtQuery.Where(r => r.PeriodStart >= fromMonth && r.PeriodStart <= toMonth);
-        }
-
-        var digitalTransformationCount = await dtQuery
-            .Select(r => r.ProvinceId)
+        // 3. Digital Transformation segment: distinct provinces across non-cancelled DT projects
+        var digitalTransformationCount = projectInfo
+            .Where(p => p.IsDigitalTransformation && p.ProvinceId.HasValue)
+            .Select(p => p.ProvinceId!.Value)
             .Distinct()
-            .CountAsync(cancellationToken);
+            .Count();
 
         var totalCount = projectCount + saasCount + digitalTransformationCount;
 

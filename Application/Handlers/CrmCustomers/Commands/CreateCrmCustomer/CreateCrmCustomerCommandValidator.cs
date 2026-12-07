@@ -10,7 +10,16 @@ public class CreateCrmCustomerCommandValidator : AbstractValidator<CreateCrmCust
         RuleFor(x => x.Name)
             .NotEmpty()
             .MaximumLength(200)
-            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Name"));
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Name"))
+            .When(x => !x.IsDigitalTransformation);
+
+        RuleFor(x => x.ProvinceId)
+            .NotNull().WithMessage(_ => MessageConstants.Partner.DigitalTransformationProvinceRequired)
+            .When(x => x.IsDigitalTransformation);
+
+        RuleFor(x => x.ProvinceId)
+            .GreaterThan(0UL).WithMessage(_ => MessageConstants.Common.InvalidValue)
+            .When(x => x.ProvinceId.HasValue);
 
         RuleFor(x => x.PartnerType)
             .MaximumLength(50)

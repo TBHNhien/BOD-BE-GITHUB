@@ -13,6 +13,8 @@ public class GetCrmCustomerPortfolioQuery : IRequest<AppResponse<CrmCustomerPort
     public ulong? OwnerUserId { get; set; }
     public string? Status { get; set; }
     public bool? IsCustomer { get; set; }
+    public bool? IsDigitalTransformation { get; set; }
+    public ulong? ProvinceId { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = AppConstants.DefaultPageSize;
 }

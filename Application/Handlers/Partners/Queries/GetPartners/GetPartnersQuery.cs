@@ -10,6 +10,8 @@ public class GetPartnersQuery : PaginationRequest, IRequest<AppResponse<IPaginat
     public string? Q { get; set => field = value?.Trim(); }
     public string? PartnerType { get; set => field = value?.Trim(); }
     public string? Status { get; set => field = value?.Trim(); }
+    public bool? IsDigitalTransformation { get; set; }
+    public ulong? ProvinceId { get; set; }
     public ulong? ProductId { get; set; }
     public ulong? ProjectId { get; set; }
     public string SortBy { get; set => field = value.Trim().ToLowerInvariant(); } = "updatedat";
