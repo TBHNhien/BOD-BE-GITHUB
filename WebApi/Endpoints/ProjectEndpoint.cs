@@ -82,7 +82,7 @@ public partial class ProjectEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Project.Create)
             .WithName("Project.Create")
             .WithSummary("Create a project with its configuration")
-            .WithDescription("The server generates the code from the name (up to 10 characters).")
+            .WithDescription("Supply a project code manually (required, up to 100 characters; surrounding whitespace is trimmed). Codes must be unique, including soft-deleted projects. The code stays fixed after creation.")
             .Accepts<CreateProjectCommand>("application/json")
             .Produces<AppResponse<CreateProjectResponse>>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
