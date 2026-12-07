@@ -12,7 +12,7 @@ public class CreateProjectPhaseCommandHandler(ProjectDossierService service, IPr
     {
         var result = await service.SavePhaseAsync(r.ProjectId, null, r, ct);
         var response = (await projects.GetPhaseResponseAsync(r.ProjectId, result.Id, ct))!;
-        return AppResponse<ProjectPhaseResponse>.Success(response with { ProjectRevision = result.ProjectRevision },
+        return AppResponse<ProjectPhaseResponse>.Success(response with { ProjectRevision = result.ProjectRevision, ContractValueCheck = result.Details as ProjectPhaseContractValueCheckResponse },
             statusCode: System.Net.HttpStatusCode.Created);
     }
 }

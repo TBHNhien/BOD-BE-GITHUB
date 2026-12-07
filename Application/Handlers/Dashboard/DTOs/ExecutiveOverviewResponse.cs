@@ -52,7 +52,7 @@ public class ProfitMarginDto
 
 public class FinancialTrendPointDto
 {
-    public bool IsCumulative { get; set; } = true;
+    public bool IsCumulative { get; set; } = false;
     public string Label { get; set; } = string.Empty; // e.g. "T1", "T2", ...
     public decimal? Revenue { get; set; }
     public decimal? Cost { get; set; }

@@ -20,7 +20,9 @@ public record ProjectFinanceSummaryResponse(decimal? ContractRevenue, decimal? B
     public decimal? NetCashFlow => ReceivedAmountCumulative - PaidCostCumulative;
     public decimal? ProfitMarginPercent => RecognizedRevenueCumulative > 0 ? ActualPnL / RecognizedRevenueCumulative * 100 : null;
     public decimal? BudgetUsagePercent => BudgetCost > 0 ? ActualCostCumulative / BudgetCost * 100 : null;
-    public bool IsComplete => RecognizedRevenueCumulative.HasValue && ActualCostCumulative.HasValue && ReceivedAmountCumulative.HasValue && PaidCostCumulative.HasValue;
+    public bool IsComplete => RecognizedRevenueCumulative.HasValue && ActualCostCumulative.HasValue && ReceivedAmountCumulative.HasValue && PaidCostCumulative.HasValue &&
+        new[] { "recognizedRevenueCumulative", "actualCostCumulative", "receivedAmountCumulative", "paidCostCumulative" }
+            .All(key => !ExpectedPhaseCounts.TryGetValue(key, out var expected) || KnownPhaseCounts.GetValueOrDefault(key) == expected);
 }
 public record ProjectFinanceResponse(ulong? Id, ulong ProjectId, decimal? ContractRevenue, decimal? BudgetCost,
     decimal? ActualCostCumulative, decimal? EstimatedRemainingCost, decimal? ForecastPnL, string Currency,

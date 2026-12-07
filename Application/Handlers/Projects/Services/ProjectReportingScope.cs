@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Domain.Entities.Business;
+using Domain.Enums;
 namespace Application.Handlers.Projects.Services;
 
 public static class ProjectReportingScope
@@ -7,13 +8,18 @@ public static class ProjectReportingScope
     public static Expression<Func<Project, bool>> InPeriod(DateOnly? from, DateOnly? to) => p =>
         ((to == null || (p.ActualStartDate ?? p.StartDate) == null || (p.ActualStartDate ?? p.StartDate) <= to) &&
          (from == null || p.ActualEndDate == null || p.ActualEndDate >= from || p.Status == "IN_PROGRESS" || p.Status == "ON_HOLD")) ||
-        p.Phases.Any(phase => phase.Finances.Any(f => (from == null || f.ReportDate >= from) && (to == null || f.ReportDate <= to))) ||
+        p.Phases.Any(phase => phase.ActualEndDate.HasValue && (from == null || phase.ActualEndDate >= from) && (to == null || phase.ActualEndDate <= to) && phase.Finances.Any()) ||
+        p.Phases.Any(phase => phase.Finances.Any(f => f.UpdateOrigin == ProjectFinanceUpdateOrigin.MONTHLY_CASH &&
+            (from == null || f.ReportDate.Year > from.Value.Year || f.ReportDate.Year == from.Value.Year && f.ReportDate.Month >= from.Value.Month) &&
+            (to == null || f.ReportDate.Year < to.Value.Year || f.ReportDate.Year == to.Value.Year && f.ReportDate.Month <= to.Value.Month))) ||
         p.ARReports.Any(f => (from == null || f.ReportDate >= from) && (to == null || f.ReportDate <= to)) ||
         p.CostBreakdowns.Any(f => (from == null || f.ReportDate >= from) && (to == null || f.ReportDate <= to)) ||
         (p.Contract != null && p.Contract.ValueReports.Any(f => (from == null || f.ReportDate >= from) && (to == null || f.ReportDate <= to)));
     public static bool Contains(Project p, DateOnly from, DateOnly to) =>
         (((p.ActualStartDate ?? p.StartDate) == null || (p.ActualStartDate ?? p.StartDate) <= to) && (p.ActualEndDate == null || p.ActualEndDate >= from || p.Status is "IN_PROGRESS" or "ON_HOLD")) ||
-        p.Phases.Any(phase => phase.Finances.Any(f => f.ReportDate >= from && f.ReportDate <= to)) ||
+        p.Phases.Any(phase => phase.ActualEndDate.HasValue && phase.ActualEndDate >= from && phase.ActualEndDate <= to && phase.Finances.Any()) ||
+        p.Phases.Any(phase => phase.Finances.Any(f => f.UpdateOrigin == ProjectFinanceUpdateOrigin.MONTHLY_CASH &&
+            f.ReportDate >= new DateOnly(from.Year, from.Month, 1) && f.ReportDate <= to)) ||
         p.ARReports.Any(f => f.ReportDate >= from && f.ReportDate <= to) ||
         p.CostBreakdowns.Any(f => f.ReportDate >= from && f.ReportDate <= to) ||
         (p.Contract?.ValueReports.Any(f => f.ReportDate >= from && f.ReportDate <= to) ?? false);

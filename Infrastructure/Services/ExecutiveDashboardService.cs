@@ -723,20 +723,24 @@ public class ExecutiveDashboardService(
                 .Where(p => ProjectReportingScope.Contains(p, new DateOnly(year, 1, 1), new DateOnly(year, month, DateTime.DaysInMonth(year, month))))
                 .ToList();
 
-            decimal? mRev = 0;
-            decimal? mCost = 0;
-            decimal? mPnl = 0;
+            decimal? mRev = null;
+            decimal? mCost = null;
+            decimal? mPnl = null;
 
             foreach (var p in monthProjects)
             {
-                var latestFinance = GetFinanceAsOf(p, new DateOnly(year, month, DateTime.DaysInMonth(year, month)));
+                var monthStart=new DateOnly(year,month,1);
+                if(period.FromDate>monthStart) monthStart=period.FromDate;
+                var monthEnd=new DateOnly(year,month,DateTime.DaysInMonth(year,month));
+                if(period.ToDate<monthEnd) monthEnd=period.ToDate;
+                var latestFinance = ProjectFinancials.ProjectForPeriod(p,monthStart,monthEnd);
                 if (latestFinance != null)
                 {
                     // Dự án chưa nhập tài chính được bỏ qua, không làm trống cả tháng.
                     var (pRev, pCost, pPnl) = CalculateProjectFinancials(latestFinance);
-                    mRev += pRev ?? 0;
-                    mCost += pCost ?? 0;
-                    mPnl += pPnl ?? 0;
+                    if (pRev.HasValue) mRev = (mRev ?? 0) + pRev;
+                    if (pCost.HasValue) mCost = (mCost ?? 0) + pCost;
+                    if (pPnl.HasValue) mPnl = (mPnl ?? 0) + pPnl;
                 }
             }
 
