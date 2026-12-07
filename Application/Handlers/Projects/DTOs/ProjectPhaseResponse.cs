@@ -12,6 +12,8 @@ public record ProjectPhaseResponse(ulong Id, ulong ProjectId, string Code, strin
     public bool IsGeneralFinance { get; init; }
     public decimal? CollectibleAmount { get; init; }
     public decimal? Profit => Revenue - ActualCost;
+    // Phase-only management metric; independent of the manually reported Project AR.
+    public decimal? PhaseReceivableAmount => ContractValue - Revenue;
     public bool IsAssignedToMonth => ActualEndDate.HasValue;
     public IReadOnlyList<ProjectPhaseCashMonthResponse> MonthlyCash { get; init; } = [];
     public string CashSource { get; init; } = "UNKNOWN";

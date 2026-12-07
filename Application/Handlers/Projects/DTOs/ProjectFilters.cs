@@ -26,6 +26,8 @@ public class ProjectFilters
     public string? ScheduleStatus { get; set => field = value?.Trim(); }
     public ulong? ManagerUserId { get; set; }
     public ulong? CustomerPartnerId { get; set; }
+    public bool? IsDigitalTransformation { get; set; }
+    public ulong? ProvinceId { get; set; }
     public ulong? IndustryId { get; set; }
     public DateOnly? FromDate { get; set; }
     public DateOnly? ToDate { get; set; }
@@ -43,6 +45,10 @@ public class ProjectFilters
             (ScheduleStatus == null || p.ScheduleStatus == ScheduleStatus) &&
             (ManagerUserId == null || p.ManagerUserId == ManagerUserId) &&
             (CustomerPartnerId == null || p.CustomerPartnerId == CustomerPartnerId) &&
+            (IsDigitalTransformation == null || (IsDigitalTransformation.Value
+                ? p.CustomerPartner != null && p.CustomerPartner.IsDigitalTransformation
+                : p.CustomerPartner == null || !p.CustomerPartner.IsDigitalTransformation)) &&
+            (ProvinceId == null || (p.CustomerPartner != null && p.CustomerPartner.ProvinceId == ProvinceId)) &&
             (IndustryId == null || p.ProjectIndustries.Any(link => link.IndustryId == IndustryId && link.Industry.DeletedAt == null)) &&
             ((MinContractValue == null && MaxContractValue == null) ||
              (p.Contract != null &&
@@ -64,6 +70,8 @@ internal class ProjectFiltersValidator : AbstractValidator<ProjectFilters>
             .When(x => x.ManagerUserId.HasValue);
         RuleFor(x => x.CustomerPartnerId).InclusiveBetween(1UL, (ulong)long.MaxValue)
             .When(x => x.CustomerPartnerId.HasValue);
+        RuleFor(x => x.ProvinceId).InclusiveBetween(1UL, (ulong)long.MaxValue)
+            .When(x => x.ProvinceId.HasValue);
         RuleFor(x => x.IndustryId).InclusiveBetween(1UL, (ulong)long.MaxValue)
             .When(x => x.IndustryId.HasValue);
         RuleFor(x => x.ToDate).GreaterThanOrEqualTo(x => x.FromDate)

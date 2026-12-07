@@ -29,10 +29,5 @@ public class DigitalTransformationRevenueConfiguration : IEntityTypeConfiguratio
 
         builder.HasIndex(e => e.PeriodStart);
         builder.HasIndex(e => e.ProvinceId);
-
-        builder.HasOne(e => e.Province)
-            .WithMany()
-            .HasForeignKey(e => e.ProvinceId)
-            .OnDelete(DeleteBehavior.Restrict);
     }
 }

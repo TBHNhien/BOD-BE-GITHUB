@@ -699,6 +699,24 @@ public static class MessageConstants
         public static string CreatedSuccessfully => L.Get("Partner_CreatedSuccessfully");
         public static string UpdatedSuccessfully => L.Get("Partner_UpdatedSuccessfully");
         public static string DeletedSuccessfully => L.Get("Partner_DeletedSuccessfully");
+        public static string ProvinceNotFound => L.Get("Partner_ProvinceNotFound");
+        public static string DigitalTransformationProvinceRequired => L.Get("Partner_DigitalTransformationProvinceRequired");
+        public static string DigitalTransformationProvinceAlreadyExists => L.Get("Partner_DigitalTransformationProvinceAlreadyExists");
+    }
+
+    public static class SaasCategory
+    {
+        public static string NotFoundOrInactive => L.Get("SaasCategory_NotFoundOrInactive");
+    }
+
+    public static class DigitalTransformation
+    {
+        public static string InvalidProvinceId => L.Get("DigitalTransformation_InvalidProvinceId");
+        public static string ConflictingPeriodFilters => L.Get("DigitalTransformation_ConflictingPeriodFilters");
+        public static string FromAfterTo => L.Get("DigitalTransformation_FromAfterTo");
+        public static string InvalidYear => L.Get("DigitalTransformation_InvalidYear");
+        public static string InvalidQuarter => L.Get("DigitalTransformation_InvalidQuarter");
+        public static string YearRequiredForQuarter => L.Get("DigitalTransformation_YearRequiredForQuarter");
     }
 
     public static class Product

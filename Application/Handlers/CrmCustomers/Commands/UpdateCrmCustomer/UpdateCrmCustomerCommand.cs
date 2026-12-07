@@ -18,6 +18,8 @@ public class UpdateCrmCustomerCommand : IRequest<AppResponse>
     public string? Address { get; set; }
     public string? Notes { get; set; }
     public string Status { get; set; } = "ACTIVE";
+    public bool IsDigitalTransformation { get; set; }
+    public ulong? ProvinceId { get; set; }
     public DateOnly? OnboardedDate { get; set; }
     public ulong? IndustryId { get; set; }
     public ulong? OwnerUserId { get; set; }

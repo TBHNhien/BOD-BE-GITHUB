@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -10,6 +11,7 @@ namespace Application.Handlers.CrmCustomers.Commands.UpdateCrmCustomer;
 public class UpdateCrmCustomerCommandHandler(
     IPartnerRepository partnerRepository,
     IIndustryRepository industryRepository,
+    IVietnamProvinceRepository provinceRepository,
     IUserRepository userRepository,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<UpdateCrmCustomerCommand, AppResponse>
@@ -24,23 +26,49 @@ public class UpdateCrmCustomerCommandHandler(
                 cancellationToken: ct);
 
             if (customer == null)
-                return AppResponse.Fail("Không tìm thấy khách hàng CRM.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(MessageConstants.Partner.NotFound, statusCode: HttpStatusCode.NotFound);
+
+            var resolvedName = request.Name.Trim();
+            if (request.ProvinceId.HasValue)
+            {
+                var province = await provinceRepository.FirstOrDefaultAsync(
+                    predicate: x => x.Id == request.ProvinceId.Value,
+                    asNoTracking: true,
+                    cancellationToken: ct);
+                if (province == null)
+                    return AppResponse.Fail(MessageConstants.Partner.ProvinceNotFound, statusCode: HttpStatusCode.BadRequest);
+
+                if (request.IsDigitalTransformation)
+                {
+                    var duplicateProvince = await partnerRepository.AnyAsync(
+                        x => x.Id != request.Id && x.IsDigitalTransformation && x.ProvinceId == request.ProvinceId.Value,
+                        ct);
+                    if (duplicateProvince)
+                        return AppResponse.Fail(MessageConstants.Partner.DigitalTransformationProvinceAlreadyExists, statusCode: HttpStatusCode.Conflict);
+
+                    resolvedName = province.Name;
+                }
+            }
+            else if (request.IsDigitalTransformation)
+            {
+                return AppResponse.Fail(MessageConstants.Partner.DigitalTransformationProvinceRequired, statusCode: HttpStatusCode.BadRequest);
+            }
 
             if (request.IndustryId.HasValue &&
                 request.IndustryId != customer.IndustryId &&
                 !await industryRepository.AnyAsync(x => x.Id == request.IndustryId.Value, ct))
             {
-                return AppResponse.Fail("Lĩnh vực (IndustryId) không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+                return AppResponse.Fail(MessageConstants.Industry.NotFound, statusCode: HttpStatusCode.BadRequest);
             }
 
             if (request.OwnerUserId.HasValue &&
                 request.OwnerUserId != customer.OwnerUserId &&
                 !await userRepository.AnyAsync(x => x.Id == request.OwnerUserId.Value, ct))
             {
-                return AppResponse.Fail("Nhân sự phụ trách (OwnerUserId) không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+                return AppResponse.Fail(MessageConstants.User.NotFound, statusCode: HttpStatusCode.BadRequest);
             }
 
-            customer.Name = request.Name.Trim();
+            customer.Name = resolvedName;
             if (!string.IsNullOrWhiteSpace(request.PartnerType))
                 customer.PartnerType = request.PartnerType.Trim().ToUpperInvariant();
             customer.TaxCode = TrimOptional(request.TaxCode);
@@ -50,6 +78,8 @@ public class UpdateCrmCustomerCommandHandler(
             customer.Address = TrimOptional(request.Address);
             customer.Notes = TrimOptional(request.Notes);
             customer.Status = request.Status.Trim().ToUpperInvariant();
+            customer.IsDigitalTransformation = request.IsDigitalTransformation;
+            customer.ProvinceId = request.ProvinceId;
             customer.OnboardedDate = request.OnboardedDate;
             customer.IndustryId = request.IndustryId;
             customer.OwnerUserId = request.OwnerUserId;

@@ -3,17 +3,21 @@ using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Handlers.DigitalTransformationRevenues.Common;
 using Application.Handlers.DigitalTransformationRevenues.DTOs;
+using Application.Handlers.DigitalTransformationRevenues.Queries.GetDigitalTransformationRevenueSummary;
+using Application.Handlers.Projects.Services;
 using Application.Interfaces.Repositories.Business;
+using Application.Interfaces.Services;
 using Domain.Entities.Business;
 using MediatR;
 
 namespace Application.Handlers.DigitalTransformationRevenues.Queries.GetDigitalTransformationRevenues;
 
 public class GetDigitalTransformationRevenuesQueryHandler(
-    IDigitalTransformationRevenueRepository revenueRepository)
-    : IRequestHandler<GetDigitalTransformationRevenuesQuery, AppResponse<List<DigitalTransformationRevenueResponse>>>
+    IProjectRepository projectRepository,
+    IDateTimeService dateTimeService)
+    : IRequestHandler<GetDigitalTransformationRevenuesQuery, AppResponse<List<DigitalTransformationProjectItemDto>>>
 {
-    public async Task<AppResponse<List<DigitalTransformationRevenueResponse>>> Handle(
+    public async Task<AppResponse<List<DigitalTransformationProjectItemDto>>> Handle(
         GetDigitalTransformationRevenuesQuery request,
         CancellationToken cancellationToken)
     {
@@ -23,35 +27,38 @@ public class GetDigitalTransformationRevenuesQueryHandler(
             request.Year,
             request.Quarter);
 
-        var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<DigitalTransformationRevenue>(
+        var today = DateOnly.FromDateTime(dateTimeService.SeaNow);
+        var cutoff = request.AsOfDate ?? resolvedTo ?? today;
+        if (cutoff > today) cutoff = today;
+
+        var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<Project>(
             request.Q,
-            x => x.Province.Code,
-            x => x.Province.Name,
-            x => x.Notes);
+            x => x.Code,
+            x => x.Name,
+            x => x.CustomerPartner!.Name,
+            x => x.CustomerPartner!.Province!.Code,
+            x => x.CustomerPartner!.Province!.Name);
 
-        var items = await revenueRepository.GetAllAsync(
-            selector: x => new DigitalTransformationRevenueResponse
-            {
-                Id = x.Id,
-                ProvinceId = x.ProvinceId,
-                ProvinceCode = x.Province.Code,
-                ProvinceName = x.Province.Name,
-                PeriodStart = x.PeriodStart,
-                Revenue = x.Revenue,
-                Notes = x.Notes,
-                CreatedAt = x.CreatedAt,
-                UpdatedAt = x.LastModifiedAt
-            },
-            predicate: search.AndAlso(x =>
-                (!request.ProvinceId.HasValue || x.ProvinceId == request.ProvinceId.Value) &&
-                (!resolvedFrom.HasValue || x.PeriodStart >= resolvedFrom.Value) &&
-                (!resolvedTo.HasValue || x.PeriodStart <= resolvedTo.Value)),
-            orderBy: q => q.OrderByDescending(x => x.PeriodStart)
-                .ThenByDescending(x => x.Revenue)
-                .ThenBy(x => x.Id),
-            asNoTracking: true,
-            cancellationToken: cancellationToken);
+        var periodPredicate = ProjectReportingScope.InPeriod(resolvedFrom, resolvedTo);
+        var projects = await projectRepository.GetDashboardProjectsAsync(
+            search.AndAlso(periodPredicate).AndAlso(p =>
+                p.CustomerPartner != null &&
+                p.CustomerPartner.DeletedAt == null &&
+                p.CustomerPartner.IsDigitalTransformation &&
+                p.CustomerPartner.ProvinceId != null &&
+                (!request.ProvinceId.HasValue || p.CustomerPartner.ProvinceId == request.ProvinceId.Value) &&
+                (request.Currency == null || p.Currency == request.Currency)),
+            cancellationToken);
 
-        return AppResponse<List<DigitalTransformationRevenueResponse>>.Success(items);
+        var items = projects
+            .Where(p => p.CustomerPartner?.Province != null)
+            .Select(p => GetDigitalTransformationRevenueSummaryQueryHandler.MapProjectItem(p, cutoff))
+            .OrderByDescending(x => x.Revenue)
+            .ThenByDescending(x => x.ContractValue)
+            .ThenBy(x => x.ProvinceName)
+            .ThenBy(x => x.Id)
+            .ToList();
+
+        return AppResponse<List<DigitalTransformationProjectItemDto>>.Success(items);
     }
 }

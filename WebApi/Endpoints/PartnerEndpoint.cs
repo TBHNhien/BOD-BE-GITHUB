@@ -94,6 +94,8 @@ public class PartnerEndpoint : IEndpoint
         [FromQuery] string? q = null,
         [FromQuery] string? partnerType = null,
         [FromQuery] string? status = null,
+        [FromQuery] bool? isDigitalTransformation = null,
+        [FromQuery] ulong? provinceId = null,
         [FromQuery] ulong? productId = null,
         [FromQuery] ulong? projectId = null,
         [FromQuery] int page = 1,
@@ -106,6 +108,8 @@ public class PartnerEndpoint : IEndpoint
             Q = q,
             PartnerType = partnerType,
             Status = status,
+            IsDigitalTransformation = isDigitalTransformation,
+            ProvinceId = provinceId,
             ProductId = productId,
             ProjectId = projectId,
             Page = page,
@@ -161,6 +165,11 @@ public class PartnerEndpoint : IEndpoint
                { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_partners_code" })
         {
             return AppResponse.Fail(MessageConstants.Partner.AlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+               { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_partners_dt_province_id" })
+        {
+            return AppResponse.Fail(MessageConstants.Partner.DigitalTransformationProvinceAlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
         }
         catch (Exception exception) when (exception is DbUpdateException or DbException
                                             or InvalidOperationException { InnerException: DbException })

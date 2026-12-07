@@ -40,7 +40,13 @@ public class ProjectResponse
     {
         dto.Id = p.Id; dto.ProjectRevision = p.Revision; dto.Code = p.Code; dto.Name = p.Name; dto.Description = p.Description;
         dto.ManagerUserId = p.ManagerUserId; dto.ManagerName = p.ManagerUser?.FullName; dto.CustomerPartnerId = p.CustomerPartnerId;
-        dto.Customer = p.CustomerPartner == null ? null : new(p.CustomerPartner.Id, p.CustomerPartner.Code, p.CustomerPartner.Name);
+        dto.Customer = p.CustomerPartner == null ? null : new(
+            p.CustomerPartner.Id,
+            p.CustomerPartner.Code,
+            p.CustomerPartner.Name,
+            p.CustomerPartner.IsDigitalTransformation,
+            p.CustomerPartner.ProvinceId,
+            p.CustomerPartner.Province?.Name);
         var terms = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, date);
         dto.Contract = p.Contract == null ? null : new(p.Contract.ContractNumber, p.Contract.Name, terms?.ContractValue, terms?.TaxAmount, p.Currency, p.Contract.Status);
         dto.ArchitectureType = p.ArchitectureType; dto.TechnologyStack = p.TechnologyStack; dto.Headcount = p.Headcount; dto.EstimatedManMonths = p.EstimatedManMonths;
@@ -82,5 +88,11 @@ public class ProjectDetailResponse : ProjectResponse
     }
 }
 public record ProjectIndustryResponse(ulong Id, string Code, string Name);
-public record ProjectCustomerResponse(ulong Id, string Code, string Name);
+public record ProjectCustomerResponse(
+    ulong Id,
+    string Code,
+    string Name,
+    bool IsDigitalTransformation = false,
+    ulong? ProvinceId = null,
+    string? ProvinceName = null);
 public record ProjectConfigurationResponse(string ProgressMethod, int DelayWarningDays, bool NotificationEnabled, JsonElement? ExtraSettings);

@@ -15,7 +15,13 @@ public partial class ProjectRepository
         .Select(p => p.Id).FirstOrDefaultAsync(ct) != 0;
     public Task<List<ProjectCustomerResponse>> GetCustomerLookupsAsync(CancellationToken ct) => GetDbContext().Partners.AsNoTracking()
         .Where(p => p.IsCustomer).OrderBy(p => p.Name).ThenBy(p => p.Id)
-        .Select(p => new ProjectCustomerResponse(p.Id, p.Code, p.Name)).ToListAsync(ct);
+        .Select(p => new ProjectCustomerResponse(
+            p.Id,
+            p.Code,
+            p.Name,
+            p.IsDigitalTransformation,
+            p.ProvinceId,
+            p.Province != null ? p.Province.Name : null)).ToListAsync(ct);
     public Task<ProjectContract?> GetContractAsync(ulong projectId, CancellationToken ct, bool tracked = false) =>
         (tracked ? GetDbContext().ProjectContracts.AsTracking() : GetDbContext().ProjectContracts.AsNoTracking())
         .Include(c => c.ValueReports).Include(c => c.Project).FirstOrDefaultAsync(c => c.Id == projectId, ct);

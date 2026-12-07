@@ -14,6 +14,10 @@ public class PartnerResponse
     public string? Phone { get; set; }
     public string? Address { get; set; }
     public string Status { get; set; } = string.Empty;
+    public bool IsDigitalTransformation { get; set; }
+    public ulong? ProvinceId { get; set; }
+    public string? ProvinceCode { get; set; }
+    public string? ProvinceName { get; set; }
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
@@ -22,6 +26,8 @@ public class PartnerResponse
         public void Register(TypeAdapterConfig config)
         {
             config.NewConfig<Partner, PartnerResponse>()
+                .Map(dest => dest.ProvinceCode, src => src.Province != null ? src.Province.Code : null)
+                .Map(dest => dest.ProvinceName, src => src.Province != null ? src.Province.Name : null)
                 .Map(dest => dest.UpdatedAt, src => src.LastModifiedAt);
 
             // List relationships are loaded in two batches after Partner pagination.

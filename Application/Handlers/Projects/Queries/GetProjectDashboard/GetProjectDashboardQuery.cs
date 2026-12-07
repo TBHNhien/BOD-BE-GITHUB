@@ -20,6 +20,8 @@ public class GetProjectDashboardQuery : IRequest<AppResponse<ProjectDashboardRes
     public ulong? SalesUserId { get; set; }
     public ulong? IndustryId { get; set; }
     public ulong? CustomerPartnerId { get; set; }
+    public bool? IsDigitalTransformation { get; set; }
+    public ulong? ProvinceId { get; set; }
     public ulong? ManagerUserId { get; set; }
     public string? FeaturedTab { get; set => field = value?.Trim().ToUpperInvariant(); }
     public int FeaturedLimit { get; set; } = 12;

@@ -67,7 +67,7 @@ public class DashboardEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Dashboard.ExecutiveRead)
             .WithName("GetExecutiveCustomerSegments")
             .WithSummary("Get customer distribution by business segment")
-            .WithDescription("Count distinct customers across Project and SaaS (saas_subscriptions) and distinct provinces for Digital Transformation.")
+            .WithDescription("Count distinct customers across Project and SaaS (saas_subscriptions) and distinct provinces across Digital Transformation projects.")
             .Produces<AppResponse<ExecutiveCustomerSegmentsResponse>>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);

@@ -22,6 +22,10 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
         var predicate = search.AndAlso(ProjectReportingScope.InPeriod(period.FromDate, period.ToDate)).AndAlso(p =>
             (r.IndustryId == null || p.ProjectIndustries.Any(x => x.IndustryId == r.IndustryId && x.Industry.DeletedAt == null)) &&
             (r.CustomerPartnerId == null || p.CustomerPartnerId == r.CustomerPartnerId) &&
+            (r.IsDigitalTransformation == null || (r.IsDigitalTransformation.Value
+                ? p.CustomerPartner != null && p.CustomerPartner.IsDigitalTransformation
+                : p.CustomerPartner == null || !p.CustomerPartner.IsDigitalTransformation)) &&
+            (r.ProvinceId == null || (p.CustomerPartner != null && p.CustomerPartner.ProvinceId == r.ProvinceId)) &&
             (r.ManagerUserId == null || p.ManagerUserId == r.ManagerUserId) &&
             (r.SalesUserId == null || p.SalesAccounts.Any(x => x.UserId == r.SalesUserId)) &&
             (r.Currency == null || p.Currency == r.Currency));
