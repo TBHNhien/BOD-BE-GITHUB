@@ -5,6 +5,7 @@ using Application.Handlers.SaasSubscriptions.DTOs;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
+using Domain.Enums;
 using Mapster;
 using MediatR;
 
@@ -31,10 +32,11 @@ public class UpdateSaasSubscriptionCommandHandler(
                 !await productRepository.AnyAsync(x => x.Id == productId, ct))
                 return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Product.NotFound);
 
+            var categoryChanged = request.SaasCategoryId != subscription.SaasCategoryId;
             SaasCategory? category = null;
             if (request.SaasCategoryId is { } saasCategoryId)
             {
-                if (saasCategoryId != subscription.SaasCategoryId)
+                if (categoryChanged)
                 {
                     category = await saasCategoryRepository.FirstOrDefaultAsync(
                         predicate: x => x.Id == saasCategoryId && x.IsActive,
@@ -51,11 +53,20 @@ public class UpdateSaasSubscriptionCommandHandler(
             }
 
             request.ApplyTo(subscription);
+            if (categoryChanged)
+            {
+                subscription.ListPrice = category?.Price;
+                if (!subscription.Mrr.HasValue && category?.Price is { } categoryPrice)
+                    subscription.Mrr = category.BillingCycle.ToMonthlyAmount(categoryPrice);
+            }
+
             await repository.SaveChangesAsync(ct);
 
             var response = subscription.Adapt<SaasSubscriptionResponse>();
             response.SaasCategoryCode = category?.Code;
             response.SaasCategoryName = category?.Name;
+            response.SaasCategoryPrice = category?.Price;
+            response.SaasCategoryBillingCycle = category?.BillingCycle;
             return AppResponse<SaasSubscriptionResponse>.Success(response);
         }, cancellationToken: cancellationToken);
 }

@@ -36,7 +36,7 @@ public class SaasSubscriptionEndpoint : IEndpoint
             .RequireAuthorization(Permissions.SaasSubscription.Create)
             .WithName("SaasSubscription.Create")
             .WithSummary("Create a SaaS subscription")
-            .WithDescription("productId is optional. productName is always stored as entered.")
+            .WithDescription("productId is optional. productName is always stored as entered. When saasCategoryId is provided, listPrice snapshots the category price and mrr defaults to the category's monthly equivalent if omitted.")
             .Produces<AppResponse<SaasSubscriptionResponse>>()
             .ProducesValidationProblem();
 

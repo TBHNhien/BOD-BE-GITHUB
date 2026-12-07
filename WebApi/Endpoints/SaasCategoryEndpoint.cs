@@ -56,7 +56,7 @@ public class SaasCategoryEndpoint : IEndpoint
         group.MapPut("/{id}", UpdateAsync)
             .RequireAuthorization(Permissions.SaasCategory.Update)
             .WithName("SaasCategory.Update")
-            .WithSummary("Update SaaS category name, description, display order and active status")
+            .WithSummary("Update SaaS category name, description, pricing, display order and active status")
             .Produces<AppResponse<SaasCategoryResponse>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);

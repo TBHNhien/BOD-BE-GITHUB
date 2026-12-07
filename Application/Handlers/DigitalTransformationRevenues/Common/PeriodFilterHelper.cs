@@ -22,6 +22,13 @@ internal static class PeriodFilterHelper
             return (new DateOnly(year.Value, 1, 1), new DateOnly(year.Value, 12, 31));
         }
 
+        if (from.HasValue && to.HasValue && from.Value == to.Value && from.Value.Day == 1)
+        {
+            return (
+                from.Value,
+                new DateOnly(to.Value.Year, to.Value.Month, DateTime.DaysInMonth(to.Value.Year, to.Value.Month)));
+        }
+
         return (from, to);
     }
 }

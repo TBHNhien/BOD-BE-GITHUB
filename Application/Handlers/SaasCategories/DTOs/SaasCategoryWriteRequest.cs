@@ -1,5 +1,6 @@
 using Application.Common.Constants;
 using Domain.Entities.Business;
+using Domain.Enums;
 using FluentValidation;
 
 namespace Application.Handlers.SaasCategories.DTOs;
@@ -8,6 +9,8 @@ public class SaasCategoryWriteRequest
 {
     public string Name { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string? Description { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
+    public decimal? Price { get; set; }
+    public SaasBillingCycle BillingCycle { get; set; } = SaasBillingCycle.MONTHLY;
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
 
@@ -15,6 +18,8 @@ public class SaasCategoryWriteRequest
     {
         category.Name = Name;
         category.Description = Description;
+        category.Price = Price;
+        category.BillingCycle = BillingCycle;
         category.SortOrder = SortOrder;
         category.IsActive = IsActive;
     }
@@ -28,6 +33,8 @@ internal class SaasCategoryWriteRequestValidator : AbstractValidator<SaasCategor
             .Must(x => !x.Contains('\0')).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Name"));
         RuleFor(x => x.Description).MaximumLength(500)
             .Must(x => x?.Contains('\0') != true).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Description"));
+        RuleFor(x => x.Price).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+        RuleFor(x => x.BillingCycle).IsInEnum();
         RuleFor(x => x.SortOrder).GreaterThanOrEqualTo(0);
     }
 }

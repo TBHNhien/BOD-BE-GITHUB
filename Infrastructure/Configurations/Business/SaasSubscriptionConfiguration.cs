@@ -14,6 +14,7 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
                 "ck_saas_subscriptions_names",
                 "product_name ~ '[^[:space:]]' AND customer_name ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_saas_subscriptions_mrr", "mrr >= 0 AND mrr <> 'NaN'::numeric");
+            table.HasCheckConstraint("ck_saas_subscriptions_list_price", "list_price >= 0 AND list_price <> 'NaN'::numeric");
             table.HasCheckConstraint(
                 "ck_saas_subscriptions_dates",
                 "isfinite(start_date) AND (end_date IS NULL OR (isfinite(end_date) AND end_date >= start_date)) " +
@@ -23,6 +24,7 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
         builder.Property(e => e.ProductName).HasMaxLength(255).IsRequired();
         builder.Property(e => e.CustomerName).HasMaxLength(255).IsRequired();
         builder.Property(e => e.PlanTier).HasMaxLength(12);
+        builder.Property(e => e.ListPrice).HasPrecision(19, 2);
         builder.Property(e => e.Mrr).HasPrecision(19, 2);
         builder.Property(e => e.StartDate).HasColumnType("date").IsRequired();
         builder.Property(e => e.EndDate).HasColumnType("date");

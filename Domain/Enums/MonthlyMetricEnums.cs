@@ -47,3 +47,27 @@ public enum SaasSubscriptionStatus
     ACTIVE = 1,
     CANCELED = 2
 }
+
+public enum SaasBillingCycle
+{
+    MONTHLY = 1,
+    QUARTERLY = 2,
+    YEARLY = 3
+}
+
+public static class SaasBillingCycleExtensions
+{
+    public static int GetMonths(this SaasBillingCycle billingCycle) => billingCycle switch
+    {
+        SaasBillingCycle.QUARTERLY => 3,
+        SaasBillingCycle.YEARLY => 12,
+        _ => 1
+    };
+
+    public static decimal? ToMonthlyAmount(this SaasBillingCycle billingCycle, decimal? price) =>
+        price.HasValue
+            ? billingCycle == SaasBillingCycle.MONTHLY
+                ? price.Value
+                : Math.Round(price.Value / billingCycle.GetMonths(), 2, MidpointRounding.AwayFromZero)
+            : null;
+}

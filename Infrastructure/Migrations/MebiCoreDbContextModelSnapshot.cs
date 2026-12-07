@@ -3561,6 +3561,14 @@ namespace Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("BillingCycle")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("MONTHLY")
+                        .HasColumnName("billing_cycle");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -3608,6 +3616,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("price");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer")
                         .HasColumnName("sort_order");
@@ -3621,7 +3634,11 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("saas_categories", null, t =>
                         {
+                            t.HasCheckConstraint("ck_saas_categories_billing_cycle", "billing_cycle IN ('MONTHLY','QUARTERLY','YEARLY')");
+
                             t.HasCheckConstraint("ck_saas_categories_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_saas_categories_price", "price >= 0 AND price <> 'NaN'::numeric");
 
                             t.HasCheckConstraint("ck_saas_categories_sort_order", "sort_order >= 0");
                         });
@@ -3669,6 +3686,11 @@ namespace Infrastructure.Migrations
                     b.Property<long?>("LastModifierId")
                         .HasColumnType("bigint")
                         .HasColumnName("last_modifier_id");
+
+                    b.Property<decimal?>("ListPrice")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("list_price");
 
                     b.Property<decimal?>("Mrr")
                         .HasPrecision(19, 2)
@@ -3731,6 +3753,8 @@ namespace Infrastructure.Migrations
                     b.ToTable("saas_subscriptions", null, t =>
                         {
                             t.HasCheckConstraint("ck_saas_subscriptions_dates", "isfinite(start_date) AND (end_date IS NULL OR (isfinite(end_date) AND end_date >= start_date)) AND (renewed_at IS NULL OR (isfinite(renewed_at) AND renewed_at >= start_date))");
+
+                            t.HasCheckConstraint("ck_saas_subscriptions_list_price", "list_price >= 0 AND list_price <> 'NaN'::numeric");
 
                             t.HasCheckConstraint("ck_saas_subscriptions_mrr", "mrr >= 0 AND mrr <> 'NaN'::numeric");
 
