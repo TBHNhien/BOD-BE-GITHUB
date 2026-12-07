@@ -1,4 +1,5 @@
 using Domain.Entities.Business;
+using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -14,11 +15,20 @@ public class SaasCategoryConfiguration : IEntityTypeConfiguration<SaasCategory>
                 "ck_saas_categories_code_name",
                 "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_saas_categories_sort_order", "sort_order >= 0");
+            table.HasCheckConstraint("ck_saas_categories_price", "price >= 0 AND price <> 'NaN'::numeric");
+            table.HasCheckConstraint(
+                "ck_saas_categories_billing_cycle",
+                "billing_cycle IN ('MONTHLY','QUARTERLY','YEARLY')");
         });
 
         builder.Property(x => x.Code).HasMaxLength(100).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(200).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(500);
+        builder.Property(x => x.Price).HasPrecision(19, 2);
+        builder.Property(x => x.BillingCycle)
+            .HasMaxLength(20)
+            .HasDefaultValue(SaasBillingCycle.MONTHLY)
+            .IsRequired();
         builder.Property(x => x.IsActive).HasDefaultValue(true);
 
         builder.HasIndex(x => x.Code).IsUnique();
