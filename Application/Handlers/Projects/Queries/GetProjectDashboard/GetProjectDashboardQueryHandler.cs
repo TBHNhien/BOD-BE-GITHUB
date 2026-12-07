@@ -180,14 +180,15 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             })
         };
         var rows = projects.Select(p => ProjectFinancials.Project(p, date)).ToList();
-        var revenue = ProjectFinancials.SumComplete(rows.Select(f => f.RecognizedRevenueCumulative));
-        var cost = ProjectFinancials.SumComplete(rows.Select(f => f.ActualCostCumulative));
+        // Dự án chưa nhập tài chính/hợp đồng được bỏ qua (đếm ở MissingFinancialDataCount), không làm trống cả tổng.
+        var revenue = SumKnown(rows.Select(f => f.RecognizedRevenueCumulative));
+        var cost = SumKnown(rows.Select(f => f.ActualCostCumulative));
         var complete = rows.Where(f => f.RecognizedRevenueCumulative.HasValue && f.ActualCostCumulative.HasValue).ToList();
         var marginRevenue = complete.Sum(f => f.RecognizedRevenueCumulative!.Value); var marginProfit = complete.Sum(f => f.RecognizedRevenueCumulative!.Value - f.ActualCostCumulative!.Value);
         return new()
         {
             Currency = groups.FirstOrDefault()?.Key ?? "VND",
-            TotalContractValue = ProjectFinancials.SumComplete(rows.Select(f => f.ContractRevenue)),
+            TotalContractValue = SumKnown(rows.Select(f => f.ContractRevenue)),
             TotalRecognizedRevenue = revenue,
             TotalCost = cost,
             TotalBudgetCost = ProjectFinancials.SumComplete(rows.Select(f => f.BudgetCost)),
@@ -198,6 +199,12 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             MissingMarginProjectCount = rows.Count - complete.Count,
             MissingFinancialDataCount = rows.Count - complete.Count
         };
+    }
+    /// <summary>Cộng các giá trị đã có; null khi không dự án nào có số.</summary>
+    private static decimal? SumKnown(IEnumerable<decimal?> source)
+    {
+        var known = source.Where(x => x.HasValue).ToList();
+        return known.Count > 0 ? known.Sum(x => x!.Value) : null;
     }
     private static List<DateOnly> Months(ResolvedPeriod period, DateOnly cutoff)
     {
