@@ -40,9 +40,14 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
                 (request.Currency == null || p.Currency == request.Currency)),
             cancellationToken);
 
-        var items = projects
+        var eligibleProjects = projects
             .Where(p => p.CustomerPartner?.Province != null)
-            .Select(p => MapProjectItem(p, cutoff))
+            .ToList();
+
+        var projectFinances = eligibleProjects.ToDictionary(p => p.Id, p => ProjectFinancials.Project(p, cutoff));
+
+        var items = eligibleProjects
+            .Select(p => MapProjectItem(p, cutoff, projectFinances[p.Id]))
             .OrderByDescending(x => x.Revenue)
             .ThenByDescending(x => x.ContractValue)
             .ThenBy(x => x.Name)
@@ -90,6 +95,13 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
             .ThenBy(x => x.ProvinceName)
             .ToList();
 
+        var financialTrend = BuildFinancialTrend(
+            eligibleProjects,
+            projectFinances,
+            resolvedFrom,
+            resolvedTo,
+            cutoff);
+
         return AppResponse<DigitalTransformationRevenueSummaryResponse>.Success(
             new DigitalTransformationRevenueSummaryResponse
             {
@@ -102,13 +114,17 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
                 TotalActualCost = totalActualCost,
                 ProvinceCount = provinces.Count,
                 ProjectCount = items.Count,
-                Provinces = provinces
+                Provinces = provinces,
+                FinancialTrend = financialTrend
             });
     }
 
-    internal static DigitalTransformationProjectItemDto MapProjectItem(Project p, DateOnly cutoff)
+    internal static DigitalTransformationProjectItemDto MapProjectItem(
+        Project p,
+        DateOnly cutoff,
+        ProjectFinance? precomputedFinance = null)
     {
-        var finance = ProjectFinancials.Project(p, cutoff);
+        var finance = precomputedFinance ?? ProjectFinancials.Project(p, cutoff);
         var contractTerms = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, cutoff);
         var progress = p.ProgressHistories
             .Where(h => h.ReportDate <= cutoff)
@@ -145,5 +161,189 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
             CreatedAt = p.CreatedAt,
             UpdatedAt = p.LastModifiedAt
         };
+    }
+
+    private static List<DigitalTransformationFinancialTrendPointDto> BuildFinancialTrend(
+        List<Project> projects,
+        Dictionary<ulong, ProjectFinance> projectFinances,
+        DateOnly? resolvedFrom,
+        DateOnly? resolvedTo,
+        DateOnly cutoff)
+    {
+        var months = ResolveTrendMonths(resolvedFrom, resolvedTo, cutoff);
+        var revenueByMonth = new Dictionary<(int Year, int Month), decimal>();
+        var costByMonth = new Dictionary<(int Year, int Month), decimal>();
+        var monthsWithData = new HashSet<(int Year, int Month)>();
+
+        foreach (var project in projects)
+        {
+            var projectFinance = projectFinances[project.Id];
+            var includeRevenue = projectFinance.RecognizedRevenueCumulative.HasValue;
+            var includeCost = projectFinance.ActualCostCumulative.HasValue;
+            if (!includeRevenue && !includeCost)
+                continue;
+
+            foreach (var phase in project.Phases)
+            {
+                if (!ProjectFinancials.Participates(phase, cutoff))
+                    continue;
+
+                var phaseFinance = ProjectFinancials.Phase(phase, cutoff);
+                if (phaseFinance == null || phaseFinance.Currency != project.Currency)
+                    continue;
+
+                if (includeRevenue)
+                {
+                    AccumulateMetric(
+                        phase,
+                        phaseFinance,
+                        nameof(ProjectPhaseFinance.RecognizedRevenueCumulative),
+                        phaseFinance.RecognizedRevenueCumulative,
+                        cutoff,
+                        resolvedFrom,
+                        revenueByMonth,
+                        monthsWithData);
+                }
+
+                if (includeCost)
+                {
+                    AccumulateMetric(
+                        phase,
+                        phaseFinance,
+                        nameof(ProjectPhaseFinance.ActualCostCumulative),
+                        phaseFinance.ActualCostCumulative,
+                        cutoff,
+                        resolvedFrom,
+                        costByMonth,
+                        monthsWithData);
+                }
+            }
+        }
+
+        var trend = new List<DigitalTransformationFinancialTrendPointDto>(months.Count);
+        foreach (var monthStart in months)
+        {
+            var monthEnd = new DateOnly(
+                monthStart.Year,
+                monthStart.Month,
+                DateTime.DaysInMonth(monthStart.Year, monthStart.Month));
+
+            if (monthStart > cutoff)
+            {
+                trend.Add(new DigitalTransformationFinancialTrendPointDto
+                {
+                    Label = $"T{monthStart.Month}/{monthStart.Year}",
+                    Year = monthStart.Year,
+                    Month = monthStart.Month,
+                    Revenue = null,
+                    Cost = null,
+                    Profit = null
+                });
+                continue;
+            }
+
+            var key = (monthStart.Year, monthStart.Month);
+            var hasData = monthsWithData.Contains(key);
+            if (monthEnd > cutoff && !hasData)
+            {
+                trend.Add(new DigitalTransformationFinancialTrendPointDto
+                {
+                    Label = $"T{monthStart.Month}/{monthStart.Year}",
+                    Year = monthStart.Year,
+                    Month = monthStart.Month,
+                    Revenue = null,
+                    Cost = null,
+                    Profit = null
+                });
+                continue;
+            }
+
+            var revenue = revenueByMonth.GetValueOrDefault(key, 0m);
+            var cost = costByMonth.GetValueOrDefault(key, 0m);
+            trend.Add(new DigitalTransformationFinancialTrendPointDto
+            {
+                Label = $"T{monthStart.Month}/{monthStart.Year}",
+                Year = monthStart.Year,
+                Month = monthStart.Month,
+                Revenue = revenue,
+                Cost = cost,
+                Profit = revenue - cost
+            });
+        }
+
+        return trend;
+    }
+
+    private static void AccumulateMetric(
+        ProjectPhase phase,
+        ProjectPhaseFinance phaseFinance,
+        string metricName,
+        decimal? value,
+        DateOnly cutoff,
+        DateOnly? resolvedFrom,
+        Dictionary<(int Year, int Month), decimal> target,
+        HashSet<(int Year, int Month)> monthsWithData)
+    {
+        if (!value.HasValue)
+            return;
+
+        if (phase.IsGeneralFinance && !phase.Finances.Any(f => f.ChangedFields.Contains(metricName)))
+            return;
+
+        var attributionDate = ResolveMetricDate(phase, phaseFinance, metricName, cutoff);
+        if (attributionDate > cutoff)
+            return;
+        if (resolvedFrom.HasValue && attributionDate < resolvedFrom.Value)
+            return;
+
+        var key = (attributionDate.Year, attributionDate.Month);
+        target[key] = target.GetValueOrDefault(key, 0m) + value.Value;
+        monthsWithData.Add(key);
+    }
+
+    private static DateOnly ResolveMetricDate(
+        ProjectPhase phase,
+        ProjectPhaseFinance phaseFinance,
+        string metricName,
+        DateOnly cutoff)
+    {
+        if (phase.ActualEndDate.HasValue && phase.ActualEndDate.Value <= cutoff)
+            return phase.ActualEndDate.Value;
+
+        var latestMetricRow = phase.Finances
+            .Where(f => !ProjectPhaseMonthlyCash.IsMonthly(f) &&
+                        f.ReportDate <= cutoff &&
+                        f.ChangedFields.Contains(metricName))
+            .OrderByDescending(f => f.ReportDate)
+            .ThenByDescending(f => f.RecordedAt)
+            .ThenByDescending(f => f.Id)
+            .FirstOrDefault();
+
+        if (latestMetricRow != null)
+            return latestMetricRow.ReportDate;
+
+        return phaseFinance.ReportDate <= cutoff ? phaseFinance.ReportDate : cutoff;
+    }
+
+    private static List<DateOnly> ResolveTrendMonths(
+        DateOnly? resolvedFrom,
+        DateOnly? resolvedTo,
+        DateOnly cutoff)
+    {
+        var lastDate = resolvedTo ?? cutoff;
+        var firstDate = resolvedFrom ?? lastDate.AddMonths(-11);
+        if (firstDate > lastDate)
+            firstDate = lastDate;
+
+        var cur = new DateOnly(firstDate.Year, firstDate.Month, 1);
+        var end = new DateOnly(lastDate.Year, lastDate.Month, 1);
+        var months = new List<DateOnly>();
+        while (cur <= end)
+        {
+            months.Add(cur);
+            cur = cur.AddMonths(1);
+        }
+
+        return months.Count > 24 ? months.TakeLast(24).ToList() : months;
     }
 }

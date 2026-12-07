@@ -38,6 +38,17 @@ public class DigitalTransformationRevenueSummaryResponse
     public int ProvinceCount { get; set; }
     public int ProjectCount { get; set; }
     public List<DigitalTransformationProvinceSummaryDto> Provinces { get; set; } = [];
+    public List<DigitalTransformationFinancialTrendPointDto> FinancialTrend { get; set; } = [];
+}
+
+public class DigitalTransformationFinancialTrendPointDto
+{
+    public string Label { get; set; } = string.Empty;
+    public int Year { get; set; }
+    public int Month { get; set; }
+    public decimal? Revenue { get; set; }
+    public decimal? Cost { get; set; }
+    public decimal? Profit { get; set; }
 }
 
 public class DigitalTransformationProvinceSummaryDto
