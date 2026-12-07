@@ -24,8 +24,8 @@ public class DigitalTransformationRevenueEndpoint : IEndpoint
         group.MapGet("/summary", GetSummaryAsync)
             .RequireAuthorization(Permissions.DigitalTransformationRevenue.Read)
             .WithName("DigitalTransformation.GetSummary")
-            .WithSummary("Get digital transformation revenue grouped by province")
-            .WithDescription("Aggregates project revenue, contract value, and collected amount by province from projects linked to digital transformation customers.")
+            .WithSummary("Get digital transformation revenue grouped by province with monthly P&L trend")
+            .WithDescription("Aggregates project revenue, contract value, collected amount, actual cost by province and returns a monthly financialTrend series for the selected period. Passing from=to=YYYY-MM-01 resolves to the full month.")
             .Produces<AppResponse<DigitalTransformationRevenueSummaryResponse>>(StatusCodes.Status200OK)
             .ProducesValidationProblem();
 
