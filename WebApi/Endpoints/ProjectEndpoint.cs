@@ -179,6 +179,7 @@ public partial class ProjectEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Project.Delete)
             .WithName("Project.Delete")
             .WithSummary("Soft-delete a project")
+            .WithDescription("Delete by project ID. No expectedProjectRevision is required; deletion applies to the current project under a row lock.")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -435,9 +436,9 @@ public partial class ProjectEndpoint : IEndpoint
     }
 
     private static async Task<IResult> DeleteProjectAsync(
-        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken, [FromQuery] long expectedProjectRevision = 0)
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)
     {
-        var response = await mediator.Send(new DeleteProjectCommand { Id = id, ExpectedProjectRevision = expectedProjectRevision }, cancellationToken);
+        var response = await mediator.Send(new DeleteProjectCommand { Id = id }, cancellationToken);
         return response.ToResult();
     }
 
