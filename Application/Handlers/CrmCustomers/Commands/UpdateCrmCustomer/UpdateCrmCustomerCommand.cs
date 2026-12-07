@@ -9,6 +9,7 @@ public class UpdateCrmCustomerCommand : IRequest<AppResponse>
     [JsonIgnore]
     public ulong Id { get; set; }
 
+    public string? Code { get; set => field = value?.Trim(); }
     public string Name { get; set; } = string.Empty;
     public string? PartnerType { get; set; }
     public string? TaxCode { get; set; }

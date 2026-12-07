@@ -1,14 +1,18 @@
+using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Handlers.CrmCustomers.Commands.CreateCrmCrossSell;
 using Application.Handlers.CrmCustomers.Commands.CreateCrmCustomer;
 using Application.Handlers.CrmCustomers.Commands.UpdateCrmCustomer;
+using Application.Handlers.CrmCustomers.Commands.UpdateCrmCustomerCode;
 using Application.Handlers.CrmCustomers.Queries.GetCrmCustomer360;
 using Application.Handlers.CrmCustomers.Queries.GetCrmCustomerPortfolio;
 using Application.Handlers.CrmOpportunities.DTOs;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using WebApi.Extensions;
 
 namespace WebApi.Endpoints;
@@ -54,13 +58,28 @@ public class CrmCustomerEndpoint : IEndpoint
 
         group.MapPut("/{id}", UpdateCustomerAsync)
             .RequireAuthorization(Permissions.CrmCustomer.Update)
+            .AddEndpointFilter(HandleCodeConflictAsync)
             .WithName("CrmCustomer.Update")
             .WithSummary("Update CRM customer")
+            .WithDescription("Optionally update code (trimmed, up to 100 characters). Omitted or null code keeps the current code. Codes must be unique across all partners, including soft-deleted records.")
             .Accepts<UpdateCrmCustomerCommand>("application/json")
-            .Produces<AppResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPatch("/{id}/code", UpdateCustomerCodeAsync)
+            .RequireAuthorization(Permissions.CrmCustomer.Update)
+            .AddEndpointFilter(HandleCodeConflictAsync)
+            .WithName("CrmCustomer.UpdateCode")
+            .WithSummary("Update only the CRM customer code")
+            .WithDescription("Update only code without replacing other customer fields. Code is required, trimmed, up to 100 characters, and unique across all partners, including soft-deleted records.")
+            .Accepts<UpdateCrmCustomerCodeCommand>("application/json")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/{id}/cross-sell", CreateCrossSellAsync)
             .RequireAuthorization(Permissions.CrmOpportunity.Create)
@@ -136,6 +155,33 @@ public class CrmCustomerEndpoint : IEndpoint
         request.Id = id;
         var response = await mediator.Send(request, cancellationToken);
         return response.ToResult(context);
+    }
+
+    private static async Task<IResult> UpdateCustomerCodeAsync(
+        [FromRoute] ulong id,
+        [FromBody] UpdateCrmCustomerCodeCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async ValueTask<object?> HandleCodeConflictAsync(
+        EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        try
+        {
+            return await next(context);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+               { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_partners_code" })
+        {
+            return AppResponse.Fail(MessageConstants.Partner.AlreadyExists, statusCode: HttpStatusCode.Conflict)
+                .ToResult(context.HttpContext);
+        }
     }
 
     private static async Task<IResult> CreateCrossSellAsync(
