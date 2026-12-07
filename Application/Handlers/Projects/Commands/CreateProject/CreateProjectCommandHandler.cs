@@ -1,6 +1,5 @@
 using System.Net;
 using Application.Common.Constants;
-using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Handlers.Projects.Services;
 using Application.Interfaces.Persistence;
@@ -16,16 +15,16 @@ public class CreateProjectCommandHandler(IProjectRepository projects, IUserRepos
     IUnitOfWork uow, ProjectDossierService service) : IRequestHandler<CreateProjectCommand, AppResponse<CreateProjectResponse>>
 {
     public Task<AppResponse<CreateProjectResponse>> Handle(CreateProjectCommand r, CancellationToken ct) =>
-        uow.ExecuteWithCodeRetryAsync<Project, AppResponse<CreateProjectResponse>>(async token =>
+        uow.ExecuteInTransactionAsync<AppResponse<CreateProjectResponse>>(async token =>
         {
+            if (await projects.CodeExistsAsync(r.Code, token))
+                throw new ProjectDossierException(409, MessageConstants.Project.AlreadyExists);
             if (r.CustomerPartnerId is { } c && !await projects.LockCustomerAsync(c, token)) throw new ProjectDossierException(400, MessageConstants.Project.CustomerInvalid);
             if (r.ManagerUserId is { } m && !await users.AnyAsync(x => x.Id == m, token)) throw new ProjectDossierException(400, MessageConstants.User.NotFound);
             if (r.IndustryIds is { Length: > 0 } ids && await projects.CountIndustriesAsync(ids, token) != ids.Length) throw new ProjectDossierException(400, MessageConstants.Project.IndustryNotFound);
-            var code = await EntityCodeGenerator.GenerateAsync(r.Name, "PROJECT", projects.CodeExistsAsync, token)
-                ?? throw new ProjectDossierException(409, MessageConstants.Project.AlreadyExists);
             var p = new Project
             {
-                Code = code,
+                Code = r.Code,
                 Status = nameof(ProjectStatus.PLANNED),
                 ScheduleStatus = nameof(ScheduleStatus.NOT_ASSESSED),
                 ProjectIndustries = (r.IndustryIds ?? []).Select(i => new ProjectIndustry { IndustryId = i }).ToList()
