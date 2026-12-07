@@ -7,5 +7,6 @@ public enum StorageTypeEnum
     External,
     S3,
     Azure,
-    ProjectPrivate
+    ProjectPrivate,
+    AccountingPrivate
 }

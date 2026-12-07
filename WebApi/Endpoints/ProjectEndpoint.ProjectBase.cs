@@ -1,3 +1,4 @@
+using Application.Handlers.Projects.Queries.CheckProjectPhaseContractValue;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Projects.Queries.GetProjectContract;
@@ -21,6 +22,11 @@ public partial class ProjectEndpoint
 {
     private static void MapProjectBaseRoutes(RouteGroupBuilder group)
     {
+        group.MapPost("/{id}/phases/contract-value-check", async (ulong id, [FromBody] CheckProjectPhaseContractValueQuery r, IMediator mediator, CancellationToken ct) =>
+        {
+            r.ProjectId = id; return (await mediator.Send(r, ct)).ToResult();
+        }).RequireAuthorization(Permissions.Project.Read).WithName("Project.CheckPhaseContractValue")
+          .WithSummary("Check phase values against the project contract without saving or blocking");
         group.MapGet("/{id}/contract", GetProjectContractAsync)
             .RequireAuthorization(Permissions.Project.Read)
             .WithName("Project.GetProjectContract")

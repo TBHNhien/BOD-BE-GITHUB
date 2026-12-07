@@ -22,7 +22,7 @@ namespace Application.Handlers.FileAttachments.Queries.DownloadFileBase64
                 cancellationToken: cancellationToken
             );
 
-            if (fileAttachment == null || fileAttachment.AccessScope == Domain.Enums.FileAccessScope.PROJECT_PRIVATE) return null;
+            if (fileAttachment == null || fileAttachment.AccessScope != Domain.Enums.FileAccessScope.SHARED) return null;
 
             var base64Content = await fileService.GetFileBase64Async(fileAttachment, cancellationToken);
 

@@ -69,9 +69,7 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
             ["OTHER"] = cost?.Other
         };
         var total = ProjectFinancials.SumComplete(items.Values); var phaseCost = ProjectFinancials.Project(p, date).ActualCostCumulative;
-        var dates = p.Phases.Where(phase => ProjectFinancials.Participates(phase, date) && (!phase.IsGeneralFinance || phase.Finances.Any(f => f.ReportDate <= date && f.ChangedFields.Contains("ActualCostCumulative"))))
-            .Select(phase => ProjectFinancials.Phase(phase, date)?.SourceDates.GetValueOrDefault("actualCostCumulative")).ToList();
-        var aligned = cost != null && dates.Count > 0 && dates.All(d => d == cost.ReportDate);
+        var aligned = cost != null && phaseCost.HasValue;
         var matches = total.HasValue && phaseCost.HasValue && total == phaseCost && aligned;
         return new
         {
@@ -141,17 +139,24 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
             var end = new DateOnly(reportYear, month, System.DateTime.DaysInMonth(reportYear, month));
             var cutoff = end > date ? date : end;
             var future = new DateOnly(reportYear, month, 1) > date;
-            var f = future ? null : ProjectFinancials.Project(p, cutoff);
+            var f = future ? null : ProjectFinancials.ProjectForPeriod(p, new DateOnly(reportYear, month, 1), cutoff);
+            var cumulative = future ? null : ProjectFinancials.ProjectForPeriod(p, new DateOnly(reportYear, 1, 1), cutoff);
             var progress = p.ProgressHistories.Where(h => h.ReportDate <= cutoff).OrderByDescending(h => h.ReportDate)
                 .ThenByDescending(h => h.RecordedAt).ThenByDescending(h => h.Id).FirstOrDefault();
             return new
             {
                 year = reportYear,
                 month,
-                isCumulative = true,
+                isCumulative = false,
                 revenue = f?.RecognizedRevenueCumulative,
                 cost = f?.ActualCostCumulative,
                 profit = f?.RecognizedRevenueCumulative - f?.ActualCostCumulative,
+                cumulativeRevenue = cumulative?.RecognizedRevenueCumulative,
+                cumulativeCost = cumulative?.ActualCostCumulative,
+                cumulativeProfit = cumulative?.RecognizedRevenueCumulative - cumulative?.ActualCostCumulative,
+                receivedAmount = f?.ReceivedAmountCumulative,
+                paidAmount = f?.PaidCostCumulative,
+                cashAllocationBasis = "REPORTED_MONTH",
                 finance = f == null ? null : ProjectFinanceResponse.From(f),
                 progressPercent = future ? null : progress?.ProgressPercent,
                 plannedProgressPercent = future ? null : progress?.PlannedProgressPercent,
@@ -161,23 +166,17 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
         var phases = p.Phases.Where(x => !x.IsGeneralFinance).OrderBy(x => x.Sequence).Select(phase =>
         {
             var f = ProjectFinancials.Phase(phase, date);
-            var progress = phase.ProgressReports.Where(x => x.ReportDate <= date).OrderByDescending(x => x.ReportDate).ThenByDescending(x => x.RecordedAt).ThenByDescending(x => x.Id).ToList();
-            var actual = progress.FirstOrDefault(x => x.ChangedFields.Contains(nameof(x.ProgressPercent)));
-            var planned = progress.FirstOrDefault(x => x.ChangedFields.Contains(nameof(x.PlannedProgressPercent)));
             var total = ProjectFinancials.Collectible(p, phase.AllocatedValue, phase.TaxAmount);
             var receipt = f?.ReceivedAmountCumulative;
             var remaining = total.HasValue && receipt.HasValue ? Math.Max(total.Value - receipt.Value, 0) : (decimal?)null;
             var paymentStatus = total is not > 0 || receipt == null ? "UNKNOWN" : receipt == 0 ? "NOT_RECEIVED" : receipt < total ? "PARTIAL" : "COLLECTED";
             return new
             {
-                phase = ProjectPhaseResponse.From(phase, f == null ? null : ProjectPhaseFinanceResponse.From(f)) with { ProgressPercent = actual?.ProgressPercent, PlannedProgressPercent = planned?.PlannedProgressPercent },
-                progressReportDate = actual?.ReportDate,
-                plannedProgressReportDate = planned?.ReportDate,
+                phase = ProjectPhaseResponse.From(phase, f == null ? null : ProjectPhaseFinanceResponse.From(f), date),
                 collectibleAmount = total,
                 receivedAmountCumulative = receipt,
                 remainingAmount = remaining,
                 paymentStatus,
-                isOverdue = phase.ExpectedPaymentDate < date && remaining > 0,
                 contractSharePercent = terms?.ContractValue > 0 ? phase.AllocatedValue / terms.ContractValue * 100 : null
             };
         }).ToList();
@@ -254,6 +253,11 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
             },
             finance = ProjectFinanceResponse.From(finance),
             monthlyFinance = monthly,
+            unassignedPhaseCount = p.Phases.Count(ph => !ph.ActualEndDate.HasValue),
+            monthlyAllocationBasis = "ACTUAL_END_DATE",
+            monthlyCashAllocationBasis = "REPORTED_MONTH",
+            unassignedLegacyCashPhaseCount = p.Phases.Count(ph => !ProjectPhaseMonthlyCash.HasSource(ph) &&
+                ProjectFinancials.Phase(ph, date) is { } legacy && (legacy.ReceivedAmountCumulative.HasValue || legacy.PaidCostCumulative.HasValue)),
             costBreakdown = Cost(p, date),
             accountsReceivable = AR(p, date),
             cashCollection = ProjectFinancials.Collection(ProjectFinancials.Collectible(p, terms?.ContractValue, terms?.TaxAmount), finance.ReceivedAmountCumulative, p.Currency, p.ReceiptsIncludeVat),

@@ -142,6 +142,14 @@ public static class Permissions
         public const string Delete = "CompanyExpenseCategory.Delete";
     }
 
+    public static class AccountingDocument
+    {
+        public const string ReadAll = "AccountingDocument.ReadAll";
+        public const string Create = "AccountingDocument.Create";
+        public const string Update = "AccountingDocument.Update";
+        public const string Delete = "AccountingDocument.Delete";
+    }
+
     /// <summary>Manual monthly figures (finance, accounting, HR, SaaS cost) that feed the executive dashboards.</summary>
     public static class MonthlyMetric
     {
@@ -302,6 +310,7 @@ public static class Permissions
                 "Project" => ("Dự án", "Projects", 70),
                 "CompanyExpense" => ("Chi phí doanh nghiệp", "Company expenses", 80),
                 "CompanyExpenseCategory" => ("Nhóm chi phí", "Expense categories", 85),
+                "AccountingDocument" => ("Hồ sơ kế toán", "Accounting documents", 195),
                 "MonthlyMetric" => ("Số liệu nhập theo tháng", "Monthly figures", 86),
                 "PlannedExpense" => ("Dự chi", "Planned expenses", 87),
                 "PaymentMilestone" => ("Lịch thu tiền", "Payment milestones", 88),
@@ -375,6 +384,11 @@ public static class Permissions
             Define(CompanyExpenseCategory.Create, "Tạo nhóm chi phí", "Create expense category", "CompanyExpenseCategory"),
             Define(CompanyExpenseCategory.Update, "Cập nhật nhóm chi phí", "Update expense category", "CompanyExpenseCategory"),
             Define(CompanyExpenseCategory.Delete, "Xóa nhóm chi phí", "Delete expense category", "CompanyExpenseCategory"),
+
+            Define(AccountingDocument.ReadAll, "Xem danh sách hồ sơ kế toán", "View accounting documents", "AccountingDocument"),
+            Define(AccountingDocument.Create, "Tạo hồ sơ và danh mục kế toán", "Create accounting documents and categories", "AccountingDocument"),
+            Define(AccountingDocument.Update, "Cập nhật hồ sơ và danh mục kế toán", "Update accounting documents and categories", "AccountingDocument"),
+            Define(AccountingDocument.Delete, "Xóa hồ sơ và danh mục kế toán", "Delete accounting documents and categories", "AccountingDocument"),
 
             Define(MonthlyMetric.ReadAll, "Xem số liệu nhập theo tháng", "View monthly figures", "MonthlyMetric"),
             Define(MonthlyMetric.Update, "Nhập và cập nhật số liệu theo tháng", "Enter and update monthly figures", "MonthlyMetric"),

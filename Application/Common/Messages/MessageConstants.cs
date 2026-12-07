@@ -484,6 +484,12 @@ public static class MessageConstants
 
     public static class ProjectDossier
     {
+        public static string CashMonthInvalid => L.Get("ProjectDossier_CashMonthInvalid");
+        public static string CashMonthAmountRequired => L.Get("ProjectDossier_CashMonthAmountRequired");
+        public static string CashMonthDuplicate => L.Get("ProjectDossier_CashMonthDuplicate");
+        public static string CashMonthStartRequired => L.Get("ProjectDossier_CashMonthStartRequired");
+        public static string CashMonthOutsidePhase => L.Get("ProjectDossier_CashMonthOutsidePhase");
+        public static string CashMonthTotalsReadOnly => L.Get("ProjectDossier_CashMonthTotalsReadOnly");
         public static string FinancialTotalTooLarge => L.Get("ProjectDossier_FinancialTotalTooLarge");
         public static string GeneralFinanceFlagLocked => L.Get("ProjectDossier_GeneralFinanceFlagLocked");
         public static string GeneralFinanceAlreadyExists => L.Get("ProjectDossier_GeneralFinanceAlreadyExists");

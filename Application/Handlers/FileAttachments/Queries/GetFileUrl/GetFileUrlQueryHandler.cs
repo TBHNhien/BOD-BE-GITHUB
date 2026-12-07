@@ -20,7 +20,7 @@ namespace Application.Handlers.FileAttachments.Queries.GetFileUrl
                 cancellationToken: cancellationToken
             );
 
-            if (fileAttachment == null || fileAttachment.AccessScope == Domain.Enums.FileAccessScope.PROJECT_PRIVATE) return null;
+            if (fileAttachment == null || fileAttachment.AccessScope != Domain.Enums.FileAccessScope.SHARED) return null;
 
             var filePath = fileService.GetFileUrl(fileAttachment, false);
             var thumbnailPath = fileService.GetFileUrl(fileAttachment);

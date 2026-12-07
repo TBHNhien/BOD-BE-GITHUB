@@ -34,11 +34,12 @@ public static class ProjectFinancials
     }
     public static ProjectPhaseFinance? Phase(ProjectPhase phase, DateOnly date)
     {
-        var rows = phase.Finances.Where(f => f.ReportDate <= date)
+        var all = phase.Finances.Where(f => f.ReportDate <= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))).ToList();
+        var rows = all.Where(f => !ProjectPhaseMonthlyCash.IsMonthly(f))
             .OrderByDescending(f => f.ReportDate).ThenByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id).ToList();
-        if (rows.Count == 0) return null;
-        var last = rows[0];
-        var lastRecorded = rows.OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id).First();
+        if (all.Count == 0) return null;
+        var lastRecorded = all.OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.ProjectRevision).ThenByDescending(f => f.Id).First();
+        var last = rows.FirstOrDefault() ?? lastRecorded;
         var result = new ProjectPhaseFinance
         {
             Id = last.Id,
@@ -57,18 +58,36 @@ public static class ProjectFinancials
         };
         foreach (var (name, get) in Metrics)
         {
-            var row = rows.FirstOrDefault(f => f.ChangedFields.Contains(name));
+            var row = rows.FirstOrDefault(f => f.ChangedFields.Contains(name) && (!IsCash(name) || f.ReportDate <= date));
             Set(result, name, row == null ? null : get(row));
-            result.SourceDates[JsonNamingPolicy.CamelCase.ConvertName(name)] = row?.ReportDate;
+            result.SourceDates[JsonNamingPolicy.CamelCase.ConvertName(name)] = IsCash(name) ? row?.ReportDate : phase.ActualEndDate;
+        }
+        if (ProjectPhaseMonthlyCash.HasSource(phase))
+        {
+            var monthly = ProjectPhaseMonthlyCash.Active(phase, date);
+            result.ReceivedAmountCumulative = SumComplete(monthly.Select(row => row.ReceivedAmountCumulative));
+            result.PaidCostCumulative = SumComplete(monthly.Select(row => row.PaidCostCumulative));
+            var sourceDate = monthly.Select(row => (DateOnly?)row.ReportDate).Max();
+            result.SourceDates["receivedAmountCumulative"] = sourceDate;
+            result.SourceDates["paidCostCumulative"] = sourceDate;
         }
         return result;
     }
+    // ReportDate remains an internal legacy storage detail. Business allocation uses actual completion.
     public static bool Participates(ProjectPhase phase, DateOnly date) =>
-        phase.Finances.Any(f => f.ReportDate <= date) ||
-        (phase.CreatedAt.HasValue && DateOnly.FromDateTime(phase.CreatedAt.Value.AddHours(7)) <= date);
-    public static ProjectFinance Project(Project p, DateOnly date)
+        date >= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ||
+        (phase.ActualEndDate.HasValue && phase.ActualEndDate.Value <= date);
+    private static bool IsCash(string name) => name is nameof(ProjectPhaseFinance.ReceivedAmountCumulative) or nameof(ProjectPhaseFinance.PaidCostCumulative);
+    public static ProjectFinance ProjectForPeriod(Project p, DateOnly from, DateOnly to)
     {
-        var values = p.Phases.Where(phase => Participates(phase, date))
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        if (to > today) to = today;
+        return Aggregate(p, to, from);
+    }
+    public static ProjectFinance Project(Project p, DateOnly date) => Aggregate(p, date, null);
+    private static ProjectFinance Aggregate(Project p, DateOnly date, DateOnly? from)
+    {
+        var values = p.Phases
             .Select(phase => (phase, finance: Phase(phase, date))).ToList();
         var terms = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, date);
         var totals = new Dictionary<string, decimal?>();
@@ -85,9 +104,24 @@ public static class ProjectFinancials
         foreach (var (name, get) in Metrics)
         {
             // A general row contributes only metrics explicitly reported; it is not a missing real phase.
-            var scoped = values.Where(v => !v.phase.IsGeneralFinance || v.phase.Finances.Any(f => f.ReportDate <= date && f.ChangedFields.Contains(name))).ToList();
+            var scoped = values.Where(v => !v.phase.IsGeneralFinance || v.phase.Finances.Any(f => f.ChangedFields.Contains(name)))
+                .Where(v => IsCash(name) || (from.HasValue
+                    ? v.phase.ActualEndDate.HasValue && v.phase.ActualEndDate >= from && v.phase.ActualEndDate <= date
+                    : Participates(v.phase, date))).ToList();
             var key = JsonNamingPolicy.CamelCase.ConvertName(name);
             output.ExpectedPhaseCounts[key] = scoped.Count;
+            if (IsCash(name) && from.HasValue)
+            {
+                var monthly = scoped.Select(v => (v.phase, rows: ProjectPhaseMonthlyCash.Active(v.phase, date)
+                    .Where(row => row.ReportDate >= ProjectPhaseMonthlyCash.MonthStart(from.Value)).ToList()))
+                    .Where(v => v.rows.Count > 0).ToList();
+                var periodValues = monthly.Select(v => (v.phase, value: SumComplete(v.rows.Select(get)), currency: v.rows[0].Currency)).ToList();
+                output.KnownPhaseCounts[key] = periodValues.Count(v => v.value.HasValue);
+                totals[name] = periodValues.Any(v => v.currency != p.Currency) ? null : SumComplete(periodValues.Select(v => v.value));
+                if (totals[name] > 99_999_999_999_999_999.99m) throw new ProjectDossierException(400, MessageConstants.ProjectDossier.FinancialTotalTooLarge);
+                output.SourceDates[key] = monthly.SelectMany(v => v.rows).Select(row => (DateOnly?)row.ReportDate).Max();
+                continue;
+            }
             output.KnownPhaseCounts[key] = scoped.Count(v => v.finance != null && get(v.finance).HasValue);
             var mixed = scoped.Any(v => v.finance != null && v.finance.Currency != p.Currency);
             decimal? total = scoped.Count > 0 && !mixed && scoped.All(v => v.finance != null && get(v.finance).HasValue)

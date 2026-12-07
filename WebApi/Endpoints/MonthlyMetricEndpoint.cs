@@ -30,7 +30,7 @@ public class MonthlyMetricEndpoint : IEndpoint
             .RequireAuthorization(Permissions.MonthlyMetric.ReadAll)
             .WithName("MonthlyMetric.GetSheets")
             .WithSummary("List manually entered monthly figures")
-            .WithDescription("Returns one sheet per month and section between from and to, both the first day of a month. A month or a figure that is absent has not been entered. Sections: FINANCE, BALANCE_SHEET, CASH_FUND, HR_METRICS, HIRING_PLAN, PERSONNEL_COST, SAAS_COST.")
+            .WithDescription("Returns one sheet per month and section between from and to, both the first day of a month. A month or a figure that is absent has not been entered. Sections: FINANCE, BALANCE_SHEET, CASH_FUND, HR_METRICS, PERSONNEL_COST, SAAS_COST.")
             .Produces<AppResponse<List<MonthlyMetricSheetResponse>>>()
             .ProducesValidationProblem();
 

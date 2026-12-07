@@ -2470,4 +2470,13 @@
   <data name="ProjectDossier_DocumentTypeRequired" xml:space="preserve"><value>Cần chọn loại tài liệu.</value></data>
   <data name="ProjectDossier_DocumentPhaseInvalid" xml:space="preserve"><value>Chỉ BBNT được liên kết giai đoạn thực thuộc cùng dự án.</value></data>
   <data name="ProjectDossier_UploadOperationConflict" xml:space="preserve"><value>Mã thao tác tải lên đã được sử dụng cho nội dung khác.</value></data>
+  <data name="ProjectPhase_ContractValueUnknown" xml:space="preserve"><value>Chưa có giá trị hợp đồng dự án để đối chiếu.</value></data>
+  <data name="ProjectPhase_ValueIncomplete" xml:space="preserve"><value>Một số giai đoạn chưa có giá trị hợp đồng; tổng đối chiếu chưa đầy đủ.</value></data>
+  <data name="ProjectPhase_ValueExceeded" xml:space="preserve"><value>Tổng giá trị hợp đồng các giai đoạn vượt giá trị hợp đồng dự án. Bạn vẫn có thể lưu.</value></data>
+  <data name="ProjectDossier_CashMonthInvalid" xml:space="preserve"><value>Tháng thu/chi phải đúng định dạng yyyy-MM.</value></data>
+  <data name="ProjectDossier_CashMonthAmountRequired" xml:space="preserve"><value>Mỗi tháng cần ít nhất thực thu hoặc thực chi; nhập 0 nếu không phát sinh.</value></data>
+  <data name="ProjectDossier_CashMonthDuplicate" xml:space="preserve"><value>Mỗi tháng chỉ có một dòng thu/chi trong giai đoạn.</value></data>
+  <data name="ProjectDossier_CashMonthStartRequired" xml:space="preserve"><value>Cần ngày bắt đầu thực tế để xác định khoảng tháng thu/chi.</value></data>
+  <data name="ProjectDossier_CashMonthOutsidePhase" xml:space="preserve"><value>Tháng thu/chi phải nằm trong khoảng bắt đầu/kết thúc thực tế của giai đoạn và không sau tháng hiện tại.</value></data>
+  <data name="ProjectDossier_CashMonthTotalsReadOnly" xml:space="preserve"><value>Thực thu/thực chi được tổng hợp từ monthlyCash; không nhập đồng thời số tổng.</value></data>
 </root>

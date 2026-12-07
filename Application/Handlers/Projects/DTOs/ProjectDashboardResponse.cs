@@ -74,6 +74,7 @@ public class ProjectProgressTrendPointDto
 
 public class ProjectPortfolioFinancialOverviewDto
 {
+    public int UnassignedPhaseCount { get; set; }
     public bool IsComplete { get; set; }
     public int MissingFinancialDataCount { get; set; }
     public List<ProjectPortfolioFinancialOverviewDto> ByCurrency { get; set; } = [];
@@ -90,7 +91,7 @@ public class ProjectPortfolioFinancialOverviewDto
 
 public class ProjectFinancialTrendPointDto
 {
-    public bool IsCumulative { get; set; } = true;
+    public bool IsCumulative { get; set; } = false;
     public string Label { get; set; } = string.Empty;
     public int Year { get; set; }
     public int Month { get; set; }

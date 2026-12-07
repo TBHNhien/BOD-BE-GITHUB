@@ -2470,4 +2470,13 @@
   <data name="ProjectDossier_DocumentTypeRequired" xml:space="preserve"><value>A document type is required.</value></data>
   <data name="ProjectDossier_DocumentPhaseInvalid" xml:space="preserve"><value>Only an acceptance document can link a real phase of this project.</value></data>
   <data name="ProjectDossier_UploadOperationConflict" xml:space="preserve"><value>Upload operation ID was already used with a different payload.</value></data>
+  <data name="ProjectPhase_ContractValueUnknown" xml:space="preserve"><value>Project contract value is not available for comparison.</value></data>
+  <data name="ProjectPhase_ValueIncomplete" xml:space="preserve"><value>Some phase contract values are missing; the comparison is incomplete.</value></data>
+  <data name="ProjectPhase_ValueExceeded" xml:space="preserve"><value>Phase contract values exceed the project contract value. Saving is still allowed.</value></data>
+  <data name="ProjectDossier_CashMonthInvalid" xml:space="preserve"><value>Cash month must use yyyy-MM.</value></data>
+  <data name="ProjectDossier_CashMonthAmountRequired" xml:space="preserve"><value>Enter a receipt or payment amount for each month; use zero for confirmed no activity.</value></data>
+  <data name="ProjectDossier_CashMonthDuplicate" xml:space="preserve"><value>Cash months must be unique within a phase.</value></data>
+  <data name="ProjectDossier_CashMonthStartRequired" xml:space="preserve"><value>An actual start date is required for monthly cash entries.</value></data>
+  <data name="ProjectDossier_CashMonthOutsidePhase" xml:space="preserve"><value>Cash months must be within the phase actual start/end months and not after the current month.</value></data>
+  <data name="ProjectDossier_CashMonthTotalsReadOnly" xml:space="preserve"><value>Receipt/payment totals are derived from monthlyCash and cannot be supplied as duplicate totals.</value></data>
 </root>

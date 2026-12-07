@@ -7,6 +7,7 @@ public enum MonthlyMetricSection
     BALANCE_SHEET = 2,
     CASH_FUND = 3,
     HR_METRICS = 4,
+    /// <summary>No longer entered (07/12/2026). Kept so rows saved earlier still map.</summary>
     HIRING_PLAN = 5,
     PERSONNEL_COST = 6,
     SAAS_COST = 7

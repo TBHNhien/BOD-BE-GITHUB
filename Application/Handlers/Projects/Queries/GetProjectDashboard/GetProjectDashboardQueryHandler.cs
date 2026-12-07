@@ -92,12 +92,15 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             var end = new DateOnly(month.Year, month.Month, DateTime.DaysInMonth(month.Year, month.Month));
             var date = end > cutoff ? cutoff : end; var future = month > cutoff;
             var scope = projects.Where(p => ProjectReportingScope.Contains(p, period.FromDate ?? new DateOnly(month.Year, 1, 1), date)).ToList();
-            var f = future ? null : Financial(scope, date); var pr = future ? null : Progress(scope, date);
+            var monthStart=new DateOnly(month.Year,month.Month,1);
+            if(period.FromDate.HasValue && period.FromDate.Value>monthStart) monthStart=period.FromDate.Value;
+            var f = future ? null : Financial(scope, date, monthStart); var pr = future ? null : Progress(scope, date);
             result.FinancialTrend.Add(new()
             {
                 Label = $"T{month.Month}/{month.Year}",
                 Year = month.Year,
                 Month = month.Month,
+                IsCumulative = false,
                 Revenue = f?.TotalRecognizedRevenue,
                 Cost = f?.TotalCost,
                 Profit = f?.GrossProfit
@@ -167,19 +170,20 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             TotalProjectCount = projects.Count
         };
     }
-    private static ProjectPortfolioFinancialOverviewDto Financial(List<Project> projects, DateOnly date)
+    private static ProjectPortfolioFinancialOverviewDto Financial(List<Project> projects, DateOnly date, DateOnly? from = null)
     {
         var groups = projects.GroupBy(p => p.Currency).ToList();
         if (groups.Count > 1) return new()
         {
             Currency = "MULTI",
-            ByCurrency = groups.Select(g => Financial(g.ToList(), date)).ToList(),
+            UnassignedPhaseCount = projects.Sum(p => p.Phases.Count(ph => !ph.ActualEndDate.HasValue)),
+            ByCurrency = groups.Select(g => Financial(g.ToList(), date, from)).ToList(),
             MissingFinancialDataCount = projects.Count(p =>
             {
-                var f = ProjectFinancials.Project(p, date); return !f.RecognizedRevenueCumulative.HasValue || !f.ActualCostCumulative.HasValue;
+                var f = from.HasValue ? ProjectFinancials.ProjectForPeriod(p, from.Value, date) : ProjectFinancials.Project(p, date); return !f.RecognizedRevenueCumulative.HasValue || !f.ActualCostCumulative.HasValue;
             })
         };
-        var rows = projects.Select(p => ProjectFinancials.Project(p, date)).ToList();
+        var rows = projects.Select(p => from.HasValue ? ProjectFinancials.ProjectForPeriod(p, from.Value, date) : ProjectFinancials.Project(p, date)).ToList();
         // Dự án chưa nhập tài chính/hợp đồng được bỏ qua (đếm ở MissingFinancialDataCount), không làm trống cả tổng.
         var revenue = SumKnown(rows.Select(f => f.RecognizedRevenueCumulative));
         var cost = SumKnown(rows.Select(f => f.ActualCostCumulative));
@@ -188,6 +192,7 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
         return new()
         {
             Currency = groups.FirstOrDefault()?.Key ?? "VND",
+            UnassignedPhaseCount = projects.Sum(p => p.Phases.Count(ph => !ph.ActualEndDate.HasValue)),
             TotalContractValue = SumKnown(rows.Select(f => f.ContractRevenue)),
             TotalRecognizedRevenue = revenue,
             TotalCost = cost,
