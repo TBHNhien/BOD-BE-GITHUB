@@ -3373,6 +3373,81 @@ namespace Infrastructure.Migrations
                     b.ToTable("project_sales_accounts", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.SaasCategory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_saas_categories");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_saas_categories_code");
+
+                    b.ToTable("saas_categories", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_saas_categories_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_saas_categories_sort_order", "sort_order >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.SaasSubscription", b =>
                 {
                     b.Property<long>("Id")
@@ -3427,7 +3502,6 @@ namespace Infrastructure.Migrations
                         .HasColumnName("notes");
 
                     b.Property<string>("PlanTier")
-                        .IsRequired()
                         .HasMaxLength(12)
                         .HasColumnType("character varying(12)")
                         .HasColumnName("plan_tier");
@@ -3446,6 +3520,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("date")
                         .HasColumnName("renewed_at");
 
+                    b.Property<long?>("SaasCategoryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("saas_category_id");
+
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date")
                         .HasColumnName("start_date");
@@ -3461,6 +3539,9 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_saas_subscriptions_product_id");
+
+                    b.HasIndex("SaasCategoryId")
+                        .HasDatabaseName("ix_saas_subscriptions_saas_category_id");
 
                     b.HasIndex("StartDate")
                         .HasDatabaseName("ix_saas_subscriptions_start_date");
@@ -5496,7 +5577,15 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_saas_subscriptions_products_product_id");
 
+                    b.HasOne("Domain.Entities.Business.SaasCategory", "SaasCategory")
+                        .WithMany("Subscriptions")
+                        .HasForeignKey("SaasCategoryId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_saas_subscriptions_saas_categories_saas_category_id");
+
                     b.Navigation("Product");
+
+                    b.Navigation("SaasCategory");
                 });
 
             modelBuilder.Entity("Domain.Entities.System.ApplicationRole", b =>
@@ -5940,6 +6029,11 @@ namespace Infrastructure.Migrations
                     b.Navigation("Finances");
 
                     b.Navigation("ProgressReports");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.SaasCategory", b =>
+                {
+                    b.Navigation("Subscriptions");
                 });
 
             modelBuilder.Entity("Domain.Entities.System.ApplicationRole", b =>

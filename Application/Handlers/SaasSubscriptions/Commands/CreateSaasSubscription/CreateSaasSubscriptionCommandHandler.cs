@@ -9,7 +9,10 @@ using MediatR;
 namespace Application.Handlers.SaasSubscriptions.Commands.CreateSaasSubscription;
 
 public class CreateSaasSubscriptionCommandHandler(
-    ISaasSubscriptionRepository repository, IProductRepository productRepository, IUnitOfWork unitOfWork)
+    ISaasSubscriptionRepository repository,
+    IProductRepository productRepository,
+    ISaasCategoryRepository saasCategoryRepository,
+    IUnitOfWork unitOfWork)
     : IRequestHandler<CreateSaasSubscriptionCommand, AppResponse<SaasSubscriptionResponse>>
 {
     public Task<AppResponse<SaasSubscriptionResponse>> Handle(
@@ -19,10 +22,25 @@ public class CreateSaasSubscriptionCommandHandler(
             if (request.ProductId is { } productId && !await productRepository.AnyAsync(x => x.Id == productId, ct))
                 return AppResponse<SaasSubscriptionResponse>.Fail("Product does not exist.");
 
+            SaasCategory? category = null;
+            if (request.SaasCategoryId is { } saasCategoryId)
+            {
+                category = await saasCategoryRepository.FirstOrDefaultAsync(
+                    predicate: x => x.Id == saasCategoryId && x.IsActive,
+                    asNoTracking: true,
+                    cancellationToken: ct);
+                if (category == null)
+                    return AppResponse<SaasSubscriptionResponse>.Fail("SaaS category does not exist or is inactive.");
+            }
+
             var subscription = new SaasSubscription { StartDate = request.StartDate };
             request.ApplyTo(subscription);
             repository.Add(subscription);
             await repository.SaveChangesAsync(ct);
-            return AppResponse<SaasSubscriptionResponse>.Success(subscription.Adapt<SaasSubscriptionResponse>());
+
+            var response = subscription.Adapt<SaasSubscriptionResponse>();
+            response.SaasCategoryCode = category?.Code;
+            response.SaasCategoryName = category?.Name;
+            return AppResponse<SaasSubscriptionResponse>.Success(response);
         }, cancellationToken: cancellationToken);
 }

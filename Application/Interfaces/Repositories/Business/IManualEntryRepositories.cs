@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Application.Handlers.PlannedExpenses.DTOs;
+using Application.Handlers.SaasSubscriptions.DTOs;
 using Domain.Entities.Business;
 using Domain.Enums;
 
@@ -35,4 +36,8 @@ public interface IPaymentMilestoneRepository : IBaseRepository<PaymentMilestone>
 public interface ISaasSubscriptionRepository : IBaseRepository<SaasSubscription>
 {
     Task<SaasSubscription?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken);
+
+    /// <summary>Reads subscriptions with their category, including a category that was later deleted.</summary>
+    Task<List<SaasSubscriptionResponse>> GetListForReportingAsync(
+        Expression<Func<SaasSubscription, bool>> predicate, CancellationToken cancellationToken);
 }

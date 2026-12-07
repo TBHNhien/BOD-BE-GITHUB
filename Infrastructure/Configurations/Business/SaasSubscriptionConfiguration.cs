@@ -22,7 +22,7 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
 
         builder.Property(e => e.ProductName).HasMaxLength(255).IsRequired();
         builder.Property(e => e.CustomerName).HasMaxLength(255).IsRequired();
-        builder.Property(e => e.PlanTier).HasMaxLength(12).IsRequired();
+        builder.Property(e => e.PlanTier).HasMaxLength(12);
         builder.Property(e => e.Mrr).HasPrecision(19, 2);
         builder.Property(e => e.StartDate).HasColumnType("date").IsRequired();
         builder.Property(e => e.EndDate).HasColumnType("date");
@@ -32,8 +32,11 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
 
         builder.HasOne(e => e.Product).WithMany()
             .HasForeignKey(e => e.ProductId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(e => e.SaasCategory).WithMany(c => c.Subscriptions)
+            .HasForeignKey(e => e.SaasCategoryId).OnDelete(DeleteBehavior.SetNull);
 
         builder.HasIndex(e => e.ProductId);
+        builder.HasIndex(e => e.SaasCategoryId);
         builder.HasIndex(e => e.Status);
         builder.HasIndex(e => e.StartDate);
     }

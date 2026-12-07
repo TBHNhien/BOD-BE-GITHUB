@@ -8,5 +8,6 @@ public class GetSaasSubscriptionsQueryValidator : AbstractValidator<GetSaasSubsc
     {
         RuleFor(x => x.Status).IsInEnum();
         RuleFor(x => x.ProductId).InclusiveBetween(1UL, (ulong)long.MaxValue);
+        RuleFor(x => x.SaasCategoryId).InclusiveBetween(1UL, (ulong)long.MaxValue);
     }
 }
