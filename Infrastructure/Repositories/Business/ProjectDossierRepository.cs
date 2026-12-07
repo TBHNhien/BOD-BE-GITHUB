@@ -16,7 +16,7 @@ public class ProjectDossierRepository(MebiCoreDbContext db) : IProjectDossierRep
         .Include(p => p.ProjectIndustries).ThenInclude(p => p.Industry)
         .Include(p => p.ProjectProducts).ThenInclude(p => p.Product)
         .Include(p => p.Configuration).Include(p => p.ProjectPartners).ThenInclude(x => x.Partner)
-        .Include(p => p.CustomerPartner).Include(p => p.ManagerUser)
+        .Include(p => p.CustomerPartner).ThenInclude(c => c!.Province).Include(p => p.ManagerUser)
         .Include(p => p.CostBreakdowns).Include(p => p.ARReports)
         .Include(p => p.Documents).ThenInclude(d => d.File);
     public async Task<Project?> LoadAsync(ulong id, bool tracked, CancellationToken ct)

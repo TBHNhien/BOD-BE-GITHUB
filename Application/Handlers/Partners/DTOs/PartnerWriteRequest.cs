@@ -14,10 +14,12 @@ public class PartnerWriteRequest
     public string? Address { get; set => field = TrimOptional(value); }
     public string? Notes { get; set => field = TrimOptional(value); }
     public string Status { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
+    public bool IsDigitalTransformation { get; set; }
+    public ulong? ProvinceId { get; set; }
 
-    internal void ApplyTo(Partner partner)
+    internal void ApplyTo(Partner partner, string? resolvedName = null)
     {
-        partner.Name = Name;
+        partner.Name = resolvedName ?? Name;
         partner.PartnerType = PartnerType;
         partner.ContactName = ContactName;
         partner.Email = Email;
@@ -25,6 +27,8 @@ public class PartnerWriteRequest
         partner.Address = Address;
         partner.Notes = Notes;
         partner.Status = Status;
+        partner.IsDigitalTransformation = IsDigitalTransformation;
+        partner.ProvinceId = ProvinceId;
     }
 
     private static string? TrimOptional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -35,7 +39,14 @@ internal class PartnerWriteRequestValidator : AbstractValidator<PartnerWriteRequ
     public PartnerWriteRequestValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200)
-            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Name"));
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Name"))
+            .When(x => !x.IsDigitalTransformation);
+        RuleFor(x => x.ProvinceId)
+            .NotNull().WithMessage(_ => MessageConstants.Partner.DigitalTransformationProvinceRequired)
+            .When(x => x.IsDigitalTransformation);
+        RuleFor(x => x.ProvinceId)
+            .GreaterThan(0UL).WithMessage(_ => MessageConstants.Common.InvalidValue)
+            .When(x => x.ProvinceId.HasValue);
         RuleFor(x => x.PartnerType).NotEmpty().MaximumLength(50)
             .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("PartnerType"));
         RuleFor(x => x.ContactName).MaximumLength(200)

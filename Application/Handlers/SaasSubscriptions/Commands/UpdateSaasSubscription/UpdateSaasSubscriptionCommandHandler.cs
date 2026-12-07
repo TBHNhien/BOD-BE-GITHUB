@@ -29,7 +29,7 @@ public class UpdateSaasSubscriptionCommandHandler(
             // A subscription may keep the link to a product that was deleted after it was entered.
             if (request.ProductId is { } productId && productId != subscription.ProductId &&
                 !await productRepository.AnyAsync(x => x.Id == productId, ct))
-                return AppResponse<SaasSubscriptionResponse>.Fail("Product does not exist.");
+                return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Product.NotFound);
 
             SaasCategory? category = null;
             if (request.SaasCategoryId is { } saasCategoryId)
@@ -41,7 +41,7 @@ public class UpdateSaasSubscriptionCommandHandler(
                         asNoTracking: true,
                         cancellationToken: ct);
                     if (category == null)
-                        return AppResponse<SaasSubscriptionResponse>.Fail("SaaS category does not exist or is inactive.");
+                        return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.SaasCategory.NotFoundOrInactive);
                 }
                 else
                 {

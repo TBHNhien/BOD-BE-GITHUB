@@ -288,6 +288,10 @@ public class CrmQueryService(
         var baseQuery = dbContext.Partners.AsNoTracking().AsQueryable();
         if (query.IsCustomer.HasValue)
             baseQuery = baseQuery.Where(p => p.IsCustomer == query.IsCustomer.Value);
+        if (query.IsDigitalTransformation.HasValue)
+            baseQuery = baseQuery.Where(p => p.IsDigitalTransformation == query.IsDigitalTransformation.Value);
+        if (query.ProvinceId.HasValue)
+            baseQuery = baseQuery.Where(p => p.ProvinceId == query.ProvinceId.Value);
         if (query.IndustryId.HasValue)
             baseQuery = baseQuery.Where(p => p.IndustryId == query.IndustryId.Value);
         if (query.OwnerUserId.HasValue)
@@ -370,6 +374,10 @@ public class CrmQueryService(
                 Name = p.Name,
                 PartnerType = p.PartnerType,
                 IsCustomer = p.IsCustomer,
+                IsDigitalTransformation = p.IsDigitalTransformation,
+                ProvinceId = p.ProvinceId,
+                ProvinceCode = p.Province != null ? p.Province.Code : null,
+                ProvinceName = p.Province != null ? p.Province.Name : null,
                 TaxCode = p.TaxCode,
                 ContactName = p.ContactName,
                 Email = p.Email,
@@ -463,6 +471,10 @@ public class CrmQueryService(
                 Name = p.Name,
                 PartnerType = p.PartnerType,
                 IsCustomer = p.IsCustomer,
+                IsDigitalTransformation = p.IsDigitalTransformation,
+                ProvinceId = p.ProvinceId,
+                ProvinceCode = p.Province != null ? p.Province.Code : null,
+                ProvinceName = p.Province != null ? p.Province.Name : null,
                 TaxCode = p.TaxCode,
                 ContactName = p.ContactName,
                 Email = p.Email,

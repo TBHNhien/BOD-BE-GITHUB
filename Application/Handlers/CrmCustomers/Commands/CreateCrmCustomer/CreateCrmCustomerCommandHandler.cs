@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Handlers.CrmAnalytics.DTOs;
@@ -14,6 +15,7 @@ namespace Application.Handlers.CrmCustomers.Commands.CreateCrmCustomer;
 public class CreateCrmCustomerCommandHandler(
     IPartnerRepository partnerRepository,
     IIndustryRepository industryRepository,
+    IVietnamProvinceRepository provinceRepository,
     IUserRepository userRepository,
     ICurrentUserService currentUserService,
     IDateTimeService dateTimeService,
@@ -24,11 +26,47 @@ public class CreateCrmCustomerCommandHandler(
         CreateCrmCustomerCommand request,
         CancellationToken cancellationToken)
     {
+        var resolvedName = request.Name.Trim();
+        if (request.ProvinceId.HasValue)
+        {
+            var province = await provinceRepository.FirstOrDefaultAsync(
+                predicate: x => x.Id == request.ProvinceId.Value,
+                asNoTracking: true,
+                cancellationToken: cancellationToken);
+            if (province == null)
+            {
+                return AppResponse<CrmCustomerCreatedResponse>.Fail(
+                    MessageConstants.Partner.ProvinceNotFound,
+                    statusCode: HttpStatusCode.BadRequest);
+            }
+
+            if (request.IsDigitalTransformation)
+            {
+                var duplicateProvince = await partnerRepository.AnyAsync(
+                    x => x.IsDigitalTransformation && x.ProvinceId == request.ProvinceId.Value,
+                    cancellationToken);
+                if (duplicateProvince)
+                {
+                    return AppResponse<CrmCustomerCreatedResponse>.Fail(
+                        MessageConstants.Partner.DigitalTransformationProvinceAlreadyExists,
+                        statusCode: HttpStatusCode.Conflict);
+                }
+
+                resolvedName = province.Name;
+            }
+        }
+        else if (request.IsDigitalTransformation)
+        {
+            return AppResponse<CrmCustomerCreatedResponse>.Fail(
+                MessageConstants.Partner.DigitalTransformationProvinceRequired,
+                statusCode: HttpStatusCode.BadRequest);
+        }
+
         if (request.IndustryId.HasValue &&
             !await industryRepository.AnyAsync(x => x.Id == request.IndustryId.Value, cancellationToken))
         {
             return AppResponse<CrmCustomerCreatedResponse>.Fail(
-                "Lĩnh vực (IndustryId) không tồn tại.",
+                MessageConstants.Industry.NotFound,
                 statusCode: HttpStatusCode.BadRequest);
         }
 
@@ -37,7 +75,7 @@ public class CreateCrmCustomerCommandHandler(
             !await userRepository.AnyAsync(x => x.Id == request.OwnerUserId.Value, cancellationToken))
         {
             return AppResponse<CrmCustomerCreatedResponse>.Fail(
-                "Nhân sự phụ trách (OwnerUserId) không tồn tại.",
+                MessageConstants.User.NotFound,
                 statusCode: HttpStatusCode.BadRequest);
         }
 
@@ -52,7 +90,7 @@ public class CreateCrmCustomerCommandHandler(
         return await unitOfWork.ExecuteWithCodeRetryAsync<Partner, AppResponse<CrmCustomerCreatedResponse>>(async ct =>
         {
             var code = await EntityCodeGenerator.GenerateAsync(
-                request.Name.Trim(),
+                resolvedName,
                 "CUST",
                 partnerRepository.CodeExistsAsync,
                 ct);
@@ -60,14 +98,14 @@ public class CreateCrmCustomerCommandHandler(
             if (code == null)
             {
                 return AppResponse<CrmCustomerCreatedResponse>.Fail(
-                    "Không thể sinh mã khách hàng duy nhất.",
+                    MessageConstants.Partner.AlreadyExists,
                     statusCode: HttpStatusCode.Conflict);
             }
 
             var customer = new Partner
             {
                 Code = code,
-                Name = request.Name.Trim(),
+                Name = resolvedName,
                 PartnerType = partnerType,
                 TaxCode = TrimOptional(request.TaxCode),
                 ContactName = TrimOptional(request.ContactName),
@@ -77,6 +115,8 @@ public class CreateCrmCustomerCommandHandler(
                 Notes = TrimOptional(request.Notes),
                 Status = status,
                 IsCustomer = true,
+                IsDigitalTransformation = request.IsDigitalTransformation,
+                ProvinceId = request.ProvinceId,
                 OnboardedDate = onboardedDate,
                 IndustryId = request.IndustryId,
                 OwnerUserId = ownerUserId

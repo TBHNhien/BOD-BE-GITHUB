@@ -55,6 +55,10 @@ public class CrmCustomerPortfolioItemDto
     public string Name { get; set; } = string.Empty;
     public string PartnerType { get; set; } = string.Empty;
     public bool IsCustomer { get; set; }
+    public bool IsDigitalTransformation { get; set; }
+    public ulong? ProvinceId { get; set; }
+    public string? ProvinceCode { get; set; }
+    public string? ProvinceName { get; set; }
     public string? TaxCode { get; set; }
     public string? ContactName { get; set; }
     public string? Email { get; set; }
@@ -78,6 +82,10 @@ public class CrmCustomer360Response
     public string Name { get; set; } = string.Empty;
     public string PartnerType { get; set; } = string.Empty;
     public bool IsCustomer { get; set; }
+    public bool IsDigitalTransformation { get; set; }
+    public ulong? ProvinceId { get; set; }
+    public string? ProvinceCode { get; set; }
+    public string? ProvinceName { get; set; }
     public string? TaxCode { get; set; }
     public string? ContactName { get; set; }
     public string? Email { get; set; }

@@ -1374,6 +1374,12 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("is_customer");
 
+                    b.Property<bool>("IsDigitalTransformation")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_digital_transformation");
+
                     b.Property<DateTime?>("LastModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_modified_at");
@@ -1412,6 +1418,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("phone");
 
+                    b.Property<long?>("ProvinceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("province_id");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1436,12 +1446,22 @@ namespace Infrastructure.Migrations
                     b.HasIndex("IsCustomer")
                         .HasDatabaseName("ix_partners_is_customer");
 
+                    b.HasIndex("IsDigitalTransformation")
+                        .HasDatabaseName("ix_partners_is_digital_transformation");
+
                     b.HasIndex("OwnerUserId")
                         .HasDatabaseName("ix_partners_owner_user_id");
+
+                    b.HasIndex("ProvinceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_partners_dt_province_id")
+                        .HasFilter("is_digital_transformation = true AND deleted_at IS NULL");
 
                     b.ToTable("partners", null, t =>
                         {
                             t.HasCheckConstraint("ck_partners_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_partners_dt_province", "NOT is_digital_transformation OR province_id IS NOT NULL");
 
                             t.HasCheckConstraint("ck_partners_type_status", "partner_type ~ '[^[:space:]]' AND status ~ '[^[:space:]]'");
                         });
@@ -5233,18 +5253,6 @@ namespace Infrastructure.Migrations
                     b.Navigation("Opportunity");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Business.DigitalTransformationRevenue", b =>
-                {
-                    b.HasOne("Domain.Entities.System.VietnamProvince", "Province")
-                        .WithMany()
-                        .HasForeignKey("ProvinceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_digital_transformation_revenues_vietnam_provinces_province_");
-
-                    b.Navigation("Province");
-                });
-
             modelBuilder.Entity("Domain.Entities.Business.HrEmployee", b =>
                 {
                     b.HasOne("Domain.Entities.Business.HrDepartment", "Department")
@@ -5293,9 +5301,17 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_partners_application_user_owner_user_id");
 
+                    b.HasOne("Domain.Entities.System.VietnamProvince", "Province")
+                        .WithMany()
+                        .HasForeignKey("ProvinceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_partners_vietnam_provinces_province_id");
+
                     b.Navigation("Industry");
 
                     b.Navigation("OwnerUser");
+
+                    b.Navigation("Province");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.PaymentMilestone", b =>

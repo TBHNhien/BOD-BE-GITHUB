@@ -19,10 +19,13 @@ public class Partner : DeletionAuditedEntity
     // CRM extensions (unified Partner/Customer profile)
     public string? TaxCode { get; set; }
     public bool IsCustomer { get; set; }
+    public bool IsDigitalTransformation { get; set; }
+    public ulong? ProvinceId { get; set; }
     public DateOnly? OnboardedDate { get; set; }
     public ulong? IndustryId { get; set; }
     public ulong? OwnerUserId { get; set; }
 
+    public VietnamProvince? Province { get; set; }
     public Industry? Industry { get; set; }
     public ApplicationUser? OwnerUser { get; set; }
     public IList<ProjectPartner> ProjectPartners { get; set; } = [];
