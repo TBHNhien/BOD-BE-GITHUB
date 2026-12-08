@@ -32,6 +32,7 @@ public class SaasSubscriptionResponse
     public bool IsCombo => Products.Count > 1;
     public List<SaasSubscriptionProductItemResponse> Products { get; set; } = [];
     public SaasPlanTier? PlanTier { get; set; }
+    public SaasBillingCycle? BillingCycle { get; set; }
     public decimal? ListPrice { get; set; }
     public decimal? Mrr { get; set; }
     public string Currency => "VND";
@@ -63,6 +64,7 @@ public class SaasSubscriptionResponse
         response.SaasCategoryName = resolvedCategory?.Name;
         response.SaasCategoryPrice = resolvedCategory?.Price;
         response.SaasCategoryBillingCycle = resolvedCategory?.BillingCycle;
+        response.BillingCycle = subscription.BillingCycle ?? resolvedCategory?.BillingCycle;
 
         if (resolvedCategory is { CategoryProducts.Count: > 0 })
         {
@@ -122,6 +124,7 @@ public class SaasSubscriptionWriteRequest
     public string CustomerName { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public ulong? SaasCategoryId { get; set; }
     public SaasPlanTier? PlanTier { get; set; }
+    public SaasBillingCycle? BillingCycle { get; set; }
     public decimal? Mrr { get; set; }
     public DateOnly StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
@@ -137,6 +140,7 @@ public class SaasSubscriptionWriteRequest
         subscription.CustomerName = CustomerName;
         subscription.SaasCategoryId = SaasCategoryId;
         subscription.PlanTier = PlanTier;
+        subscription.BillingCycle = BillingCycle;
         subscription.Mrr = Mrr;
         subscription.StartDate = StartDate;
         subscription.EndDate = EndDate;
@@ -165,9 +169,13 @@ internal class SaasSubscriptionWriteRequestValidator : AbstractValidator<SaasSub
             .Must(name => !name.Contains('\0'))
             .WithMessage(_ => MessageConstants.Validation.NoNullCharacters("CustomerName"));
         RuleFor(x => x.PlanTier).IsInEnum();
+        RuleFor(x => x.BillingCycle).IsInEnum();
         RuleFor(x => x.Mrr).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
         RuleFor(x => x.StartDate).Must(date => date.Year is >= 2000 and <= 2100)
             .WithMessage("StartDate year must be between 2000 and 2100.");
+        RuleFor(x => x.EndDate)
+            .NotNull().WithMessage("endDate is required when status is RENEWED.")
+            .When(x => x.Status == SaasSubscriptionStatus.RENEWED);
         RuleFor(x => x.EndDate)
             .Must((request, end) => end == null || (end.Value >= request.StartDate && end.Value.Year <= 2100))
             .WithMessage("EndDate must be on or after StartDate.");

@@ -468,14 +468,14 @@ public class SaasPortfolioService(
     }
 
     private static bool IsActiveAt(SaasSubscription s, DateOnly date) =>
-        s.Status == SaasSubscriptionStatus.ACTIVE &&
+        s.Status.IsOperational() &&
         s.StartDate <= date &&
         (!s.EndDate.HasValue || s.EndDate.Value >= date);
 
     private static bool IsRevenueGeneratingInMonth(SaasSubscription s, DateOnly monthStart, DateOnly effectiveEnd) =>
         s.StartDate <= effectiveEnd &&
         (!s.EndDate.HasValue || s.EndDate.Value >= monthStart) &&
-        (s.Status == SaasSubscriptionStatus.ACTIVE || (s.EndDate.HasValue && s.EndDate.Value >= monthStart));
+        (s.Status.IsOperational() || (s.EndDate.HasValue && s.EndDate.Value >= monthStart));
 
     private static decimal? ComputePortfolioMonthRevenue(
         List<SaasSubscription> subscriptions,
@@ -614,7 +614,7 @@ public class SaasPortfolioService(
                     renewalDue++;
             }
             else if (customerSubs.Any(s =>
-                         s.Status == SaasSubscriptionStatus.CANCELED ||
+                         !s.Status.IsOperational() ||
                          (s.EndDate.HasValue && s.EndDate.Value < cutoff)))
             {
                 churned++;
@@ -658,7 +658,7 @@ public class SaasPortfolioService(
             var isRenewalDue = isActive && activeSubs.Any(s =>
                 s.EndDate.HasValue && s.EndDate.Value >= period.CutoffDate && s.EndDate.Value <= renewalHorizon);
             var isChurned = !isActive && customerSubs.Any(s =>
-                s.Status == SaasSubscriptionStatus.CANCELED ||
+                !s.Status.IsOperational() ||
                 (s.EndDate.HasValue && s.EndDate.Value < period.CutoffDate));
 
             var groupStatus = isChurned ? "CHURNED"
