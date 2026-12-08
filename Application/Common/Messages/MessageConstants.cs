@@ -701,7 +701,6 @@ public static class MessageConstants
         public static string DeletedSuccessfully => L.Get("Partner_DeletedSuccessfully");
         public static string ProvinceNotFound => L.Get("Partner_ProvinceNotFound");
         public static string DigitalTransformationProvinceRequired => L.Get("Partner_DigitalTransformationProvinceRequired");
-        public static string DigitalTransformationProvinceAlreadyExists => L.Get("Partner_DigitalTransformationProvinceAlreadyExists");
     }
 
     public static class SaasCategory

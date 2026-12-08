@@ -2481,7 +2481,6 @@
   <data name="ProjectDossier_CashMonthTotalsReadOnly" xml:space="preserve"><value>Receipt/payment totals are derived from monthlyCash and cannot be supplied as duplicate totals.</value></data>
   <data name="Partner_ProvinceNotFound" xml:space="preserve"><value>Province does not exist.</value></data>
   <data name="Partner_DigitalTransformationProvinceRequired" xml:space="preserve"><value>A province is required for digital transformation customers.</value></data>
-  <data name="Partner_DigitalTransformationProvinceAlreadyExists" xml:space="preserve"><value>This province already has a digital transformation customer.</value></data>
   <data name="SaasCategory_NotFoundOrInactive" xml:space="preserve"><value>SaaS category does not exist or is inactive.</value></data>
   <data name="DigitalTransformation_InvalidProvinceId" xml:space="preserve"><value>Invalid province ID.</value></data>
   <data name="DigitalTransformation_ConflictingPeriodFilters" xml:space="preserve"><value>Cannot filter by from/to together with year/quarter.</value></data>

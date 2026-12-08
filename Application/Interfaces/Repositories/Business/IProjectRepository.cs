@@ -32,7 +32,8 @@ public interface IProjectRepository : IBaseRepository<Project>
     void RemoveIndustryLinks(IEnumerable<ProjectIndustry> links);
     void MarkUpdated(Project project);
     Task<bool> LockCustomerAsync(ulong id, CancellationToken cancellationToken);
-    Task<List<ProjectCustomerResponse>> GetCustomerLookupsAsync(CancellationToken cancellationToken);
+    Task<List<ProjectCustomerResponse>> GetCustomerLookupsAsync(
+        bool? isDigitalTransformation, ulong? provinceId, CancellationToken cancellationToken);
     Task<ProjectContract?> GetContractAsync(ulong projectId, CancellationToken cancellationToken, bool tracked = false);
     void AddContract(ProjectContract contract);
     Task<ProjectPhase?> GetPhaseAsync(ulong projectId, ulong phaseId, CancellationToken cancellationToken, bool tracked = false);

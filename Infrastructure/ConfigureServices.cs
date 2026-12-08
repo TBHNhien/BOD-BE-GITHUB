@@ -100,7 +100,6 @@ public static class ConfigureServices
         services.AddScoped<ICrmOpportunityRepository, CrmOpportunityRepository>();
         services.AddScoped<ICrmOpportunityStageHistoryRepository, CrmOpportunityStageHistoryRepository>();
         services.AddScoped<IOrgUnitRepository, OrgUnitRepository>();
-        services.AddScoped<IDigitalTransformationRevenueRepository, DigitalTransformationRevenueRepository>();
         services.AddScoped<IFileAttachmentRepository, FileAttachmentRepository>();
         services.AddScoped<IJwtRefreshTokenRepository, JwtRefreshTokenRepository>();
         services.AddScoped<IOtpTokenRepository, OtpTokenRepository>();

@@ -33,10 +33,6 @@ public class PartnerConfiguration : IEntityTypeConfiguration<Partner>
         builder.HasIndex(e => e.IsCustomer);
         builder.HasIndex(e => e.IsDigitalTransformation);
         builder.HasIndex(e => e.ProvinceId);
-        builder.HasIndex(e => e.ProvinceId)
-            .HasDatabaseName("ix_partners_dt_province_id")
-            .IsUnique()
-            .HasFilter("is_digital_transformation = true AND deleted_at IS NULL");
         builder.HasIndex(e => e.IndustryId);
         builder.HasIndex(e => e.OwnerUserId);
 

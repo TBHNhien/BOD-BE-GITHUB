@@ -13,8 +13,13 @@ public partial class ProjectRepository
     public async Task<bool> LockCustomerAsync(ulong id, CancellationToken ct) => await GetDbContext().Partners
         .FromSql($"SELECT * FROM partners WHERE id = {checked((long)id)} AND is_customer AND deleted_at IS NULL FOR SHARE")
         .Select(p => p.Id).FirstOrDefaultAsync(ct) != 0;
-    public Task<List<ProjectCustomerResponse>> GetCustomerLookupsAsync(CancellationToken ct) => GetDbContext().Partners.AsNoTracking()
-        .Where(p => p.IsCustomer).OrderBy(p => p.Name).ThenBy(p => p.Id)
+    public Task<List<ProjectCustomerResponse>> GetCustomerLookupsAsync(
+        bool? isDigitalTransformation, ulong? provinceId, CancellationToken ct) => GetDbContext().Partners.AsNoTracking()
+        .Where(p => p.IsCustomer &&
+            (!isDigitalTransformation.HasValue || p.IsDigitalTransformation == isDigitalTransformation.Value) &&
+            (!provinceId.HasValue || p.ProvinceId == provinceId.Value) &&
+            (isDigitalTransformation != true || p.Province != null))
+        .OrderBy(p => p.Name).ThenBy(p => p.Id)
         .Select(p => new ProjectCustomerResponse(
             p.Id,
             p.Code,
