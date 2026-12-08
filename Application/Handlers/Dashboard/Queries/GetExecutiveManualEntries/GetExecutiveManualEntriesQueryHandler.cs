@@ -13,6 +13,7 @@ namespace Application.Handlers.Dashboard.Queries.GetExecutiveManualEntries;
 public class GetExecutiveManualEntriesQueryHandler(
     IMonthlyMetricSheetRepository sheetRepository,
     ICompanyExpenseRepository companyExpenseRepository,
+    ICompanyExpenseCategoryRepository companyExpenseCategoryRepository,
     IPlannedExpenseRepository plannedExpenseRepository,
     IPaymentMilestoneRepository paymentMilestoneRepository,
     ISaasSubscriptionRepository subscriptionRepository)
@@ -26,7 +27,7 @@ public class GetExecutiveManualEntriesQueryHandler(
 
         // Monthly company expenses only: a yearly expense has no month to belong to.
         var expenses = await companyExpenseRepository.GetAllAsync(
-            selector: x => new { x.PeriodStart, x.Amount },
+            selector: x => new { x.PeriodStart, x.CategoryId, x.Amount },
             predicate: new CompanyExpenseFilter
             {
                 FromDate = request.From,
@@ -39,6 +40,16 @@ public class GetExecutiveManualEntriesQueryHandler(
         MonthlyCostTotal.Apply(sheets, expenses
             .GroupBy(x => x.PeriodStart)
             .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount.GetValueOrDefault())));
+
+        var personnelCategoryIds = await MonthlyPersonnelCostTotal.GetPersonnelCategoryIdsAsync(
+            companyExpenseCategoryRepository, cancellationToken);
+        var personnelExpenseByMonth = personnelCategoryIds.Count == 0
+            ? new Dictionary<DateOnly, decimal>()
+            : expenses
+                .Where(x => personnelCategoryIds.Contains(x.CategoryId))
+                .GroupBy(x => x.PeriodStart)
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount.GetValueOrDefault()));
+        MonthlyPersonnelCostTotal.Apply(sheets, personnelExpenseByMonth);
 
         return AppResponse<ExecutiveManualEntriesResponse>.Success(new ExecutiveManualEntriesResponse
         {
