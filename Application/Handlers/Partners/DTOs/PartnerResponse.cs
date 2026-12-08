@@ -14,6 +14,7 @@ public class PartnerResponse
     public string? Phone { get; set; }
     public string? Address { get; set; }
     public string Status { get; set; } = string.Empty;
+    public bool IsCustomer { get; set; }
     public bool IsDigitalTransformation { get; set; }
     public ulong? ProvinceId { get; set; }
     public string? ProvinceCode { get; set; }
