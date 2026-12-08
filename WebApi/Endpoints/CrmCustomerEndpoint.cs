@@ -47,9 +47,10 @@ public class CrmCustomerEndpoint : IEndpoint
 
         group.MapPost("", CreateCustomerAsync)
             .RequireAuthorization(Permissions.CrmCustomer.Create)
+            .AddEndpointFilter(HandleCodeConflictAsync)
             .WithName("CrmCustomer.Create")
             .WithSummary("Create CRM customer")
-            .WithDescription("Manually create a CRM customer directly without going through Lead or Opportunity.")
+            .WithDescription("Manually create a CRM customer directly without going through Lead or Opportunity. Code is required, trimmed, up to 100 characters, and unique across all partners, including soft-deleted records.")
             .Accepts<CreateCrmCustomerCommand>("application/json")
             .Produces<AppResponse<CrmCustomerCreatedResponse>>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
