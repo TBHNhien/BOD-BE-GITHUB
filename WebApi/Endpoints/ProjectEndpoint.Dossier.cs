@@ -41,16 +41,20 @@ public partial class ProjectEndpoint
             .RequireAuthorization(Permissions.Project.Read).WithName("Project.GetDocument");
         group.MapPost("/{id}/documents", async (ulong id, [FromBody] SaveProjectDocumentCommand r, IMediator m, CancellationToken ct) =>
         { r.ProjectId = id; return (await m.Send(r, ct)).ToResult(); })
-            .RequireAuthorization(Permissions.Project.Update).WithName("Project.CreateDocument");
+            .RequireAuthorization(Permissions.Project.Update).WithName("Project.CreateDocument")
+            .WithDescription("Create a document from a private file uploaded to this project. No expectedProjectRevision is required.");
         group.MapPatch("/{id}/documents/{documentId}", async (ulong id, ulong documentId, [FromBody] SaveProjectDocumentCommand r, IMediator m, CancellationToken ct) =>
         { r.ProjectId = id; r.DocumentId = documentId; return (await m.Send(r, ct)).ToResult(); })
-            .RequireAuthorization(Permissions.Project.Update).WithName("Project.UpdateDocument");
+            .RequireAuthorization(Permissions.Project.Update).WithName("Project.UpdateDocument")
+            .WithDescription("Update document metadata or replace its file with a private file uploaded to the same project. No expectedProjectRevision is required.");
         group.MapDelete("/{id}/documents/{documentId}", async (ulong id, ulong documentId, long expectedProjectRevision, IMediator m, CancellationToken ct) =>
             (await m.Send(new DeleteProjectDocumentCommand { ProjectId = id, DocumentId = documentId, ExpectedProjectRevision = expectedProjectRevision }, ct)).ToResult())
             .RequireAuthorization(Permissions.Project.Update).WithName("Project.DeleteDocument");
         group.MapPost("/{id}/document-files", async (ulong id, [FromForm] UploadProjectDocumentsCommand r, IMediator m, CancellationToken ct) =>
         { r.ProjectId = id; return (await m.Send(r, ct)).ToResult(); })
-            .RequireAuthorization(Permissions.Project.Update).WithName("Project.UploadDocuments").DisableAntiforgery();
+            .RequireAuthorization(Permissions.Project.Update).WithName("Project.UploadDocuments")
+            .WithDescription("Stage private files without checking or incrementing the project revision. OperationId makes retries idempotent; attach files separately to create or update a document.")
+            .DisableAntiforgery();
         group.MapGet("/{id}/document-files/{fileId}/download", async (ulong id, ulong fileId, IMediator m, CancellationToken ct) =>
         {
             var file = await m.Send(new DownloadProjectDocumentQuery { ProjectId = id, FileId = fileId }, ct);
