@@ -6,6 +6,7 @@ namespace Application.Handlers.CrmCustomers.Commands.CreateCrmCustomer;
 
 public class CreateCrmCustomerCommand : IRequest<AppResponse<CrmCustomerCreatedResponse>>
 {
+    public string Code { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string? PartnerType { get; set; }
     public string? TaxCode { get; set; }
