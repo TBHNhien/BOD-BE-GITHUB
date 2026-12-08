@@ -17,9 +17,8 @@ public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
             .WithMessage(_ => MessageConstants.User.EmailInvalid);
 
         RuleFor(x => x.Username)
-            .NotEmpty()
-            .WithMessage(_ => MessageConstants.User.UsernameRequired)
             .Matches(@"^[a-zA-Z0-9_]+$")
+            .When(x => !string.IsNullOrWhiteSpace(x.Username))
             .WithMessage(_ => MessageConstants.User.UsernameInvalid);
 
         RuleFor(x => x.FirstName)

@@ -1,4 +1,4 @@
-﻿using Application.Common.Constants;
+using Application.Common.Constants;
 using Application.Common.Models;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -8,7 +8,7 @@ namespace Application.Handlers.Users.Commands.CreateUserCommand;
 public class CreateUserCommand : IRequest<AppResponse>
 {
     [MaxLength(AppConstants.MaxCommonLength)]
-    public required string Username { get; set; }
+    public string? Username { get; set; }
     public string? Password { get; set; }
     public string? ConfirmPassword { get; set;  }
     [MaxLength(AppConstants.MaxCommonLength)]
