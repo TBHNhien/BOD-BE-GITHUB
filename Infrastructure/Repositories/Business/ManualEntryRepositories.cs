@@ -82,11 +82,37 @@ public class SaasSubscriptionRepository(IDbContextResolver dbContextResolver)
     public async Task<List<SaasSubscriptionResponse>> GetListForReportingAsync(
         Expression<Func<SaasSubscription, bool>> predicate, CancellationToken cancellationToken)
     {
-        // Keep subscriptions whose category was deleted later, but never a deleted subscription.
+        // Keep subscriptions whose partner, product or category was deleted later, but never a deleted subscription.
         using var scope = GetDbContext().DisableSoftDelete();
-        return await GetAllAsync<SaasSubscriptionResponse>(
-            predicate: predicate.AndAlso(x => x.DeletedAt == null),
-            orderBy: q => q.OrderByDescending(x => x.StartDate).ThenByDescending(x => x.Id),
-            asNoTracking: true, cancellationToken: cancellationToken);
+        var subscriptions = await GetDbContext().SaasSubscriptions
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(x => x.Partner)
+            .Include(x => x.Product)
+            .Include(x => x.SaasCategory)
+                .ThenInclude(c => c!.CategoryProducts)
+                    .ThenInclude(cp => cp.Product)
+            .Where(predicate.AndAlso(x => x.DeletedAt == null))
+            .OrderByDescending(x => x.StartDate)
+            .ThenByDescending(x => x.Id)
+            .ToListAsync(cancellationToken);
+
+        return subscriptions.Select(s => SaasSubscriptionResponse.FromEntity(s)).ToList();
+    }
+
+    public async Task<Partner?> GetPartnerByIdIncludingDeletedAsync(ulong id, CancellationToken cancellationToken)
+    {
+        using var scope = GetDbContext().DisableSoftDelete();
+        return await GetDbContext().Partners
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
+
+    public async Task<Product?> GetProductByIdIncludingDeletedAsync(ulong id, CancellationToken cancellationToken)
+    {
+        using var scope = GetDbContext().DisableSoftDelete();
+        return await GetDbContext().Products
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 }

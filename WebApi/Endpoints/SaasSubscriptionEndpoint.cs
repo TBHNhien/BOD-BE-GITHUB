@@ -28,7 +28,7 @@ public class SaasSubscriptionEndpoint : IEndpoint
             .RequireAuthorization(Permissions.SaasSubscription.ReadAll)
             .WithName("SaasSubscription.GetSaasSubscriptions")
             .WithSummary("List SaaS subscriptions")
-            .WithDescription("Filter by status, product or SaaS category. Newest start date first. MRR is monthly recurring revenue in VND.")
+            .WithDescription("Filter by status, partnerId, productId (matches both single-product and combo packages containing the product) or saasCategoryId. Newest start date first. MRR is monthly recurring revenue in VND.")
             .Produces<AppResponse<List<SaasSubscriptionResponse>>>()
             .ProducesValidationProblem();
 
@@ -36,7 +36,7 @@ public class SaasSubscriptionEndpoint : IEndpoint
             .RequireAuthorization(Permissions.SaasSubscription.Create)
             .WithName("SaasSubscription.Create")
             .WithSummary("Create a SaaS subscription")
-            .WithDescription("productId is optional. productName is always stored as entered. When saasCategoryId is provided, listPrice snapshots the category price and mrr defaults to the category's monthly equivalent if omitted.")
+            .WithDescription("Requires partnerId (customer). Supports single-product package, multi-product combo package, unlinked package + productId, or custom subscription (productId only). Auto-fills customerName, productName, listPrice snapshot and default MRR when omitted.")
             .Produces<AppResponse<SaasSubscriptionResponse>>()
             .ProducesValidationProblem();
 
@@ -62,9 +62,10 @@ public class SaasSubscriptionEndpoint : IEndpoint
     private static async Task<IResult> GetSaasSubscriptionsAsync(
         IMediator mediator, CancellationToken cancellationToken,
         [FromQuery] SaasSubscriptionStatus? status = null,
+        [FromQuery] ulong? partnerId = null,
         [FromQuery] ulong? productId = null,
         [FromQuery] ulong? saasCategoryId = null) =>
-        (await mediator.Send(new GetSaasSubscriptionsQuery(status, productId, saasCategoryId), cancellationToken)).ToResult();
+        (await mediator.Send(new GetSaasSubscriptionsQuery(status, partnerId, productId, saasCategoryId), cancellationToken)).ToResult();
 
     private static async Task<IResult> CreateAsync(
         [FromBody] CreateSaasSubscriptionCommand request, IMediator mediator, CancellationToken cancellationToken) =>

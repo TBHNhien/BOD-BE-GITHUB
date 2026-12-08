@@ -3652,6 +3652,39 @@ namespace Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.SaasCategoryProduct", b =>
+                {
+                    b.Property<long>("SaasCategoryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("saas_category_id");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<decimal?>("RevenueSharePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("revenue_share_percent");
+
+                    b.HasKey("SaasCategoryId", "ProductId")
+                        .HasName("pk_saas_category_products");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_saas_category_products_product_id");
+
+                    b.ToTable("saas_category_products", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_saas_category_products_revenue_share_percent", "revenue_share_percent > 0 AND revenue_share_percent <= 100 AND revenue_share_percent <> 'NaN'::numeric");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.SaasSubscription", b =>
                 {
                     b.Property<long>("Id")
@@ -3710,6 +3743,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("notes");
 
+                    b.Property<long?>("PartnerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("partner_id");
+
                     b.Property<string>("PlanTier")
                         .HasMaxLength(12)
                         .HasColumnType("character varying(12)")
@@ -3745,6 +3782,9 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_saas_subscriptions");
+
+                    b.HasIndex("PartnerId")
+                        .HasDatabaseName("ix_saas_subscriptions_partner_id");
 
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_saas_subscriptions_product_id");
@@ -5797,19 +5837,48 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Business.SaasSubscription", b =>
+            modelBuilder.Entity("Domain.Entities.Business.SaasCategoryProduct", b =>
                 {
                     b.HasOne("Domain.Entities.Business.Product", "Product")
-                        .WithMany()
+                        .WithMany("SaasCategoryProducts")
                         .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.SetNull)
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_saas_category_products_products_product_id");
+
+                    b.HasOne("Domain.Entities.Business.SaasCategory", "SaasCategory")
+                        .WithMany("CategoryProducts")
+                        .HasForeignKey("SaasCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_saas_category_products_saas_categories_saas_category_id");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("SaasCategory");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.SaasSubscription", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.Partner", "Partner")
+                        .WithMany("SaasSubscriptions")
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_saas_subscriptions_partners_partner_id");
+
+                    b.HasOne("Domain.Entities.Business.Product", "Product")
+                        .WithMany("SaasSubscriptions")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_saas_subscriptions_products_product_id");
 
                     b.HasOne("Domain.Entities.Business.SaasCategory", "SaasCategory")
                         .WithMany("Subscriptions")
                         .HasForeignKey("SaasCategoryId")
-                        .OnDelete(DeleteBehavior.SetNull)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_saas_subscriptions_saas_categories_saas_category_id");
+
+                    b.Navigation("Partner");
 
                     b.Navigation("Product");
 
@@ -6207,6 +6276,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("ProductPartners");
 
                     b.Navigation("ProjectPartners");
+
+                    b.Navigation("SaasSubscriptions");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.Product", b =>
@@ -6218,6 +6289,10 @@ namespace Infrastructure.Migrations
                     b.Navigation("ProductPartners");
 
                     b.Navigation("ProjectProducts");
+
+                    b.Navigation("SaasCategoryProducts");
+
+                    b.Navigation("SaasSubscriptions");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.ProductAiModel", b =>
@@ -6266,6 +6341,8 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.SaasCategory", b =>
                 {
+                    b.Navigation("CategoryProducts");
+
                     b.Navigation("Subscriptions");
                 });
 

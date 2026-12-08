@@ -14,5 +14,6 @@ public class SaasCategory : DeletionAuditedEntity
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
 
+    public IList<SaasCategoryProduct> CategoryProducts { get; set; } = [];
     public IList<SaasSubscription> Subscriptions { get; set; } = [];
 }

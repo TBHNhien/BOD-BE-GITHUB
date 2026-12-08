@@ -16,10 +16,13 @@ public class GetSaasCategoriesQueryHandler(ISaasCategoryRepository repository)
     {
         var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<SaasCategory>(
             request.Q?.Trim(), x => x.Code, x => x.Name, x => x.Description);
-        var categories = await repository.GetAllAsync<SaasCategoryResponse>(
-            predicate: search.AndAlso(x => !request.IsActive.HasValue || x.IsActive == request.IsActive.Value),
-            orderBy: q => q.OrderBy(x => x.SortOrder).ThenBy(x => x.Name).ThenBy(x => x.Id),
-            asNoTracking: true, cancellationToken: cancellationToken);
+
+        var predicate = search.AndAlso(x =>
+            (!request.IsActive.HasValue || x.IsActive == request.IsActive.Value) &&
+            (!request.ProductId.HasValue || x.CategoryProducts.Any(cp => cp.ProductId == request.ProductId.Value)) &&
+            (!request.IsCombo.HasValue || (request.IsCombo.Value ? x.CategoryProducts.Count > 1 : x.CategoryProducts.Count <= 1)));
+
+        var categories = await repository.GetListForReportingAsync(predicate, cancellationToken);
         return AppResponse<List<SaasCategoryResponse>>.Success(categories);
     }
 }
