@@ -938,6 +938,115 @@ public class ExecutiveDashboardService(
 
         var totalCount = projectCount + saasCount + digitalTransformationCount;
 
+        // 4. Monthly trend (T1..T12 of target year) for 3-line customer distribution chart
+        var trendYear = period?.ToDate.Year ?? filter.Year ?? DateTime.UtcNow.Year;
+        var trendYearStart = new DateOnly(trendYear, 1, 1);
+        var trendYearEnd = new DateOnly(trendYear, 12, 31);
+
+        var trendProjects = await context.Projects
+            .AsNoTracking()
+            .Where(p => p.DeletedAt == null
+                        && p.Status != nameof(ProjectStatus.CANCELLED)
+                        && (p.StartDate == null || p.StartDate <= trendYearEnd))
+            .Select(p => new
+            {
+                p.Id,
+                p.StartDate,
+                p.CustomerPartnerId,
+                IsDigitalTransformation = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null && p.CustomerPartner.IsDigitalTransformation,
+                ProvinceId = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null ? p.CustomerPartner.ProvinceId : null
+            })
+            .ToListAsync(cancellationToken);
+
+        var trendRegularProjectIds = trendProjects
+            .Where(p => !p.IsDigitalTransformation)
+            .Select(p => p.Id)
+            .ToList();
+
+        var trendLinkedPartnersByProject = new Dictionary<ulong, List<ulong>>();
+        if (trendRegularProjectIds.Count > 0)
+        {
+            var trendLinked = await context.ProjectPartners
+                .AsNoTracking()
+                .Where(pp => trendRegularProjectIds.Contains(pp.ProjectId)
+                             && pp.Partner.DeletedAt == null
+                             && !pp.Partner.IsDigitalTransformation)
+                .Select(pp => new { pp.ProjectId, pp.PartnerId })
+                .ToListAsync(cancellationToken);
+
+            foreach (var link in trendLinked)
+            {
+                if (!trendLinkedPartnersByProject.TryGetValue(link.ProjectId, out var list))
+                {
+                    list = [];
+                    trendLinkedPartnersByProject[link.ProjectId] = list;
+                }
+                list.Add(link.PartnerId);
+            }
+        }
+
+        var trendSaas = await context.SaasSubscriptions
+            .AsNoTracking()
+            .Where(s => s.DeletedAt == null
+                        && operationalSaasStatuses.Contains(s.Status)
+                        && s.StartDate <= trendYearEnd
+                        && (s.EndDate == null || s.EndDate >= trendYearStart))
+            .Select(s => new { s.StartDate, s.EndDate, s.PartnerId, s.CustomerName })
+            .ToListAsync(cancellationToken);
+
+        var monthlyTrend = new List<ExecutiveCustomerSegmentMonthlyPointDto>(12);
+        for (var month = 1; month <= 12; month++)
+        {
+            var monthStart = new DateOnly(trendYear, month, 1);
+            var monthEnd = new DateOnly(trendYear, month, DateTime.DaysInMonth(trendYear, month));
+
+            var monthProjectCustomerIds = new HashSet<ulong>();
+            var monthDxProvinceIds = new HashSet<ulong>();
+
+            foreach (var p in trendProjects)
+            {
+                if (p.StartDate.HasValue && p.StartDate.Value > monthEnd)
+                    continue;
+
+                if (p.IsDigitalTransformation)
+                {
+                    if (p.ProvinceId.HasValue)
+                        monthDxProvinceIds.Add(p.ProvinceId.Value);
+                }
+                else
+                {
+                    if (p.CustomerPartnerId.HasValue)
+                        monthProjectCustomerIds.Add(p.CustomerPartnerId.Value);
+
+                    if (trendLinkedPartnersByProject.TryGetValue(p.Id, out var linkedIds))
+                    {
+                        foreach (var partnerId in linkedIds)
+                            monthProjectCustomerIds.Add(partnerId);
+                    }
+                }
+            }
+
+            var monthSaasCount = trendSaas
+                .Where(s => s.StartDate <= monthEnd && (s.EndDate == null || s.EndDate >= monthStart))
+                .Select(s => s.PartnerId.HasValue
+                    ? $"P:{s.PartnerId.Value}"
+                    : string.IsNullOrWhiteSpace(s.CustomerName)
+                        ? null
+                        : $"N:{s.CustomerName.Trim().ToLowerInvariant()}")
+                .Where(key => key != null)
+                .Distinct()
+                .Count();
+
+            monthlyTrend.Add(new ExecutiveCustomerSegmentMonthlyPointDto
+            {
+                Month = month,
+                Label = $"T{month}",
+                ProjectCount = monthProjectCustomerIds.Count,
+                SaasCount = monthSaasCount,
+                DigitalTransformationCount = monthDxProvinceIds.Count
+            });
+        }
+
         static decimal CalcPercent(int count, int total) =>
             total > 0 ? Math.Round((decimal)count / total * 100m, 1) : 0m;
 
@@ -955,6 +1064,7 @@ public class ExecutiveDashboardService(
                     DisplayText = period.DisplayText
                 },
             TotalCount = totalCount,
+            MonthlyTrend = monthlyTrend,
             Segments =
             [
                 new ExecutiveCustomerSegmentItemDto
