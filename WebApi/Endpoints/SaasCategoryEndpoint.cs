@@ -32,7 +32,7 @@ public class SaasCategoryEndpoint : IEndpoint
             .RequireAuthorization(Permissions.SaasCategory.ReadAll)
             .WithName("SaasCategory.GetCategories")
             .WithSummary("List SaaS categories for management or dropdowns")
-            .WithDescription("Returns all non-deleted SaaS categories ordered by sortOrder, name and ID. Use isActive=true for dropdown options.")
+            .WithDescription("Returns all non-deleted SaaS categories with linked products ordered by sortOrder, name and ID. Filter by isActive, productId or isCombo.")
             .Produces<AppResponse<List<SaasCategoryResponse>>>()
             .ProducesValidationProblem();
 
@@ -74,8 +74,11 @@ public class SaasCategoryEndpoint : IEndpoint
 
     private static async Task<IResult> GetCategoriesAsync(
         IMediator mediator, CancellationToken cancellationToken,
-        [FromQuery] string? q = null, [FromQuery] bool? isActive = null) =>
-        (await mediator.Send(new GetSaasCategoriesQuery(q, isActive), cancellationToken)).ToResult();
+        [FromQuery] string? q = null,
+        [FromQuery] bool? isActive = null,
+        [FromQuery] ulong? productId = null,
+        [FromQuery] bool? isCombo = null) =>
+        (await mediator.Send(new GetSaasCategoriesQuery(q, isActive, productId, isCombo), cancellationToken)).ToResult();
 
     private static async Task<IResult> GetDetailsAsync(
         [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken) =>
@@ -105,6 +108,11 @@ public class SaasCategoryEndpoint : IEndpoint
                { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_saas_categories_code" })
         {
             return AppResponse.Fail(MessageConstants.Http.DuplicateData, statusCode: HttpStatusCode.Conflict).ToResult();
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+               { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_saas_category_products_products_product_id" })
+        {
+            return AppResponse.Fail(MessageConstants.Product.NotFound).ToResult();
         }
     }
 }

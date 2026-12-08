@@ -37,7 +37,10 @@ public interface ISaasSubscriptionRepository : IBaseRepository<SaasSubscription>
 {
     Task<SaasSubscription?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken);
 
-    /// <summary>Reads subscriptions with their category, including a category that was later deleted.</summary>
+    /// <summary>Reads subscriptions with their partner, product and category (including links that were later deleted).</summary>
     Task<List<SaasSubscriptionResponse>> GetListForReportingAsync(
         Expression<Func<SaasSubscription, bool>> predicate, CancellationToken cancellationToken);
+
+    Task<Partner?> GetPartnerByIdIncludingDeletedAsync(ulong id, CancellationToken cancellationToken);
+    Task<Product?> GetProductByIdIncludingDeletedAsync(ulong id, CancellationToken cancellationToken);
 }

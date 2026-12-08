@@ -13,8 +13,7 @@ public class GetSaasCategoryDetailsQueryHandler(ISaasCategoryRepository reposito
     public async Task<AppResponse<SaasCategoryResponse>> Handle(
         GetSaasCategoryDetailsQuery request, CancellationToken cancellationToken)
     {
-        var category = await repository.FirstOrDefaultAsync<SaasCategoryResponse>(
-            predicate: x => x.Id == request.Id, asNoTracking: true, cancellationToken: cancellationToken);
+        var category = await repository.GetDetailsForReportingAsync(request.Id, cancellationToken);
         return category == null
             ? AppResponse<SaasCategoryResponse>.Fail(MessageConstants.Http.NotFound, statusCode: HttpStatusCode.NotFound)
             : AppResponse<SaasCategoryResponse>.Success(category);
