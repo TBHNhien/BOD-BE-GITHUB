@@ -9,6 +9,7 @@ namespace Application.Handlers.Projects.Queries.GetProjects;
 public class GetProjectsQuery : ProjectFilters, IRequest<AppResponse<IPaginate<ProjectListItemResponse>>>
 {
     public string? Status { get; set => field = value?.Trim(); }
+    public bool? HasOpportunity { get; set; }
     public decimal? MinContractRevenue { get; set; }
     public decimal? MaxContractRevenue { get; set; }
     public int Page { get; set; } = 1;

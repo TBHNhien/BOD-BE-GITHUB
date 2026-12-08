@@ -1,9 +1,11 @@
 using System.Linq.Expressions;
+using Application.Common.Extensions;
 using Application.Handlers.Projects.DTOs;
 using Application.Handlers.Projects.Queries.GetProjects;
 using Application.Interfaces.Paginate;
 using Domain.Entities.Business;
 using Infrastructure.Paginate;
+using Microsoft.EntityFrameworkCore;
 namespace Infrastructure.Repositories.Business;
 
 public partial class ProjectRepository
@@ -12,7 +14,22 @@ public partial class ProjectRepository
         new ProjectDossierRepository(GetDbContext()).QueryAsync(predicate, ct);
     public async Task<IPaginate<ProjectListItemResponse>> GetProjectPageAsync(GetProjectsQuery r, CancellationToken ct)
     {
-        var rows = (await GetDashboardProjectsAsync(r.ToPredicate(), ct)).Where(p => r.Status == null || p.Status == r.Status)
+        var predicate = r.ToPredicate();
+        if (r.HasOpportunity.HasValue)
+        {
+            var linkedProjectIds = await GetDbContext().CrmOpportunities
+                .AsNoTracking()
+                .Where(o => o.ProjectId != null)
+                .Select(o => o.ProjectId!.Value)
+                .Distinct()
+                .ToListAsync(ct);
+
+            predicate = r.HasOpportunity.Value
+                ? predicate.AndAlso(p => linkedProjectIds.Contains(p.Id))
+                : predicate.AndAlso(p => !linkedProjectIds.Contains(p.Id));
+        }
+
+        var rows = (await GetDashboardProjectsAsync(predicate, ct)).Where(p => r.Status == null || p.Status == r.Status)
             .Select(p => ProjectListItemResponse.From(p, r.CutoffDate)).ToList();
         rows = rows.Where(x => (r.MinContractRevenue == null || x.Contract?.ContractValue >= r.MinContractRevenue) &&
             (r.MaxContractRevenue == null || x.Contract?.ContractValue <= r.MaxContractRevenue)).ToList();
