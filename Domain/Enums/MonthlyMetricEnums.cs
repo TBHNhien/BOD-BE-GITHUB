@@ -45,7 +45,23 @@ public enum SaasPlanTier
 public enum SaasSubscriptionStatus
 {
     ACTIVE = 1,
-    CANCELED = 2
+    CANCELED = 2,
+    NEW = 3,
+    RENEWED = 4,
+    INACTIVE = 5
+}
+
+public static class SaasSubscriptionStatusExtensions
+{
+    public static readonly SaasSubscriptionStatus[] OperationalStatuses =
+    [
+        SaasSubscriptionStatus.NEW,
+        SaasSubscriptionStatus.ACTIVE,
+        SaasSubscriptionStatus.RENEWED
+    ];
+
+    public static bool IsOperational(this SaasSubscriptionStatus status) =>
+        status is SaasSubscriptionStatus.NEW or SaasSubscriptionStatus.ACTIVE or SaasSubscriptionStatus.RENEWED;
 }
 
 public enum SaasBillingCycle

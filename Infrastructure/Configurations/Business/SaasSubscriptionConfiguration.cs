@@ -16,6 +16,12 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
             table.HasCheckConstraint("ck_saas_subscriptions_mrr", "mrr >= 0 AND mrr <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_saas_subscriptions_list_price", "list_price >= 0 AND list_price <> 'NaN'::numeric");
             table.HasCheckConstraint(
+                "ck_saas_subscriptions_billing_cycle",
+                "billing_cycle IN ('MONTHLY','QUARTERLY','YEARLY')");
+            table.HasCheckConstraint(
+                "ck_saas_subscriptions_status",
+                "status IN ('NEW','ACTIVE','RENEWED','INACTIVE','CANCELED')");
+            table.HasCheckConstraint(
                 "ck_saas_subscriptions_dates",
                 "isfinite(start_date) AND (end_date IS NULL OR (isfinite(end_date) AND end_date >= start_date)) " +
                 "AND (renewed_at IS NULL OR (isfinite(renewed_at) AND renewed_at >= start_date))");
@@ -24,11 +30,12 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
         builder.Property(e => e.ProductName).HasMaxLength(255).IsRequired();
         builder.Property(e => e.CustomerName).HasMaxLength(255).IsRequired();
         builder.Property(e => e.PlanTier).HasMaxLength(12);
+        builder.Property(e => e.BillingCycle).HasMaxLength(20);
         builder.Property(e => e.ListPrice).HasPrecision(19, 2);
         builder.Property(e => e.Mrr).HasPrecision(19, 2);
         builder.Property(e => e.StartDate).HasColumnType("date").IsRequired();
         builder.Property(e => e.EndDate).HasColumnType("date");
-        builder.Property(e => e.Status).HasMaxLength(10).IsRequired();
+        builder.Property(e => e.Status).HasMaxLength(20).IsRequired();
         builder.Property(e => e.RenewedAt).HasColumnType("date");
         builder.Property(e => e.Notes).HasMaxLength(2000);
 

@@ -85,9 +85,12 @@ public class CreateSaasSubscriptionCommandHandler(
             subscription.CustomerName = partner.Name;
             subscription.ProductId = resolvedProductId;
             subscription.ProductName = resolvedProductName;
+            subscription.BillingCycle = request.BillingCycle ?? category?.BillingCycle;
             subscription.ListPrice = category?.Price;
             if (!subscription.Mrr.HasValue && category?.Price is { } categoryPrice)
-                subscription.Mrr = category.BillingCycle.ToMonthlyAmount(categoryPrice);
+                subscription.Mrr = (subscription.BillingCycle ?? category.BillingCycle).ToMonthlyAmount(categoryPrice);
+            if (subscription.Status == SaasSubscriptionStatus.RENEWED && !subscription.RenewedAt.HasValue)
+                subscription.RenewedAt = subscription.EndDate;
 
             repository.Add(subscription);
             await repository.SaveChangesAsync(ct);
