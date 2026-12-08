@@ -33,6 +33,10 @@ public class UpdateCrmOpportunityStageCommandHandler(
                 FinalValue = request.ExpectedValue,
                 ClosedAt = request.ClosedAt,
                 ProjectId = request.ProjectId,
+                ProjectName = request.ProjectName,
+                ProjectDescription = request.ProjectDescription,
+                ProjectStartDate = request.ProjectStartDate,
+                ManagerUserId = request.ManagerUserId,
                 CustomerName = request.CustomerName,
                 TaxCode = request.TaxCode,
                 Notes = request.Notes
@@ -60,7 +64,10 @@ public class UpdateCrmOpportunityStageCommandHandler(
                 PartnerCode = won.PartnerCode,
                 PartnerName = won.PartnerName,
                 PartnerCreated = won.PartnerCreated,
-                ProjectId = won.ProjectId
+                ProjectId = won.ProjectId,
+                ProjectCode = won.ProjectCode,
+                ProjectName = won.ProjectName,
+                ProjectCreated = won.ProjectCreated
             }, wonResponse.Message);
         }
 

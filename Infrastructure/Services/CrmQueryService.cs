@@ -34,7 +34,7 @@ public class CrmQueryService(
         var leadStatuses = await leadsQuery.Select(x => x.Status).ToListAsync(cancellationToken);
         var totalLeadCount = leadStatuses.Count;
         var convertedLeadCount = leadStatuses.Count(s => s == CrmLeadStatus.CONVERTED);
-        var leadCount = totalLeadCount - convertedLeadCount;
+        var leadCount = totalLeadCount;
 
         var optysQuery = dbContext.CrmOpportunities.AsNoTracking().AsQueryable();
         if (fromUtc.HasValue) optysQuery = optysQuery.Where(x => x.CreatedAt >= fromUtc.Value);
@@ -48,14 +48,21 @@ public class CrmQueryService(
         }
 
         var opportunities = await optysQuery
-            .Select(x => new { x.Stage, x.ExpectedValue, x.Probability })
+            .Select(x => new
+            {
+                x.Stage,
+                x.ExpectedValue,
+                x.Probability,
+                HasActiveProject = x.ProjectId != null && x.Project != null && x.Project.DeletedAt == null
+            })
             .ToListAsync(cancellationToken);
 
         var totalOpportunityCount = opportunities.Count;
         var wonOpportunities = opportunities.Where(o => o.Stage == CrmPipelineStage.CLOSED_WON).ToList();
+        var wonProjectCount = wonOpportunities.Count(o => o.HasActiveProject);
         var lostCount = opportunities.Count(o => o.Stage == CrmPipelineStage.CLOSED_LOST);
         var openOpportunities = opportunities.Where(o => o.Stage.IsOpen()).ToList();
-        var opportunityCount = totalOpportunityCount - wonOpportunities.Count;
+        var opportunityCount = totalOpportunityCount;
 
         var customersQuery = dbContext.Partners.AsNoTracking().Where(p => p.IsCustomer);
         if (query.OwnerUserId.HasValue) customersQuery = customersQuery.Where(p => p.OwnerUserId == query.OwnerUserId.Value);
@@ -78,6 +85,10 @@ public class CrmQueryService(
 
         var optyToCustomerRate = totalOpportunityCount > 0
             ? Math.Round((decimal)wonOpportunities.Count / totalOpportunityCount * 100m, 1)
+            : 0m;
+
+        var optyToProjectRate = totalOpportunityCount > 0
+            ? Math.Round((decimal)wonProjectCount / totalOpportunityCount * 100m, 1)
             : 0m;
 
         var stageBreakdowns = CrmPipelineStageExtensions.OpenStages
@@ -104,11 +115,13 @@ public class CrmQueryService(
             ConvertedLeadCount = convertedLeadCount,
             OpportunityCount = opportunityCount,
             WonOpportunityCount = wonOpportunities.Count,
+            WonProjectCount = wonProjectCount,
             LostOpportunityCount = lostCount,
             CustomerCount = customerCount,
             NewCustomerCount = newCustomerCount,
             LeadToOpportunityRate = leadToOptyRate,
             OpportunityToCustomerRate = optyToCustomerRate,
+            OpportunityToProjectRate = optyToProjectRate,
             OpenPipelineCount = openOpportunities.Count,
             TotalPipelineValue = openOpportunities.Sum(o => o.ExpectedValue),
             WeightedPipelineValue = openOpportunities.Sum(o => Math.Round(o.ExpectedValue * o.Probability / 100m, 2)),
@@ -312,8 +325,8 @@ public class CrmQueryService(
         var newCustomersInPeriod = await baseQuery
             .CountAsync(p => p.OnboardedDate != null && p.OnboardedDate >= yearStart && p.OnboardedDate <= yearEnd, cancellationToken);
 
-        // Compute annual revenue across all matching customers (Project latest finance + Non-project won opportunities in year).
-        var customerProjectLinks = allFilteredCustomerIds.Count == 0
+        // Compute annual revenue across all matching customers (primary CustomerPartnerId + ProjectPartners + non-project won opportunities).
+        var secondaryProjectLinks = allFilteredCustomerIds.Count == 0
             ? []
             : await dbContext.ProjectPartners
                 .AsNoTracking()
@@ -322,6 +335,23 @@ public class CrmQueryService(
                              && pp.Project.Status != nameof(ProjectStatus.CANCELLED))
                 .Select(pp => new { pp.PartnerId, pp.ProjectId, pp.Project.StartDate })
                 .ToListAsync(cancellationToken);
+
+        var primaryProjectLinks = allFilteredCustomerIds.Count == 0
+            ? []
+            : await dbContext.Projects
+                .AsNoTracking()
+                .Where(p => p.CustomerPartnerId != null
+                            && allFilteredCustomerIds.Contains(p.CustomerPartnerId.Value)
+                            && p.DeletedAt == null
+                            && p.Status != nameof(ProjectStatus.CANCELLED))
+                .Select(p => new { PartnerId = p.CustomerPartnerId!.Value, ProjectId = p.Id, p.StartDate })
+                .ToListAsync(cancellationToken);
+
+        var customerProjectLinks = primaryProjectLinks
+            .Concat(secondaryProjectLinks)
+            .GroupBy(x => new { x.PartnerId, x.ProjectId })
+            .Select(g => g.First())
+            .ToList();
 
         var allProjectIds = customerProjectLinks.Select(x => x.ProjectId).Distinct().ToList();
         var projectContracts = await dbContext.ProjectContracts.AsNoTracking().Include(c => c.ValueReports)
@@ -497,7 +527,25 @@ public class CrmQueryService(
         if (customer == null)
             return null;
 
-        var projectLinks = await dbContext.ProjectPartners
+        var primaryProjects = await dbContext.Projects
+            .AsNoTracking()
+            .Where(p => p.CustomerPartnerId == customerId && p.DeletedAt == null)
+            .OrderByDescending(p => p.StartDate)
+            .Select(p => new CrmCustomerProjectDto
+            {
+                ProjectId = p.Id,
+                Code = p.Code,
+                Name = p.Name,
+                Status = p.Status,
+                ScheduleStatus = p.ScheduleStatus,
+                ProgressPercent = p.ProgressPercent,
+                RelationType = "CUSTOMER",
+                StartDate = p.StartDate,
+                PlannedEndDate = p.PlannedEndDate
+            })
+            .ToListAsync(cancellationToken);
+
+        var secondaryProjects = await dbContext.ProjectPartners
             .AsNoTracking()
             .Where(pp => pp.PartnerId == customerId && pp.Project.DeletedAt == null)
             .OrderByDescending(pp => pp.Project.StartDate)
@@ -514,6 +562,13 @@ public class CrmQueryService(
                 PlannedEndDate = pp.Project.PlannedEndDate
             })
             .ToListAsync(cancellationToken);
+
+        var primaryIds = primaryProjects.Select(p => p.ProjectId).ToHashSet();
+        var projectLinks = primaryProjects
+            .Concat(secondaryProjects.Where(p => !primaryIds.Contains(p.ProjectId)))
+            .OrderByDescending(p => p.StartDate)
+            .ThenByDescending(p => p.ProjectId)
+            .ToList();
 
         var projectIds = projectLinks.Select(p => p.ProjectId).Distinct().ToList();
         if (projectIds.Count > 0)

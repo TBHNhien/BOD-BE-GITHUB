@@ -10,11 +10,13 @@ public class CrmFunnelResponse
     public int ConvertedLeadCount { get; set; }
     public int OpportunityCount { get; set; }
     public int WonOpportunityCount { get; set; }
+    public int WonProjectCount { get; set; }
     public int LostOpportunityCount { get; set; }
     public int CustomerCount { get; set; }
     public int NewCustomerCount { get; set; }
     public decimal LeadToOpportunityRate { get; set; }
     public decimal OpportunityToCustomerRate { get; set; }
+    public decimal OpportunityToProjectRate { get; set; }
     public int OpenPipelineCount { get; set; }
     public decimal TotalPipelineValue { get; set; }
     public decimal WeightedPipelineValue { get; set; }

@@ -2489,4 +2489,16 @@
   <data name="DigitalTransformation_InvalidYear" xml:space="preserve"><value>Năm phải nằm trong khoảng 2000 đến 2100.</value></data>
   <data name="DigitalTransformation_InvalidQuarter" xml:space="preserve"><value>Quý phải nằm trong khoảng 1 đến 4.</value></data>
   <data name="DigitalTransformation_YearRequiredForQuarter" xml:space="preserve"><value>Khi lọc theo quý (quarter) bắt buộc phải truyền năm (year).</value></data>
+  <data name="Crm_CustomerRequired" xml:space="preserve"><value>Bắt buộc phải chọn Khách hàng (PartnerId).</value></data>
+  <data name="Crm_CustomerInvalid" xml:space="preserve"><value>Khách hàng (PartnerId) không tồn tại hoặc chưa được kích hoạt là khách hàng.</value></data>
+  <data name="Crm_LeadNotFound" xml:space="preserve"><value>Không tìm thấy Lead.</value></data>
+  <data name="Crm_LeadAlreadyConverted" xml:space="preserve"><value>Lead đã chuyển đổi thành Opportunity, không thể thực hiện thao tác này.</value></data>
+  <data name="Crm_LeadDisqualifiedCannotConvert" xml:space="preserve"><value>Không thể chuyển đổi Lead đã bị loại (DISQUALIFIED).</value></data>
+  <data name="Crm_LeadUseConvertEndpoint" xml:space="preserve"><value>Sử dụng endpoint /convert để chuyển Lead sang Opportunity.</value></data>
+  <data name="Crm_LeadCodeConflict" xml:space="preserve"><value>Không thể sinh mã Lead duy nhất.</value></data>
+  <data name="Crm_OpportunityNotFound" xml:space="preserve"><value>Không tìm thấy Opportunity.</value></data>
+  <data name="Crm_OpportunityAlreadyClosed" xml:space="preserve"><value>Opportunity đã đóng trước đó.</value></data>
+  <data name="Crm_OpportunityMustStartOpen" xml:space="preserve"><value>Cơ hội mới phải bắt đầu ở 1 trong 4 giai đoạn mở (DISCOVERY, EVALUATION, PROPOSAL, NEGOTIATION).</value></data>
+  <data name="Crm_OpportunityCodeConflict" xml:space="preserve"><value>Không thể sinh mã Opportunity duy nhất.</value></data>
+  <data name="Crm_ProjectAlreadyLinked" xml:space="preserve"><value>Dự án này đã được gắn với một Opportunity khác.</value></data>
 </root>
