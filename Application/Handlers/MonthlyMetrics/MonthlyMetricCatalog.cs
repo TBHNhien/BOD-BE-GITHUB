@@ -64,6 +64,8 @@ public static class MonthlyMetricCatalog
         new("levelManager", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("levelStaff", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
 
+        // Total personnel cost is not typed in: BE reads monthly company expenses under category PERSONNEL
+        // and returns it under code personnelCostTotal (see MonthlyPersonnelCostTotal).
         Money(MonthlyMetricSection.PERSONNEL_COST, "baseSalary"),
         Money(MonthlyMetricSection.PERSONNEL_COST, "bonusAllowance"),
         Money(MonthlyMetricSection.PERSONNEL_COST, "insuranceWelfare"),
