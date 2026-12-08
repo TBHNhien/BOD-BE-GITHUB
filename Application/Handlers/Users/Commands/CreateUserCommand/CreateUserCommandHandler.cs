@@ -5,6 +5,7 @@ using Application.Interfaces.Persistence;
 using Application.Interfaces.Services;
 using Domain.Enums;
 using System.Net;
+using System.Text.RegularExpressions;
 using MediatR;
 
 namespace Application.Handlers.Users.Commands.CreateUserCommand;
@@ -19,7 +20,8 @@ public class CreateUserCommandHandler(
     public async Task<AppResponse> Handle(CreateUserCommand request, CancellationToken cancellationToken)
     {
         var isSuperAdministrator = currentUserService.IsSuperAdministrator;
-        var normalizedUsername = userAccountService.NormalizeUserName(request.Username);
+        var resolvedUsername = await ResolveUsernameAsync(request.Username, request.Email, cancellationToken);
+        var normalizedUsername = userAccountService.NormalizeUserName(resolvedUsername);
         var normalizedEmail = userAccountService.NormalizeEmail(request.Email);
         var normalizedPhoneNumber = userAccountService.NormalizePhoneNumber(request.PhoneNumber);
         var conflictType = await userAccountService.GetConflictTypeAsync(
@@ -53,7 +55,7 @@ public class CreateUserCommandHandler(
             {
                 var dbUser = await userAccountService.CreateAsync(new CreateUserAccountRequest
                 {
-                    UserName = request.Username,
+                    UserName = resolvedUsername,
                     Email = request.Email,
                     PhoneNumber = request.PhoneNumber,
                     FirstName = request.FirstName,
@@ -73,6 +75,34 @@ public class CreateUserCommandHandler(
         return result >= 0 
             ? AppResponse.Success(MessageConstants.User.Success) 
             : AppResponse.Fail(MessageConstants.User.Fail);
+    }
+
+    private async Task<string> ResolveUsernameAsync(string? requestedUsername, string? email, CancellationToken ct)
+    {
+        if (!string.IsNullOrWhiteSpace(requestedUsername))
+            return requestedUsername.Trim();
+
+        var localPart = (email ?? string.Empty).Split('@')[0];
+        var baseName = Regex.Replace(localPart, @"[^a-zA-Z0-9_]", "_").Trim('_');
+        if (string.IsNullOrEmpty(baseName))
+            baseName = "user";
+
+        var candidate = baseName;
+        for (var i = 0; i < 5; i++)
+        {
+            var conflict = await userAccountService.GetConflictTypeAsync(
+                excludedUserId: null,
+                normalizedUserName: userAccountService.NormalizeUserName(candidate),
+                normalizedEmail: null,
+                normalizedPhoneNumber: null,
+                cancellationToken: ct);
+            if (conflict != UserAccountConflictType.UserName)
+                return candidate;
+
+            candidate = $"{baseName}_{Guid.NewGuid().ToString("N")[..6]}";
+        }
+
+        return $"{baseName}_{Guid.NewGuid().ToString("N")[..8]}";
     }
 
     private static string MapConflictMessage(UserAccountConflictType conflictType)
