@@ -2489,4 +2489,16 @@
   <data name="DigitalTransformation_InvalidYear" xml:space="preserve"><value>Year must be between 2000 and 2100.</value></data>
   <data name="DigitalTransformation_InvalidQuarter" xml:space="preserve"><value>Quarter must be between 1 and 4.</value></data>
   <data name="DigitalTransformation_YearRequiredForQuarter" xml:space="preserve"><value>Year is required when filtering by quarter.</value></data>
+  <data name="Crm_CustomerRequired" xml:space="preserve"><value>A customer (PartnerId) is required.</value></data>
+  <data name="Crm_CustomerInvalid" xml:space="preserve"><value>Customer (PartnerId) does not exist or is not an active customer.</value></data>
+  <data name="Crm_LeadNotFound" xml:space="preserve"><value>Lead not found.</value></data>
+  <data name="Crm_LeadAlreadyConverted" xml:space="preserve"><value>Lead has already been converted to an opportunity.</value></data>
+  <data name="Crm_LeadDisqualifiedCannotConvert" xml:space="preserve"><value>Cannot convert a disqualified lead.</value></data>
+  <data name="Crm_LeadUseConvertEndpoint" xml:space="preserve"><value>Use the /convert endpoint to convert a lead to an opportunity.</value></data>
+  <data name="Crm_LeadCodeConflict" xml:space="preserve"><value>Unable to generate a unique lead code.</value></data>
+  <data name="Crm_OpportunityNotFound" xml:space="preserve"><value>Opportunity not found.</value></data>
+  <data name="Crm_OpportunityAlreadyClosed" xml:space="preserve"><value>Opportunity is already closed.</value></data>
+  <data name="Crm_OpportunityMustStartOpen" xml:space="preserve"><value>A new opportunity must start in an open stage (DISCOVERY, EVALUATION, PROPOSAL, NEGOTIATION).</value></data>
+  <data name="Crm_OpportunityCodeConflict" xml:space="preserve"><value>Unable to generate a unique opportunity code.</value></data>
+  <data name="Crm_ProjectAlreadyLinked" xml:space="preserve"><value>This project is already linked to another opportunity.</value></data>
 </root>

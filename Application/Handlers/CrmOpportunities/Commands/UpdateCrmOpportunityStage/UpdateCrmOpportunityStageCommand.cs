@@ -14,6 +14,10 @@ public class UpdateCrmOpportunityStageCommand : IRequest<AppResponse<UpdateCrmOp
     public decimal? ExpectedValue { get; set; }
     public DateOnly? ClosedAt { get; set; }
     public ulong? ProjectId { get; set; }
+    public string? ProjectName { get; set => field = TrimOptional(value); }
+    public string? ProjectDescription { get; set => field = TrimOptional(value); }
+    public DateOnly? ProjectStartDate { get; set; }
+    public ulong? ManagerUserId { get; set; }
     public string? CustomerName { get; set => field = TrimOptional(value); }
     public string? TaxCode { get; set => field = TrimOptional(value); }
     public string? LostReason { get; set => field = TrimOptional(value); }

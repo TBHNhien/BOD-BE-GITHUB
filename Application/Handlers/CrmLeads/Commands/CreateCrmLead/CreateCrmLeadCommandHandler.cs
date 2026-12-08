@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Handlers.CrmLeads.DTOs;
@@ -25,54 +26,51 @@ public class CreateCrmLeadCommandHandler(
         CreateCrmLeadCommand request,
         CancellationToken cancellationToken)
     {
+        if (!request.PartnerId.HasValue || request.PartnerId.Value == 0)
+        {
+            return AppResponse<CrmLeadCreatedResponse>.Fail(
+                MessageConstants.Crm.CustomerRequired,
+                statusCode: HttpStatusCode.BadRequest);
+        }
+
+        var partner = await partnerRepository.FirstOrDefaultAsync(
+            predicate: p => p.Id == request.PartnerId.Value && p.IsCustomer,
+            asNoTracking: true,
+            cancellationToken: cancellationToken);
+
+        if (partner == null)
+        {
+            return AppResponse<CrmLeadCreatedResponse>.Fail(
+                MessageConstants.Crm.CustomerInvalid,
+                statusCode: HttpStatusCode.BadRequest);
+        }
+
+        var industryId = request.IndustryId ?? partner.IndustryId;
         if (request.IndustryId.HasValue &&
             !await industryRepository.AnyAsync(i => i.Id == request.IndustryId.Value, cancellationToken))
         {
             return AppResponse<CrmLeadCreatedResponse>.Fail(
-                "Lĩnh vực (IndustryId) không tồn tại.",
+                MessageConstants.Industry.NotFound,
                 statusCode: HttpStatusCode.BadRequest);
         }
 
-        if (request.PartnerId.HasValue &&
-            !await partnerRepository.AnyAsync(p => p.Id == request.PartnerId.Value, cancellationToken))
-        {
-            return AppResponse<CrmLeadCreatedResponse>.Fail(
-                "Đối tác/Khách hàng (PartnerId) không tồn tại.",
-                statusCode: HttpStatusCode.BadRequest);
-        }
-
-        var ownerUserId = request.OwnerUserId ?? currentUserService.UserId;
+        var ownerUserId = request.OwnerUserId ?? partner.OwnerUserId ?? currentUserService.UserId;
         if (ownerUserId.HasValue &&
             !await userRepository.AnyAsync(u => u.Id == ownerUserId.Value, cancellationToken))
         {
             return AppResponse<CrmLeadCreatedResponse>.Fail(
-                "Người phụ trách (OwnerUserId) không tồn tại.",
+                MessageConstants.User.NotFound,
                 statusCode: HttpStatusCode.BadRequest);
         }
 
-        if (!request.AllowDuplicate)
-        {
-            var normalizedCompany = request.CompanyName.ToLowerInvariant();
-            var normalizedEmail = request.Email?.ToLowerInvariant();
-
-            var duplicateExists = await leadRepository.AnyAsync(
-                x => x.Status != CrmLeadStatus.DISQUALIFIED &&
-                     (x.CompanyName.ToLower() == normalizedCompany ||
-                      (normalizedEmail != null && x.Email != null && x.Email.ToLower() == normalizedEmail)),
-                cancellationToken);
-
-            if (duplicateExists)
-            {
-                return AppResponse<CrmLeadCreatedResponse>.Fail(
-                    "Lead đã tồn tại theo tên doanh nghiệp hoặc email. Đặt allowDuplicate = true nếu vẫn muốn tạo.",
-                    statusCode: HttpStatusCode.Conflict);
-            }
-        }
+        var companyName = string.IsNullOrWhiteSpace(request.CompanyName)
+            ? partner.Name
+            : request.CompanyName;
 
         return await unitOfWork.ExecuteWithCodeRetryAsync<CrmLead, AppResponse<CrmLeadCreatedResponse>>(async ct =>
         {
             var code = await EntityCodeGenerator.GenerateAsync(
-                "LD-" + request.CompanyName,
+                "LD-" + companyName,
                 "LEAD",
                 leadRepository.CodeExistsAsync,
                 ct);
@@ -80,24 +78,24 @@ public class CreateCrmLeadCommandHandler(
             if (code == null)
             {
                 return AppResponse<CrmLeadCreatedResponse>.Fail(
-                    "Không thể sinh mã Lead duy nhất.",
+                    MessageConstants.Crm.LeadCodeConflict,
                     statusCode: HttpStatusCode.Conflict);
             }
 
             var lead = new CrmLead
             {
                 Code = code,
-                CompanyName = request.CompanyName,
-                ContactName = request.ContactName,
-                Email = request.Email,
-                Phone = request.Phone,
+                CompanyName = companyName,
+                ContactName = request.ContactName ?? partner.ContactName,
+                Email = request.Email ?? partner.Email,
+                Phone = request.Phone ?? partner.Phone,
                 Source = request.Source,
                 NeedDescription = request.NeedDescription,
-                IndustryId = request.IndustryId,
+                IndustryId = industryId,
                 Priority = request.Priority,
                 Status = CrmLeadStatus.NEW,
                 OwnerUserId = ownerUserId,
-                PartnerId = request.PartnerId,
+                PartnerId = partner.Id,
                 Notes = request.Notes
             };
 
@@ -106,7 +104,7 @@ public class CreateCrmLeadCommandHandler(
 
             return AppResponse<CrmLeadCreatedResponse>.Success(
                 new CrmLeadCreatedResponse { Id = lead.Id, Code = lead.Code },
-                "Tạo Lead thành công.");
+                MessageConstants.MessageResponse.Success);
         }, cancellationToken: cancellationToken);
     }
 }

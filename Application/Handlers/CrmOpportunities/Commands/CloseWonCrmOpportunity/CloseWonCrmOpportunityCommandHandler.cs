@@ -1,9 +1,11 @@
 using System.Net;
+using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Handlers.CrmOpportunities.DTOs;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
+using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
 using Domain.Entities.Business;
 using Domain.Enums;
@@ -17,6 +19,7 @@ public class CloseWonCrmOpportunityCommandHandler(
     ICrmLeadRepository leadRepository,
     IPartnerRepository partnerRepository,
     IProjectRepository projectRepository,
+    IUserRepository userRepository,
     ICurrentUserService currentUserService,
     IDateTimeService dateTimeService,
     IUnitOfWork unitOfWork
@@ -31,22 +34,34 @@ public class CloseWonCrmOpportunityCommandHandler(
             cancellationToken: cancellationToken);
 
         if (opportunity == null)
-            return AppResponse<CloseWonCrmOpportunityResultDto>.Fail("Không tìm thấy Opportunity.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Crm.OpportunityNotFound, statusCode: HttpStatusCode.NotFound);
 
         if (!opportunity.Stage.IsOpen())
-            return AppResponse<CloseWonCrmOpportunityResultDto>.Fail("Opportunity đã đóng trước đó.", statusCode: HttpStatusCode.Conflict);
+            return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Crm.OpportunityAlreadyClosed, statusCode: HttpStatusCode.Conflict);
 
-        var targetProjectId = request.ProjectId ?? opportunity.ProjectId;
-        if (targetProjectId.HasValue)
+        if (request.ManagerUserId.HasValue &&
+            !await userRepository.AnyAsync(u => u.Id == request.ManagerUserId.Value, cancellationToken))
         {
-            if (!await projectRepository.AnyAsync(p => p.Id == targetProjectId.Value, cancellationToken))
-                return AppResponse<CloseWonCrmOpportunityResultDto>.Fail("ProjectId không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+            return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.User.NotFound, statusCode: HttpStatusCode.BadRequest);
+        }
+
+        var existingProjectId = request.ProjectId ?? opportunity.ProjectId;
+        Project? linkedProject = null;
+        if (existingProjectId.HasValue)
+        {
+            linkedProject = await projectRepository.FirstOrDefaultAsync(
+                predicate: p => p.Id == existingProjectId.Value,
+                asNoTracking: true,
+                cancellationToken: cancellationToken);
+
+            if (linkedProject == null)
+                return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Project.NotFound, statusCode: HttpStatusCode.BadRequest);
 
             var projectLinkedElsewhere = await opportunityRepository.AnyAsync(
-                o => o.Id != opportunity.Id && o.ProjectId == targetProjectId.Value,
+                o => o.Id != opportunity.Id && o.ProjectId == existingProjectId.Value,
                 cancellationToken);
             if (projectLinkedElsewhere)
-                return AppResponse<CloseWonCrmOpportunityResultDto>.Fail("Project này đã được gắn với một Opportunity khác.", statusCode: HttpStatusCode.Conflict);
+                return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Crm.ProjectAlreadyLinked, statusCode: HttpStatusCode.Conflict);
         }
 
         CrmLead? sourceLead = null;
@@ -70,7 +85,7 @@ public class CloseWonCrmOpportunityCommandHandler(
         var closedDate = request.ClosedAt ?? DateOnly.FromDateTime(now);
         var finalValue = request.FinalValue ?? opportunity.ExpectedValue;
 
-        return await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        return await unitOfWork.ExecuteWithCodeRetryAsync<Project, AppResponse<CloseWonCrmOpportunityResultDto>>(async ct =>
         {
             var partnerCreated = false;
             var partner = existingPartner;
@@ -90,7 +105,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                 if (partnerCode == null)
                 {
                     return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
-                        "Không thể sinh mã khách hàng/đối tác duy nhất.",
+                        MessageConstants.Partner.AlreadyExists,
                         statusCode: HttpStatusCode.Conflict);
                 }
 
@@ -129,9 +144,76 @@ public class CloseWonCrmOpportunityCommandHandler(
                 partnerRepository.Update(partner);
             }
 
+            ulong projectId;
+            string projectCode;
+            string projectName;
+            var projectCreated = false;
+
+            if (linkedProject != null)
+            {
+                projectId = linkedProject.Id;
+                projectCode = linkedProject.Code;
+                projectName = linkedProject.Name;
+            }
+            else
+            {
+                var resolvedProjectName = string.IsNullOrWhiteSpace(request.ProjectName)
+                    ? opportunity.Name
+                    : request.ProjectName;
+                if (resolvedProjectName.Length > 200)
+                    resolvedProjectName = resolvedProjectName[..200];
+
+                var resolvedDescription = request.ProjectDescription ?? opportunity.Notes ?? sourceLead?.NeedDescription;
+                if (resolvedDescription is { Length: > 2000 })
+                    resolvedDescription = resolvedDescription[..2000];
+
+                var generatedProjectCode = await EntityCodeGenerator.GenerateAsync(
+                    resolvedProjectName,
+                    "PROJECT",
+                    projectRepository.CodeExistsAsync,
+                    ct);
+
+                if (generatedProjectCode == null)
+                {
+                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
+                        MessageConstants.Project.AlreadyExists,
+                        statusCode: HttpStatusCode.Conflict);
+                }
+
+                var newProject = new Project
+                {
+                    Code = generatedProjectCode,
+                    Name = resolvedProjectName,
+                    Description = resolvedDescription,
+                    CustomerPartnerId = partner.Id,
+                    ManagerUserId = request.ManagerUserId,
+                    Status = nameof(ProjectStatus.PLANNED),
+                    ScheduleStatus = nameof(ScheduleStatus.NOT_ASSESSED),
+                    Currency = "VND",
+                    ReceiptsIncludeVat = true,
+                    StartDate = request.ProjectStartDate,
+                    Revision = 1
+                };
+
+                var industryId = sourceLead?.IndustryId ?? partner.IndustryId;
+                if (industryId.HasValue)
+                    newProject.ProjectIndustries.Add(new ProjectIndustry { IndustryId = industryId.Value });
+
+                if (opportunity.OwnerUserId.HasValue)
+                    newProject.SalesAccounts.Add(new ProjectSalesAccount { UserId = opportunity.OwnerUserId.Value });
+
+                projectRepository.Add(newProject);
+                await projectRepository.SaveChangesAsync(ct);
+
+                projectId = newProject.Id;
+                projectCode = newProject.Code;
+                projectName = newProject.Name;
+                projectCreated = true;
+            }
+
             var fromStage = opportunity.Stage;
             opportunity.PartnerId = partner.Id;
-            opportunity.ProjectId = targetProjectId;
+            opportunity.ProjectId = projectId;
             opportunity.Stage = CrmPipelineStage.CLOSED_WON;
             opportunity.ExpectedValue = finalValue;
             opportunity.Probability = 100;
@@ -148,7 +230,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                 ChangedByUserId = currentUserService.UserId,
                 ChangedAt = now,
                 Notes = string.IsNullOrWhiteSpace(request.Notes)
-                    ? $"Chốt thắng & kích hoạt khách hàng {partner.Code}"
+                    ? $"Chốt thắng & khởi tạo dự án {projectCode}"
                     : request.Notes
             });
 
@@ -162,10 +244,13 @@ public class CloseWonCrmOpportunityCommandHandler(
                 PartnerCode = partner.Code,
                 PartnerName = partner.Name,
                 PartnerCreated = partnerCreated,
-                ProjectId = opportunity.ProjectId,
+                ProjectId = projectId,
+                ProjectCode = projectCode,
+                ProjectName = projectName,
+                ProjectCreated = projectCreated,
                 FinalValue = finalValue,
                 ClosedAt = closedDate
-            }, "Chốt thắng Opportunity và kích hoạt Khách hàng thành công.");
+            }, MessageConstants.MessageResponse.Success);
         }, cancellationToken: cancellationToken);
     }
 }
