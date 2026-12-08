@@ -20,7 +20,6 @@ public class CreatePartnerCommandHandler(
     {
         return unitOfWork.ExecuteWithCodeRetryAsync<Partner, AppResponse>(async ct =>
         {
-            string resolvedName = request.Name;
             if (request.ProvinceId.HasValue)
             {
                 var province = await provinceRepository.FirstOrDefaultAsync(
@@ -29,29 +28,18 @@ public class CreatePartnerCommandHandler(
                     cancellationToken: ct);
                 if (province == null)
                     return AppResponse.Fail(MessageConstants.Partner.ProvinceNotFound, statusCode: HttpStatusCode.BadRequest);
-
-                if (request.IsDigitalTransformation)
-                {
-                    var duplicateProvince = await partnerRepository.AnyAsync(
-                        x => x.IsDigitalTransformation && x.ProvinceId == request.ProvinceId.Value,
-                        ct);
-                    if (duplicateProvince)
-                        return AppResponse.Fail(MessageConstants.Partner.DigitalTransformationProvinceAlreadyExists, statusCode: HttpStatusCode.Conflict);
-
-                    resolvedName = province.Name;
-                }
             }
             else if (request.IsDigitalTransformation)
             {
                 return AppResponse.Fail(MessageConstants.Partner.DigitalTransformationProvinceRequired, statusCode: HttpStatusCode.BadRequest);
             }
 
-            var code = await EntityCodeGenerator.GenerateAsync(resolvedName, "PARTNER", partnerRepository.CodeExistsAsync, ct);
+            var code = await EntityCodeGenerator.GenerateAsync(request.Name, "PARTNER", partnerRepository.CodeExistsAsync, ct);
             if (code == null)
                 return AppResponse.Fail(MessageConstants.Partner.AlreadyExists, statusCode: HttpStatusCode.Conflict);
 
             var partner = new Partner { Code = code };
-            request.ApplyTo(partner, resolvedName);
+            request.ApplyTo(partner);
             partnerRepository.Add(partner);
             // Persist the generated ID before the unit of work flushes the updated audit logs.
             await partnerRepository.SaveChangesAsync(ct);

@@ -19,8 +19,7 @@ public class UpdateCrmCustomerCommandValidator : AbstractValidator<UpdateCrmCust
         RuleFor(x => x.Name)
             .NotEmpty()
             .MaximumLength(200)
-            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Name"))
-            .When(x => !x.IsDigitalTransformation);
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Name"));
 
         RuleFor(x => x.ProvinceId)
             .NotNull().WithMessage(_ => MessageConstants.Partner.DigitalTransformationProvinceRequired)

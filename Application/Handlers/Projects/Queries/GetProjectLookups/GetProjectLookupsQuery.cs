@@ -6,6 +6,8 @@ namespace Application.Handlers.Projects.Queries.GetProjectLookups;
 
 public class GetProjectLookupsQuery : IRequest<AppResponse<ProjectLookupsResponse>>
 {
+    public bool? IsDigitalTransformation { get; set; }
+    public ulong? ProvinceId { get; set; }
 }
 
 public record ProjectLookupsResponse(

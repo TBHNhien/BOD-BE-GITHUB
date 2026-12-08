@@ -41,17 +41,6 @@ public class UpdateCrmCustomerCommandHandler(
                     cancellationToken: ct);
                 if (province == null)
                     return AppResponse.Fail(MessageConstants.Partner.ProvinceNotFound, statusCode: HttpStatusCode.BadRequest);
-
-                if (request.IsDigitalTransformation)
-                {
-                    var duplicateProvince = await partnerRepository.AnyAsync(
-                        x => x.Id != request.Id && x.IsDigitalTransformation && x.ProvinceId == request.ProvinceId.Value,
-                        ct);
-                    if (duplicateProvince)
-                        return AppResponse.Fail(MessageConstants.Partner.DigitalTransformationProvinceAlreadyExists, statusCode: HttpStatusCode.Conflict);
-
-                    resolvedName = province.Name;
-                }
             }
             else if (request.IsDigitalTransformation)
             {
