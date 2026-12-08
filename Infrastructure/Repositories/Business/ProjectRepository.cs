@@ -12,12 +12,22 @@ namespace Infrastructure.Repositories.Business;
 public partial class ProjectRepository(IDbContextResolver dbContextResolver)
     : BaseRepository<Project>(dbContextResolver), IProjectRepository
 {
-    public async Task<bool> CodeExistsAsync(
-        string code, CancellationToken cancellationToken = default)
+    public Task<bool> CodeExistsAsync(
+        string code, CancellationToken cancellationToken = default) =>
+        CodeExistsInternalAsync(code, null, cancellationToken);
+
+    public Task<bool> CodeExistsAsync(
+        string code, ulong excludeProjectId, CancellationToken cancellationToken = default) =>
+        CodeExistsInternalAsync(code, excludeProjectId, cancellationToken);
+
+    private async Task<bool> CodeExistsInternalAsync(
+        string code, ulong? excludeProjectId, CancellationToken cancellationToken)
     {
         // The unique index reserves codes of soft-deleted projects too.
         using var scope = GetDbContext().DisableSoftDelete();
-        return await AnyAsync(x => x.Code == code, cancellationToken);
+        return await AnyAsync(
+            x => x.Code == code && (!excludeProjectId.HasValue || x.Id != excludeProjectId.Value),
+            cancellationToken);
     }
 
     public async Task<Project?> GetForUpdateAsync(

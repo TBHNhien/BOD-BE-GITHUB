@@ -28,6 +28,10 @@ public class UpdateCrmCustomerCommandHandler(
             if (customer == null)
                 return AppResponse.Fail(MessageConstants.Partner.NotFound, statusCode: HttpStatusCode.NotFound);
 
+            var codeChanged = request.Code != null && !string.Equals(request.Code, customer.Code, StringComparison.Ordinal);
+            if (codeChanged && await partnerRepository.CodeExistsAsync(request.Code!, ct))
+                return AppResponse.Fail(MessageConstants.Partner.AlreadyExists, statusCode: HttpStatusCode.Conflict);
+
             var resolvedName = request.Name.Trim();
             if (request.ProvinceId.HasValue)
             {
@@ -68,6 +72,8 @@ public class UpdateCrmCustomerCommandHandler(
                 return AppResponse.Fail(MessageConstants.User.NotFound, statusCode: HttpStatusCode.BadRequest);
             }
 
+            if (codeChanged)
+                customer.Code = request.Code!;
             customer.Name = resolvedName;
             if (!string.IsNullOrWhiteSpace(request.PartnerType))
                 customer.PartnerType = request.PartnerType.Trim().ToUpperInvariant();

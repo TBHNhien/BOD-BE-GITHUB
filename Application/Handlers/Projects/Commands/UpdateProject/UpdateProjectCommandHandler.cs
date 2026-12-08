@@ -16,6 +16,12 @@ public class UpdateProjectCommandHandler(IProjectRepository projects, IUserRepos
     {
         await service.ExecuteAsync(new() { ProjectId = r.Id, ExpectedProjectRevision = r.ExpectedProjectRevision, Reason = r.Reason }, async (p, token) =>
         {
+            if (r.CodeSpecified && !string.Equals(r.Code, p.Code, StringComparison.Ordinal))
+            {
+                if (await projects.CodeExistsAsync(r.Code!, p.Id, token))
+                    throw new ProjectDossierException(409, MessageConstants.Project.AlreadyExists);
+                p.Code = r.Code!;
+            }
             if (r.CustomerPartnerId is { } c && !await projects.LockCustomerAsync(c, token)) throw new ProjectDossierException(400, MessageConstants.Project.CustomerInvalid);
             if (r.ManagerUserId is { } m && !await users.AnyAsync(x => x.Id == m, token)) throw new ProjectDossierException(400, MessageConstants.User.NotFound);
             if (r.IndustryIds is { Length: > 0 } ids && await projects.CountIndustriesAsync(ids, token) != ids.Length) throw new ProjectDossierException(400, MessageConstants.Project.IndustryNotFound);

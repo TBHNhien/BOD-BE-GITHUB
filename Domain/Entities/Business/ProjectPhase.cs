@@ -13,6 +13,8 @@ public class ProjectPhase : ModificationAuditedEntity
     public ProjectPhaseStatus Status { get; set; }
     public decimal? ProgressPercent { get; set; }
     public decimal? PlannedProgressPercent { get; set; }
+    // False for existing rows; switch only after an explicit net receipt entry.
+    public bool UsesReceiptFinance { get; set; }
     public bool IsGeneralFinance { get; set; }
     public decimal? AllocatedValue { get; set; }
     public decimal? TaxAmount { get; set; }

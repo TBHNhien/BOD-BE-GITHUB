@@ -12,6 +12,7 @@ public class ProjectPhaseFinance : BaseEntity
     public Guid? ChangeSetId { get; set; }
     public long ProjectRevision { get; set; }
     public DateOnly ReportDate { get; set; }
+    public DateOnly? ReceiptDate { get; set; }
     public string[] ChangedFields { get; set; } = [];
     public DateTime? LastManualUpdatedAt { get; set; }
     public ulong? LastManualUpdatedByUserId { get; set; }

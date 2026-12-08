@@ -10,6 +10,7 @@ public interface IProjectRepository : IBaseRepository<Project>
     Task<IPaginate<ProjectListItemResponse>> GetProjectPageAsync(Application.Handlers.Projects.Queries.GetProjects.GetProjectsQuery request, CancellationToken ct);
     Task<bool> HasPhaseDocumentsAsync(ulong phaseId, CancellationToken cancellationToken);
     Task<bool> CodeExistsAsync(string code, CancellationToken cancellationToken = default);
+    Task<bool> CodeExistsAsync(string code, ulong excludeProjectId, CancellationToken cancellationToken = default);
     Task<Project?> GetForUpdateAsync(
         ulong id, bool includeConfiguration, bool includeIndustries, CancellationToken cancellationToken);
     Task<int> CountIndustriesAsync(ulong[] ids, CancellationToken cancellationToken);

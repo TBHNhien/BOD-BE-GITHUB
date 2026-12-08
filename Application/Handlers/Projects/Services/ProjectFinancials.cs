@@ -34,6 +34,23 @@ public static class ProjectFinancials
     }
     public static ProjectPhaseFinance? Phase(ProjectPhase phase, DateOnly date)
     {
+        if (phase.UsesReceiptFinance)
+        {
+            var receipt = ReceiptSnapshot(phase);
+            if (receipt == null) return null;
+            var visible = date >= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) || receipt.ReceiptDate <= date;
+            return new ProjectPhaseFinance
+            {
+                Id = receipt.Id, ProjectId = phase.ProjectId, PhaseId = phase.Id, Currency = receipt.Currency,
+                ReportDate = receipt.ReportDate, ReceiptDate = receipt.ReceiptDate, RecordedAt = receipt.RecordedAt,
+                CreatedByUserId = receipt.CreatedByUserId, ProjectRevision = receipt.ProjectRevision,
+                LastManualUpdatedAt = receipt.RecordedAt, LastManualUpdatedByUserId = receipt.CreatedByUserId,
+                UpdateOrigin = receipt.UpdateOrigin, ChangeSetId = receipt.ChangeSetId, Notes = receipt.Notes,
+                RecognizedRevenueCumulative = visible ? receipt.ReceivedAmountCumulative : null,
+                ReceivedAmountCumulative = visible ? receipt.ReceivedAmountCumulative : null,
+                SourceDates = new() { ["recognizedRevenueCumulative"] = receipt.ReceiptDate, ["receivedAmountCumulative"] = receipt.ReceiptDate }
+            };
+        }
         var all = phase.Finances.Where(f => f.ReportDate <= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))).ToList();
         var rows = all.Where(f => !ProjectPhaseMonthlyCash.IsMonthly(f))
             .OrderByDescending(f => f.ReportDate).ThenByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id).ToList();
@@ -73,10 +90,26 @@ public static class ProjectFinancials
         }
         return result;
     }
-    // ReportDate remains an internal legacy storage detail. Business allocation uses actual completion.
+    public static ProjectPhaseFinance? ReceiptSnapshot(ProjectPhase phase) => phase.Finances
+        .Where(f => f.UpdateOrigin == ProjectFinanceUpdateOrigin.PHASE_RECEIPT)
+        .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.ProjectRevision).ThenByDescending(f => f.Id).FirstOrDefault();
+    public static DateOnly? AllocationDate(ProjectPhase phase) => phase.UsesReceiptFinance
+        ? ReceiptSnapshot(phase)?.ReceiptDate : phase.ActualEndDate;
     public static bool Participates(ProjectPhase phase, DateOnly date) =>
-        date >= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ||
-        (phase.ActualEndDate.HasValue && phase.ActualEndDate.Value <= date);
+        date >= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) || AllocationDate(phase) <= date;
+    public static DateOnly CostEffectiveDate(ProjectCostBreakdown c) => c.ReportDate ?? DateOnly.FromDateTime(c.RecordedAt.AddHours(7));
+    public static ProjectCostBreakdown? LatestCost(Project p, DateOnly date) => p.CostBreakdowns
+        .Where(c => CostEffectiveDate(c) <= date).OrderByDescending(CostEffectiveDate)
+        .ThenByDescending(c => c.RecordedAt).ThenByDescending(c => c.ProjectRevision).ThenByDescending(c => c.Id).FirstOrDefault();
+    public static decimal? CostTotal(ProjectCostBreakdown? c) => c == null ? null : SumComplete(
+        [c.Personnel, c.InfraCloud, c.EquipmentIot, c.Outsource, c.Operations, c.Other]);
+    public static decimal? PhaseReceivable(ProjectPhase phase, DateOnly date)
+    {
+        // Existing net recognized revenue remains an explicit legacy source until the receipt is confirmed.
+        if (!Participates(phase, date)) return null;
+        var finance = Phase(phase, date);
+        return phase.AllocatedValue - (phase.UsesReceiptFinance ? finance?.ReceivedAmountCumulative : finance?.RecognizedRevenueCumulative);
+    }
     private static bool IsCash(string name) => name is nameof(ProjectPhaseFinance.ReceivedAmountCumulative) or nameof(ProjectPhaseFinance.PaidCostCumulative);
     public static ProjectFinance ProjectForPeriod(Project p, DateOnly from, DateOnly to)
     {
@@ -103,23 +136,42 @@ public static class ProjectFinancials
         };
         foreach (var (name, get) in Metrics)
         {
+            if (name == nameof(ProjectPhaseFinance.ActualCostCumulative)) continue;
             // A general row contributes only metrics explicitly reported; it is not a missing real phase.
             var scoped = values.Where(v => !v.phase.IsGeneralFinance || v.phase.Finances.Any(f => f.ChangedFields.Contains(name)))
                 .Where(v => IsCash(name) || (from.HasValue
-                    ? v.phase.ActualEndDate.HasValue && v.phase.ActualEndDate >= from && v.phase.ActualEndDate <= date
+                    ? AllocationDate(v.phase).HasValue && AllocationDate(v.phase) >= from && AllocationDate(v.phase) <= date
                     : Participates(v.phase, date))).ToList();
             var key = JsonNamingPolicy.CamelCase.ConvertName(name);
             output.ExpectedPhaseCounts[key] = scoped.Count;
             if (IsCash(name) && from.HasValue)
             {
-                var monthly = scoped.Select(v => (v.phase, rows: ProjectPhaseMonthlyCash.Active(v.phase, date)
-                    .Where(row => row.ReportDate >= ProjectPhaseMonthlyCash.MonthStart(from.Value)).ToList()))
-                    .Where(v => v.rows.Count > 0).ToList();
-                var periodValues = monthly.Select(v => (v.phase, value: SumComplete(v.rows.Select(get)), currency: v.rows[0].Currency)).ToList();
+                var periodValues = scoped.Select(v =>
+                {
+                    if (v.phase.UsesReceiptFinance)
+                    {
+                        var inPeriod = AllocationDate(v.phase) >= from && AllocationDate(v.phase) <= date;
+                        return (included: inPeriod, value: inPeriod && v.finance != null ? get(v.finance) : null,
+                            currency: v.finance?.Currency, sourceDate: AllocationDate(v.phase));
+                    }
+                    var rows = ProjectPhaseMonthlyCash.Active(v.phase, date)
+                        .Where(row => row.ReportDate >= ProjectPhaseMonthlyCash.MonthStart(from.Value)).ToList();
+                    var value = SumComplete(rows.Select(get));
+                    // Legacy gross receipts cannot be added to the new net receipt series.
+                    if (name == nameof(ProjectPhaseFinance.ReceivedAmountCumulative) && p.ReceiptsIncludeVat) value = null;
+                    return (included: rows.Count > 0, value, currency: rows.FirstOrDefault()?.Currency,
+                        sourceDate: rows.Select(row => (DateOnly?)row.ReportDate).Max());
+                }).Where(v => v.included).ToList();
                 output.KnownPhaseCounts[key] = periodValues.Count(v => v.value.HasValue);
                 totals[name] = periodValues.Any(v => v.currency != p.Currency) ? null : SumComplete(periodValues.Select(v => v.value));
-                if (totals[name] > 99_999_999_999_999_999.99m) throw new ProjectDossierException(400, MessageConstants.ProjectDossier.FinancialTotalTooLarge);
-                output.SourceDates[key] = monthly.SelectMany(v => v.rows).Select(row => (DateOnly?)row.ReportDate).Max();
+                CheckTotal(totals[name]);
+                output.SourceDates[key] = periodValues.Select(v => v.sourceDate).Max();
+                continue;
+            }
+            if (name == nameof(ProjectPhaseFinance.ReceivedAmountCumulative) && p.ReceiptsIncludeVat && scoped.Any(v => !v.phase.UsesReceiptFinance))
+            {
+                output.KnownPhaseCounts[key] = scoped.Count(v => v.phase.UsesReceiptFinance && v.finance?.ReceivedAmountCumulative != null);
+                totals[name] = null;
                 continue;
             }
             output.KnownPhaseCounts[key] = scoped.Count(v => v.finance != null && get(v.finance).HasValue);
@@ -131,15 +183,26 @@ public static class ProjectFinancials
             output.SourceDates[key] = scoped.Where(v => v.finance != null).Select(v => v.finance!.SourceDates.GetValueOrDefault(key)).Min();
         }
         output.BudgetCost = totals[nameof(ProjectPhaseFinance.BudgetCost)];
-        output.ActualCostCumulative = totals[nameof(ProjectPhaseFinance.ActualCostCumulative)];
+        // Project costs have one source. A total cost snapshot cannot establish a monthly cash expense.
+        var cost = LatestCost(p, date);
+        output.ActualCostCumulative = from.HasValue ? null : CostTotal(cost);
+        CheckTotal(output.ActualCostCumulative);
+        output.SourceDates["actualCostCumulative"] = from.HasValue ? null : cost?.ReportDate;
+        output.KnownPhaseCounts.Remove("actualCostCumulative");
+        output.ExpectedPhaseCounts.Remove("actualCostCumulative");
         output.EstimatedRemainingCost = totals[nameof(ProjectPhaseFinance.EstimatedRemainingCost)];
         output.RecognizedRevenueCumulative = totals[nameof(ProjectPhaseFinance.RecognizedRevenueCumulative)];
         output.ReceivedAmountCumulative = totals[nameof(ProjectPhaseFinance.ReceivedAmountCumulative)];
         output.PaidCostCumulative = totals[nameof(ProjectPhaseFinance.PaidCostCumulative)];
         output.ForecastPnL = output.ContractRevenue - output.ActualCostCumulative - output.EstimatedRemainingCost;
         output.SourceDatesJson = JsonSerializer.Serialize(output.SourceDates);
-        output.RecordedAt = values.Where(v => v.finance != null).Select(v => v.finance!.LastManualUpdatedAt ?? v.finance.RecordedAt).DefaultIfEmpty().Max();
+        output.RecordedAt = values.Where(v => v.finance != null).Select(v => v.finance!.LastManualUpdatedAt ?? v.finance.RecordedAt)
+            .Append(cost?.RecordedAt ?? default).Max();
         return output;
+    }
+    private static void CheckTotal(decimal? total)
+    {
+        if (total > 99_999_999_999_999_999.99m) throw new ProjectDossierException(400, MessageConstants.ProjectDossier.FinancialTotalTooLarge);
     }
     public static decimal? Collectible(Project p, decimal? value, decimal? tax) => p.ReceiptsIncludeVat ? value + tax : value;
     public static DTOs.ProjectCashCollectionResponse Collection(decimal? total, decimal? received, string currency = "VND", bool includeVat = true)

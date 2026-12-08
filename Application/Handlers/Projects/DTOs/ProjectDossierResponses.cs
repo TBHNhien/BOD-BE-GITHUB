@@ -5,7 +5,13 @@ public record ProjectDocumentFileResponse(ulong FileAttachmentId, string FileNam
 
 public record ProjectDocumentResponse(ulong Id, ulong ProjectId, Domain.Entities.Business.ProjectDocumentType Type,
     string DisplayName, string? DocumentStatus, DateOnly? DocumentDate, string? Notes, ulong? PhaseId, ProjectDocumentFileResponse File);
-public record ProjectARResponse(decimal? Amount, string Currency, DateOnly? ReportDate, DateTime? RecordedAt);
+public record ProjectARResponse(decimal? Amount, string Currency, DateOnly? ReportDate, DateTime? RecordedAt)
+{
+    public string Source { get; init; } = "PHASE_ROLLUP";
+    public int KnownPhaseCount { get; init; }
+    public int ExpectedPhaseCount { get; init; }
+    public bool IsComplete => ExpectedPhaseCount > 0 && KnownPhaseCount == ExpectedPhaseCount;
+}
 
 public record ProjectCashCollectionResponse(string Currency, string AmountBasis, decimal? ContractCollectibleTotal,
     decimal? ReceivedAmountCumulative, decimal? RemainingContractAmount, decimal? OverCollectedAmount,

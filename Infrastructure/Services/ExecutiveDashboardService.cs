@@ -35,9 +35,9 @@ public class ExecutiveDashboardService(
         var currentFinancialProjects = currentProjects
             .ToList();
 
-        decimal? revenue = 0;
-        decimal? cost = 0;
-        decimal? pnl = 0;
+        decimal? revenue = null;
+        decimal? cost = null;
+        decimal? pnl = null;
 
         foreach (var p in currentFinancialProjects)
         {
@@ -46,9 +46,9 @@ public class ExecutiveDashboardService(
             {
                 // Dự án chưa nhập tài chính được bỏ qua, không làm trống cả kỳ.
                 var (pRev, pCost, pPnl) = CalculateProjectFinancials(latestFinance);
-                revenue += pRev ?? 0;
-                cost += pCost ?? 0;
-                pnl += pPnl ?? 0;
+                if (pRev.HasValue) revenue = (revenue ?? 0) + pRev;
+                if (pCost.HasValue) cost = (cost ?? 0) + pCost;
+                if (pPnl.HasValue) pnl = (pnl ?? 0) + pPnl;
             }
         }
 
@@ -64,8 +64,8 @@ public class ExecutiveDashboardService(
                         && (string.IsNullOrEmpty(filter.Currency) || p.Currency == filter.Currency))
             .ToListAsync(cancellationToken);
 
-        decimal? compareRevenue = 0;
-        decimal? comparePnl = 0;
+        decimal? compareRevenue = null;
+        decimal? comparePnl = null;
 
         foreach (var p in compareProjects)
         {
@@ -73,8 +73,8 @@ public class ExecutiveDashboardService(
             if (latestFinance != null)
             {
                 var (pRev, _, pPnl) = CalculateProjectFinancials(latestFinance);
-                compareRevenue += pRev ?? 0;
-                comparePnl += pPnl ?? 0;
+                if (pRev.HasValue) compareRevenue = (compareRevenue ?? 0) + pRev;
+                if (pPnl.HasValue) comparePnl = (comparePnl ?? 0) + pPnl;
             }
         }
 

@@ -44,7 +44,7 @@ public class ProjectPhaseProgress : BaseEntity
 public class ProjectCostBreakdown : BaseEntity
 {
     public ulong ProjectId { get; set; }
-    public DateOnly ReportDate { get; set; }
+    public DateOnly? ReportDate { get; set; }
     public DateTime RecordedAt { get; set; }
     public decimal? Personnel { get; set; }
     public decimal? InfraCloud { get; set; }

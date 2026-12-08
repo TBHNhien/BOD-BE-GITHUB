@@ -69,17 +69,13 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
         var c = p.Contract;
         if (r.ContractValueSpecified || r.TaxAmountSpecified)
         {
-            CheckReportDate(r.ValueAsOfDate);
-            var previous = ProjectContractTerms.Resolve(c, r.ValueAsOfDate!.Value);
-            if (c.ValueReports.Count > 0 && (r.ValueAsOfDate < Today || r.ContractValueSpecified && r.ContractValue < previous.ContractValue))
-            {
-                await RequirePermissionAsync(Permissions.Project.DocumentCorrect);
-                if (string.IsNullOrWhiteSpace(r.Reason)) throw Invalid(MessageConstants.ProjectDossier.CorrectionReasonRequired);
-            }
+            // Contract values are edited directly; keep observations without a correction workflow.
+            var reportDate = r.ValueAsOfDate ?? Today;
+            CheckReportDate(reportDate);
             c.ValueReports.Add(new()
             {
                 ProjectId = p.Id,
-                ReportDate = r.ValueAsOfDate.Value,
+                ReportDate = reportDate,
                 RecordedAt = Now,
                 ContractValue = r.ContractValue,
                 TaxAmount = r.TaxAmount,
@@ -105,36 +101,28 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
             var f = await ApplyFinanceAsync(p, phase, r, token);
             return (f.Id, "RECORDED", new { phaseId = phase.Id });
         }, ct);
-    public async Task<ProjectPhaseFinance> ApplyFinanceAsync(Project p, ProjectPhase phase, ProjectFinanceUpdateRequest r, CancellationToken ct, bool monthlyCashWrite = false)
+    public async Task<ProjectPhaseFinance> ApplyFinanceAsync(Project p, ProjectPhase phase, ProjectFinanceUpdateRequest r, CancellationToken ct)
     {
         await RequirePermissionAsync(Permissions.Project.FinanceUpdate);
         r.ProjectId = p.Id; r.PhaseId = phase.Id;
         await new ProjectFinanceUpdateValidator().ValidateAndThrowAsync(r, ct);
-        if (!monthlyCashWrite && ProjectPhaseMonthlyCash.HasSource(phase) &&
-            (r.Specifies(nameof(r.ReceivedAmount)) || r.Specifies(nameof(r.PaidAmount))))
-            throw Invalid(MessageConstants.ProjectDossier.CashMonthTotalsReadOnly);
+        // Explicit confirmation of a net receipt starts the new model; never copy legacy recognized revenue/gross cash.
+        phase.UsesReceiptFinance = true;
+        return await AppendReceiptAsync(p, phase, r.ReceivedAmount, r.Notes, ct);
+    }
+    private async Task<ProjectPhaseFinance> AppendReceiptAsync(Project p, ProjectPhase phase, decimal? received, string? notes, CancellationToken ct)
+    {
         var actor = await ActorAsync(ct);
-        var previous = ProjectFinancials.Phase(phase, Today);
         var f = new ProjectPhaseFinance
         {
-            ProjectId = p.Id,
-            PhaseId = phase.Id,
-            Currency = p.Currency,
-            ReportDate = Today,
-            RecordedAt = Now,
-            CreatedByUserId = actor,
-            LastManualUpdatedAt = Now,
-            LastManualUpdatedByUserId = actor,
-            ProjectRevision = p.Revision + 1,
-            ChangeSetId = operation.ChangeSetId,
-            UpdateOrigin = ProjectFinanceUpdateOrigin.MANUAL,
-            Notes = r.Notes,
+            ProjectId = p.Id, PhaseId = phase.Id, Currency = p.Currency,
+            ReportDate = Today, ReceiptDate = phase.AcceptedDate, RecordedAt = Now,
+            CreatedByUserId = actor, LastManualUpdatedAt = Now, LastManualUpdatedByUserId = actor,
+            ProjectRevision = p.Revision + 1, ChangeSetId = operation.ChangeSetId,
+            UpdateOrigin = ProjectFinanceUpdateOrigin.PHASE_RECEIPT, Notes = notes,
+            ReceivedAmountCumulative = received, RecognizedRevenueCumulative = received,
             ChangedFields = ProjectFinancials.Metrics.Keys.ToArray()
         };
-        // Store an automatic snapshot using the existing schema. These are replacements, never deltas.
-        foreach (var (name, get) in ProjectFinancials.Metrics) ProjectFinancials.Set(f, name, previous == null ? null : get(previous));
-        foreach (var name in r.ChangedFields)
-            ProjectFinancials.Set(f, ProjectFinanceUpdateRequest.StorageFields[name], (decimal?)typeof(ProjectFinanceUpdateRequest).GetProperty(name)!.GetValue(r));
         phase.Finances.Add(f);
         await rollup.RefreshAsync(p, ct);
         await dossier.SaveAsync(ct);
@@ -144,15 +132,15 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
         ExecuteAsync(r, async (p, token) =>
         {
             await RequirePermissionAsync(Permissions.Project.FinanceUpdate); var actor = await ActorAsync(token);
-            if (r.CostBreakdown == null && r.AccountsReceivable == null) throw Invalid(MessageConstants.ProjectDossier.FinancialGroupRequired);
+            if (r.CostBreakdown == null) throw Invalid(MessageConstants.ProjectDossier.FinancialGroupRequired);
             if (r.CostBreakdown is { } cost)
             {
-                CheckReportDate(cost.ReportDate);
+                if (cost.ReportDate.HasValue) CheckReportDate(cost.ReportDate);
                 var items = cost.Items.ToDictionary(x => x.Category, x => x.Amount);
                 p.CostBreakdowns.Add(new()
                 {
                     ProjectId = p.Id,
-                    ReportDate = cost.ReportDate!.Value,
+                    ReportDate = cost.ReportDate,
                     RecordedAt = Now,
                     Personnel = items.GetValueOrDefault("PERSONNEL"),
                     InfraCloud = items.GetValueOrDefault("INFRA_CLOUD"),
@@ -167,22 +155,7 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
                     Notes = cost.Notes
                 });
             }
-            if (r.AccountsReceivable is { } ar)
-            {
-                CheckReportDate(ar.ReportDate);
-                p.ARReports.Add(new()
-                {
-                    ProjectId = p.Id,
-                    ReportDate = ar.ReportDate!.Value,
-                    RecordedAt = Now,
-                    Amount = ar.Amount,
-                    Currency = p.Currency,
-                    CreatedByUserId = actor,
-                    ProjectRevision = p.Revision + 1,
-                    ChangeSetId = operation.ChangeSetId,
-                    Notes = ar.Notes
-                });
-            }
+            await rollup.RefreshAsync(p, token);
             return (p.Id, "RECORDED", null);
         }, ct);
     public Task<ProjectDossierMutationResponse> SaveDocumentAsync(ProjectDocumentRequest r, ulong? documentId, CancellationToken ct) =>

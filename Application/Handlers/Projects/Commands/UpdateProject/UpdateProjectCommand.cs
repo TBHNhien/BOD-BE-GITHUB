@@ -10,4 +10,17 @@ public class UpdateProjectCommand : ProjectWriteRequest, IRequest<AppResponse>
 {
     [JsonIgnore]
     public ulong Id { get; set; }
+
+    public string? Code
+    {
+        get;
+        set
+        {
+            field = value?.Trim();
+            CodeSpecified = true;
+        }
+    }
+
+    [JsonIgnore]
+    public bool CodeSpecified { get; private set; }
 }

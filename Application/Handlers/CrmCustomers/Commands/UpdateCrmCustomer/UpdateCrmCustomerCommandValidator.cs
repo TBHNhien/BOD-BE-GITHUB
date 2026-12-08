@@ -10,6 +10,12 @@ public class UpdateCrmCustomerCommandValidator : AbstractValidator<UpdateCrmCust
         RuleFor(x => x.Id)
             .GreaterThan(0UL).WithMessage(_ => MessageConstants.Common.InvalidValue);
 
+        RuleFor(x => x.Code)
+            .NotEmpty()
+            .MaximumLength(100)
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Code"))
+            .When(x => x.Code != null);
+
         RuleFor(x => x.Name)
             .NotEmpty()
             .MaximumLength(200)

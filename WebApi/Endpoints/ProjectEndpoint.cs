@@ -82,7 +82,7 @@ public partial class ProjectEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Project.Create)
             .WithName("Project.Create")
             .WithSummary("Create a project with its configuration")
-            .WithDescription("Supply a project code manually (required, up to 100 characters; surrounding whitespace is trimmed). Codes must be unique, including soft-deleted projects. The code stays fixed after creation.")
+            .WithDescription("Supply a project code manually (required, up to 100 characters; surrounding whitespace is trimmed). Codes must be unique, including soft-deleted projects.")
             .Accepts<CreateProjectCommand>("application/json")
             .Produces<AppResponse<CreateProjectResponse>>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
@@ -92,11 +92,12 @@ public partial class ProjectEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Project.Update)
             .WithName("Project.Update")
             .WithSummary("Update a project")
-            .WithDescription("The code stays fixed. Send configuration or industryIds to update them. An empty industryIds array clears the links.")
+            .WithDescription("Send code to update the project code (trimmed, non-empty, up to 100 characters, unique including soft-deleted projects); omit code to keep it unchanged. Send configuration or industryIds to update them. An empty industryIds array clears the links.")
             .Accepts<UpdateProjectCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPatch("/{id}/status", UpdateProjectStatusAsync)
             .RequireAuthorization(Permissions.Project.Update)

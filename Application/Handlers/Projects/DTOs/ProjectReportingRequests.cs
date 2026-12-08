@@ -35,16 +35,10 @@ public class ProjectCostReportRequest
     public List<ProjectCostItem> Items { get; set; } = [];
     public string? Notes { get; set; }
 }
-public class ProjectARReportRequest
-{
-    public DateOnly? ReportDate { get; set; }
-    public decimal? Amount { get; set; }
-    public string? Notes { get; set; }
-}
+[System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
 public class ProjectFinancialDetailsRequest : ProjectDossierMutation
 {
     public ProjectCostReportRequest? CostBreakdown { get; set; }
-    public ProjectARReportRequest? AccountsReceivable { get; set; }
 }
 [System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
 public class ProjectDocumentRequest : ProjectDossierMutation

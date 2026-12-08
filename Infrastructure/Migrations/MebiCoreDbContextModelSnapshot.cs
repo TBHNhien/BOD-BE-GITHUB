@@ -2645,7 +2645,7 @@ namespace Infrastructure.Migrations
                         .HasColumnName("recorded_at")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
-                    b.Property<DateOnly>("ReportDate")
+                    b.Property<DateOnly?>("ReportDate")
                         .HasColumnType("date")
                         .HasColumnName("report_date");
 
@@ -3167,6 +3167,12 @@ namespace Infrastructure.Migrations
                         .HasColumnType("numeric(19,2)")
                         .HasColumnName("tax_amount");
 
+                    b.Property<bool>("UsesReceiptFinance")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("uses_receipt_finance");
+
                     b.HasKey("Id")
                         .HasName("pk_project_phases");
 
@@ -3194,8 +3200,6 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("project_phases", null, t =>
                         {
-                            t.HasCheckConstraint("ck_project_phases_accepted_date", "accepted_date >= COALESCE(actual_end_date, actual_start_date)");
-
                             t.HasCheckConstraint("ck_project_phases_actual_dates", "actual_start_date <= actual_end_date");
 
                             t.HasCheckConstraint("ck_project_phases_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
@@ -3206,7 +3210,7 @@ namespace Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_project_phases_sequence", "sequence > 0");
 
-                            t.HasCheckConstraint("ck_project_phases_status", "status IN ('PLANNED', 'IN_PROGRESS', 'PENDING_ACCEPTANCE', 'ACCEPTED', 'ON_HOLD', 'CANCELLED')");
+                            t.HasCheckConstraint("ck_project_phases_status", "status IN ('PLANNED', 'IN_PROGRESS', 'PENDING_ACCEPTANCE', 'ACCEPTED', 'ON_HOLD', 'CANCELLED', 'NOT_ACCEPTED', 'UAT', 'PARTIALLY_ACCEPTED')");
 
                             t.HasCheckConstraint("ck_project_phases_values", "(allocated_value IS NULL OR (allocated_value >= 0 AND allocated_value <> 'NaN'::numeric)) AND (tax_amount IS NULL OR (tax_amount >= 0 AND tax_amount <> 'NaN'::numeric)) AND (expected_payment_amount IS NULL OR (expected_payment_amount >= 0 AND expected_payment_amount <> 'NaN'::numeric)) AND (planned_progress_percent IS NULL OR planned_progress_percent BETWEEN 0 AND 100)");
                         });
@@ -3284,6 +3288,10 @@ namespace Infrastructure.Migrations
                     b.Property<long>("ProjectRevision")
                         .HasColumnType("bigint")
                         .HasColumnName("project_revision");
+
+                    b.Property<DateOnly?>("ReceiptDate")
+                        .HasColumnType("date")
+                        .HasColumnName("receipt_date");
 
                     b.Property<decimal?>("ReceivedAmountCumulative")
                         .HasPrecision(19, 2)

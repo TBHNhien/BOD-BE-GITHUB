@@ -180,7 +180,8 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
         if (groups.Count > 1) return new()
         {
             Currency = "MULTI",
-            UnassignedPhaseCount = projects.Sum(p => p.Phases.Count(ph => !ph.ActualEndDate.HasValue)),
+            LegacyFinancePhaseCount = projects.Sum(p => p.Phases.Count(ph => !ph.UsesReceiptFinance)),
+            UnassignedPhaseCount = projects.Sum(p => p.Phases.Count(ph => !ProjectFinancials.AllocationDate(ph).HasValue)),
             ByCurrency = groups.Select(g => Financial(g.ToList(), date, from)).ToList(),
             MissingFinancialDataCount = projects.Count(p =>
             {
@@ -196,7 +197,8 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
         return new()
         {
             Currency = groups.FirstOrDefault()?.Key ?? "VND",
-            UnassignedPhaseCount = projects.Sum(p => p.Phases.Count(ph => !ph.ActualEndDate.HasValue)),
+            LegacyFinancePhaseCount = projects.Sum(p => p.Phases.Count(ph => !ph.UsesReceiptFinance)),
+            UnassignedPhaseCount = projects.Sum(p => p.Phases.Count(ph => !ProjectFinancials.AllocationDate(ph).HasValue)),
             TotalContractValue = SumKnown(rows.Select(f => f.ContractRevenue)),
             TotalRecognizedRevenue = revenue,
             TotalCost = cost,
