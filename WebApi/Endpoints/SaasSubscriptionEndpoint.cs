@@ -36,7 +36,7 @@ public class SaasSubscriptionEndpoint : IEndpoint
             .RequireAuthorization(Permissions.SaasSubscription.Create)
             .WithName("SaasSubscription.Create")
             .WithSummary("Create a SaaS subscription")
-            .WithDescription("Requires partnerId (customer). Supports single-product package, multi-product combo package, unlinked package + productId, or custom subscription (productId only). Auto-fills customerName, productName, listPrice snapshot and default MRR when omitted.")
+            .WithDescription("Requires partnerId (customer). Supports single-product package, multi-product combo package, unlinked package + productId, or custom subscription (productId only). Auto-fills customerName, productName, billingCycle/listPrice snapshot, default MRR, and renewedAt=endDate when status is RENEWED.")
             .Produces<AppResponse<SaasSubscriptionResponse>>()
             .ProducesValidationProblem();
 

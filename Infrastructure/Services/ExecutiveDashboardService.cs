@@ -108,8 +108,8 @@ public class ExecutiveDashboardService(
 
         var totalSaasProducts = await context.Products.CountAsync(cancellationToken);
         var subscriptions = await LoadSaasSubscriptionsWithCategoriesAsync(cancellationToken);
-        var currentSubscriptions = subscriptions.Where(x => x.Status == SaasSubscriptionStatus.ACTIVE && x.StartDate <= period.ToDate && (x.EndDate == null || x.EndDate >= period.ToDate)).ToList();
-        var previousSubscriptions = subscriptions.Where(x => x.Status == SaasSubscriptionStatus.ACTIVE && x.StartDate <= period.CompareToDate && (x.EndDate == null || x.EndDate >= period.CompareToDate)).ToList();
+        var currentSubscriptions = subscriptions.Where(x => x.Status.IsOperational() && x.StartDate <= period.ToDate && (x.EndDate == null || x.EndDate >= period.ToDate)).ToList();
+        var previousSubscriptions = subscriptions.Where(x => x.Status.IsOperational() && x.StartDate <= period.CompareToDate && (x.EndDate == null || x.EndDate >= period.CompareToDate)).ToList();
         var revenueSaasProducts = currentSubscriptions
             .SelectMany(GetProductAllocations)
             .Where(a => a.AllocatedMrr > 0m)
@@ -578,8 +578,8 @@ public class ExecutiveDashboardService(
         // SaaS values come from recurring subscriptions, never ProjectProduct associations.
         var products = await context.Products.AsNoTracking().ToListAsync(cancellationToken);
         var subscriptions = await LoadSaasSubscriptionsWithCategoriesAsync(cancellationToken);
-        var currentActiveSubs = subscriptions.Where(x => x.Status == SaasSubscriptionStatus.ACTIVE && x.StartDate <= period.ToDate && (x.EndDate == null || x.EndDate >= period.ToDate)).ToList();
-        var previousActiveSubs = subscriptions.Where(x => x.Status == SaasSubscriptionStatus.ACTIVE && x.StartDate <= period.CompareToDate && (x.EndDate == null || x.EndDate >= period.CompareToDate)).ToList();
+        var currentActiveSubs = subscriptions.Where(x => x.Status.IsOperational() && x.StartDate <= period.ToDate && (x.EndDate == null || x.EndDate >= period.ToDate)).ToList();
+        var previousActiveSubs = subscriptions.Where(x => x.Status.IsOperational() && x.StartDate <= period.CompareToDate && (x.EndDate == null || x.EndDate >= period.CompareToDate)).ToList();
 
         var currentByProduct = currentActiveSubs
             .SelectMany(s => GetProductAllocations(s).Select(a => (a.ProductId, a.AllocatedMrr, CustomerKey: GetSaasCustomerKey(s))))
@@ -903,9 +903,10 @@ public class ExecutiveDashboardService(
         var projectCount = projectCustomerIds.Count;
 
         // 2. SaaS segment: distinct active customers from saas_subscriptions (prefer partnerId, fallback customerName)
+        var operationalSaasStatuses = SaasSubscriptionStatusExtensions.OperationalStatuses;
         var saasQuery = context.SaasSubscriptions
             .AsNoTracking()
-            .Where(s => s.DeletedAt == null && s.Status == SaasSubscriptionStatus.ACTIVE);
+            .Where(s => s.DeletedAt == null && operationalSaasStatuses.Contains(s.Status));
 
         if (period != null)
         {

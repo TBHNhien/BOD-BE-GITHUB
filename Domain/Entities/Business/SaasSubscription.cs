@@ -16,6 +16,7 @@ public class SaasSubscription : DeletionAuditedEntity
     public ulong? SaasCategoryId { get; set; }
     public SaasCategory? SaasCategory { get; set; }
     public SaasPlanTier? PlanTier { get; set; }
+    public SaasBillingCycle? BillingCycle { get; set; }
     /// <summary>Snapshot of the selected category's listed price in VND at the time of entry/change.</summary>
     public decimal? ListPrice { get; set; }
     /// <summary>Monthly recurring revenue in VND.</summary>

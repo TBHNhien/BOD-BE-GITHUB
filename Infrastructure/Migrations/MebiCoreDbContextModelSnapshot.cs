@@ -3619,6 +3619,11 @@ namespace Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("BillingCycle")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("billing_cycle");
+
                     b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -3701,8 +3706,8 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
                     b.HasKey("Id")
@@ -3725,6 +3730,8 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("saas_subscriptions", null, t =>
                         {
+                            t.HasCheckConstraint("ck_saas_subscriptions_billing_cycle", "billing_cycle IN ('MONTHLY','QUARTERLY','YEARLY')");
+
                             t.HasCheckConstraint("ck_saas_subscriptions_dates", "isfinite(start_date) AND (end_date IS NULL OR (isfinite(end_date) AND end_date >= start_date)) AND (renewed_at IS NULL OR (isfinite(renewed_at) AND renewed_at >= start_date))");
 
                             t.HasCheckConstraint("ck_saas_subscriptions_list_price", "list_price >= 0 AND list_price <> 'NaN'::numeric");
@@ -3732,6 +3739,8 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_saas_subscriptions_mrr", "mrr >= 0 AND mrr <> 'NaN'::numeric");
 
                             t.HasCheckConstraint("ck_saas_subscriptions_names", "product_name ~ '[^[:space:]]' AND customer_name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_saas_subscriptions_status", "status IN ('NEW','ACTIVE','RENEWED','INACTIVE','CANCELED')");
                         });
                 });
 
