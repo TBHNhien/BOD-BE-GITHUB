@@ -33,17 +33,21 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
     }
     public Task<ProjectDossierMutationResponse> ExecuteAsync(ProjectDossierMutation request,
         Func<Project, CancellationToken, Task<(ulong Id, string Status, object? Details)>> action, CancellationToken ct) =>
+        ExecuteCoreAsync(request.ProjectId, request.Reason, request.ExpectedProjectRevision, action, ct);
+
+    private Task<ProjectDossierMutationResponse> ExecuteCoreAsync(ulong projectId, string? reason, long? expectedRevision,
+        Func<Project, CancellationToken, Task<(ulong Id, string Status, object? Details)>> action, CancellationToken ct) =>
         unitOfWork.ExecuteInTransactionAsync<ProjectDossierMutationResponse>(async token =>
         {
             await ActorAsync(token);
-            var root = await projects.GetForUpdateAsync(request.ProjectId, false, false, token)
+            var root = await projects.GetForUpdateAsync(projectId, false, false, token)
                 ?? throw new ProjectDossierException(404, MessageConstants.Project.NotFound);
-            ProjectRevisionGuard.Check(root, request.ExpectedProjectRevision);
+            if (expectedRevision.HasValue) ProjectRevisionGuard.Check(root, expectedRevision.Value);
             var project = (await dossier.LoadAsync(root.Id, true, token))!;
             operation.ChangeSetId ??= Guid.NewGuid();
             var result = await action(project, token);
             project.Revision++;
-            if (!string.IsNullOrWhiteSpace(request.Reason)) project.LastChangeReason = request.Reason.Trim();
+            if (!string.IsNullOrWhiteSpace(reason)) project.LastChangeReason = reason.Trim();
             await dossier.SaveAsync(token);
             return new(result.Id, project.Revision, result.Status, result.Details);
         }, cancellationToken: ct);
@@ -159,7 +163,7 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
             return (p.Id, "RECORDED", null);
         }, ct);
     public Task<ProjectDossierMutationResponse> SaveDocumentAsync(ProjectDocumentRequest r, ulong? documentId, CancellationToken ct) =>
-        ExecuteAsync(r, async (p, token) =>
+        ExecuteCoreAsync(r.ProjectId, r.Reason, null, async (p, token) =>
         {
             var document = documentId.HasValue ? p.Documents.SingleOrDefault(d => d.Id == documentId)
                 ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.DocumentNotFound) : null;
@@ -167,7 +171,6 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
             if (!fileId.HasValue) throw Invalid(MessageConstants.ProjectDossier.DocumentFileRequired);
             var file = await dossier.GetFileAsync(p.Id, fileId.Value, token)
                 ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectFileNotFound);
-            if (document != null && document.FileAttachmentId != file.Id) throw Invalid(MessageConstants.ProjectDossier.DocumentFileImmutable);
             var type = r.Type ?? document?.Type ?? throw Invalid(MessageConstants.ProjectDossier.DocumentTypeRequired);
             var phaseId = r.Specifies(nameof(r.PhaseId)) ? r.PhaseId : document?.PhaseId;
             if (phaseId.HasValue && (type != ProjectDocumentType.ACCEPTANCE || !p.Phases.Any(x => x.Id == phaseId && !x.IsGeneralFinance)))
@@ -176,6 +179,7 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
                 throw new ProjectDossierException(409, MessageConstants.ProjectDossier.FileAlreadyAttached);
             document ??= new ProjectDocument { ProjectId = p.Id, FileAttachmentId = file.Id, DisplayName = file.FileName };
             if (document.Id == 0) p.Documents.Add(document);
+            document.FileAttachmentId = file.Id; document.File = file;
             document.Type = type; document.PhaseId = phaseId;
             if (r.Specifies(nameof(r.DisplayName))) document.DisplayName = string.IsNullOrWhiteSpace(r.DisplayName) ? file.FileName : r.DisplayName.Trim();
             if (r.Specifies(nameof(r.DocumentStatus))) document.DocumentStatus = r.DocumentStatus;

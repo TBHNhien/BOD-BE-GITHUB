@@ -83,6 +83,9 @@ public class CloseWonCrmOpportunityResultDto
     public string PartnerName { get; set; } = string.Empty;
     public bool PartnerCreated { get; set; }
     public ulong? ProjectId { get; set; }
+    public string? ProjectCode { get; set; }
+    public string? ProjectName { get; set; }
+    public bool ProjectCreated { get; set; }
     public decimal FinalValue { get; set; }
     public DateOnly ClosedAt { get; set; }
 }
@@ -102,5 +105,8 @@ public class UpdateCrmOpportunityStageResultDto
     public string? PartnerName { get; set; }
     public bool PartnerCreated { get; set; }
     public ulong? ProjectId { get; set; }
+    public string? ProjectCode { get; set; }
+    public string? ProjectName { get; set; }
+    public bool ProjectCreated { get; set; }
     public string? LostReason { get; set; }
 }

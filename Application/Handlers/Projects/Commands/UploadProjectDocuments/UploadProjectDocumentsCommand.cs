@@ -10,7 +10,6 @@ public class UploadProjectDocumentsCommand : IRequest<AppResponse<ProjectDocumen
 {
     [JsonIgnore] public ulong ProjectId { get; set; }
     public Guid OperationId { get; set; }
-    public long ExpectedProjectRevision { get; set; }
     public IFormFileCollection Files { get; set; } = new FormFileCollection();
 }
 public record ProjectDocumentUploadResponse(long ProjectRevision, List<ProjectDocumentFileResponse> Files);

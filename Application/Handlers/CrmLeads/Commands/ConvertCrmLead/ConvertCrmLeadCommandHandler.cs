@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Handlers.CrmLeads.DTOs;
@@ -32,26 +33,26 @@ public class ConvertCrmLeadCommandHandler(
             cancellationToken: cancellationToken);
 
         if (lead == null)
-            return AppResponse<ConvertCrmLeadResultDto>.Fail("Không tìm thấy Lead.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse<ConvertCrmLeadResultDto>.Fail(MessageConstants.Crm.LeadNotFound, statusCode: HttpStatusCode.NotFound);
 
         if (lead.Status == CrmLeadStatus.CONVERTED)
-            return AppResponse<ConvertCrmLeadResultDto>.Fail("Lead này đã được chuyển đổi sang Opportunity trước đó.", statusCode: HttpStatusCode.Conflict);
+            return AppResponse<ConvertCrmLeadResultDto>.Fail(MessageConstants.Crm.LeadAlreadyConverted, statusCode: HttpStatusCode.Conflict);
 
         if (lead.Status == CrmLeadStatus.DISQUALIFIED)
-            return AppResponse<ConvertCrmLeadResultDto>.Fail("Không thể chuyển đổi Lead đã bị loại (DISQUALIFIED).", statusCode: HttpStatusCode.Conflict);
+            return AppResponse<ConvertCrmLeadResultDto>.Fail(MessageConstants.Crm.LeadDisqualifiedCannotConvert, statusCode: HttpStatusCode.Conflict);
 
         var partnerId = request.PartnerId ?? lead.PartnerId;
-        if (partnerId.HasValue &&
-            !await partnerRepository.AnyAsync(p => p.Id == partnerId.Value, cancellationToken))
-        {
-            return AppResponse<ConvertCrmLeadResultDto>.Fail("Đối tác/Khách hàng (PartnerId) không tồn tại.", statusCode: HttpStatusCode.BadRequest);
-        }
+        if (!partnerId.HasValue || partnerId.Value == 0)
+            return AppResponse<ConvertCrmLeadResultDto>.Fail(MessageConstants.Crm.CustomerRequired, statusCode: HttpStatusCode.BadRequest);
+
+        if (!await partnerRepository.AnyAsync(p => p.Id == partnerId.Value && p.IsCustomer, cancellationToken))
+            return AppResponse<ConvertCrmLeadResultDto>.Fail(MessageConstants.Crm.CustomerInvalid, statusCode: HttpStatusCode.BadRequest);
 
         var ownerUserId = request.OwnerUserId ?? lead.OwnerUserId ?? currentUserService.UserId;
         if (ownerUserId.HasValue &&
             !await userRepository.AnyAsync(u => u.Id == ownerUserId.Value, cancellationToken))
         {
-            return AppResponse<ConvertCrmLeadResultDto>.Fail("Người phụ trách (OwnerUserId) không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+            return AppResponse<ConvertCrmLeadResultDto>.Fail(MessageConstants.User.NotFound, statusCode: HttpStatusCode.BadRequest);
         }
 
         var opportunityName = string.IsNullOrWhiteSpace(request.OpportunityName)
@@ -74,7 +75,7 @@ public class ConvertCrmLeadCommandHandler(
             if (optyCode == null)
             {
                 return AppResponse<ConvertCrmLeadResultDto>.Fail(
-                    "Không thể sinh mã Opportunity duy nhất.",
+                    MessageConstants.Crm.OpportunityCodeConflict,
                     statusCode: HttpStatusCode.Conflict);
             }
 

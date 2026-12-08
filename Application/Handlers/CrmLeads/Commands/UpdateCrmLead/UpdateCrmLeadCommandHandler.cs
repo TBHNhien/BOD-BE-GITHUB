@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Repositories.System;
@@ -21,48 +22,55 @@ public class UpdateCrmLeadCommandHandler(
             cancellationToken: cancellationToken);
 
         if (lead == null)
-            return AppResponse.Fail("Không tìm thấy Lead.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse.Fail(MessageConstants.Crm.LeadNotFound, statusCode: HttpStatusCode.NotFound);
 
         if (lead.Status == CrmLeadStatus.CONVERTED)
-            return AppResponse.Fail("Lead đã chuyển đổi thành Opportunity, không thể chỉnh sửa.", statusCode: HttpStatusCode.Conflict);
+            return AppResponse.Fail(MessageConstants.Crm.LeadAlreadyConverted, statusCode: HttpStatusCode.Conflict);
 
         if (request.Status == CrmLeadStatus.CONVERTED)
-            return AppResponse.Fail("Sử dụng endpoint /convert để chuyển Lead sang Opportunity.", statusCode: HttpStatusCode.BadRequest);
+            return AppResponse.Fail(MessageConstants.Crm.LeadUseConvertEndpoint, statusCode: HttpStatusCode.BadRequest);
+
+        if (!request.PartnerId.HasValue || request.PartnerId.Value == 0)
+            return AppResponse.Fail(MessageConstants.Crm.CustomerRequired, statusCode: HttpStatusCode.BadRequest);
+
+        var partner = await partnerRepository.FirstOrDefaultAsync(
+            predicate: p => p.Id == request.PartnerId.Value && p.IsCustomer,
+            asNoTracking: true,
+            cancellationToken: cancellationToken);
+
+        if (partner == null)
+            return AppResponse.Fail(MessageConstants.Crm.CustomerInvalid, statusCode: HttpStatusCode.BadRequest);
 
         if (request.IndustryId.HasValue &&
             !await industryRepository.AnyAsync(i => i.Id == request.IndustryId.Value, cancellationToken))
         {
-            return AppResponse.Fail("Lĩnh vực (IndustryId) không tồn tại.", statusCode: HttpStatusCode.BadRequest);
-        }
-
-        if (request.PartnerId.HasValue &&
-            !await partnerRepository.AnyAsync(p => p.Id == request.PartnerId.Value, cancellationToken))
-        {
-            return AppResponse.Fail("Đối tác/Khách hàng (PartnerId) không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+            return AppResponse.Fail(MessageConstants.Industry.NotFound, statusCode: HttpStatusCode.BadRequest);
         }
 
         if (request.OwnerUserId.HasValue &&
             !await userRepository.AnyAsync(u => u.Id == request.OwnerUserId.Value, cancellationToken))
         {
-            return AppResponse.Fail("Người phụ trách (OwnerUserId) không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+            return AppResponse.Fail(MessageConstants.User.NotFound, statusCode: HttpStatusCode.BadRequest);
         }
 
-        lead.CompanyName = request.CompanyName;
-        lead.ContactName = request.ContactName;
-        lead.Email = request.Email;
-        lead.Phone = request.Phone;
+        lead.CompanyName = string.IsNullOrWhiteSpace(request.CompanyName)
+            ? partner.Name
+            : request.CompanyName;
+        lead.ContactName = request.ContactName ?? partner.ContactName;
+        lead.Email = request.Email ?? partner.Email;
+        lead.Phone = request.Phone ?? partner.Phone;
         lead.Source = request.Source;
         lead.NeedDescription = request.NeedDescription;
-        lead.IndustryId = request.IndustryId;
+        lead.IndustryId = request.IndustryId ?? partner.IndustryId;
         lead.Priority = request.Priority;
         lead.Status = request.Status;
         lead.OwnerUserId = request.OwnerUserId;
-        lead.PartnerId = request.PartnerId;
+        lead.PartnerId = partner.Id;
         lead.Notes = request.Notes;
 
         leadRepository.Update(lead);
         await leadRepository.SaveChangesAsync(cancellationToken);
 
-        return AppResponse.Success("Cập nhật Lead thành công.");
+        return AppResponse.Success(MessageConstants.MessageResponse.Success);
     }
 }

@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using FluentValidation;
 
 namespace Application.Handlers.CrmLeads.Commands.CreateCrmLead;
@@ -6,6 +7,9 @@ public class CreateCrmLeadCommandValidator : AbstractValidator<CreateCrmLeadComm
 {
     public CreateCrmLeadCommandValidator()
     {
+        RuleFor(x => x.PartnerId)
+            .NotNull().WithMessage(_ => MessageConstants.Crm.CustomerRequired)
+            .GreaterThan(0UL).WithMessage(_ => MessageConstants.Crm.CustomerInvalid);
         RuleFor(x => x.CompanyName).MaximumLength(200);
         RuleFor(x => x.ContactName).MaximumLength(200);
         RuleFor(x => x.Email).MaximumLength(254).EmailAddress().When(x => !string.IsNullOrEmpty(x.Email));

@@ -672,79 +672,6 @@ namespace Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Domain.Entities.Business.DigitalTransformationRevenue", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<DateTime?>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<long?>("CreatorId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("creator_id");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at");
-
-                    b.Property<long?>("DeleterId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("deleter_id");
-
-                    b.Property<DateTime?>("LastModifiedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("last_modified_at");
-
-                    b.Property<long?>("LastModifierId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("last_modifier_id");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("notes");
-
-                    b.Property<DateOnly>("PeriodStart")
-                        .HasColumnType("date")
-                        .HasColumnName("period_start");
-
-                    b.Property<long>("ProvinceId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("province_id");
-
-                    b.Property<decimal>("Revenue")
-                        .HasPrecision(19, 2)
-                        .HasColumnType("numeric(19,2)")
-                        .HasColumnName("revenue");
-
-                    b.HasKey("Id")
-                        .HasName("pk_digital_transformation_revenues");
-
-                    b.HasIndex("PeriodStart")
-                        .HasDatabaseName("ix_digital_transformation_revenues_period_start");
-
-                    b.HasIndex("ProvinceId")
-                        .HasDatabaseName("ix_digital_transformation_revenues_province_id");
-
-                    b.HasIndex("ProvinceId", "PeriodStart")
-                        .IsUnique()
-                        .HasDatabaseName("ix_digital_transformation_revenues_province_id_period_start")
-                        .HasFilter("deleted_at IS NULL");
-
-                    b.ToTable("digital_transformation_revenues", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_digital_transformation_revenues_period", "isfinite(period_start) AND EXTRACT(DAY FROM period_start) = 1");
-
-                            t.HasCheckConstraint("ck_digital_transformation_revenues_revenue", "revenue >= 0 AND revenue <> 'NaN'::numeric");
-                        });
-                });
-
             modelBuilder.Entity("Domain.Entities.Business.HrDepartment", b =>
                 {
                     b.Property<long>("Id")
@@ -1453,9 +1380,7 @@ namespace Infrastructure.Migrations
                         .HasDatabaseName("ix_partners_owner_user_id");
 
                     b.HasIndex("ProvinceId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_partners_dt_province_id")
-                        .HasFilter("is_digital_transformation = true AND deleted_at IS NULL");
+                        .HasDatabaseName("ix_partners_province_id");
 
                     b.ToTable("partners", null, t =>
                         {

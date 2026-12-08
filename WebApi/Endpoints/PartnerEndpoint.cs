@@ -166,11 +166,6 @@ public class PartnerEndpoint : IEndpoint
         {
             return AppResponse.Fail(MessageConstants.Partner.AlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_partners_dt_province_id" })
-        {
-            return AppResponse.Fail(MessageConstants.Partner.DigitalTransformationProvinceAlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
-        }
         catch (Exception exception) when (exception is DbUpdateException or DbException
                                             or InvalidOperationException { InnerException: DbException })
         {

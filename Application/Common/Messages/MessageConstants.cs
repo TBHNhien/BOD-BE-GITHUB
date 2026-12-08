@@ -701,7 +701,6 @@ public static class MessageConstants
         public static string DeletedSuccessfully => L.Get("Partner_DeletedSuccessfully");
         public static string ProvinceNotFound => L.Get("Partner_ProvinceNotFound");
         public static string DigitalTransformationProvinceRequired => L.Get("Partner_DigitalTransformationProvinceRequired");
-        public static string DigitalTransformationProvinceAlreadyExists => L.Get("Partner_DigitalTransformationProvinceAlreadyExists");
     }
 
     public static class SaasCategory
@@ -717,6 +716,22 @@ public static class MessageConstants
         public static string InvalidYear => L.Get("DigitalTransformation_InvalidYear");
         public static string InvalidQuarter => L.Get("DigitalTransformation_InvalidQuarter");
         public static string YearRequiredForQuarter => L.Get("DigitalTransformation_YearRequiredForQuarter");
+    }
+
+    public static class Crm
+    {
+        public static string CustomerRequired => L.Get("Crm_CustomerRequired");
+        public static string CustomerInvalid => L.Get("Crm_CustomerInvalid");
+        public static string LeadNotFound => L.Get("Crm_LeadNotFound");
+        public static string LeadAlreadyConverted => L.Get("Crm_LeadAlreadyConverted");
+        public static string LeadDisqualifiedCannotConvert => L.Get("Crm_LeadDisqualifiedCannotConvert");
+        public static string LeadUseConvertEndpoint => L.Get("Crm_LeadUseConvertEndpoint");
+        public static string LeadCodeConflict => L.Get("Crm_LeadCodeConflict");
+        public static string OpportunityNotFound => L.Get("Crm_OpportunityNotFound");
+        public static string OpportunityAlreadyClosed => L.Get("Crm_OpportunityAlreadyClosed");
+        public static string OpportunityMustStartOpen => L.Get("Crm_OpportunityMustStartOpen");
+        public static string OpportunityCodeConflict => L.Get("Crm_OpportunityCodeConflict");
+        public static string ProjectAlreadyLinked => L.Get("Crm_ProjectAlreadyLinked");
     }
 
     public static class Product

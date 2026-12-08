@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Handlers.CrmOpportunities.DTOs;
@@ -30,27 +31,33 @@ public class CreateCrmOpportunityCommandHandler(
         if (!request.Stage.IsOpen())
         {
             return AppResponse<CrmOpportunityCreatedResponse>.Fail(
-                "Cơ hội mới phải bắt đầu ở 1 trong 4 giai đoạn mở (DISCOVERY, EVALUATION, PROPOSAL, NEGOTIATION).",
+                MessageConstants.Crm.OpportunityMustStartOpen,
                 statusCode: HttpStatusCode.BadRequest);
         }
 
-        if (request.LeadId.HasValue &&
-            !await leadRepository.AnyAsync(l => l.Id == request.LeadId.Value, cancellationToken))
+        CrmLead? lead = null;
+        if (request.LeadId.HasValue)
         {
-            return AppResponse<CrmOpportunityCreatedResponse>.Fail("LeadId không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+            lead = await leadRepository.FirstOrDefaultAsync(
+                predicate: l => l.Id == request.LeadId.Value,
+                asNoTracking: true,
+                cancellationToken: cancellationToken);
+            if (lead == null)
+                return AppResponse<CrmOpportunityCreatedResponse>.Fail(MessageConstants.Crm.LeadNotFound, statusCode: HttpStatusCode.BadRequest);
         }
 
-        if (request.PartnerId.HasValue &&
-            !await partnerRepository.AnyAsync(p => p.Id == request.PartnerId.Value, cancellationToken))
-        {
-            return AppResponse<CrmOpportunityCreatedResponse>.Fail("PartnerId không tồn tại.", statusCode: HttpStatusCode.BadRequest);
-        }
+        var partnerId = request.PartnerId ?? lead?.PartnerId;
+        if (!partnerId.HasValue || partnerId.Value == 0)
+            return AppResponse<CrmOpportunityCreatedResponse>.Fail(MessageConstants.Crm.CustomerRequired, statusCode: HttpStatusCode.BadRequest);
 
-        var ownerUserId = request.OwnerUserId ?? currentUserService.UserId;
+        if (!await partnerRepository.AnyAsync(p => p.Id == partnerId.Value && p.IsCustomer, cancellationToken))
+            return AppResponse<CrmOpportunityCreatedResponse>.Fail(MessageConstants.Crm.CustomerInvalid, statusCode: HttpStatusCode.BadRequest);
+
+        var ownerUserId = request.OwnerUserId ?? lead?.OwnerUserId ?? currentUserService.UserId;
         if (ownerUserId.HasValue &&
             !await userRepository.AnyAsync(u => u.Id == ownerUserId.Value, cancellationToken))
         {
-            return AppResponse<CrmOpportunityCreatedResponse>.Fail("OwnerUserId không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+            return AppResponse<CrmOpportunityCreatedResponse>.Fail(MessageConstants.User.NotFound, statusCode: HttpStatusCode.BadRequest);
         }
 
         var probability = request.Probability ?? request.Stage.GetDefaultProbability();
@@ -66,7 +73,7 @@ public class CreateCrmOpportunityCommandHandler(
             if (code == null)
             {
                 return AppResponse<CrmOpportunityCreatedResponse>.Fail(
-                    "Không thể sinh mã Opportunity duy nhất.",
+                    MessageConstants.Crm.OpportunityCodeConflict,
                     statusCode: HttpStatusCode.Conflict);
             }
 
@@ -75,7 +82,7 @@ public class CreateCrmOpportunityCommandHandler(
                 Code = code,
                 Name = request.Name,
                 LeadId = request.LeadId,
-                PartnerId = request.PartnerId,
+                PartnerId = partnerId.Value,
                 OpportunityType = request.OpportunityType,
                 Stage = request.Stage,
                 ExpectedValue = request.ExpectedValue,
@@ -104,7 +111,7 @@ public class CreateCrmOpportunityCommandHandler(
 
             return AppResponse<CrmOpportunityCreatedResponse>.Success(
                 new CrmOpportunityCreatedResponse { Id = opportunity.Id, Code = opportunity.Code },
-                "Tạo Opportunity thành công.");
+                MessageConstants.MessageResponse.Success);
         }, cancellationToken: cancellationToken);
     }
 }

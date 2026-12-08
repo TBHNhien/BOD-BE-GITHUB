@@ -38,21 +38,6 @@ public class CreateCrmCustomerCommandHandler(
                     MessageConstants.Partner.ProvinceNotFound,
                     statusCode: HttpStatusCode.BadRequest);
             }
-
-            if (request.IsDigitalTransformation)
-            {
-                var duplicateProvince = await partnerRepository.AnyAsync(
-                    x => x.IsDigitalTransformation && x.ProvinceId == request.ProvinceId.Value,
-                    cancellationToken);
-                if (duplicateProvince)
-                {
-                    return AppResponse<CrmCustomerCreatedResponse>.Fail(
-                        MessageConstants.Partner.DigitalTransformationProvinceAlreadyExists,
-                        statusCode: HttpStatusCode.Conflict);
-                }
-
-                resolvedName = province.Name;
-            }
         }
         else if (request.IsDigitalTransformation)
         {

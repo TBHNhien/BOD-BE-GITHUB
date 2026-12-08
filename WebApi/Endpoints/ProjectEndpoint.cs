@@ -53,7 +53,9 @@ public partial class ProjectEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Project.ReadAll)
             .WithName("Project.GetLookups")
             .WithSummary("Get project form options")
-            .Produces<AppResponse<ProjectLookupsResponse>>();
+            .WithDescription("Optionally filter customer options by isDigitalTransformation and provinceId. Other form options are unchanged; omit both filters to list all customers.")
+            .Produces<AppResponse<ProjectLookupsResponse>>()
+            .ProducesValidationProblem();
 
         group.MapGet("/status-counts", GetProjectStatusCountsAsync)
             .RequireAuthorization(Permissions.Project.ReadAll)
@@ -291,9 +293,16 @@ public partial class ProjectEndpoint : IEndpoint
         return response.ToResult();
     }
 
-    private static async Task<IResult> GetProjectLookupsAsync(IMediator mediator, CancellationToken cancellationToken)
+    private static async Task<IResult> GetProjectLookupsAsync(
+        IMediator mediator, CancellationToken cancellationToken,
+        [FromQuery] bool? isDigitalTransformation = null,
+        [FromQuery] ulong? provinceId = null)
     {
-        var response = await mediator.Send(new GetProjectLookupsQuery(), cancellationToken);
+        var response = await mediator.Send(new GetProjectLookupsQuery
+        {
+            IsDigitalTransformation = isDigitalTransformation,
+            ProvinceId = provinceId
+        }, cancellationToken);
         return response.ToResult();
     }
 

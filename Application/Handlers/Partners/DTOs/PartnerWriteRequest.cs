@@ -17,9 +17,9 @@ public class PartnerWriteRequest
     public bool IsDigitalTransformation { get; set; }
     public ulong? ProvinceId { get; set; }
 
-    internal void ApplyTo(Partner partner, string? resolvedName = null)
+    internal void ApplyTo(Partner partner)
     {
-        partner.Name = resolvedName ?? Name;
+        partner.Name = Name;
         partner.PartnerType = PartnerType;
         partner.ContactName = ContactName;
         partner.Email = Email;
@@ -39,8 +39,7 @@ internal class PartnerWriteRequestValidator : AbstractValidator<PartnerWriteRequ
     public PartnerWriteRequestValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200)
-            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Name"))
-            .When(x => !x.IsDigitalTransformation);
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Name"));
         RuleFor(x => x.ProvinceId)
             .NotNull().WithMessage(_ => MessageConstants.Partner.DigitalTransformationProvinceRequired)
             .When(x => x.IsDigitalTransformation);

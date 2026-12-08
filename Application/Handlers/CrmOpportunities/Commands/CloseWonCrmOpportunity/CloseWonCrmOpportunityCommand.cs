@@ -11,6 +11,10 @@ public class CloseWonCrmOpportunityCommand : IRequest<AppResponse<CloseWonCrmOpp
     public decimal? FinalValue { get; set; }
     public DateOnly? ClosedAt { get; set; }
     public ulong? ProjectId { get; set; }
+    public string? ProjectName { get; set => field = TrimOptional(value); }
+    public string? ProjectDescription { get; set => field = TrimOptional(value); }
+    public DateOnly? ProjectStartDate { get; set; }
+    public ulong? ManagerUserId { get; set; }
     public string? CustomerName { get; set => field = TrimOptional(value); }
     public string? TaxCode { get; set => field = TrimOptional(value); }
     public string? Notes { get; set => field = TrimOptional(value); }

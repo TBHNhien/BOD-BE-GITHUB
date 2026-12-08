@@ -2481,7 +2481,6 @@
   <data name="ProjectDossier_CashMonthTotalsReadOnly" xml:space="preserve"><value>Receipt/payment totals are derived from monthlyCash and cannot be supplied as duplicate totals.</value></data>
   <data name="Partner_ProvinceNotFound" xml:space="preserve"><value>Province does not exist.</value></data>
   <data name="Partner_DigitalTransformationProvinceRequired" xml:space="preserve"><value>A province is required for digital transformation customers.</value></data>
-  <data name="Partner_DigitalTransformationProvinceAlreadyExists" xml:space="preserve"><value>This province already has a digital transformation customer.</value></data>
   <data name="SaasCategory_NotFoundOrInactive" xml:space="preserve"><value>SaaS category does not exist or is inactive.</value></data>
   <data name="DigitalTransformation_InvalidProvinceId" xml:space="preserve"><value>Invalid province ID.</value></data>
   <data name="DigitalTransformation_ConflictingPeriodFilters" xml:space="preserve"><value>Cannot filter by from/to together with year/quarter.</value></data>
@@ -2489,4 +2488,16 @@
   <data name="DigitalTransformation_InvalidYear" xml:space="preserve"><value>Year must be between 2000 and 2100.</value></data>
   <data name="DigitalTransformation_InvalidQuarter" xml:space="preserve"><value>Quarter must be between 1 and 4.</value></data>
   <data name="DigitalTransformation_YearRequiredForQuarter" xml:space="preserve"><value>Year is required when filtering by quarter.</value></data>
+  <data name="Crm_CustomerRequired" xml:space="preserve"><value>A customer (PartnerId) is required.</value></data>
+  <data name="Crm_CustomerInvalid" xml:space="preserve"><value>Customer (PartnerId) does not exist or is not an active customer.</value></data>
+  <data name="Crm_LeadNotFound" xml:space="preserve"><value>Lead not found.</value></data>
+  <data name="Crm_LeadAlreadyConverted" xml:space="preserve"><value>Lead has already been converted to an opportunity.</value></data>
+  <data name="Crm_LeadDisqualifiedCannotConvert" xml:space="preserve"><value>Cannot convert a disqualified lead.</value></data>
+  <data name="Crm_LeadUseConvertEndpoint" xml:space="preserve"><value>Use the /convert endpoint to convert a lead to an opportunity.</value></data>
+  <data name="Crm_LeadCodeConflict" xml:space="preserve"><value>Unable to generate a unique lead code.</value></data>
+  <data name="Crm_OpportunityNotFound" xml:space="preserve"><value>Opportunity not found.</value></data>
+  <data name="Crm_OpportunityAlreadyClosed" xml:space="preserve"><value>Opportunity is already closed.</value></data>
+  <data name="Crm_OpportunityMustStartOpen" xml:space="preserve"><value>A new opportunity must start in an open stage (DISCOVERY, EVALUATION, PROPOSAL, NEGOTIATION).</value></data>
+  <data name="Crm_OpportunityCodeConflict" xml:space="preserve"><value>Unable to generate a unique opportunity code.</value></data>
+  <data name="Crm_ProjectAlreadyLinked" xml:space="preserve"><value>This project is already linked to another opportunity.</value></data>
 </root>

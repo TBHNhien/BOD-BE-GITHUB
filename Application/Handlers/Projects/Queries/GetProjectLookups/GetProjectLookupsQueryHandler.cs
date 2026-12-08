@@ -22,7 +22,8 @@ public class GetProjectLookupsQueryHandler(IUserRepository userRepository, IProj
             cancellationToken: cancellationToken);
 
         var industries = await projectRepository.GetIndustryLookupsAsync(cancellationToken);
-        var customers = await projectRepository.GetCustomerLookupsAsync(cancellationToken);
+        var customers = await projectRepository.GetCustomerLookupsAsync(
+            request.IsDigitalTransformation, request.ProvinceId, cancellationToken);
         var productOptions = await products.GetAllAsync(p => new ProjectProductOption(p.Id, p.Code, p.Name), asNoTracking: true, cancellationToken: cancellationToken);
         return AppResponse<ProjectLookupsResponse>.Success(new ProjectLookupsResponse(
             managers, industries, Enum.GetNames<ProjectStatus>(), Enum.GetNames<ScheduleStatus>(), customers,

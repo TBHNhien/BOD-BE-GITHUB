@@ -21,7 +21,6 @@ public class UpdatePartnerCommandHandler(
             if (partner == null)
                 return AppResponse.Fail(MessageConstants.Partner.NotFound, statusCode: HttpStatusCode.NotFound);
 
-            string resolvedName = request.Name;
             if (request.ProvinceId.HasValue)
             {
                 var province = await provinceRepository.FirstOrDefaultAsync(
@@ -30,24 +29,13 @@ public class UpdatePartnerCommandHandler(
                     cancellationToken: ct);
                 if (province == null)
                     return AppResponse.Fail(MessageConstants.Partner.ProvinceNotFound, statusCode: HttpStatusCode.BadRequest);
-
-                if (request.IsDigitalTransformation)
-                {
-                    var duplicateProvince = await partnerRepository.AnyAsync(
-                        x => x.Id != request.Id && x.IsDigitalTransformation && x.ProvinceId == request.ProvinceId.Value,
-                        ct);
-                    if (duplicateProvince)
-                        return AppResponse.Fail(MessageConstants.Partner.DigitalTransformationProvinceAlreadyExists, statusCode: HttpStatusCode.Conflict);
-
-                    resolvedName = province.Name;
-                }
             }
             else if (request.IsDigitalTransformation)
             {
                 return AppResponse.Fail(MessageConstants.Partner.DigitalTransformationProvinceRequired, statusCode: HttpStatusCode.BadRequest);
             }
 
-            request.ApplyTo(partner, resolvedName);
+            request.ApplyTo(partner);
             return AppResponse.Success(MessageConstants.Partner.UpdatedSuccessfully);
         }, cancellationToken: cancellationToken);
 }

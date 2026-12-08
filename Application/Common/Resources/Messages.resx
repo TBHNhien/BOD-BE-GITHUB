@@ -2481,7 +2481,6 @@
   <data name="ProjectDossier_CashMonthTotalsReadOnly" xml:space="preserve"><value>Thực thu/thực chi được tổng hợp từ monthlyCash; không nhập đồng thời số tổng.</value></data>
   <data name="Partner_ProvinceNotFound" xml:space="preserve"><value>Tỉnh/Thành phố không tồn tại.</value></data>
   <data name="Partner_DigitalTransformationProvinceRequired" xml:space="preserve"><value>Khách hàng Chuyển đổi số bắt buộc phải chọn Tỉnh/Thành phố.</value></data>
-  <data name="Partner_DigitalTransformationProvinceAlreadyExists" xml:space="preserve"><value>Tỉnh/Thành phố này đã có khách hàng Chuyển đổi số.</value></data>
   <data name="SaasCategory_NotFoundOrInactive" xml:space="preserve"><value>Danh mục SaaS không tồn tại hoặc đã ngưng hoạt động.</value></data>
   <data name="DigitalTransformation_InvalidProvinceId" xml:space="preserve"><value>ID tỉnh không hợp lệ.</value></data>
   <data name="DigitalTransformation_ConflictingPeriodFilters" xml:space="preserve"><value>Không thể lọc đồng thời from/to cùng với year/quarter.</value></data>
@@ -2489,4 +2488,16 @@
   <data name="DigitalTransformation_InvalidYear" xml:space="preserve"><value>Năm phải nằm trong khoảng 2000 đến 2100.</value></data>
   <data name="DigitalTransformation_InvalidQuarter" xml:space="preserve"><value>Quý phải nằm trong khoảng 1 đến 4.</value></data>
   <data name="DigitalTransformation_YearRequiredForQuarter" xml:space="preserve"><value>Khi lọc theo quý (quarter) bắt buộc phải truyền năm (year).</value></data>
+  <data name="Crm_CustomerRequired" xml:space="preserve"><value>Bắt buộc phải chọn Khách hàng (PartnerId).</value></data>
+  <data name="Crm_CustomerInvalid" xml:space="preserve"><value>Khách hàng (PartnerId) không tồn tại hoặc chưa được kích hoạt là khách hàng.</value></data>
+  <data name="Crm_LeadNotFound" xml:space="preserve"><value>Không tìm thấy Lead.</value></data>
+  <data name="Crm_LeadAlreadyConverted" xml:space="preserve"><value>Lead đã chuyển đổi thành Opportunity, không thể thực hiện thao tác này.</value></data>
+  <data name="Crm_LeadDisqualifiedCannotConvert" xml:space="preserve"><value>Không thể chuyển đổi Lead đã bị loại (DISQUALIFIED).</value></data>
+  <data name="Crm_LeadUseConvertEndpoint" xml:space="preserve"><value>Sử dụng endpoint /convert để chuyển Lead sang Opportunity.</value></data>
+  <data name="Crm_LeadCodeConflict" xml:space="preserve"><value>Không thể sinh mã Lead duy nhất.</value></data>
+  <data name="Crm_OpportunityNotFound" xml:space="preserve"><value>Không tìm thấy Opportunity.</value></data>
+  <data name="Crm_OpportunityAlreadyClosed" xml:space="preserve"><value>Opportunity đã đóng trước đó.</value></data>
+  <data name="Crm_OpportunityMustStartOpen" xml:space="preserve"><value>Cơ hội mới phải bắt đầu ở 1 trong 4 giai đoạn mở (DISCOVERY, EVALUATION, PROPOSAL, NEGOTIATION).</value></data>
+  <data name="Crm_OpportunityCodeConflict" xml:space="preserve"><value>Không thể sinh mã Opportunity duy nhất.</value></data>
+  <data name="Crm_ProjectAlreadyLinked" xml:space="preserve"><value>Dự án này đã được gắn với một Opportunity khác.</value></data>
 </root>

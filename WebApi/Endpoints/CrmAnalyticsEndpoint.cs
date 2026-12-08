@@ -25,7 +25,7 @@ public class CrmAnalyticsEndpoint : IEndpoint
             .RequireAuthorization(Permissions.CrmAnalytics.FunnelRead)
             .WithName("CrmAnalytics.GetFunnel")
             .WithSummary("Get CRM conversion funnel overview")
-            .WithDescription("Return Lead to Opportunity to Customer funnel counts, conversion rates, total and weighted pipeline values, and open stage breakdown.")
+            .WithDescription("Return Lead to Opportunity to Won Project funnel counts, conversion rates, total and weighted pipeline values, and open stage breakdown.")
             .Produces<AppResponse<CrmFunnelResponse>>(StatusCodes.Status200OK);
 
         group.MapGet("/status-breakdown", GetStatusBreakdownAsync)

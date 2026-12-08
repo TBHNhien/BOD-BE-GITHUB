@@ -6,7 +6,8 @@ public class SaveProjectDocumentCommandValidator : AbstractValidator<SaveProject
 {
     public SaveProjectDocumentCommandValidator()
     {
-        Include(new ProjectDossierMutationValidator());
+        RuleFor(x => x.ProjectId).InclusiveBetween(1UL, (ulong)long.MaxValue);
+        RuleFor(x => x.Reason).MaximumLength(2000);
 
         RuleFor(x => x.Type).NotNull().When(x => !x.DocumentId.HasValue || x.Specifies(nameof(x.Type)));
         RuleFor(x => x.Type).IsInEnum().When(x => x.Type.HasValue);
