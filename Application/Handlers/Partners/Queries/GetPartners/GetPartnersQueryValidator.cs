@@ -7,6 +7,8 @@ public class GetPartnersQueryValidator : AbstractValidator<GetPartnersQuery>
 {
     public GetPartnersQueryValidator()
     {
+        RuleFor(x => x.ProvinceId).InclusiveBetween(1UL, (ulong)long.MaxValue)
+            .When(x => x.ProvinceId.HasValue);
         RuleFor(x => x.ProductId).InclusiveBetween(1UL, (ulong)long.MaxValue)
             .When(x => x.ProductId.HasValue);
         RuleFor(x => x.ProjectId).InclusiveBetween(1UL, (ulong)long.MaxValue)

@@ -6,6 +6,7 @@ using Application.Handlers.Partners.Commands.CreatePartner;
 using Application.Handlers.Partners.Commands.DeletePartner;
 using Application.Handlers.Partners.Commands.UpdatePartner;
 using Application.Handlers.Partners.DTOs;
+using Application.Handlers.Partners.Queries.GetAllPartners;
 using Application.Handlers.Partners.Queries.GetPartnerDetails;
 using Application.Handlers.Partners.Queries.GetPartnerProducts;
 using Application.Handlers.Partners.Queries.GetPartners;
@@ -38,6 +39,14 @@ public class PartnerEndpoint : IEndpoint
             .WithSummary("Search and list partners")
             .WithDescription("Search Partner, directly linked Product and Project code/name. Filter by productId and projectId with AND semantics. Return unique relationship summaries and counts.")
             .Produces<AppResponse<IPaginate<PartnerListItemResponse>>>()
+            .ProducesValidationProblem();
+
+        group.MapGet("/all", GetAllPartnersAsync)
+            .RequireAuthorization(Permissions.Partner.ReadAll)
+            .WithName("Partner.GetAllPartners")
+            .WithSummary("Get all partners without pagination")
+            .WithDescription("Return all non-deleted partners using the same filters, sorting, and relationship summaries as GET /api/partners without pagination.")
+            .Produces<AppResponse<List<PartnerListItemResponse>>>()
             .ProducesValidationProblem();
 
         group.MapGet("/{id}", GetPartnerDetailsAsync)
@@ -94,6 +103,7 @@ public class PartnerEndpoint : IEndpoint
         [FromQuery] string? q = null,
         [FromQuery] string? partnerType = null,
         [FromQuery] string? status = null,
+        [FromQuery] bool? isCustomer = null,
         [FromQuery] bool? isDigitalTransformation = null,
         [FromQuery] ulong? provinceId = null,
         [FromQuery] ulong? productId = null,
@@ -108,12 +118,43 @@ public class PartnerEndpoint : IEndpoint
             Q = q,
             PartnerType = partnerType,
             Status = status,
+            IsCustomer = isCustomer,
             IsDigitalTransformation = isDigitalTransformation,
             ProvinceId = provinceId,
             ProductId = productId,
             ProjectId = projectId,
             Page = page,
             PageSize = pageSize,
+            SortBy = sortBy,
+            SortDir = sortDir
+        }, cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> GetAllPartnersAsync(
+        IMediator mediator,
+        CancellationToken cancellationToken,
+        [FromQuery] string? q = null,
+        [FromQuery] string? partnerType = null,
+        [FromQuery] string? status = null,
+        [FromQuery] bool? isCustomer = null,
+        [FromQuery] bool? isDigitalTransformation = null,
+        [FromQuery] ulong? provinceId = null,
+        [FromQuery] ulong? productId = null,
+        [FromQuery] ulong? projectId = null,
+        [FromQuery] string sortBy = "updatedAt",
+        [FromQuery] string sortDir = "desc")
+    {
+        var response = await mediator.Send(new GetAllPartnersQuery
+        {
+            Q = q,
+            PartnerType = partnerType,
+            Status = status,
+            IsCustomer = isCustomer,
+            IsDigitalTransformation = isDigitalTransformation,
+            ProvinceId = provinceId,
+            ProductId = productId,
+            ProjectId = projectId,
             SortBy = sortBy,
             SortDir = sortDir
         }, cancellationToken);
