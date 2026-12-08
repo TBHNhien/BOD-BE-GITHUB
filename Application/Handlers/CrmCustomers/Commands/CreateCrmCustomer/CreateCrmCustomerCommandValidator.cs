@@ -7,6 +7,11 @@ public class CreateCrmCustomerCommandValidator : AbstractValidator<CreateCrmCust
 {
     public CreateCrmCustomerCommandValidator()
     {
+        RuleFor(x => x.Code)
+            .NotEmpty()
+            .MaximumLength(100)
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Code"));
+
         RuleFor(x => x.Name)
             .NotEmpty()
             .MaximumLength(200)
