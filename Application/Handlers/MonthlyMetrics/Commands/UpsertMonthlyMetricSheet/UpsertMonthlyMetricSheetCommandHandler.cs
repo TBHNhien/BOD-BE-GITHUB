@@ -3,16 +3,22 @@ using Application.Handlers.MonthlyMetrics.DTOs;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
+using Domain.Enums;
 using MediatR;
 
 namespace Application.Handlers.MonthlyMetrics.Commands.UpsertMonthlyMetricSheet;
 
-public class UpsertMonthlyMetricSheetCommandHandler(IMonthlyMetricSheetRepository repository, IUnitOfWork unitOfWork)
+public class UpsertMonthlyMetricSheetCommandHandler(
+    IMonthlyMetricSheetRepository repository,
+    ICompanyExpenseRepository companyExpenseRepository,
+    ICompanyExpenseCategoryRepository companyExpenseCategoryRepository,
+    IUnitOfWork unitOfWork)
     : IRequestHandler<UpsertMonthlyMetricSheetCommand, AppResponse<MonthlyMetricSheetResponse>>
 {
-    public Task<AppResponse<MonthlyMetricSheetResponse>> Handle(
-        UpsertMonthlyMetricSheetCommand request, CancellationToken cancellationToken) =>
-        unitOfWork.ExecuteInTransactionAsync(async ct =>
+    public async Task<AppResponse<MonthlyMetricSheetResponse>> Handle(
+        UpsertMonthlyMetricSheetCommand request, CancellationToken cancellationToken)
+    {
+        var response = await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
             var entered = request.Values
                 .Where(x => x.Value.HasValue)
@@ -23,7 +29,7 @@ public class UpsertMonthlyMetricSheetCommandHandler(IMonthlyMetricSheetRepositor
             if (sheet == null)
             {
                 if (!hasContent)
-                    return Success(MonthlyMetricSheetResponse.Empty(request.PeriodStart, request.Section));
+                    return MonthlyMetricSheetResponse.Empty(request.PeriodStart, request.Section);
 
                 sheet = new MonthlyMetricSheet { PeriodStart = request.PeriodStart, Section = request.Section };
                 repository.Add(sheet);
@@ -33,7 +39,7 @@ public class UpsertMonthlyMetricSheetCommandHandler(IMonthlyMetricSheetRepositor
                 // Clearing every field returns the section to "not entered".
                 repository.Remove(sheet);
                 await repository.SaveChangesAsync(ct);
-                return Success(MonthlyMetricSheetResponse.Empty(request.PeriodStart, request.Section));
+                return MonthlyMetricSheetResponse.Empty(request.PeriodStart, request.Section);
             }
 
             sheet.ClosingStatus = request.ClosingStatus;
@@ -53,9 +59,18 @@ public class UpsertMonthlyMetricSheetCommandHandler(IMonthlyMetricSheetRepositor
             // A change to the figures alone must still refresh who last saved the section.
             repository.MarkModified(sheet);
             await repository.SaveChangesAsync(ct);
-            return Success(MonthlyMetricSheetResponse.From(sheet));
+            return MonthlyMetricSheetResponse.From(sheet);
         }, cancellationToken: cancellationToken);
 
-    private static AppResponse<MonthlyMetricSheetResponse> Success(MonthlyMetricSheetResponse response) =>
-        AppResponse<MonthlyMetricSheetResponse>.Success(response);
+        if (request.Section == MonthlyMetricSection.PERSONNEL_COST)
+        {
+            var personnelExpenseByMonth = await MonthlyPersonnelCostTotal.LoadByMonthAsync(
+                companyExpenseRepository, companyExpenseCategoryRepository,
+                request.PeriodStart, request.PeriodStart, cancellationToken);
+            if (personnelExpenseByMonth.TryGetValue(request.PeriodStart, out var total))
+                response.Values[MonthlyPersonnelCostTotal.Code] = total;
+        }
+
+        return AppResponse<MonthlyMetricSheetResponse>.Success(response);
+    }
 }
