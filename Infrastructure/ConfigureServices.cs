@@ -70,6 +70,7 @@ public static class ConfigureServices
         services.AddScoped<IExcelService, ExcelService>();
         services.AddScoped<IUserAccountService, UserAccountService>();
         services.AddScoped<IExecutiveDashboardService, ExecutiveDashboardService>();
+        services.AddScoped<ISaasPortfolioService, SaasPortfolioService>();
         services.AddScoped<ICrmQueryService, CrmQueryService>();
         services.AddScoped<IHrSyncService, HrSyncService>();
         // Use SmtpEmailService via SendGrid for all environments
