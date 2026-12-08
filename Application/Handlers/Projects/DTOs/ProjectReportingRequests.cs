@@ -41,8 +41,12 @@ public class ProjectFinancialDetailsRequest : ProjectDossierMutation
     public ProjectCostReportRequest? CostBreakdown { get; set; }
 }
 [System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
-public class ProjectDocumentRequest : ProjectDossierMutation
+public class ProjectDocumentRequest
 {
+    [System.Text.Json.Serialization.JsonIgnore] public ulong ProjectId { get; set; }
+    public string? Reason { get; set; }
+    // Recognize and ignore the legacy JSON field without exposing it in the API contract.
+    [System.Text.Json.Serialization.JsonIgnore] public long ExpectedProjectRevision { get; set; }
     private readonly HashSet<string> specified = [];
     public ProjectDocumentType? Type { get; set => field = Track(value); }
     public ulong? FileAttachmentId { get; set => field = Track(value); }

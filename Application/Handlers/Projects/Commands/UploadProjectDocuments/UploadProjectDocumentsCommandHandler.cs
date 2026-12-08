@@ -51,7 +51,6 @@ public class UploadProjectDocumentsCommandHandler(IProjectRepository projects, I
                     var existing = await files.GetAllAsync(predicate: f => ids.Contains(f.Id) && f.OwnerProjectId == project.Id, asNoTracking: true, cancellationToken: ct);
                     return AppResponse<ProjectDocumentUploadResponse>.Success(new(project.Revision, existing.Select(f => ProjectDossierMapper.File(project.Id, f)).ToList()));
                 }
-                if (project.Revision != request.ExpectedProjectRevision) throw new ProjectDossierException(409, MessageConstants.ProjectDossier.ProjectChangedReload);
                 foreach (var file in request.Files)
                 {
                     await using var stream = file.OpenReadStream();
@@ -60,7 +59,8 @@ public class UploadProjectDocumentsCommandHandler(IProjectRepository projects, I
                     uploadedFile.AccessScope = FileAccessScope.PROJECT_PRIVATE; uploadedFile.OwnerProjectId = project.Id;
                     uploaded.Add(uploadedFile);
                 }
-                files.AddRange(uploaded); project.Revision++;
+                // Staging private files does not change the project dossier or its revision.
+                files.AddRange(uploaded);
                 await files.SaveChangesAsync(ct);
                 dossier.AddUploadBatch(new ProjectDocumentUploadBatch
                 {
