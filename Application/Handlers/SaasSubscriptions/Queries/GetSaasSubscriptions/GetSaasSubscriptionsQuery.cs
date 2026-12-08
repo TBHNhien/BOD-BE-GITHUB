@@ -7,6 +7,7 @@ namespace Application.Handlers.SaasSubscriptions.Queries.GetSaasSubscriptions;
 
 public record GetSaasSubscriptionsQuery(
     SaasSubscriptionStatus? Status = null,
+    ulong? PartnerId = null,
     ulong? ProductId = null,
     ulong? SaasCategoryId = null)
     : IRequest<AppResponse<List<SaasSubscriptionResponse>>>;

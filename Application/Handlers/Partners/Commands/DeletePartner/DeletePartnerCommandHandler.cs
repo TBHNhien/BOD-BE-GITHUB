@@ -8,7 +8,10 @@ using MediatR;
 namespace Application.Handlers.Partners.Commands.DeletePartner;
 
 public class DeletePartnerCommandHandler(
-    IPartnerRepository partnerRepository, IProjectRepository projectRepository, IUnitOfWork unitOfWork)
+    IPartnerRepository partnerRepository,
+    IProjectRepository projectRepository,
+    ISaasSubscriptionRepository saasSubscriptionRepository,
+    IUnitOfWork unitOfWork)
     : IRequestHandler<DeletePartnerCommand, AppResponse>
 {
     public Task<AppResponse> Handle(DeletePartnerCommand request, CancellationToken cancellationToken) =>
@@ -18,7 +21,8 @@ public class DeletePartnerCommandHandler(
             if (partner == null)
                 return AppResponse.Fail(MessageConstants.Partner.NotFound, statusCode: HttpStatusCode.NotFound);
 
-            if (await projectRepository.AnyAsync(p => p.CustomerPartnerId == partner.Id, ct))
+            if (await projectRepository.AnyAsync(p => p.CustomerPartnerId == partner.Id, ct) ||
+                await saasSubscriptionRepository.AnyAsync(s => s.PartnerId == partner.Id, ct))
                 return AppResponse.Fail(MessageConstants.Partner.PrimaryCustomerInUse, statusCode: HttpStatusCode.Conflict);
 
             partnerRepository.Remove(partner);

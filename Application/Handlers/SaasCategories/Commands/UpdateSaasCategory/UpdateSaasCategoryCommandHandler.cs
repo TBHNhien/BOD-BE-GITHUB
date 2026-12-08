@@ -4,7 +4,6 @@ using Application.Common.Models;
 using Application.Handlers.SaasCategories.DTOs;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
-using Mapster;
 using MediatR;
 
 namespace Application.Handlers.SaasCategories.Commands.UpdateSaasCategory;
@@ -12,15 +11,34 @@ namespace Application.Handlers.SaasCategories.Commands.UpdateSaasCategory;
 public class UpdateSaasCategoryCommandHandler(ISaasCategoryRepository repository, IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateSaasCategoryCommand, AppResponse<SaasCategoryResponse>>
 {
-    public Task<AppResponse<SaasCategoryResponse>> Handle(UpdateSaasCategoryCommand request, CancellationToken cancellationToken) =>
-        unitOfWork.ExecuteInTransactionAsync(async ct =>
+    public async Task<AppResponse<SaasCategoryResponse>> Handle(
+        UpdateSaasCategoryCommand request, CancellationToken cancellationToken)
+    {
+        var writeResult = await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
             var category = await repository.GetForUpdateAsync(request.Id, ct);
             if (category == null)
-                return AppResponse<SaasCategoryResponse>.Fail(MessageConstants.Http.NotFound, statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(MessageConstants.Http.NotFound, statusCode: HttpStatusCode.NotFound);
 
             request.ApplyTo(category);
+
+            if (request.HasProductLinksUpdate)
+            {
+                var productLinks = request.BuildMergedProductLinks();
+                if (!await repository.SyncProductLinksAsync(category, productLinks, ct))
+                    return AppResponse.Fail(MessageConstants.Product.NotFound);
+            }
+
             await repository.SaveChangesAsync(ct);
-            return AppResponse<SaasCategoryResponse>.Success(category.Adapt<SaasCategoryResponse>());
+            return AppResponse.Success();
         }, cancellationToken: cancellationToken);
+
+        if (!writeResult.Result)
+            return AppResponse<SaasCategoryResponse>.Fail(
+                writeResult.Message,
+                statusCode: (HttpStatusCode)writeResult.StatusCode);
+
+        var updated = await repository.GetDetailsForReportingAsync(request.Id, cancellationToken);
+        return AppResponse<SaasCategoryResponse>.Success(updated!);
+    }
 }

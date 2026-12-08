@@ -107,10 +107,15 @@ public class ExecutiveDashboardService(
         var projectsAdded = currentProjects.Count;
 
         var totalSaasProducts = await context.Products.CountAsync(cancellationToken);
-        var subscriptions = await context.SaasSubscriptions.AsNoTracking().ToListAsync(cancellationToken);
+        var subscriptions = await LoadSaasSubscriptionsWithCategoriesAsync(cancellationToken);
         var currentSubscriptions = subscriptions.Where(x => x.Status == SaasSubscriptionStatus.ACTIVE && x.StartDate <= period.ToDate && (x.EndDate == null || x.EndDate >= period.ToDate)).ToList();
         var previousSubscriptions = subscriptions.Where(x => x.Status == SaasSubscriptionStatus.ACTIVE && x.StartDate <= period.CompareToDate && (x.EndDate == null || x.EndDate >= period.CompareToDate)).ToList();
-        var revenueSaasProducts = currentSubscriptions.Where(x => x.Mrr > 0 && x.ProductId.HasValue).Select(x => x.ProductId).Distinct().Count();
+        var revenueSaasProducts = currentSubscriptions
+            .SelectMany(GetProductAllocations)
+            .Where(a => a.AllocatedMrr > 0m)
+            .Select(a => a.ProductId)
+            .Distinct()
+            .Count();
         var currentMrr = ProjectFinancials.SumComplete(currentSubscriptions.Select(x => x.Mrr));
         var previousMrr = ProjectFinancials.SumComplete(previousSubscriptions.Select(x => x.Mrr));
         var saasGrowthPercent = Percent(currentMrr - previousMrr, previousMrr);
@@ -572,13 +577,25 @@ public class ExecutiveDashboardService(
 
         // SaaS values come from recurring subscriptions, never ProjectProduct associations.
         var products = await context.Products.AsNoTracking().ToListAsync(cancellationToken);
-        var subscriptions = await context.SaasSubscriptions.AsNoTracking().ToListAsync(cancellationToken);
+        var subscriptions = await LoadSaasSubscriptionsWithCategoriesAsync(cancellationToken);
+        var currentActiveSubs = subscriptions.Where(x => x.Status == SaasSubscriptionStatus.ACTIVE && x.StartDate <= period.ToDate && (x.EndDate == null || x.EndDate >= period.ToDate)).ToList();
+        var previousActiveSubs = subscriptions.Where(x => x.Status == SaasSubscriptionStatus.ACTIVE && x.StartDate <= period.CompareToDate && (x.EndDate == null || x.EndDate >= period.CompareToDate)).ToList();
+
+        var currentByProduct = currentActiveSubs
+            .SelectMany(s => GetProductAllocations(s).Select(a => (a.ProductId, a.AllocatedMrr, CustomerKey: GetSaasCustomerKey(s))))
+            .GroupBy(x => x.ProductId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+        var previousByProduct = previousActiveSubs
+            .SelectMany(s => GetProductAllocations(s).Select(a => (a.ProductId, a.AllocatedMrr)))
+            .GroupBy(x => x.ProductId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
         var saasItems = products.Select(product =>
         {
-            var current = subscriptions.Where(x => x.ProductId == product.Id && x.Status == SaasSubscriptionStatus.ACTIVE && x.StartDate <= period.ToDate && (x.EndDate == null || x.EndDate >= period.ToDate)).ToList();
-            var previous = subscriptions.Where(x => x.ProductId == product.Id && x.Status == SaasSubscriptionStatus.ACTIVE && x.StartDate <= period.CompareToDate && (x.EndDate == null || x.EndDate >= period.CompareToDate)).ToList();
-            var arr = ProjectFinancials.SumComplete(current.Select(x => x.Mrr)) * 12;
-            var oldArr = ProjectFinancials.SumComplete(previous.Select(x => x.Mrr)) * 12;
+            var currentEntries = currentByProduct.GetValueOrDefault(product.Id, []);
+            var previousEntries = previousByProduct.GetValueOrDefault(product.Id, []);
+            var arr = ProjectFinancials.SumComplete(currentEntries.Select(x => x.AllocatedMrr)) * 12;
+            var oldArr = ProjectFinancials.SumComplete(previousEntries.Select(x => x.AllocatedMrr)) * 12;
             return new SaasProductItemDto
             {
                 Id = product.Id,
@@ -586,7 +603,11 @@ public class ExecutiveDashboardService(
                 Name = product.Name,
                 Arr = arr,
                 GrowthPercent = Percent(arr - oldArr, oldArr),
-                CustomerCount = current.Select(x => x.CustomerName.Trim().ToLowerInvariant()).Distinct().Count()
+                CustomerCount = currentEntries
+                    .Select(x => x.CustomerKey)
+                    .Where(k => k != null)
+                    .Distinct()
+                    .Count()
             };
         }).OrderByDescending(x => x.Arr).ThenBy(x => x.Id).Take(20).ToList();
 
@@ -768,6 +789,57 @@ public class ExecutiveDashboardService(
     private static decimal? Percent(decimal? numerator, decimal? denominator) =>
         numerator.HasValue && denominator > 0 ? Math.Round(numerator.Value / denominator.Value * 100, 1) : null;
 
+    private async Task<List<SaasSubscription>> LoadSaasSubscriptionsWithCategoriesAsync(CancellationToken cancellationToken)
+    {
+        using var scope = context.DisableSoftDelete();
+        return await context.SaasSubscriptions
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(s => s.SaasCategory)
+                .ThenInclude(c => c!.CategoryProducts)
+            .Where(s => s.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+    }
+
+    private static IEnumerable<(ulong ProductId, decimal? AllocatedMrr)> GetProductAllocations(SaasSubscription subscription)
+    {
+        var categoryProducts = subscription.SaasCategory?.CategoryProducts;
+        if (categoryProducts is { Count: > 1 })
+        {
+            var count = categoryProducts.Count;
+            foreach (var cp in categoryProducts)
+            {
+                var weight = cp.RevenueSharePercent.HasValue
+                    ? cp.RevenueSharePercent.Value / 100m
+                    : 1m / count;
+                var allocated = subscription.Mrr.HasValue
+                    ? Math.Round(subscription.Mrr.Value * weight, 2, MidpointRounding.AwayFromZero)
+                    : (decimal?)null;
+                yield return (cp.ProductId, allocated);
+            }
+
+            yield break;
+        }
+
+        if (subscription.ProductId.HasValue)
+        {
+            yield return (subscription.ProductId.Value, subscription.Mrr);
+            yield break;
+        }
+
+        if (categoryProducts is { Count: 1 })
+        {
+            yield return (categoryProducts[0].ProductId, subscription.Mrr);
+        }
+    }
+
+    private static string? GetSaasCustomerKey(SaasSubscription subscription) =>
+        subscription.PartnerId.HasValue
+            ? $"P:{subscription.PartnerId.Value}"
+            : string.IsNullOrWhiteSpace(subscription.CustomerName)
+                ? null
+                : $"N:{subscription.CustomerName.Trim().ToLowerInvariant()}";
+
     private static ProjectFinance GetFinanceAsOf(Project p, DateOnly date)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
@@ -830,7 +902,7 @@ public class ExecutiveDashboardService(
 
         var projectCount = projectCustomerIds.Count;
 
-        // 2. SaaS segment: distinct active customer names from saas_subscriptions
+        // 2. SaaS segment: distinct active customers from saas_subscriptions (prefer partnerId, fallback customerName)
         var saasQuery = context.SaasSubscriptions
             .AsNoTracking()
             .Where(s => s.DeletedAt == null && s.Status == SaasSubscriptionStatus.ACTIVE);
@@ -842,13 +914,17 @@ public class ExecutiveDashboardService(
                 (s.EndDate == null || s.EndDate >= period.FromDate));
         }
 
-        var saasCustomerNames = await saasQuery
-            .Select(s => s.CustomerName)
+        var saasCustomers = await saasQuery
+            .Select(s => new { s.PartnerId, s.CustomerName })
             .ToListAsync(cancellationToken);
 
-        var saasCount = saasCustomerNames
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Select(name => name.Trim().ToLowerInvariant())
+        var saasCount = saasCustomers
+            .Select(s => s.PartnerId.HasValue
+                ? $"P:{s.PartnerId.Value}"
+                : string.IsNullOrWhiteSpace(s.CustomerName)
+                    ? null
+                    : $"N:{s.CustomerName.Trim().ToLowerInvariant()}")
+            .Where(key => key != null)
             .Distinct()
             .Count();
 
