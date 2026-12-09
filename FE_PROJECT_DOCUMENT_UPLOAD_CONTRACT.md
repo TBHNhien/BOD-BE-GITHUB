@@ -7,7 +7,7 @@ Cập nhật 08/12/2026. Áp dụng cho các API hồ sơ tại /api/projects/{i
 POST /api/projects/{id}/document-files dùng multipart/form-data:
 
 - OperationId: GUID mới cho mỗi batch nội dung mới; giữ nguyên khi retry cùng nội dung.
-- Files: một hoặc nhiều file theo giới hạn validation hiện có.
+- Files: 1–10 file, tối đa 20 MB mỗi file. Nhận `.pdf`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.csv` và các ảnh `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.svg`.
 - Không cần ExpectedProjectRevision. Field revision từ client cũ gửi thêm sẽ được bỏ qua.
 
 Upload chỉ lưu file private và batch retry; không kiểm tra và không tăng revision của Project. Response vẫn giữ data.projectRevision hiện tại để tương thích client, cùng data.files[].fileAttachmentId. Chưa attach thì file chưa tải được qua API hồ sơ.

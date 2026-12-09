@@ -15,10 +15,10 @@ public class UpdateAccountingDocumentCommandValidator : AbstractValidator<Update
         RuleFor(x => x.Status).IsInEnum();
         When(x => x.File != null, () =>
         {
-            RuleFor(x => x.File)
-                .Must(AccountingDocumentPdfValidation.HasPdfExtension).WithMessage("Chỉ hỗ trợ định dạng file PDF (.pdf).")
-                .Must(AccountingDocumentPdfValidation.HasValidSize).WithMessage("Dung lượng file PDF phải lớn hơn 0 và không vượt quá 20 MB.")
-                .Must(AccountingDocumentPdfValidation.HasPdfSignature).WithMessage("Nội dung file không đúng định dạng PDF hợp lệ.");
+            RuleFor(x => x.File).Cascade(CascadeMode.Stop)
+                .Must(AccountingDocumentFileValidation.HasSupportedExtension).WithMessage("Chỉ hỗ trợ file PDF, Word (.doc, .docx), Excel (.xls, .xlsx), PNG và JPEG (.jpg, .jpeg).")
+                .Must(AccountingDocumentFileValidation.HasValidSize).WithMessage("Dung lượng file phải lớn hơn 0 và không vượt quá 20 MB.")
+                .Must(AccountingDocumentFileValidation.HasValidContent).WithMessage("Nội dung file không khớp với định dạng được hỗ trợ.");
         });
     }
 }

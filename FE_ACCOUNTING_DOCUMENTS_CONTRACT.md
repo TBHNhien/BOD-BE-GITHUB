@@ -9,15 +9,15 @@ Tài liệu này mô tả ý tưởng nghiệp vụ, cách ánh xạ các thành
 Tính năng gồm **2 điểm chạm riêng biệt** trên giao diện:
 
 1. **Trang Nhập liệu Hồ Sơ Kế Toán (chỗ lưu trữ & quản lý riêng):**
-   - Dành cho Kế toán / Admin quản lý toàn bộ file PDF hồ sơ kế toán theo từng **Năm** và từng **Danh mục** (BCTC, BHXH, Thuế và các danh mục mở rộng trong tương lai).
+   - Dành cho Kế toán / Admin quản lý toàn bộ file hồ sơ kế toán theo từng **Năm** và từng **Danh mục** (BCTC, BHXH, Thuế và các danh mục mở rộng trong tương lai).
    - Có khu vực quản lý **Danh mục động** (thêm mới, đổi tên, sắp xếp thứ tự hiển thị, tắt/bật danh mục, xóa mềm) để mở rộng loại hồ sơ mà không cần sửa code.
-   - Cho phép tạo mới hồ sơ kèm upload file PDF (1 bước), chỉnh sửa metadata/trạng thái, thay thế file PDF mới, xem PDF và xóa hồ sơ.
+   - Cho phép tạo mới hồ sơ kèm upload file (1 bước), chỉnh sửa metadata/trạng thái, thay file, xem hoặc tải file và xóa hồ sơ.
 
 2. **Widget "Hồ Sơ Kế Toán" trên màn hình Điều Hành (chỉ đọc):**
    - Dành cho BOD xem nhanh hồ sơ kế toán theo **Năm** đang chọn ở góc phải màn hình Điều Hành (ví dụ: `Năm 2026`).
    - Tự động gom nhóm hồ sơ theo từng danh mục (`Báo cáo tài chính (BCTC)`, `Bảo hiểm xã hội (BHXH)`, `Thuế`...) đúng thứ tự `sortOrder`.
    - Danh mục nào chưa có hồ sơ trong năm đang chọn sẽ không xuất hiện trên widget Điều Hành.
-   - Mỗi dòng chỉ hiển thị thông tin tóm tắt + nút **Xem PDF** (không có nút thêm/sửa/xóa trên màn Điều Hành).
+   - Mỗi dòng chỉ hiển thị thông tin tóm tắt + nút **Xem / Tải file** (không có nút thêm/sửa/xóa trên màn Điều Hành).
 
 ---
 
@@ -25,10 +25,10 @@ Tính năng gồm **2 điểm chạm riêng biệt** trên giao diện:
 
 | Mã quyền | Phạm vi áp dụng trên UI |
 | --- | --- |
-| `Dashboard.ExecutiveRead` | Xem widget **Hồ Sơ Kế Toán** và bấm **Xem PDF** ngay trên màn hình Điều Hành (không cần quyền nhập liệu). |
-| `AccountingDocument.ReadAll` | Truy cập trang Nhập liệu Hồ Sơ Kế Toán, xem danh sách danh mục, danh sách hồ sơ và xem/tải PDF. |
+| `Dashboard.ExecutiveRead` | Xem widget **Hồ Sơ Kế Toán** và bấm **Xem / Tải file** ngay trên màn hình Điều Hành (không cần quyền nhập liệu). |
+| `AccountingDocument.ReadAll` | Truy cập trang Nhập liệu Hồ Sơ Kế Toán, xem danh sách danh mục, danh sách hồ sơ và xem/tải file. |
 | `AccountingDocument.Create` | Hiển thị nút **Thêm hồ sơ** và nút **Thêm danh mục**. |
-| `AccountingDocument.Update` | Hiển thị nút **Sửa hồ sơ** (đổi thông tin, đổi trạng thái, thay file PDF) và **Sửa danh mục**. |
+| `AccountingDocument.Update` | Hiển thị nút **Sửa hồ sơ** (đổi thông tin, đổi trạng thái, thay file) và **Sửa danh mục**. |
 | `AccountingDocument.Delete` | Hiển thị nút **Xóa hồ sơ** và **Xóa danh mục**. |
 
 ---
@@ -51,12 +51,12 @@ Tính năng gồm **2 điểm chạm riêng biệt** trên giao diện:
   | --- | --- | --- |
   | `RECONCILING` | Đang đối soát | Hồ sơ đã tải lên, đang trong quá trình kiểm tra/đối soát (mặc định khi tạo mới). |
   | `CLOSED` | Đã chốt sổ | Hồ sơ đã hoàn tất/chốt sổ. |
-- **Ràng buộc file PDF:**
-  - Chỉ nhận định dạng `.pdf` (backend kiểm tra cả đuôi file lẫn chữ ký `%PDF-`).
+- **Ràng buộc file:**
+  - Nhận `.pdf`, Word (`.doc`, `.docx`), Excel (`.xls`, `.xlsx`), PNG (`.png`) và JPEG (`.jpg`, `.jpeg`). Backend kiểm tra đuôi và nội dung theo định dạng.
   - Dung lượng: `> 0` và `<= 20 MB` (`20,971,520` bytes).
   - Dung lượng trả về là `fileSizeBytes` (số byte) → FE tự định dạng hiển thị (VD: `2.4 MB`, `920 KB`).
 - **Ngày tài liệu (`documentDate`):** Chuỗi ISO `YYYY-MM-DD` (VD: `"2026-12-02"`), FE định dạng hiển thị `dd/MM/yyyy` (VD: `02/12/2026`).
-- **Bảo mật file:** Hồ sơ kế toán được lưu private, **không có URL public** dưới `/files/*`. Để xem hoặc tải PDF, FE gọi API stream có đính kèm `Authorization: Bearer <token>`.
+- **Bảo mật file:** Hồ sơ kế toán được lưu private, **không có URL public** dưới `/files/*`. Để xem hoặc tải file, FE gọi API stream có đính kèm `Authorization: Bearer <token>`.
 
 ---
 
@@ -121,11 +121,11 @@ Hệ thống khởi tạo sẵn 3 danh mục mặc định:
   | `year` | `number` | Không | Lọc theo năm (`2000`–`2100`), VD: `2026`. |
   | `categoryId` | `number` | Không | Lọc theo tab / dropdown danh mục đang chọn. |
   | `status` | `string` | Không | `RECONCILING` hoặc `CLOSED`. |
-  | `search` | `string` | Không | Tìm theo tiêu đề hồ sơ, nhãn kỳ (`periodLabel`) hoặc tên file PDF (tối đa 200 ký tự). |
+  | `search` | `string` | Không | Tìm theo tiêu đề hồ sơ, nhãn kỳ (`periodLabel`) hoặc tên file (tối đa 200 ký tự). |
 - **Response `data`:** Danh sách `AccountingDocumentResponse[]` (đã sắp theo thứ tự danh mục `sortOrder` → `documentDate` mới nhất → `id` giảm dần):
   | Field | Kiểu | Ánh xạ hiển thị |
   | --- | --- | --- |
-  | `id` | `number` | ID hồ sơ (dùng cho Sửa, Xóa, Xem PDF). |
+  | `id` | `number` | ID hồ sơ (dùng cho Sửa, Xóa, Xem / Tải file). |
   | `categoryId` | `number` | ID danh mục. |
   | `categoryCode` | `string` | Mã danh mục (`BCTC`, `BHXH`, `TAX`...). |
   | `categoryName` | `string` | Tên nhóm danh mục. |
@@ -135,14 +135,14 @@ Hệ thống khởi tạo sẵn 3 danh mục mặc định:
   | `documentDate` | `string (YYYY-MM-DD)` | Ngày tài liệu / ngày chốt (VD: `2026-12-02` → `02/12/2026`). |
   | `status` | `string` | Badge trạng thái: `RECONCILING` (*Đang đối soát*) / `CLOSED` (*Đã chốt sổ*). |
   | `fileAttachmentId` | `number` | ID bản ghi file đính kèm. |
-  | `fileName` | `string` | Tên file PDF hiển thị dòng phụ (VD: `BCTC_Quy_4_2026_Mebisoft.pdf`). |
+  | `fileName` | `string` | Tên file hiển thị dòng phụ (VD: `BCTC_Quy_4_2026_Mebisoft.pdf`). |
   | `fileSizeBytes` | `number` | Dung lượng file theo byte → format thành `MB`/`KB`. |
-  | `contentType` | `string` | Mặc định `application/pdf`. |
+  | `contentType` | `string` | MIME của file lưu trên backend (ví dụ `application/pdf`, `image/png` hoặc `application/vnd.ms-excel`). |
   | `createdAt`, `lastModifiedAt` | `string (UTC)` | Thời gian tạo / cập nhật gần nhất. |
 
 ---
 
-### 4.3. Form Tạo mới Hồ Sơ Kế Toán (Upload PDF)
+### 4.3. Form Tạo mới Hồ Sơ Kế Toán (Upload file)
 
 - **Endpoint:** `POST /api/accounting-documents`
 - **Content-Type:** `multipart/form-data`
@@ -156,12 +156,12 @@ Hệ thống khởi tạo sẵn 3 danh mục mặc định:
   | `periodLabel` | `string` | Không | Nhãn kỳ tự do, tối đa 100 ký tự (VD: `Q4/2026`, `T11/2026`, `2025`). |
   | `documentDate` | `string (YYYY-MM-DD)` | Không | Ngày tài liệu/ngày chốt. Nếu bỏ trống, backend tự lấy ngày hiện tại (UTC). |
   | `status` | `string` | Không | `RECONCILING` hoặc `CLOSED` (mặc định `RECONCILING`). |
-  | `file` | `File (.pdf)` | **Có** | File PDF hợp lệ, dung lượng `<= 20 MB`. |
+  | `file` | `File` | **Có** | File thuộc định dạng hỗ trợ, dung lượng `<= 20 MB`. |
 - **Response:** HTTP `201 Created`, `data` là `AccountingDocumentResponse`.
 
 ---
 
-### 4.4. Form Cập nhật Hồ Sơ Kế Toán (Sửa thông tin / Đổi trạng thái / Thay file PDF)
+### 4.4. Form Cập nhật Hồ Sơ Kế Toán (Sửa thông tin / Đổi trạng thái / Thay file)
 
 - **Endpoint:** `PUT /api/accounting-documents/{id}`
 - **Content-Type:** `multipart/form-data`
@@ -175,7 +175,7 @@ Hệ thống khởi tạo sẵn 3 danh mục mặc định:
   | `periodLabel` | `string` | Không | Truyền rỗng/bỏ trống nếu muốn xóa nhãn kỳ. |
   | `documentDate` | `string (YYYY-MM-DD)` | Không | Nếu không truyền, giữ nguyên `documentDate` hiện có. |
   | `status` | `string` | **Có** | `RECONCILING` hoặc `CLOSED` (cho phép chuyển qua lại trực tiếp). |
-  | `file` | `File (.pdf)` | **Không** | Chỉ gửi khi người dùng chọn thay thế file PDF mới; bỏ qua nếu chỉ sửa metadata/trạng thái. Khi thay file mới thành công, backend tự dọn file cũ. |
+  | `file` | `File` | **Không** | Chỉ gửi khi người dùng chọn thay thế file mới; bỏ qua nếu chỉ sửa metadata/trạng thái. Khi thay file mới thành công, backend tự dọn file cũ. |
 - **Response:** HTTP `200 OK`, `data` là `AccountingDocumentResponse` mới nhất.
 
 ---
@@ -188,12 +188,12 @@ Hệ thống khởi tạo sẵn 3 danh mục mặc định:
 
 ---
 
-### 4.6. Xem / Tải PDF từ trang Nhập liệu
+### 4.6. Xem / Tải file từ trang Nhập liệu
 
 - **Endpoint:** `GET /api/accounting-documents/{id}/file?download=false`
 - **Quyền:** `AccountingDocument.ReadAll`
 - **Hành vi:**
-  - `download=false` (mặc định): trả `Content-Type: application/pdf` với `Content-Disposition: inline` → phù hợp mở xem trực tiếp trong PDF modal hoặc tab mới.
+  - `download=false` (mặc định): trả `Content-Type` theo định dạng file. PDF và ảnh PNG/JPEG dùng `Content-Disposition: inline` để xem trực tiếp. Word và Excel dùng `Content-Disposition: attachment` để tải xuống.
   - `download=true`: trả `Content-Disposition: attachment` kèm tên file gốc → tải file xuống máy.
   - Vì endpoint yêu cầu `Authorization: Bearer <token>`, không gắn trực tiếp URL vào `<a href>` hoặc `<iframe src>` thuần nếu trình duyệt không tự gửi header token; FE gọi qua HTTP client có token để lấy binary/blob rồi mở xem hoặc tải xuống.
 
@@ -243,13 +243,13 @@ Hệ thống khởi tạo sẵn 3 danh mục mặc định:
   - Dòng tên file phụ → `doc.fileName`
   - Dòng metadata dưới cùng → `doc.periodLabel` · format(`doc.fileSizeBytes`) · format(`doc.documentDate`, `dd/MM/yyyy`)
   - Badge trạng thái → `doc.status` (`RECONCILING` = vàng *Đang đối soát*, `CLOSED` = xanh *Đã chốt sổ*)
-  - Nút **Xem PDF** → gọi endpoint ở mục 5.2 bên dưới theo `doc.id`.
+  - Nút **Xem / Tải file** → gọi endpoint ở mục 5.2 bên dưới theo `doc.id`.
 
-### 5.2. Xem / Tải PDF từ màn hình Điều Hành
+### 5.2. Xem / Tải file từ màn hình Điều Hành
 
 - **Endpoint:** `GET /api/v1/dashboard/executive/accounting-documents/{id}/file?download=false`
 - **Quyền:** `Dashboard.ExecutiveRead`
-- **Lưu ý:** Giống hệt cơ chế mục 4.6, nhưng sử dụng endpoint dưới `/api/v1/dashboard/executive/...` để người dùng chỉ có quyền xem Dashboard Điều Hành vẫn mở xem được PDF mà không bị lỗi `403 Forbidden`.
+- **Lưu ý:** Giống hệt cơ chế mục 4.6, nhưng sử dụng endpoint dưới `/api/v1/dashboard/executive/...` để người dùng chỉ có quyền xem Dashboard Điều Hành vẫn xem hoặc tải được file mà không bị lỗi `403 Forbidden`.
 
 ---
 
@@ -257,8 +257,8 @@ Hệ thống khởi tạo sẵn 3 danh mục mặc định:
 
 | HTTP Status | Tình huống thường gặp | Gợi ý phản hồi UI |
 | --- | --- | --- |
-| `400 Bad Request` | Thiếu field bắt buộc, file không phải `.pdf` hợp lệ, dung lượng `> 20 MB`, `year` ngoài `2000..2100`, chọn danh mục đang ngưng sử dụng (`isActive = false`). | Hiển thị message lỗi theo field từ `ValidationProblemDetails` hoặc `message` của `AppResponse`. |
+| `400 Bad Request` | Thiếu field bắt buộc, file sai định dạng, dung lượng `> 20 MB`, `year` ngoài `2000..2100`, chọn danh mục đang ngưng sử dụng (`isActive = false`). | Hiển thị message lỗi theo field từ `ValidationProblemDetails` hoặc `message` của `AppResponse`. |
 | `401 Unauthorized` | Hết phiên đăng nhập / thiếu token. | Chuyển về luồng refresh token / đăng nhập. |
 | `403 Forbidden` | Thiếu quyền `AccountingDocument.*` hoặc `Dashboard.ExecutiveRead`. | Ẩn nút thao tác theo quyền hoặc thông báo không có quyền truy cập. |
-| `404 Not Found` | Danh mục, hồ sơ hoặc file PDF không tồn tại / đã bị xóa. | Thông báo không tìm thấy dữ liệu và tải lại danh sách. |
+| `404 Not Found` | Danh mục, hồ sơ hoặc file không tồn tại / đã bị xóa. | Thông báo không tìm thấy dữ liệu và tải lại danh sách. |
 | `409 Conflict` | Trùng mã danh mục khi tạo đồng thời. | Thông báo trùng dữ liệu và cho phép thử lại. |
