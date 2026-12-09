@@ -2500,4 +2500,5 @@
   <data name="Crm_OpportunityMustStartOpen" xml:space="preserve"><value>Cơ hội mới phải bắt đầu ở 1 trong 4 giai đoạn mở (DISCOVERY, EVALUATION, PROPOSAL, NEGOTIATION).</value></data>
   <data name="Crm_OpportunityCodeConflict" xml:space="preserve"><value>Không thể sinh mã Opportunity duy nhất.</value></data>
   <data name="Crm_ProjectAlreadyLinked" xml:space="preserve"><value>Dự án này đã được gắn với một Opportunity khác.</value></data>
+  <data name="Validation_ProjectSingleIndustry" xml:space="preserve"><value>Mỗi dự án chỉ được gắn tối đa một lĩnh vực.</value></data>
 </root>

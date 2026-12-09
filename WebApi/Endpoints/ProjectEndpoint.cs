@@ -68,7 +68,7 @@ public partial class ProjectEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Project.ReadAll)
             .WithName("Project.GetDashboard")
             .WithSummary("Get project portfolio dashboard overview")
-            .WithDescription("Return project KPI summary, industry breakdown, overall progress trend, portfolio financials, revenue-cost-profit trend, schedule health, and featured projects.")
+            .WithDescription("Return project KPI summary, industry breakdown, overall progress trend, portfolio financials, revenue-cost-profit trend, schedule health, and featured projects. Set isDigitalTransformation=true to also include recognized revenue grouped by province.")
             .Produces<AppResponse<ProjectDashboardResponse>>()
             .ProducesValidationProblem();
 

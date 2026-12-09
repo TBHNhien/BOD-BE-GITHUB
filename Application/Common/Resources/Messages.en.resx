@@ -2500,4 +2500,5 @@
   <data name="Crm_OpportunityMustStartOpen" xml:space="preserve"><value>A new opportunity must start in an open stage (DISCOVERY, EVALUATION, PROPOSAL, NEGOTIATION).</value></data>
   <data name="Crm_OpportunityCodeConflict" xml:space="preserve"><value>Unable to generate a unique opportunity code.</value></data>
   <data name="Crm_ProjectAlreadyLinked" xml:space="preserve"><value>This project is already linked to another opportunity.</value></data>
+  <data name="Validation_ProjectSingleIndustry" xml:space="preserve"><value>A project can be assigned to at most one industry.</value></data>
 </root>

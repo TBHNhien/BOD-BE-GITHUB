@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Application.Handlers.Projects.DTOs;
 
 public class ProjectDashboardResponse
@@ -8,6 +10,8 @@ public class ProjectDashboardResponse
     public ProjectDashboardSummaryDto Summary { get; set; } = new();
     public List<ProjectIndustryBreakdownItemDto> IndustryBreakdown { get; set; } = [];
     public List<ProjectCustomerBreakdownItemDto> CustomerBreakdown { get; set; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ProjectProvinceRevenueDto>? ProvinceRevenueBreakdown { get; set; }
     public ProjectOverallProgressDto OverallProgress { get; set; } = new();
     public ProjectPortfolioFinancialOverviewDto FinancialOverview { get; set; } = new();
     public List<ProjectFinancialTrendPointDto> FinancialTrend { get; set; } = [];
@@ -52,6 +56,11 @@ public class ProjectCustomerBreakdownItemDto
     public int ProjectCount { get; set; }
     public decimal Percentage { get; set; }
 }
+
+public record ProjectProvinceRevenueDto(ulong ProvinceId, string ProvinceName, int ProjectCount,
+    decimal? Revenue, decimal? Percentage, List<ProjectProvinceCurrencyRevenueDto> ByCurrency);
+
+public record ProjectProvinceCurrencyRevenueDto(string Currency, decimal? Revenue, decimal? Percentage);
 
 public class ProjectOverallProgressDto
 {

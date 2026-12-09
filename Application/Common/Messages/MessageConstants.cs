@@ -52,6 +52,7 @@ public static class MessageConstants
         public static string Failed => L.Get("Validation_Failed");
         public static string PageOutOfRange => L.Get("Validation_PageOutOfRange");
         public static string DuplicateIndustryIds => L.Get("Validation_DuplicateIndustryIds");
+        public static string ProjectSingleIndustry => L.Get("Validation_ProjectSingleIndustry");
         public static string InvalidDemoUrl => L.Get("Validation_InvalidDemoUrl");
         public static string DuplicatePartnerLinks => L.Get("Validation_DuplicatePartnerLinks");
         public static string DuplicateProductLinks => L.Get("Validation_DuplicateProductLinks");
