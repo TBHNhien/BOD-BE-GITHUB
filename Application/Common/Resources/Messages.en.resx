@@ -2501,4 +2501,6 @@
   <data name="Crm_OpportunityCodeConflict" xml:space="preserve"><value>Unable to generate a unique opportunity code.</value></data>
   <data name="Crm_ProjectAlreadyLinked" xml:space="preserve"><value>This project is already linked to another opportunity.</value></data>
   <data name="Validation_ProjectSingleIndustry" xml:space="preserve"><value>A project can be assigned to at most one industry.</value></data>
+  <data name="Crm_CompanyNameRequired" xml:space="preserve"><value>Company name is required when no existing customer is selected.</value></data>
+  <data name="Crm_InvalidNeedDescription" xml:space="preserve"><value>Need description must be one of PROJECT, SAAS, DIGITAL_TRANSFORMATION, OTHER, or empty.</value></data>
 </root>

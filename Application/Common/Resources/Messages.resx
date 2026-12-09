@@ -2501,4 +2501,6 @@
   <data name="Crm_OpportunityCodeConflict" xml:space="preserve"><value>Không thể sinh mã Opportunity duy nhất.</value></data>
   <data name="Crm_ProjectAlreadyLinked" xml:space="preserve"><value>Dự án này đã được gắn với một Opportunity khác.</value></data>
   <data name="Validation_ProjectSingleIndustry" xml:space="preserve"><value>Mỗi dự án chỉ được gắn tối đa một lĩnh vực.</value></data>
+  <data name="Crm_CompanyNameRequired" xml:space="preserve"><value>Vui lòng nhập tên doanh nghiệp/khách hàng khi không chọn khách hàng có sẵn.</value></data>
+  <data name="Crm_InvalidNeedDescription" xml:space="preserve"><value>Nhu cầu (needDescription) chỉ chấp nhận: PROJECT, SAAS, DIGITAL_TRANSFORMATION, OTHER hoặc để trống.</value></data>
 </root>

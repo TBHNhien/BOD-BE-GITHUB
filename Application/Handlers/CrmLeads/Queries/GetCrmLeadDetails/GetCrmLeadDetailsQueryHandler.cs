@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.CrmLeads.DTOs;
 using Application.Interfaces.Repositories.Business;
@@ -40,6 +41,7 @@ public class GetCrmLeadDetailsQueryHandler(
                 PartnerId = x.PartnerId,
                 PartnerCode = x.Partner != null ? x.Partner.Code : null,
                 PartnerName = x.Partner != null ? x.Partner.Name : null,
+                PartnerStatus = x.Partner != null ? x.Partner.Status : null,
                 Notes = x.Notes,
                 CreatedAt = x.CreatedAt,
                 UpdatedAt = x.LastModifiedAt
@@ -49,7 +51,9 @@ public class GetCrmLeadDetailsQueryHandler(
             cancellationToken: cancellationToken);
 
         if (detail == null)
-            return AppResponse<CrmLeadDetailResponse>.Fail("Không tìm thấy Lead.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse<CrmLeadDetailResponse>.Fail(MessageConstants.Crm.LeadNotFound, statusCode: HttpStatusCode.NotFound);
+
+        detail.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(detail.NeedDescription);
 
         var opportunities = await opportunityRepository.GetAllAsync(
             selector: o => new CrmLeadOpportunitySummaryDto
