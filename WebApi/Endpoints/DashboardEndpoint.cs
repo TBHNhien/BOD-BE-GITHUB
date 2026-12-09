@@ -85,8 +85,11 @@ public class DashboardEndpoint : IEndpoint
         group.MapGet("/accounting-documents/{id}/file", GetExecutiveAccountingDocumentFileAsync)
             .RequireAuthorization(Permissions.Dashboard.ExecutiveRead)
             .WithName("GetExecutiveAccountingDocumentFile")
-            .WithSummary("View or download an accounting document PDF from executive dashboard")
-            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .WithSummary("View or download an accounting document file from executive dashboard")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf", additionalContentTypes:
+                ["image/png", "image/jpeg", "application/msword", "application/vnd.ms-excel",
+                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"])
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound);
@@ -157,5 +160,5 @@ public class DashboardEndpoint : IEndpoint
         HttpContext context,
         CancellationToken cancellationToken,
         [FromQuery] bool download = false) =>
-        AccountingDocumentEndpoint.StreamPdfFileAsync(id, download, mediator, context, cancellationToken);
+        AccountingDocumentEndpoint.StreamDocumentFileAsync(id, download, mediator, context, cancellationToken);
 }

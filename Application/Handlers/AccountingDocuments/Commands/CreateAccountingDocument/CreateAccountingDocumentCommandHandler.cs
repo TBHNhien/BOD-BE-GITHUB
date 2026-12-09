@@ -46,7 +46,7 @@ public class CreateAccountingDocumentCommandHandler(
                 uploadedFile = await fileService.UploadFileAsync(
                     stream,
                     Path.GetFileName(request.File.FileName),
-                    "application/pdf",
+                    AccountingDocumentFileValidation.GetContentType(request.File.FileName)!,
                     StorageTypeEnum.AccountingPrivate,
                     cancellationToken: ct);
                 uploadedFile.AccessScope = FileAccessScope.ACCOUNTING_PRIVATE;

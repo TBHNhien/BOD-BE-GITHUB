@@ -1,6 +1,5 @@
 using Domain.Entities.Business;
 using Domain.Enums;
-using Microsoft.AspNetCore.Http;
 
 namespace Application.Handlers.AccountingDocuments.DTOs;
 
@@ -61,33 +60,4 @@ public class AccountingDocumentFileResult
     public string FileName { get; set; } = string.Empty;
     public string ContentType { get; set; } = "application/pdf";
     public long Size { get; set; }
-}
-
-internal static class AccountingDocumentPdfValidation
-{
-    public const long MaxPdfSizeBytes = 20 * 1024 * 1024; // 20 MB
-    private static readonly byte[] PdfHeader = "%PDF-"u8.ToArray();
-
-    public static bool HasPdfExtension(IFormFile? file) =>
-        file != null && string.Equals(Path.GetExtension(file.FileName), ".pdf", StringComparison.OrdinalIgnoreCase);
-
-    public static bool HasValidSize(IFormFile? file) =>
-        file != null && file.Length > 0 && file.Length <= MaxPdfSizeBytes;
-
-    public static bool HasPdfSignature(IFormFile? file)
-    {
-        if (file == null || file.Length < PdfHeader.Length) return false;
-
-        try
-        {
-            using var stream = file.OpenReadStream();
-            Span<byte> header = stackalloc byte[PdfHeader.Length];
-            var read = stream.Read(header);
-            return read == PdfHeader.Length && header.SequenceEqual(PdfHeader);
-        }
-        catch
-        {
-            return false;
-        }
-    }
 }
