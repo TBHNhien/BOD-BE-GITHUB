@@ -14,6 +14,13 @@ public class CrmOpportunityListItemResponse
     public ulong? ProjectId { get; set; }
     public string? ProjectCode { get; set; }
     public string? ProjectName { get; set; }
+    public ulong? SaasSubscriptionId { get; set; }
+    public ulong? SaasProductId { get; set; }
+    public string? SaasProductName { get; set; }
+    public ulong? SaasCategoryId { get; set; }
+    public string? SaasCategoryName { get; set; }
+    public string? NeedDescription { get; set; }
+    public string? NeedDescriptionLabel { get; set; }
     public string OpportunityType { get; set; } = string.Empty;
     public string Stage { get; set; } = string.Empty;
     public string StageLabel { get; set; } = string.Empty;
@@ -81,11 +88,21 @@ public class CloseWonCrmOpportunityResultDto
     public ulong PartnerId { get; set; }
     public string PartnerCode { get; set; } = string.Empty;
     public string PartnerName { get; set; } = string.Empty;
+    public string? PartnerStatus { get; set; }
     public bool PartnerCreated { get; set; }
+    public bool PartnerActivated { get; set; }
     public ulong? ProjectId { get; set; }
     public string? ProjectCode { get; set; }
     public string? ProjectName { get; set; }
     public bool ProjectCreated { get; set; }
+    public string? NeedDescription { get; set; }
+    public string? NeedDescriptionLabel { get; set; }
+    public ulong? SaasSubscriptionId { get; set; }
+    public ulong? SaasProductId { get; set; }
+    public string? SaasProductName { get; set; }
+    public ulong? SaasCategoryId { get; set; }
+    public string? SaasCategoryName { get; set; }
+    public bool SaasSubscriptionCreated { get; set; }
     public decimal FinalValue { get; set; }
     public DateOnly ClosedAt { get; set; }
 }
@@ -103,10 +120,20 @@ public class UpdateCrmOpportunityStageResultDto
     public ulong? PartnerId { get; set; }
     public string? PartnerCode { get; set; }
     public string? PartnerName { get; set; }
+    public string? PartnerStatus { get; set; }
     public bool PartnerCreated { get; set; }
+    public bool PartnerActivated { get; set; }
     public ulong? ProjectId { get; set; }
     public string? ProjectCode { get; set; }
     public string? ProjectName { get; set; }
     public bool ProjectCreated { get; set; }
+    public string? NeedDescription { get; set; }
+    public string? NeedDescriptionLabel { get; set; }
+    public ulong? SaasSubscriptionId { get; set; }
+    public ulong? SaasProductId { get; set; }
+    public string? SaasProductName { get; set; }
+    public ulong? SaasCategoryId { get; set; }
+    public string? SaasCategoryName { get; set; }
+    public bool SaasSubscriptionCreated { get; set; }
     public string? LostReason { get; set; }
 }

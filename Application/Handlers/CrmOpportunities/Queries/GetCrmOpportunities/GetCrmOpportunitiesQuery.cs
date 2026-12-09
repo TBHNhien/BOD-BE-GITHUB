@@ -12,6 +12,7 @@ public class GetCrmOpportunitiesQuery : IRequest<AppResponse<IPaginate<CrmOpport
     public string? Q { get; set; }
     public CrmPipelineStage? Stage { get; set; }
     public CrmOpportunityType? OpportunityType { get; set; }
+    public string? NeedDescription { get; set; }
     public ulong? OwnerUserId { get; set; }
     public ulong? PartnerId { get; set; }
     public ulong? LeadId { get; set; }

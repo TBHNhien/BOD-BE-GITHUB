@@ -17,6 +17,7 @@ public class GetCrmOpportunitiesQueryHandler(ICrmOpportunityRepository opportuni
         GetCrmOpportunitiesQuery request,
         CancellationToken cancellationToken)
     {
+        var normalizedNeed = CrmLeadNeedTypeExtensions.Normalize(request.NeedDescription);
         var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<CrmOpportunity>(
             request.Q,
             x => x.Code,
@@ -37,6 +38,12 @@ public class GetCrmOpportunitiesQueryHandler(ICrmOpportunityRepository opportuni
                 ProjectId = x.ProjectId,
                 ProjectCode = x.Project != null ? x.Project.Code : null,
                 ProjectName = x.Project != null ? x.Project.Name : null,
+                SaasSubscriptionId = x.SaasSubscriptionId,
+                SaasProductId = x.SaasSubscription != null ? x.SaasSubscription.ProductId : null,
+                SaasProductName = x.SaasSubscription != null ? x.SaasSubscription.ProductName : null,
+                SaasCategoryId = x.SaasSubscription != null ? x.SaasSubscription.SaasCategoryId : null,
+                SaasCategoryName = x.SaasSubscription != null && x.SaasSubscription.SaasCategory != null ? x.SaasSubscription.SaasCategory.Name : null,
+                NeedDescription = x.NeedDescription ?? (x.Lead != null && x.Lead.NeedDescription != "" ? x.Lead.NeedDescription : null),
                 OpportunityType = x.OpportunityType.ToString(),
                 Stage = x.Stage.ToString(),
                 ExpectedValue = x.ExpectedValue,
@@ -56,6 +63,9 @@ public class GetCrmOpportunitiesQueryHandler(ICrmOpportunityRepository opportuni
             predicate: search.AndAlso(x =>
                 (!request.Stage.HasValue || x.Stage == request.Stage.Value) &&
                 (!request.OpportunityType.HasValue || x.OpportunityType == request.OpportunityType.Value) &&
+                (normalizedNeed == null ||
+                    (x.NeedDescription != null && x.NeedDescription.ToUpper() == normalizedNeed) ||
+                    (x.NeedDescription == null && x.Lead != null && x.Lead.NeedDescription.ToUpper() == normalizedNeed)) &&
                 (!request.OwnerUserId.HasValue || x.OwnerUserId == request.OwnerUserId.Value) &&
                 (!request.PartnerId.HasValue || x.PartnerId == request.PartnerId.Value) &&
                 (!request.LeadId.HasValue || x.LeadId == request.LeadId.Value)),
@@ -66,6 +76,8 @@ public class GetCrmOpportunitiesQueryHandler(ICrmOpportunityRepository opportuni
 
         foreach (var item in result.Items)
         {
+            item.NeedDescription = CrmLeadNeedTypeExtensions.Normalize(item.NeedDescription);
+            item.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(item.NeedDescription);
             if (Enum.TryParse<CrmPipelineStage>(item.Stage, out var parsed))
             {
                 item.StageLabel = parsed.GetDisplayLabel();

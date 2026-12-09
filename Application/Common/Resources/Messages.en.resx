@@ -2467,4 +2467,10 @@
   <data name="Validation_ProjectSingleIndustry" xml:space="preserve"><value>A project can be assigned to at most one industry.</value></data>
   <data name="Crm_CompanyNameRequired" xml:space="preserve"><value>Company name is required when no existing customer is selected.</value></data>
   <data name="Crm_InvalidNeedDescription" xml:space="preserve"><value>Need description must be one of PROJECT, SAAS, DIGITAL_TRANSFORMATION, OTHER, or empty.</value></data>
+  <data name="Crm_SaasProductRequiredOnCloseWon" xml:space="preserve"><value>A SaaS product (productId) or existing subscription (saasSubscriptionId) is required when closing a SaaS opportunity as won.</value></data>
+  <data name="Crm_SaasSubscriptionNotFound" xml:space="preserve"><value>The selected SaaS subscription was not found.</value></data>
+  <data name="Crm_SaasSubscriptionAlreadyLinked" xml:space="preserve"><value>This SaaS subscription is already linked to another opportunity.</value></data>
+  <data name="Crm_SaasCategoryProductMismatch" xml:space="preserve"><value>The selected SaaS category does not belong to the selected product.</value></data>
+  <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>A SaaS opportunity cannot be linked to a project.</value></data>
+  <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>SaaS subscription end date must be on or after the start date.</value></data>
 </root>

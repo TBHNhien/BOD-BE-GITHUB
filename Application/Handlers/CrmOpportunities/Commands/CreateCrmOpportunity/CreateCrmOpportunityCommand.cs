@@ -10,6 +10,7 @@ public class CreateCrmOpportunityCommand : IRequest<AppResponse<CrmOpportunityCr
     public string Name { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public ulong? LeadId { get; set; }
     public ulong? PartnerId { get; set; }
+    public string? NeedDescription { get; set => field = TrimOptional(value); }
     public CrmOpportunityType OpportunityType { get; set; } = CrmOpportunityType.NEW_BUSINESS;
     public CrmPipelineStage Stage { get; set; } = CrmPipelineStage.DISCOVERY;
     public decimal ExpectedValue { get; set; }

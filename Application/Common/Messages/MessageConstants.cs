@@ -734,6 +734,12 @@ public static class MessageConstants
         public static string OpportunityMustStartOpen => L.Get("Crm_OpportunityMustStartOpen");
         public static string OpportunityCodeConflict => L.Get("Crm_OpportunityCodeConflict");
         public static string ProjectAlreadyLinked => L.Get("Crm_ProjectAlreadyLinked");
+        public static string SaasProductRequiredOnCloseWon => L.Get("Crm_SaasProductRequiredOnCloseWon");
+        public static string SaasSubscriptionNotFound => L.Get("Crm_SaasSubscriptionNotFound");
+        public static string SaasSubscriptionAlreadyLinked => L.Get("Crm_SaasSubscriptionAlreadyLinked");
+        public static string SaasCategoryProductMismatch => L.Get("Crm_SaasCategoryProductMismatch");
+        public static string SaasCannotLinkProject => L.Get("Crm_SaasCannotLinkProject");
+        public static string SaasEndDateBeforeStartDate => L.Get("Crm_SaasEndDateBeforeStartDate");
     }
 
     public static class Product
