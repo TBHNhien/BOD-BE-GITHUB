@@ -8,7 +8,10 @@ using MediatR;
 
 namespace Application.Handlers.SaasCategories.Commands.UpdateSaasCategory;
 
-public class UpdateSaasCategoryCommandHandler(ISaasCategoryRepository repository, IUnitOfWork unitOfWork)
+public class UpdateSaasCategoryCommandHandler(
+    ISaasCategoryRepository repository,
+    IProductRepository productRepository,
+    IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateSaasCategoryCommand, AppResponse<SaasCategoryResponse>>
 {
     public async Task<AppResponse<SaasCategoryResponse>> Handle(
@@ -20,15 +23,18 @@ public class UpdateSaasCategoryCommandHandler(ISaasCategoryRepository repository
             if (category == null)
                 return AppResponse.Fail(MessageConstants.Http.NotFound, statusCode: HttpStatusCode.NotFound);
 
-            request.ApplyTo(category);
-
-            if (request.HasProductLinksUpdate)
+            if (request.ProductId != category.ProductId)
             {
-                var productLinks = request.BuildMergedProductLinks();
-                if (!await repository.SyncProductLinksAsync(category, productLinks, ct))
+                if (await repository.HasSubscriptionsAsync(category.Id, ct))
+                    return AppResponse.Fail(
+                        "Cannot change productId of a SaaS package that already has subscriptions.",
+                        statusCode: HttpStatusCode.Conflict);
+
+                if (!await productRepository.AnyAsync(p => p.Id == request.ProductId, ct))
                     return AppResponse.Fail(MessageConstants.Product.NotFound);
             }
 
+            request.ApplyTo(category);
             await repository.SaveChangesAsync(ct);
             return AppResponse.Success();
         }, cancellationToken: cancellationToken);

@@ -19,8 +19,7 @@ public class GetSaasCategoriesQueryHandler(ISaasCategoryRepository repository)
 
         var predicate = search.AndAlso(x =>
             (!request.IsActive.HasValue || x.IsActive == request.IsActive.Value) &&
-            (!request.ProductId.HasValue || x.CategoryProducts.Any(cp => cp.ProductId == request.ProductId.Value)) &&
-            (!request.IsCombo.HasValue || (request.IsCombo.Value ? x.CategoryProducts.Count > 1 : x.CategoryProducts.Count <= 1)));
+            (!request.ProductId.HasValue || x.ProductId == request.ProductId.Value));
 
         var categories = await repository.GetListForReportingAsync(predicate, cancellationToken);
         return AppResponse<List<SaasCategoryResponse>>.Success(categories);

@@ -25,66 +25,31 @@ public class CreateSaasSubscriptionCommandHandler(
             if (partner == null || !partner.IsCustomer)
                 return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Project.CustomerInvalid);
 
+            var product = await productRepository.FirstOrDefaultAsync(
+                predicate: x => x.Id == request.ProductId!.Value,
+                asNoTracking: true,
+                cancellationToken: ct);
+            if (product == null)
+                return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Product.NotFound);
+
             SaasCategory? category = null;
             if (request.SaasCategoryId is { } saasCategoryId)
             {
-                category = await saasCategoryRepository.GetActiveWithProductsAsync(saasCategoryId, ct);
+                category = await saasCategoryRepository.GetActiveByIdAsync(saasCategoryId, ct);
                 if (category == null)
                     return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.SaasCategory.NotFoundOrInactive);
-            }
 
-            Product? resolvedProduct = null;
-            ulong? resolvedProductId;
-            string resolvedProductName;
-
-            if (category is { CategoryProducts.Count: 1 })
-            {
-                // Case 1: Single-product package
-                var linkedProduct = category.CategoryProducts[0].Product;
-                if (request.ProductId.HasValue && request.ProductId.Value != linkedProduct.Id)
+                if (category.ProductId != product.Id)
                     return AppResponse<SaasSubscriptionResponse>.Fail(
-                        "Selected productId does not match the product linked to this SaaS category.");
-
-                resolvedProduct = linkedProduct;
-                resolvedProductId = linkedProduct.Id;
-                resolvedProductName = linkedProduct.Name;
-            }
-            else if (category is { CategoryProducts.Count: > 1 })
-            {
-                // Case 2: Multi-product combo package
-                if (request.ProductId.HasValue)
-                    return AppResponse<SaasSubscriptionResponse>.Fail(
-                        "Do not specify productId when selecting a combo SaaS category.");
-
-                resolvedProductId = null;
-                resolvedProductName = string.IsNullOrWhiteSpace(request.ProductName)
-                    ? category.Name
-                    : request.ProductName;
-            }
-            else
-            {
-                // Case 3 & 4: Category has no linked products OR custom subscription (saasCategoryId == null)
-                if (!request.ProductId.HasValue)
-                    return AppResponse<SaasSubscriptionResponse>.Fail(
-                        "productId is required when no product-linked SaaS category is selected.");
-
-                resolvedProduct = await productRepository.FirstOrDefaultAsync(
-                    predicate: x => x.Id == request.ProductId.Value,
-                    asNoTracking: true,
-                    cancellationToken: ct);
-                if (resolvedProduct == null)
-                    return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Product.NotFound);
-
-                resolvedProductId = resolvedProduct.Id;
-                resolvedProductName = resolvedProduct.Name;
+                        "Selected SaaS package does not belong to the selected product.");
             }
 
             var subscription = new SaasSubscription { StartDate = request.StartDate };
             request.ApplyTo(subscription);
             subscription.PartnerId = partner.Id;
             subscription.CustomerName = partner.Name;
-            subscription.ProductId = resolvedProductId;
-            subscription.ProductName = resolvedProductName;
+            subscription.ProductId = product.Id;
+            subscription.ProductName = product.Name;
             subscription.BillingCycle = request.BillingCycle ?? category?.BillingCycle;
             subscription.ListPrice = category?.Price;
             if (!subscription.Mrr.HasValue && category?.Price is { } categoryPrice)
@@ -95,7 +60,7 @@ public class CreateSaasSubscriptionCommandHandler(
             repository.Add(subscription);
             await repository.SaveChangesAsync(ct);
 
-            var response = SaasSubscriptionResponse.FromEntity(subscription, partner, resolvedProduct, category);
+            var response = SaasSubscriptionResponse.FromEntity(subscription, partner, product, category);
             return AppResponse<SaasSubscriptionResponse>.Success(response);
         }, cancellationToken: cancellationToken);
 }

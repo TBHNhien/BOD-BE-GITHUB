@@ -31,8 +31,8 @@ public class SaasCategoryEndpoint : IEndpoint
         group.MapGet("", GetCategoriesAsync)
             .RequireAuthorization(Permissions.SaasCategory.ReadAll)
             .WithName("SaasCategory.GetCategories")
-            .WithSummary("List SaaS categories for management or dropdowns")
-            .WithDescription("Returns all non-deleted SaaS categories with linked products ordered by sortOrder, name and ID. Filter by isActive, productId or isCombo.")
+            .WithSummary("List SaaS packages for management or dropdowns")
+            .WithDescription("Returns all non-deleted SaaS packages ordered by sortOrder, name and ID. Filter by productId and isActive=true for product-specific plan dropdowns.")
             .Produces<AppResponse<List<SaasCategoryResponse>>>()
             .ProducesValidationProblem();
 
@@ -76,9 +76,8 @@ public class SaasCategoryEndpoint : IEndpoint
         IMediator mediator, CancellationToken cancellationToken,
         [FromQuery] string? q = null,
         [FromQuery] bool? isActive = null,
-        [FromQuery] ulong? productId = null,
-        [FromQuery] bool? isCombo = null) =>
-        (await mediator.Send(new GetSaasCategoriesQuery(q, isActive, productId, isCombo), cancellationToken)).ToResult();
+        [FromQuery] ulong? productId = null) =>
+        (await mediator.Send(new GetSaasCategoriesQuery(q, isActive, productId), cancellationToken)).ToResult();
 
     private static async Task<IResult> GetDetailsAsync(
         [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken) =>
@@ -110,7 +109,7 @@ public class SaasCategoryEndpoint : IEndpoint
             return AppResponse.Fail(MessageConstants.Http.DuplicateData, statusCode: HttpStatusCode.Conflict).ToResult();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_saas_category_products_products_product_id" })
+               { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_saas_categories_products_product_id" })
         {
             return AppResponse.Fail(MessageConstants.Product.NotFound).ToResult();
         }

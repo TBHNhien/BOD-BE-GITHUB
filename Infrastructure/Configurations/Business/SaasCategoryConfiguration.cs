@@ -31,6 +31,15 @@ public class SaasCategoryConfiguration : IEntityTypeConfiguration<SaasCategory>
             .IsRequired();
         builder.Property(x => x.IsActive).HasDefaultValue(true);
 
+        builder.HasOne(x => x.Product)
+            .WithMany(p => p.SaasCategories)
+            .HasForeignKey(x => x.ProductId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Alternate key enabling composite FK (saas_category_id, product_id) on saas_subscriptions.
+        builder.HasAlternateKey(x => new { x.Id, x.ProductId });
+
         builder.HasIndex(x => x.Code).IsUnique();
+        builder.HasIndex(x => x.ProductId);
     }
 }

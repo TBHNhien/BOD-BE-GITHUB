@@ -201,7 +201,6 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<PlannedExpense> PlannedExpenses { get; set; }
     public DbSet<PaymentMilestone> PaymentMilestones { get; set; }
     public DbSet<SaasCategory> SaasCategories { get; set; }
-    public DbSet<SaasCategoryProduct> SaasCategoryProducts { get; set; }
     public DbSet<SaasSubscription> SaasSubscriptions { get; set; }
     public DbSet<HrDepartment> HrDepartments { get; set; }
     public DbSet<HrEmployee> HrEmployees { get; set; }

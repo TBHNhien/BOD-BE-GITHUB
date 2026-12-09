@@ -28,15 +28,15 @@ public class SaasSubscriptionEndpoint : IEndpoint
             .RequireAuthorization(Permissions.SaasSubscription.ReadAll)
             .WithName("SaasSubscription.GetSaasSubscriptions")
             .WithSummary("List SaaS subscriptions")
-            .WithDescription("Filter by status, partnerId, productId (matches both single-product and combo packages containing the product) or saasCategoryId. Newest start date first. MRR is monthly recurring revenue in VND.")
+            .WithDescription("Filter by status, partnerId, productId or saasCategoryId. Newest start date first. MRR is monthly recurring revenue in VND.")
             .Produces<AppResponse<List<SaasSubscriptionResponse>>>()
             .ProducesValidationProblem();
 
         group.MapPost("", CreateAsync)
             .RequireAuthorization(Permissions.SaasSubscription.Create)
             .WithName("SaasSubscription.Create")
-            .WithSummary("Create a SaaS subscription")
-            .WithDescription("Requires partnerId (customer). Supports single-product package, multi-product combo package, unlinked package + productId, or custom subscription (productId only). Auto-fills customerName, productName, billingCycle/listPrice snapshot, default MRR, and renewedAt=endDate when status is RENEWED.")
+            .WithSummary("Create a SaaS subscription order")
+            .WithDescription("Requires partnerId (customer) and productId. saasCategoryId is optional and must belong to the selected product. Auto-fills customerName, productName, billingCycle/listPrice snapshot, default MRR, and renewedAt=endDate when status is RENEWED.")
             .Produces<AppResponse<SaasSubscriptionResponse>>()
             .ProducesValidationProblem();
 

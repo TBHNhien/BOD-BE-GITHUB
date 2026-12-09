@@ -6,14 +6,6 @@ using Mapster;
 
 namespace Application.Handlers.SaasSubscriptions.DTOs;
 
-public class SaasSubscriptionProductItemResponse
-{
-    public ulong ProductId { get; set; }
-    public string ProductCode { get; set; } = string.Empty;
-    public string ProductName { get; set; } = string.Empty;
-    public decimal? RevenueSharePercent { get; set; }
-}
-
 public class SaasSubscriptionResponse
 {
     public ulong Id { get; set; }
@@ -29,8 +21,6 @@ public class SaasSubscriptionResponse
     public string? SaasCategoryName { get; set; }
     public decimal? SaasCategoryPrice { get; set; }
     public SaasBillingCycle? SaasCategoryBillingCycle { get; set; }
-    public bool IsCombo => Products.Count > 1;
-    public List<SaasSubscriptionProductItemResponse> Products { get; set; } = [];
     public SaasPlanTier? PlanTier { get; set; }
     public SaasBillingCycle? BillingCycle { get; set; }
     public decimal? ListPrice { get; set; }
@@ -65,39 +55,6 @@ public class SaasSubscriptionResponse
         response.SaasCategoryPrice = resolvedCategory?.Price;
         response.SaasCategoryBillingCycle = resolvedCategory?.BillingCycle;
         response.BillingCycle = subscription.BillingCycle ?? resolvedCategory?.BillingCycle;
-
-        if (resolvedCategory is { CategoryProducts.Count: > 0 })
-        {
-            response.Products = resolvedCategory.CategoryProducts
-                .OrderBy(cp => cp.Product?.Name)
-                .ThenBy(cp => cp.ProductId)
-                .Select(cp => new SaasSubscriptionProductItemResponse
-                {
-                    ProductId = cp.ProductId,
-                    ProductCode = cp.Product?.Code ?? string.Empty,
-                    ProductName = cp.Product?.Name ?? string.Empty,
-                    RevenueSharePercent = cp.RevenueSharePercent
-                })
-                .ToList();
-        }
-        else if (resolvedProduct != null)
-        {
-            response.Products =
-            [
-                new SaasSubscriptionProductItemResponse
-                {
-                    ProductId = resolvedProduct.Id,
-                    ProductCode = resolvedProduct.Code,
-                    ProductName = resolvedProduct.Name,
-                    RevenueSharePercent = 100m
-                }
-            ];
-        }
-        else
-        {
-            response.Products = [];
-        }
-
         return response;
     }
 
@@ -111,8 +68,7 @@ public class SaasSubscriptionResponse
                 .Ignore(x => x.SaasCategoryCode!)
                 .Ignore(x => x.SaasCategoryName!)
                 .Ignore(x => x.SaasCategoryPrice!)
-                .Ignore(x => x.SaasCategoryBillingCycle!)
-                .Ignore(x => x.Products);
+                .Ignore(x => x.SaasCategoryBillingCycle!);
     }
 }
 
@@ -157,11 +113,10 @@ internal class SaasSubscriptionWriteRequestValidator : AbstractValidator<SaasSub
         RuleFor(x => x.PartnerId)
             .NotNull().WithMessage("partnerId is required.")
             .InclusiveBetween(1UL, (ulong)long.MaxValue);
-        RuleFor(x => x.ProductId).InclusiveBetween(1UL, (ulong)long.MaxValue);
+        RuleFor(x => x.ProductId)
+            .NotNull().WithMessage("productId is required.")
+            .InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.SaasCategoryId).InclusiveBetween(1UL, (ulong)long.MaxValue);
-        RuleFor(x => x)
-            .Must(x => x.SaasCategoryId.HasValue || x.ProductId.HasValue)
-            .WithMessage("Either saasCategoryId or productId is required.");
         RuleFor(x => x.ProductName).MaximumLength(255)
             .Must(name => !name.Contains('\0'))
             .WithMessage(_ => MessageConstants.Validation.NoNullCharacters("ProductName"));
