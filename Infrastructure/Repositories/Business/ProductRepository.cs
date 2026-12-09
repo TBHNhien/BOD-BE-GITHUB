@@ -132,77 +132,9 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             .Include(p => p.ProjectProducts)
                 .ThenInclude(pp => pp.Project)
                     .ThenInclude(proj => proj.Contract).ThenInclude(c => c!.ValueReports)
-            .Include(p => p.AiModels)
             .OrderBy(p => p.Id)
             .ToListAsync(cancellationToken);
 
-        var allModels = products
-            .SelectMany(p => p.AiModels.Where(m => m.DeletedAt == null))
-            .ToList();
-
-        var modelIds = allModels.Select(m => m.Id).ToArray();
-        var modelById = allModels.ToDictionary(m => m.Id);
-        var productById = products.ToDictionary(p => p.Id);
-
-        var dailyUsages = modelIds.Length == 0
-            ? []
-            : await db.ProductAiUsages.AsNoTracking()
-                .Where(u => modelIds.Contains(u.ProductAiModelId) &&
-                            u.UsageDate >= period.FromDate &&
-                            u.UsageDate <= period.ToDate)
-                .GroupBy(u => new { u.ProductAiModelId, u.UsageDate, u.Currency })
-                .Select(g => new DailyModelUsageRow(
-                    g.Key.ProductAiModelId,
-                    g.Key.UsageDate,
-                    g.Key.Currency,
-                    g.Sum(x => (long)x.RequestCount),
-                    g.Sum(x => (long)x.ErrorCount),
-                    g.Sum(x => x.InputTokens),
-                    g.Sum(x => x.CachedInputTokens),
-                    g.Sum(x => x.OutputTokens),
-                    g.Sum(x => x.Cost)))
-                .ToListAsync(cancellationToken);
-
-        var compareUsages = modelIds.Length == 0
-            ? []
-            : await db.ProductAiUsages.AsNoTracking()
-                .Where(u => modelIds.Contains(u.ProductAiModelId) &&
-                            u.UsageDate >= period.CompareFromDate &&
-                            u.UsageDate <= period.CompareToDate)
-                .GroupBy(u => new { u.ProductAiModelId, u.Currency })
-                .Select(g => new CompareModelUsageRow(
-                    g.Key.ProductAiModelId,
-                    g.Key.Currency,
-                    g.Sum(x => x.InputTokens + x.CachedInputTokens + x.OutputTokens),
-                    g.Sum(x => x.Cost)))
-                .ToListAsync(cancellationToken);
-
-        var taskUsages = modelIds.Length == 0
-            ? []
-            : await db.ProductAiUsages.AsNoTracking()
-                .Where(u => modelIds.Contains(u.ProductAiModelId) &&
-                            u.UsageDate >= period.FromDate &&
-                            u.UsageDate <= period.ToDate)
-                .GroupBy(u => new { u.ProductAiModelId, u.TaskName, u.Currency })
-                .Select(g => new TaskModelUsageRow(
-                    g.Key.ProductAiModelId,
-                    g.Key.TaskName,
-                    g.Key.Currency,
-                    g.Sum(x => (long)x.RequestCount),
-                    g.Sum(x => (long)x.ErrorCount),
-                    g.Sum(x => x.InputTokens + x.CachedInputTokens + x.OutputTokens),
-                    g.Sum(x => x.Cost)))
-                .ToListAsync(cancellationToken);
-
-        var dailyByModel = dailyUsages
-            .GroupBy(u => u.ProductAiModelId)
-            .ToDictionary(g => g.Key, g => g.ToList());
-
-        long grandTotalTokens = dailyUsages.Sum(u => u.InputTokens + u.CachedInputTokens + u.OutputTokens);
-        long compareTotalTokens = compareUsages.Sum(u => u.TotalTokens);
-
-        decimal? totalPeriodRevenue = 0m;
-        decimal? totalCompareRevenue = 0m;
         var distinctPeriodProjectIds = new HashSet<ulong>();
 
         var productItems = new List<ProductChartItemDto>(products.Count);
@@ -229,29 +161,6 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             decimal? prodPeriodRevenue = ContractTotal(periodProjects, period.ToDate);
             decimal? prodCompareRevenue = ContractTotal(compareProjects, period.CompareToDate);
             decimal? prodAllTimeRevenue = ContractTotal(validProjects, DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)));
-
-
-
-            var prodModels = prod.AiModels.Where(m => m.DeletedAt == null).ToList();
-            var prodUsages = prodModels
-                .SelectMany(m => dailyByModel.GetValueOrDefault(m.Id) ?? [])
-                .ToList();
-
-            long prodRequests = prodUsages.Sum(u => u.RequestCount);
-            long prodErrors = prodUsages.Sum(u => u.ErrorCount);
-            long prodIn = prodUsages.Sum(u => u.InputTokens);
-            long prodCached = prodUsages.Sum(u => u.CachedInputTokens);
-            long prodOut = prodUsages.Sum(u => u.OutputTokens);
-            long prodTotalTokens = prodIn + prodCached + prodOut;
-
-            var prodCostsByCurrency = prodUsages
-                .GroupBy(u => u.Currency)
-                .OrderBy(g => g.Key)
-                .Select(g => new CurrencyAmountDto(g.Key, g.Sum(x => x.Cost)))
-                .ToList();
-
-            decimal prodCostUsd = prodCostsByCurrency.FirstOrDefault(c => c.Currency == "USD")?.Amount ?? 0m;
-            decimal prodCostVnd = prodCostsByCurrency.FirstOrDefault(c => c.Currency == "VND")?.Amount ?? 0m;
 
             var industries = prod.ProductIndustries
                 .Where(pi => pi.Industry != null && pi.Industry.DeletedAt == null)
@@ -294,77 +203,20 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                 ContractCurrency = validProjects.Select(p => p.Currency).Distinct().Count() > 1 ? "MULTI" : validProjects.FirstOrDefault()?.Currency ?? "VND",
                 ContractRevenue = prodPeriodRevenue,
                 TotalContractRevenueAllTime = prodAllTimeRevenue,
-                RevenueGrowthPercent = ContractGrowth(prodPeriodRevenue, prodCompareRevenue),
-                AiModelCount = prodModels.Count,
-                ActiveAiModelCount = prodModels.Count(m => m.Status == "ACTIVE"),
-                AiProviders = prodModels.Select(m => m.Provider).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList(),
-                AiRequests = prodRequests,
-                AiErrors = prodErrors,
-                AiSuccessRatePercent = CalculateSuccessRate(prodRequests, prodErrors),
-                InputTokens = prodIn,
-                CachedInputTokens = prodCached,
-                OutputTokens = prodOut,
-                TotalTokens = prodTotalTokens,
-                TokenSharePercent = grandTotalTokens > 0
-                    ? Math.Round((decimal)prodTotalTokens / grandTotalTokens * 100m, 1)
-                    : 0m,
-                AiCostUsd = prodCostUsd,
-                AiCostVnd = prodCostVnd,
-                AiCostsByCurrency = prodCostsByCurrency
+                RevenueGrowthPercent = ContractGrowth(prodPeriodRevenue, prodCompareRevenue)
             });
         }
 
-        // Summary KPIs
-        long totalAiRequests = dailyUsages.Sum(u => u.RequestCount);
-        long totalAiErrors = dailyUsages.Sum(u => u.ErrorCount);
-        long totalInputTokens = dailyUsages.Sum(u => u.InputTokens);
-        long totalCachedTokens = dailyUsages.Sum(u => u.CachedInputTokens);
-        long totalOutputTokens = dailyUsages.Sum(u => u.OutputTokens);
-
-        var currentCostMap = dailyUsages
-            .GroupBy(u => u.Currency)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Cost));
-        var compareCostMap = compareUsages
-            .GroupBy(u => u.Currency)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Cost));
-        var allCurrencies = currentCostMap.Keys.Union(compareCostMap.Keys).OrderBy(c => c).ToList();
-
-        var aiCostsComparison = allCurrencies
-            .Select(currency =>
-            {
-                var cur = currentCostMap.GetValueOrDefault(currency, 0m);
-                var cmp = compareCostMap.GetValueOrDefault(currency, 0m);
-                return new CurrencyComparisonDto(currency, cur, cmp, CalculateGrowthPercent(cur, cmp));
-            })
-            .ToList();
-
         var linked = products.SelectMany(x => x.ProjectProducts).Select(x => x.Project).Where(p => p != null && p.DeletedAt == null).DistinctBy(p => p.Id).ToList();
-        totalPeriodRevenue = ContractTotal(linked.Where(p => p.StartDate == null || p.StartDate >= period.FromDate && p.StartDate <= period.ToDate), period.ToDate);
-        totalCompareRevenue = ContractTotal(linked.Where(p => p.StartDate == null || p.StartDate >= period.CompareFromDate && p.StartDate <= period.CompareToDate), period.CompareToDate);
+        var totalPeriodRevenue = ContractTotal(linked.Where(p => p.StartDate == null || p.StartDate >= period.FromDate && p.StartDate <= period.ToDate), period.ToDate);
+        var totalCompareRevenue = ContractTotal(linked.Where(p => p.StartDate == null || p.StartDate >= period.CompareFromDate && p.StartDate <= period.CompareToDate), period.CompareToDate);
         var summary = new ProductAnalyticsSummaryDto(
             TotalProducts: productItems.Count,
             ActiveProducts: productItems.Count(p => p.Status == "ACTIVE"),
-            AiEnabledProducts: productItems.Count(p => p.AiModelCount > 0),
             ProductsWithProjects: productItems.Count(p => p.TotalLinkedProjects > 0),
             TotalLinkedProjects: distinctPeriodProjectIds.Count,
             TotalContractRevenue: totalPeriodRevenue,
-            RevenueGrowthPercent: ContractGrowth(totalPeriodRevenue, totalCompareRevenue),
-            TotalAiModels: allModels.Count,
-            ActiveAiModels: allModels.Count(m => m.Status == "ACTIVE"),
-            TotalAiRequests: totalAiRequests,
-            TotalAiErrors: totalAiErrors,
-            AiSuccessRatePercent: CalculateSuccessRate(totalAiRequests, totalAiErrors),
-            TotalInputTokens: totalInputTokens,
-            TotalCachedInputTokens: totalCachedTokens,
-            TotalOutputTokens: totalOutputTokens,
-            TotalAiTokens: grandTotalTokens,
-            TokenGrowthPercent: CalculateGrowthPercent(grandTotalTokens, compareTotalTokens),
-            TotalAiCostUsd: currentCostMap.GetValueOrDefault("USD", 0m),
-            TotalAiCostVnd: currentCostMap.GetValueOrDefault("VND", 0m),
-            AiCostsByCurrency: aiCostsComparison);
-
-        // Trend buckets (daily when <= 45 days, monthly otherwise)
-        var trendBuckets = BuildProductAiTrend(period, productItems, modelById, dailyUsages);
+            RevenueGrowthPercent: ContractGrowth(totalPeriodRevenue, totalCompareRevenue));
 
         // Status breakdown
         var statusBreakdown = productItems
@@ -373,173 +225,18 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             .ThenBy(g => g.Key)
             .Select(g => new ProductStatusChartDto(
                 g.Key,
-                g.Count(),
-                g.Count(p => p.AiModelCount > 0),
-                g.Sum(p => p.TotalTokens)))
+                g.Count()))
             .ToList();
 
         // Industry breakdown
         var industryBreakdown = BuildIndustryBreakdown(productItems);
 
-        // Provider + Model breakdown
-        var aiModelBreakdown = allModels
-            .GroupBy(m => (Provider: m.Provider, ModelName: m.ModelName))
-            .Select(g =>
-            {
-                var usages = g.SelectMany(m => dailyByModel.GetValueOrDefault(m.Id) ?? []).ToList();
-                var reqs = usages.Sum(u => u.RequestCount);
-                var inTok = usages.Sum(u => u.InputTokens);
-                var cacheTok = usages.Sum(u => u.CachedInputTokens);
-                var outTok = usages.Sum(u => u.OutputTokens);
-                var totTok = inTok + cacheTok + outTok;
-                var costs = usages
-                    .GroupBy(u => u.Currency)
-                    .OrderBy(c => c.Key)
-                    .Select(c => new CurrencyAmountDto(c.Key, c.Sum(x => x.Cost)))
-                    .ToList();
-                var linkedProdNames = g
-                    .Select(m => productById[m.ProductId].Name)
-                    .Distinct()
-                    .OrderBy(n => n)
-                    .ToList();
-
-                return new ProductAiProviderModelChartDto(
-                    g.Key.Provider,
-                    g.Key.ModelName,
-                    linkedProdNames.Count,
-                    linkedProdNames,
-                    reqs,
-                    inTok,
-                    cacheTok,
-                    outTok,
-                    totTok,
-                    grandTotalTokens > 0 ? Math.Round((decimal)totTok / grandTotalTokens * 100m, 1) : 0m,
-                    costs.FirstOrDefault(c => c.Currency == "USD")?.Amount ?? 0m,
-                    costs.FirstOrDefault(c => c.Currency == "VND")?.Amount ?? 0m,
-                    costs);
-            })
-            .OrderByDescending(x => x.TotalTokens)
-            .ThenByDescending(x => x.ProductCount)
-            .ThenBy(x => x.Provider)
-            .ThenBy(x => x.ModelName)
-            .ToList();
-
-        // Top 10 AI tasks across products
-        var topAiTasks = taskUsages
-            .OrderByDescending(t => t.TotalTokens)
-            .ThenByDescending(t => t.Cost)
-            .Take(10)
-            .Select(t =>
-            {
-                var model = modelById[t.ProductAiModelId];
-                var prod = productById[model.ProductId];
-                return new ProductTopAiTaskChartDto(
-                    prod.Id,
-                    prod.Code,
-                    prod.Name,
-                    model.Id,
-                    model.Name,
-                    model.Provider,
-                    model.ModelName,
-                    t.TaskName,
-                    t.RequestCount,
-                    t.ErrorCount,
-                    t.TotalTokens,
-                    t.Cost,
-                    t.Currency);
-            })
-            .ToList();
-
         return new ProductAnalyticsResponse(
             PeriodInfo: period,
             Summary: summary,
             Products: productItems,
-            ProductAiTrend: trendBuckets,
             StatusBreakdown: statusBreakdown,
-            IndustryBreakdown: industryBreakdown,
-            AiModelBreakdown: aiModelBreakdown,
-            TopAiTasks: topAiTasks);
-    }
-
-    private static List<ProductAiTrendBucketDto> BuildProductAiTrend(
-        ProductAnalyticsPeriodDto period,
-        List<ProductChartItemDto> products,
-        Dictionary<ulong, ProductAiModel> modelById,
-        List<DailyModelUsageRow> dailyUsages)
-    {
-        var buckets = new List<(string Label, DateOnly Start, DateOnly End)>();
-        int totalDays = period.ToDate.DayNumber - period.FromDate.DayNumber + 1;
-
-        if (totalDays <= 45)
-        {
-            for (var d = period.FromDate; d <= period.ToDate; d = d.AddDays(1))
-            {
-                buckets.Add((d.ToString("dd/MM"), d, d));
-            }
-        }
-        else
-        {
-            var cur = new DateOnly(period.FromDate.Year, period.FromDate.Month, 1);
-            var endMonth = new DateOnly(period.ToDate.Year, period.ToDate.Month, 1);
-            bool multiYear = period.FromDate.Year != period.ToDate.Year;
-
-            while (cur <= endMonth)
-            {
-                var start = cur < period.FromDate ? period.FromDate : cur;
-                var lastDay = new DateOnly(cur.Year, cur.Month, DateTime.DaysInMonth(cur.Year, cur.Month));
-                var end = lastDay > period.ToDate ? period.ToDate : lastDay;
-                var label = multiYear ? $"T{cur.Month}/{cur.Year % 100:D2}" : $"T{cur.Month}";
-                buckets.Add((label, start, end));
-                cur = cur.AddMonths(1);
-            }
-        }
-
-        var productMeta = products.ToDictionary(p => p.Id, p => (p.Code, p.Name));
-        var result = new List<ProductAiTrendBucketDto>(buckets.Count);
-
-        foreach (var (label, start, end) in buckets)
-        {
-            var slice = dailyUsages
-                .Where(u => u.UsageDate >= start && u.UsageDate <= end)
-                .ToList();
-
-            var byProduct = slice
-                .GroupBy(u => modelById[u.ProductAiModelId].ProductId)
-                .Select(g =>
-                {
-                    var (code, name) = productMeta[g.Key];
-                    return new ProductAiTrendSeriesItemDto(
-                        g.Key,
-                        code,
-                        name,
-                        g.Sum(x => x.RequestCount),
-                        g.Sum(x => x.InputTokens + x.CachedInputTokens + x.OutputTokens),
-                        g.Where(x => x.Currency == "USD").Sum(x => x.Cost),
-                        g.Where(x => x.Currency == "VND").Sum(x => x.Cost));
-                })
-                .OrderByDescending(x => x.TotalTokens)
-                .ThenBy(x => x.ProductId)
-                .ToList();
-
-            var inTok = slice.Sum(x => x.InputTokens);
-            var cacheTok = slice.Sum(x => x.CachedInputTokens);
-            var outTok = slice.Sum(x => x.OutputTokens);
-
-            result.Add(new ProductAiTrendBucketDto(
-                Label: label,
-                FromDate: start,
-                ToDate: end,
-                TotalRequests: slice.Sum(x => x.RequestCount),
-                TotalInputTokens: inTok,
-                TotalCachedInputTokens: cacheTok,
-                TotalOutputTokens: outTok,
-                TotalTokens: inTok + cacheTok + outTok,
-                TotalCostUsd: slice.Where(x => x.Currency == "USD").Sum(x => x.Cost),
-                TotalCostVnd: slice.Where(x => x.Currency == "VND").Sum(x => x.Cost),
-                ByProduct: byProduct));
-        }
-
-        return result;
+            IndustryBreakdown: industryBreakdown);
     }
 
     private static List<ProductIndustryChartDto> BuildIndustryBreakdown(List<ProductChartItemDto> products)
@@ -553,13 +250,8 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                 g.Key.Code,
                 g.Key.Name,
                 g.Count(),
-                g.Count(x => x.Product.AiModelCount > 0),
-                g.Select(x => x.Product.ContractCurrency).Distinct().Count() > 1 ? null : ProjectFinancials.SumComplete(g.Select(x => x.Product.ContractRevenue)),
-                g.Sum(x => x.Product.TotalTokens),
-                g.Sum(x => x.Product.AiCostUsd),
-                g.Sum(x => x.Product.AiCostVnd)))
+                g.Select(x => x.Product.ContractCurrency).Distinct().Count() > 1 ? null : ProjectFinancials.SumComplete(g.Select(x => x.Product.ContractRevenue))))
             .OrderByDescending(x => x.ProductCount)
-            .ThenByDescending(x => x.TotalAiTokens)
             .ThenBy(x => x.IndustryName)
             .ToList();
 
@@ -571,11 +263,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                 "UNASSIGNED",
                 "Chưa phân loại",
                 unassigned.Count,
-                unassigned.Count(p => p.AiModelCount > 0),
-                unassigned.Select(x => x.ContractCurrency).Distinct().Count() > 1 ? null : ProjectFinancials.SumComplete(unassigned.Select(x => x.ContractRevenue)),
-                unassigned.Sum(p => p.TotalTokens),
-                unassigned.Sum(p => p.AiCostUsd),
-                unassigned.Sum(p => p.AiCostVnd)));
+                unassigned.Select(x => x.ContractCurrency).Distinct().Count() > 1 ? null : ProjectFinancials.SumComplete(unassigned.Select(x => x.ContractRevenue))));
         }
 
         return result;
@@ -681,36 +369,4 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
         return ProjectFinancials.SumComplete(rows.Select(p => p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, date).ContractValue));
     }
     private static decimal? ContractGrowth(decimal? current, decimal? compare) => compare > 0 ? (current - compare) / compare * 100 : null;
-
-    private static decimal CalculateGrowthPercent(decimal current, decimal compare) =>
-        compare > 0m ? Math.Round((current - compare) / compare * 100m, 1) : 0m;
-
-    private static decimal? CalculateSuccessRate(long requests, long errors) =>
-        requests > 0 ? Math.Round(Math.Max(0m, (decimal)(requests - errors) / requests * 100m), 1) : null;
-
-    private sealed record DailyModelUsageRow(
-        ulong ProductAiModelId,
-        DateOnly UsageDate,
-        string Currency,
-        long RequestCount,
-        long ErrorCount,
-        long InputTokens,
-        long CachedInputTokens,
-        long OutputTokens,
-        decimal Cost);
-
-    private sealed record CompareModelUsageRow(
-        ulong ProductAiModelId,
-        string Currency,
-        long TotalTokens,
-        decimal Cost);
-
-    private sealed record TaskModelUsageRow(
-        ulong ProductAiModelId,
-        string TaskName,
-        string Currency,
-        long RequestCount,
-        long ErrorCount,
-        long TotalTokens,
-        decimal Cost);
 }

@@ -2,21 +2,11 @@ using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Products.Commands.CreateProduct;
-using Application.Handlers.Products.Commands.CreateProductAiModel;
-using Application.Handlers.Products.Commands.CreateProductAiUsage;
 using Application.Handlers.Products.Commands.DeleteProduct;
-using Application.Handlers.Products.Commands.DeleteProductAiModel;
-using Application.Handlers.Products.Commands.DeleteProductAiUsage;
 using Application.Handlers.Products.Commands.UpdateProduct;
-using Application.Handlers.Products.Commands.UpdateProductAiModel;
-using Application.Handlers.Products.Commands.UpdateProductAiUsage;
 using Application.Handlers.Products.Commands.UpdateProductPartners;
 using Application.Handlers.Products.DTOs;
-using Application.Handlers.Products.Queries.GetProductAiModelDetails;
-using Application.Handlers.Products.Queries.GetProductAiModels;
-using Application.Handlers.Products.Queries.GetProductAiUsages;
 using Application.Handlers.Products.Queries.GetProductAnalytics;
-using Application.Handlers.Products.Queries.GetProductDetailAiAnalytics;
 using Application.Handlers.Products.Queries.GetProductDetails;
 using Application.Handlers.Products.Queries.GetProductLookups;
 using Application.Handlers.Products.Queries.GetProductPartners;
@@ -63,8 +53,8 @@ public class ProductEndpoint : IEndpoint
         group.MapGet("/analytics", GetProductAnalyticsAsync)
             .RequireAuthorization(Permissions.Product.ReadAll)
             .WithName("Product.GetAnalytics")
-            .WithSummary("Get chart-ready product portfolio and AI analytics")
-            .WithDescription("Return summary KPIs, full filtered product comparison items (business revenue, projects, partners, industries and AI metrics), time-series AI trend by product, status/industry/model distributions and top AI tasks.")
+            .WithSummary("Get chart-ready business analytics for the product portfolio")
+            .WithDescription("Return business KPIs, filtered products with contract revenue, linked projects, partners and industries, and breakdowns by status and industry.")
             .Produces<AppResponse<ProductAnalyticsResponse>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -120,118 +110,6 @@ public class ProductEndpoint : IEndpoint
             .WithSummary("Replace links to product partners")
             .WithDescription("Send all links to retain. An empty items array clears links. Missing or null items is invalid.")
             .Accepts<UpdateProductPartnersCommand>("application/json")
-            .Produces(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
-
-        group.MapGet("/{id}/ai-models", GetProductAiModelsAsync)
-            .RequireAuthorization(Permissions.Product.Read)
-            .WithName("Product.GetAiModels")
-            .WithSummary("Get AI models of a product")
-            .WithDescription("Return AI models registered under the product along with aggregated usage totals, optionally filtered by status and date range.")
-            .Produces<AppResponse<List<ProductAiModelResponse>>>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
-
-        group.MapGet("/{id}/ai-analytics", GetProductDetailAiAnalyticsAsync)
-            .RequireAuthorization(Permissions.Product.Read)
-            .WithName("Product.GetDetailAiAnalytics")
-            .WithSummary("Get executive AI analytics charts for a product")
-            .WithDescription("Return time-filtered KPIs, 3-tier token & cost breakdown (Input, Cached Input, Output), per-model cost breakdown, per-task breakdown, and daily/monthly trend for the product's AI tab.")
-            .Produces<AppResponse<ProductDetailAiAnalyticsResponse>>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
-
-        group.MapGet("/{id}/ai-models/{aiModelId}", GetProductAiModelDetailsAsync)
-            .RequireAuthorization(Permissions.Product.Read)
-            .WithName("Product.GetAiModelDetails")
-            .WithSummary("Get details of a product AI model")
-            .Produces<AppResponse<ProductAiModelResponse>>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
-
-        group.MapPost("/{id}/ai-models", CreateProductAiModelAsync)
-            .RequireAuthorization(Permissions.Product.Update)
-            .WithName("Product.CreateAiModel")
-            .WithSummary("Register an AI model for a product")
-            .Accepts<CreateProductAiModelCommand>("application/json")
-            .Produces<AppResponse<ProductAiModelResponse>>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
-
-        group.MapPut("/{id}/ai-models/{aiModelId}", UpdateProductAiModelAsync)
-            .RequireAuthorization(Permissions.Product.Update)
-            .WithName("Product.UpdateAiModel")
-            .WithSummary("Update a product AI model")
-            .Accepts<UpdateProductAiModelCommand>("application/json")
-            .Produces<AppResponse<ProductAiModelResponse>>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
-
-        group.MapDelete("/{id}/ai-models/{aiModelId}", DeleteProductAiModelAsync)
-            .RequireAuthorization(Permissions.Product.Update)
-            .WithName("Product.DeleteAiModel")
-            .WithSummary("Soft-delete a product AI model")
-            .Produces(StatusCodes.Status200OK)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
-
-        group.MapGet("/{id}/ai-usages", GetProductAiUsagesAsync)
-            .RequireAuthorization(Permissions.Product.Read)
-            .WithName("Product.GetAiUsages")
-            .WithSummary("Get paged AI usage records of a product")
-            .WithDescription("Filter by aiModelId, search text (task name, model name, notes), and usage date range.")
-            .Produces<AppResponse<IPaginate<ProductAiUsageResponse>>>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
-
-        group.MapPost("/{id}/ai-usages", CreateProductAiUsageAsync)
-            .RequireAuthorization(Permissions.Product.Update)
-            .WithName("Product.CreateAiUsage")
-            .WithSummary("Record daily AI task usage for a product")
-            .WithDescription("Omit cost to auto-calculate from the model's input/output unit prices per million tokens when configured.")
-            .Accepts<CreateProductAiUsageCommand>("application/json")
-            .Produces<AppResponse<ProductAiUsageResponse>>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
-
-        group.MapPut("/{id}/ai-usages/{usageId}", UpdateProductAiUsageAsync)
-            .RequireAuthorization(Permissions.Product.Update)
-            .WithName("Product.UpdateAiUsage")
-            .WithSummary("Update a daily AI task usage record")
-            .Accepts<UpdateProductAiUsageCommand>("application/json")
-            .Produces<AppResponse<ProductAiUsageResponse>>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
-
-        group.MapDelete("/{id}/ai-usages/{usageId}", DeleteProductAiUsageAsync)
-            .RequireAuthorization(Permissions.Product.Update)
-            .WithName("Product.DeleteAiUsage")
-            .WithSummary("Delete a daily AI task usage record")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -346,148 +224,6 @@ public class ProductEndpoint : IEndpoint
         return (await mediator.Send(request, cancellationToken)).ToResult();
     }
 
-    private static async Task<IResult> GetProductAiModelsAsync(
-        [FromRoute] ulong id,
-        IMediator mediator,
-        CancellationToken cancellationToken,
-        [FromQuery] string? status = null,
-        [FromQuery] DateOnly? fromDate = null,
-        [FromQuery] DateOnly? toDate = null) =>
-        (await mediator.Send(new GetProductAiModelsQuery
-        {
-            ProductId = id,
-            Status = status,
-            FromDate = fromDate,
-            ToDate = toDate
-        }, cancellationToken)).ToResult();
-
-    private static async Task<IResult> GetProductDetailAiAnalyticsAsync(
-        [FromRoute] ulong id,
-        IMediator mediator,
-        CancellationToken cancellationToken,
-        [FromQuery] ulong? aiModelId = null,
-        [FromQuery] DashboardPeriodType? periodType = null,
-        [FromQuery] int? year = null,
-        [FromQuery] int? quarter = null,
-        [FromQuery] int? month = null,
-        [FromQuery] DateOnly? specificDay = null,
-        [FromQuery] DateOnly? fromDate = null,
-        [FromQuery] DateOnly? toDate = null) =>
-        (await mediator.Send(new GetProductDetailAiAnalyticsQuery
-        {
-            ProductId = id,
-            AiModelId = aiModelId,
-            PeriodType = periodType,
-            Year = year,
-            Quarter = quarter,
-            Month = month,
-            SpecificDay = specificDay,
-            FromDate = fromDate,
-            ToDate = toDate
-        }, cancellationToken)).ToResult();
-
-    private static async Task<IResult> GetProductAiModelDetailsAsync(
-        [FromRoute] ulong id,
-        [FromRoute] ulong aiModelId,
-        IMediator mediator,
-        CancellationToken cancellationToken,
-        [FromQuery] DateOnly? fromDate = null,
-        [FromQuery] DateOnly? toDate = null) =>
-        (await mediator.Send(new GetProductAiModelDetailsQuery
-        {
-            ProductId = id,
-            AiModelId = aiModelId,
-            FromDate = fromDate,
-            ToDate = toDate
-        }, cancellationToken)).ToResult();
-
-    private static async Task<IResult> CreateProductAiModelAsync(
-        [FromRoute] ulong id,
-        [FromBody] CreateProductAiModelCommand request,
-        IMediator mediator,
-        CancellationToken cancellationToken)
-    {
-        request.ProductId = id;
-        return (await mediator.Send(request, cancellationToken)).ToResult();
-    }
-
-    private static async Task<IResult> UpdateProductAiModelAsync(
-        [FromRoute] ulong id,
-        [FromRoute] ulong aiModelId,
-        [FromBody] UpdateProductAiModelCommand request,
-        IMediator mediator,
-        CancellationToken cancellationToken)
-    {
-        request.ProductId = id;
-        request.AiModelId = aiModelId;
-        return (await mediator.Send(request, cancellationToken)).ToResult();
-    }
-
-    private static async Task<IResult> DeleteProductAiModelAsync(
-        [FromRoute] ulong id,
-        [FromRoute] ulong aiModelId,
-        IMediator mediator,
-        CancellationToken cancellationToken) =>
-        (await mediator.Send(new DeleteProductAiModelCommand
-        {
-            ProductId = id,
-            AiModelId = aiModelId
-        }, cancellationToken)).ToResult();
-
-    private static async Task<IResult> GetProductAiUsagesAsync(
-        [FromRoute] ulong id,
-        IMediator mediator,
-        CancellationToken cancellationToken,
-        [FromQuery] ulong? aiModelId = null,
-        [FromQuery] string? search = null,
-        [FromQuery] DateOnly? fromDate = null,
-        [FromQuery] DateOnly? toDate = null,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = AppConstants.DefaultPageSize) =>
-        (await mediator.Send(new GetProductAiUsagesQuery
-        {
-            ProductId = id,
-            AiModelId = aiModelId,
-            Search = search,
-            FromDate = fromDate,
-            ToDate = toDate,
-            Page = page,
-            PageSize = pageSize
-        }, cancellationToken)).ToResult();
-
-    private static async Task<IResult> CreateProductAiUsageAsync(
-        [FromRoute] ulong id,
-        [FromBody] CreateProductAiUsageCommand request,
-        IMediator mediator,
-        CancellationToken cancellationToken)
-    {
-        request.ProductId = id;
-        return (await mediator.Send(request, cancellationToken)).ToResult();
-    }
-
-    private static async Task<IResult> UpdateProductAiUsageAsync(
-        [FromRoute] ulong id,
-        [FromRoute] ulong usageId,
-        [FromBody] UpdateProductAiUsageCommand request,
-        IMediator mediator,
-        CancellationToken cancellationToken)
-    {
-        request.ProductId = id;
-        request.UsageId = usageId;
-        return (await mediator.Send(request, cancellationToken)).ToResult();
-    }
-
-    private static async Task<IResult> DeleteProductAiUsageAsync(
-        [FromRoute] ulong id,
-        [FromRoute] ulong usageId,
-        IMediator mediator,
-        CancellationToken cancellationToken) =>
-        (await mediator.Send(new DeleteProductAiUsageCommand
-        {
-            ProductId = id,
-            UsageId = usageId
-        }, cancellationToken)).ToResult();
-
     private static async Task<IResult> DeleteProductAsync(
         [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken)
     {
@@ -522,31 +258,6 @@ public class ProductEndpoint : IEndpoint
                { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_products_application_user_owner_user_id" })
         {
             return AppResponse.Fail(MessageConstants.User.NotFound).ToResult();
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_product_ai_models_product_id_provider_model_name" })
-        {
-            return AppResponse.Fail(MessageConstants.ProductAiModel.AlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_product_ai_models_external_key" })
-        {
-            return AppResponse.Fail(MessageConstants.ProductAiModel.ExternalKeyAlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_product_ai_usages_product_ai_model_id_usage_date_task_name" })
-        {
-            return AppResponse.Fail(MessageConstants.ProductAiUsage.AlreadyExists, statusCode: HttpStatusCode.Conflict).ToResult();
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_product_ai_models_products_product_id" })
-        {
-            return AppResponse.Fail(MessageConstants.Product.NotFound, statusCode: HttpStatusCode.NotFound).ToResult();
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               { SqlState: PostgresErrorCodes.ForeignKeyViolation, ConstraintName: "fk_product_ai_usages_product_ai_models_product_ai_model_id" })
-        {
-            return AppResponse.Fail(MessageConstants.ProductAiModel.NotFound, statusCode: HttpStatusCode.NotFound).ToResult();
         }
     }
 }
