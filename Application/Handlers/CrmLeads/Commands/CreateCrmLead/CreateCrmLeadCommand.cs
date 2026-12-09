@@ -7,6 +7,7 @@ namespace Application.Handlers.CrmLeads.Commands.CreateCrmLead;
 
 public class CreateCrmLeadCommand : IRequest<AppResponse<CrmLeadCreatedResponse>>
 {
+    public string? Name { get; set => field = TrimOptional(value); }
     public string CompanyName { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string? ContactName { get; set => field = TrimOptional(value); }
     public string? Email { get; set => field = TrimOptional(value); }

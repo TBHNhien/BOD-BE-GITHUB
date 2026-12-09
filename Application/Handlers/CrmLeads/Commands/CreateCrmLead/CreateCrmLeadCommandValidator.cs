@@ -22,6 +22,7 @@ public class CreateCrmLeadCommandValidator : AbstractValidator<CreateCrmLeadComm
                        !(CrmLeadNeedTypeExtensions.Normalize(x.NeedDescription) == nameof(CrmLeadNeedType.DIGITAL_TRANSFORMATION)
                          && x.ProvinceId.HasValue));
 
+        RuleFor(x => x.Name).MaximumLength(250);
         RuleFor(x => x.CompanyName).MaximumLength(200);
         RuleFor(x => x.ContactName).MaximumLength(200);
         RuleFor(x => x.Email).MaximumLength(254).EmailAddress().When(x => !string.IsNullOrEmpty(x.Email));

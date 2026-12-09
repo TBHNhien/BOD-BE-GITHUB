@@ -60,9 +60,11 @@ public class ConvertCrmLeadCommandHandler(
         }
 
         var needLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(lead.NeedDescription);
-        var defaultOptyName = string.IsNullOrWhiteSpace(needLabel)
-            ? lead.CompanyName
-            : $"{lead.CompanyName} - {needLabel}";
+        var defaultOptyName = !string.IsNullOrWhiteSpace(lead.Name)
+            ? lead.Name
+            : (string.IsNullOrWhiteSpace(needLabel)
+                ? lead.CompanyName
+                : $"{lead.CompanyName} - {needLabel}");
         var opportunityName = string.IsNullOrWhiteSpace(request.OpportunityName)
             ? defaultOptyName
             : request.OpportunityName;

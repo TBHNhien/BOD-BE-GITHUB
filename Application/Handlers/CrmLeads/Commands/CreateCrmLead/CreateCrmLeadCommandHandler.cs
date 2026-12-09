@@ -167,6 +167,7 @@ public class CreateCrmLeadCommandHandler(
             var lead = new CrmLead
             {
                 Code = leadCode,
+                Name = request.Name,
                 CompanyName = companyName,
                 ContactName = request.ContactName ?? existingPartner?.ContactName,
                 Email = request.Email ?? existingPartner?.Email,
@@ -189,6 +190,7 @@ public class CreateCrmLeadCommandHandler(
                 {
                     Id = lead.Id,
                     Code = lead.Code,
+                    Name = lead.Name,
                     PartnerId = partnerId,
                     PartnerCode = partnerCode,
                     PartnerName = partnerName,

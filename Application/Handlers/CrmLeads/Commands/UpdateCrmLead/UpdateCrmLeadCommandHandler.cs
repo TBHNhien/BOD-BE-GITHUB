@@ -70,6 +70,7 @@ public class UpdateCrmLeadCommandHandler(
 
         return await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
+            lead.Name = request.Name;
             lead.CompanyName = resolvedCompanyName;
             lead.ContactName = request.ContactName ?? partner?.ContactName;
             lead.Email = request.Email ?? partner?.Email;
