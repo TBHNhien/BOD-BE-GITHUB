@@ -1550,42 +1550,6 @@
   <data name="Validation_InvalidCurrencyCode" xml:space="preserve">
     <value>Currency code must be 3 uppercase letters (e.g., USD, VND).</value>
   </data>
-  <data name="Validation_InvalidProductAiModelStatus" xml:space="preserve">
-    <value>Invalid AI model status (allowed: ACTIVE, INACTIVE, DEPRECATED).</value>
-  </data>
-  <data name="ProductAiModel_NotFound" xml:space="preserve">
-    <value>Product AI model not found.</value>
-  </data>
-  <data name="ProductAiModel_AlreadyExists" xml:space="preserve">
-    <value>This AI model already exists in the product.</value>
-  </data>
-  <data name="ProductAiModel_ExternalKeyAlreadyExists" xml:space="preserve">
-    <value>The external key is already in use by another AI model.</value>
-  </data>
-  <data name="ProductAiModel_CreatedSuccessfully" xml:space="preserve">
-    <value>Product AI model created successfully.</value>
-  </data>
-  <data name="ProductAiModel_UpdatedSuccessfully" xml:space="preserve">
-    <value>Product AI model updated successfully.</value>
-  </data>
-  <data name="ProductAiModel_DeletedSuccessfully" xml:space="preserve">
-    <value>Product AI model deleted successfully.</value>
-  </data>
-  <data name="ProductAiUsage_NotFound" xml:space="preserve">
-    <value>Product AI usage record not found.</value>
-  </data>
-  <data name="ProductAiUsage_AlreadyExists" xml:space="preserve">
-    <value>A usage record for this task on the selected date already exists.</value>
-  </data>
-  <data name="ProductAiUsage_CreatedSuccessfully" xml:space="preserve">
-    <value>Product AI usage record created successfully.</value>
-  </data>
-  <data name="ProductAiUsage_UpdatedSuccessfully" xml:space="preserve">
-    <value>Product AI usage record updated successfully.</value>
-  </data>
-  <data name="ProductAiUsage_DeletedSuccessfully" xml:space="preserve">
-    <value>Product AI usage record deleted successfully.</value>
-  </data>
   <data name="Project_CustomerRequired" xml:space="preserve">
     <value>Select a primary customer for the project.</value>
   </data>
@@ -2503,4 +2467,10 @@
   <data name="Validation_ProjectSingleIndustry" xml:space="preserve"><value>A project can be assigned to at most one industry.</value></data>
   <data name="Crm_CompanyNameRequired" xml:space="preserve"><value>Company name is required when no existing customer is selected.</value></data>
   <data name="Crm_InvalidNeedDescription" xml:space="preserve"><value>Need description must be one of PROJECT, SAAS, DIGITAL_TRANSFORMATION, OTHER, or empty.</value></data>
+  <data name="Crm_SaasProductRequiredOnCloseWon" xml:space="preserve"><value>A SaaS product (productId) or existing subscription (saasSubscriptionId) is required when closing a SaaS opportunity as won.</value></data>
+  <data name="Crm_SaasSubscriptionNotFound" xml:space="preserve"><value>The selected SaaS subscription was not found.</value></data>
+  <data name="Crm_SaasSubscriptionAlreadyLinked" xml:space="preserve"><value>This SaaS subscription is already linked to another opportunity.</value></data>
+  <data name="Crm_SaasCategoryProductMismatch" xml:space="preserve"><value>The selected SaaS category does not belong to the selected product.</value></data>
+  <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>A SaaS opportunity cannot be linked to a project.</value></data>
+  <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>SaaS subscription end date must be on or after the start date.</value></data>
 </root>

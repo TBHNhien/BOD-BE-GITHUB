@@ -53,13 +53,15 @@ public class CrmQueryService(
                 x.Stage,
                 x.ExpectedValue,
                 x.Probability,
-                HasActiveProject = x.ProjectId != null && x.Project != null && x.Project.DeletedAt == null
+                HasActiveProject = x.ProjectId != null && x.Project != null && x.Project.DeletedAt == null,
+                HasActiveSaasSubscription = x.SaasSubscriptionId != null && x.SaasSubscription != null && x.SaasSubscription.DeletedAt == null
             })
             .ToListAsync(cancellationToken);
 
         var totalOpportunityCount = opportunities.Count;
         var wonOpportunities = opportunities.Where(o => o.Stage == CrmPipelineStage.CLOSED_WON).ToList();
         var wonProjectCount = wonOpportunities.Count(o => o.HasActiveProject);
+        var wonSaasCount = wonOpportunities.Count(o => o.HasActiveSaasSubscription);
         var lostCount = opportunities.Count(o => o.Stage == CrmPipelineStage.CLOSED_LOST);
         var openOpportunities = opportunities.Where(o => o.Stage.IsOpen()).ToList();
         var opportunityCount = totalOpportunityCount;
@@ -118,6 +120,7 @@ public class CrmQueryService(
             OpportunityCount = opportunityCount,
             WonOpportunityCount = wonOpportunities.Count,
             WonProjectCount = wonProjectCount,
+            WonSaasCount = wonSaasCount,
             LostOpportunityCount = lostCount,
             CustomerCount = customerCount,
             NewCustomerCount = newCustomerCount,
@@ -616,12 +619,16 @@ public class CrmQueryService(
                 Probability = o.Probability,
                 ExpectedCloseDate = o.ExpectedCloseDate,
                 ClosedAt = o.ClosedAt,
-                ProjectId = o.ProjectId
+                ProjectId = o.ProjectId,
+                SaasSubscriptionId = o.SaasSubscriptionId,
+                NeedDescription = o.NeedDescription ?? (o.Lead != null && o.Lead.NeedDescription != "" ? o.Lead.NeedDescription : null)
             })
             .ToListAsync(cancellationToken);
 
         foreach (var opty in opportunities)
         {
+            opty.NeedDescription = CrmLeadNeedTypeExtensions.Normalize(opty.NeedDescription);
+            opty.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(opty.NeedDescription);
             if (Enum.TryParse<CrmPipelineStage>(opty.Stage, out var parsed))
                 opty.StageLabel = parsed.GetDisplayLabel();
         }

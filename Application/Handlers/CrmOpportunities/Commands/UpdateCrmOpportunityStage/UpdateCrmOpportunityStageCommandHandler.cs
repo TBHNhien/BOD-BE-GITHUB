@@ -37,6 +37,15 @@ public class UpdateCrmOpportunityStageCommandHandler(
                 ProjectDescription = request.ProjectDescription,
                 ProjectStartDate = request.ProjectStartDate,
                 ManagerUserId = request.ManagerUserId,
+                ProvinceId = request.ProvinceId,
+                SaasSubscriptionId = request.SaasSubscriptionId,
+                ProductId = request.ProductId,
+                SaasCategoryId = request.SaasCategoryId,
+                BillingCycle = request.BillingCycle,
+                Mrr = request.Mrr,
+                SaasStartDate = request.SaasStartDate,
+                SaasEndDate = request.SaasEndDate,
+                SaasStatus = request.SaasStatus,
                 CustomerName = request.CustomerName,
                 TaxCode = request.TaxCode,
                 Notes = request.Notes
@@ -63,11 +72,21 @@ public class UpdateCrmOpportunityStageCommandHandler(
                 PartnerId = won.PartnerId,
                 PartnerCode = won.PartnerCode,
                 PartnerName = won.PartnerName,
+                PartnerStatus = won.PartnerStatus,
                 PartnerCreated = won.PartnerCreated,
+                PartnerActivated = won.PartnerActivated,
                 ProjectId = won.ProjectId,
                 ProjectCode = won.ProjectCode,
                 ProjectName = won.ProjectName,
-                ProjectCreated = won.ProjectCreated
+                ProjectCreated = won.ProjectCreated,
+                NeedDescription = won.NeedDescription,
+                NeedDescriptionLabel = won.NeedDescriptionLabel,
+                SaasSubscriptionId = won.SaasSubscriptionId,
+                SaasProductId = won.SaasProductId,
+                SaasProductName = won.SaasProductName,
+                SaasCategoryId = won.SaasCategoryId,
+                SaasCategoryName = won.SaasCategoryName,
+                SaasSubscriptionCreated = won.SaasSubscriptionCreated
             }, wonResponse.Message);
         }
 

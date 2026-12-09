@@ -530,6 +530,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(250)")
                         .HasColumnName("name");
 
+                    b.Property<string>("NeedDescription")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("need_description");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)")
@@ -557,6 +562,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("project_id");
 
+                    b.Property<long?>("SaasSubscriptionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("saas_subscription_id");
+
                     b.Property<string>("Stage")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -579,6 +588,9 @@ namespace Infrastructure.Migrations
                     b.HasIndex("LeadId")
                         .HasDatabaseName("ix_crm_opportunities_lead_id");
 
+                    b.HasIndex("NeedDescription")
+                        .HasDatabaseName("ix_crm_opportunities_need_description");
+
                     b.HasIndex("OpportunityType")
                         .HasDatabaseName("ix_crm_opportunities_opportunity_type");
 
@@ -592,6 +604,11 @@ namespace Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_crm_opportunities_project_id")
                         .HasFilter("project_id IS NOT NULL AND deleted_at IS NULL");
+
+                    b.HasIndex("SaasSubscriptionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_crm_opportunities_saas_subscription_id")
+                        .HasFilter("saas_subscription_id IS NOT NULL AND deleted_at IS NULL");
 
                     b.HasIndex("Stage")
                         .HasDatabaseName("ix_crm_opportunities_stage");
@@ -5211,6 +5228,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_crm_opportunities_projects_project_id");
 
+                    b.HasOne("Domain.Entities.Business.SaasSubscription", "SaasSubscription")
+                        .WithMany()
+                        .HasForeignKey("SaasSubscriptionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_crm_opportunities_saas_subscriptions_saas_subscription_id");
+
                     b.Navigation("Lead");
 
                     b.Navigation("OwnerUser");
@@ -5218,6 +5241,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("Partner");
 
                     b.Navigation("Project");
+
+                    b.Navigation("SaasSubscription");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.CrmOpportunityStageHistory", b =>

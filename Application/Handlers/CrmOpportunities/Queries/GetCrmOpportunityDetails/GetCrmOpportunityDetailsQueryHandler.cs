@@ -31,6 +31,12 @@ public class GetCrmOpportunityDetailsQueryHandler(
                 ProjectId = x.ProjectId,
                 ProjectCode = x.Project != null ? x.Project.Code : null,
                 ProjectName = x.Project != null ? x.Project.Name : null,
+                SaasSubscriptionId = x.SaasSubscriptionId,
+                SaasProductId = x.SaasSubscription != null ? x.SaasSubscription.ProductId : null,
+                SaasProductName = x.SaasSubscription != null ? x.SaasSubscription.ProductName : null,
+                SaasCategoryId = x.SaasSubscription != null ? x.SaasSubscription.SaasCategoryId : null,
+                SaasCategoryName = x.SaasSubscription != null && x.SaasSubscription.SaasCategory != null ? x.SaasSubscription.SaasCategory.Name : null,
+                NeedDescription = x.NeedDescription ?? (x.Lead != null && x.Lead.NeedDescription != "" ? x.Lead.NeedDescription : null),
                 OpportunityType = x.OpportunityType.ToString(),
                 Stage = x.Stage.ToString(),
                 ExpectedValue = x.ExpectedValue,
@@ -55,6 +61,9 @@ public class GetCrmOpportunityDetailsQueryHandler(
 
         if (detail == null)
             return AppResponse<CrmOpportunityDetailResponse>.Fail("Không tìm thấy Opportunity.", statusCode: HttpStatusCode.NotFound);
+
+        detail.NeedDescription = CrmLeadNeedTypeExtensions.Normalize(detail.NeedDescription);
+        detail.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(detail.NeedDescription);
 
         if (Enum.TryParse<CrmPipelineStage>(detail.Stage, out var parsed))
         {

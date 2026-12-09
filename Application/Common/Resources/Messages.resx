@@ -1550,42 +1550,6 @@
   <data name="Validation_InvalidCurrencyCode" xml:space="preserve">
     <value>Mã tiền tệ phải gồm 3 chữ cái in hoa (ví dụ: USD, VND).</value>
   </data>
-  <data name="Validation_InvalidProductAiModelStatus" xml:space="preserve">
-    <value>Trạng thái AI không hợp lệ (chỉ chấp nhận ACTIVE, INACTIVE, DEPRECATED).</value>
-  </data>
-  <data name="ProductAiModel_NotFound" xml:space="preserve">
-    <value>Không tìm thấy cấu hình AI của sản phẩm.</value>
-  </data>
-  <data name="ProductAiModel_AlreadyExists" xml:space="preserve">
-    <value>Model AI này đã tồn tại trong sản phẩm.</value>
-  </data>
-  <data name="ProductAiModel_ExternalKeyAlreadyExists" xml:space="preserve">
-    <value>Mã liên kết ngoài (External Key) đã được sử dụng cho một AI khác.</value>
-  </data>
-  <data name="ProductAiModel_CreatedSuccessfully" xml:space="preserve">
-    <value>Thêm cấu hình AI cho sản phẩm thành công.</value>
-  </data>
-  <data name="ProductAiModel_UpdatedSuccessfully" xml:space="preserve">
-    <value>Cập nhật cấu hình AI thành công.</value>
-  </data>
-  <data name="ProductAiModel_DeletedSuccessfully" xml:space="preserve">
-    <value>Xóa cấu hình AI thành công.</value>
-  </data>
-  <data name="ProductAiUsage_NotFound" xml:space="preserve">
-    <value>Không tìm thấy dữ liệu tiêu thụ AI.</value>
-  </data>
-  <data name="ProductAiUsage_AlreadyExists" xml:space="preserve">
-    <value>Dữ liệu tiêu thụ cho tác vụ này trong ngày đã tồn tại.</value>
-  </data>
-  <data name="ProductAiUsage_CreatedSuccessfully" xml:space="preserve">
-    <value>Thêm dữ liệu tiêu thụ AI thành công.</value>
-  </data>
-  <data name="ProductAiUsage_UpdatedSuccessfully" xml:space="preserve">
-    <value>Cập nhật dữ liệu tiêu thụ AI thành công.</value>
-  </data>
-  <data name="ProductAiUsage_DeletedSuccessfully" xml:space="preserve">
-    <value>Xóa dữ liệu tiêu thụ AI thành công.</value>
-  </data>
   <data name="Project_CustomerRequired" xml:space="preserve">
     <value>Cần chọn khách hàng chính cho dự án.</value>
   </data>
@@ -2503,4 +2467,10 @@
   <data name="Validation_ProjectSingleIndustry" xml:space="preserve"><value>Mỗi dự án chỉ được gắn tối đa một lĩnh vực.</value></data>
   <data name="Crm_CompanyNameRequired" xml:space="preserve"><value>Vui lòng nhập tên doanh nghiệp/khách hàng khi không chọn khách hàng có sẵn.</value></data>
   <data name="Crm_InvalidNeedDescription" xml:space="preserve"><value>Nhu cầu (needDescription) chỉ chấp nhận: PROJECT, SAAS, DIGITAL_TRANSFORMATION, OTHER hoặc để trống.</value></data>
+  <data name="Crm_SaasProductRequiredOnCloseWon" xml:space="preserve"><value>Vui lòng chọn sản phẩm SaaS (productId) hoặc thuê bao SaaS có sẵn (saasSubscriptionId) khi chốt thắng cơ hội SaaS.</value></data>
+  <data name="Crm_SaasSubscriptionNotFound" xml:space="preserve"><value>Không tìm thấy thuê bao SaaS được chọn.</value></data>
+  <data name="Crm_SaasSubscriptionAlreadyLinked" xml:space="preserve"><value>Thuê bao SaaS này đã được gắn với một Opportunity khác.</value></data>
+  <data name="Crm_SaasCategoryProductMismatch" xml:space="preserve"><value>Gói dịch vụ SaaS (saasCategoryId) không thuộc sản phẩm SaaS đã chọn.</value></data>
+  <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>Cơ hội nhu cầu SaaS không thể liên kết với Dự án (projectId).</value></data>
+  <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>Ngày kết thúc thuê bao SaaS (saasEndDate) phải lớn hơn hoặc bằng ngày bắt đầu.</value></data>
 </root>

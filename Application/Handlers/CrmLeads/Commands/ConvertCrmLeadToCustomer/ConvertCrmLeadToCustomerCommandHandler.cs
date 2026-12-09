@@ -139,8 +139,12 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                 partnerRepository.Update(partner);
             }
 
+            var needLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(lead.NeedDescription);
+            var defaultOpportunityName = string.IsNullOrWhiteSpace(needLabel)
+                ? lead.CompanyName
+                : $"{lead.CompanyName} - {needLabel}";
             var opportunityName = string.IsNullOrWhiteSpace(request.OpportunityName)
-                ? $"{lead.CompanyName} - {lead.NeedDescription}"
+                ? defaultOpportunityName
                 : request.OpportunityName.Trim();
             if (opportunityName.Length > 250)
                 opportunityName = opportunityName[..250];
@@ -165,6 +169,7 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                 LeadId = lead.Id,
                 PartnerId = partner.Id,
                 ProjectId = request.ProjectId,
+                NeedDescription = CrmLeadNeedTypeExtensions.Normalize(lead.NeedDescription),
                 OpportunityType = request.OpportunityType,
                 Stage = CrmPipelineStage.CLOSED_WON,
                 ExpectedValue = request.FinalValue,

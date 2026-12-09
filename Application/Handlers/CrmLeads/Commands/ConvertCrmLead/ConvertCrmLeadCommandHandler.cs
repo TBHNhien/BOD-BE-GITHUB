@@ -71,21 +71,11 @@ public class ConvertCrmLeadCommandHandler(
 
         var initialStage = CrmPipelineStage.DISCOVERY;
         var probability = request.Probability ?? initialStage.GetDefaultProbability();
-        var today = DateOnly.FromDateTime(dateTimeService.UtcNow);
 
         return await unitOfWork.ExecuteWithCodeRetryAsync<CrmOpportunity, AppResponse<ConvertCrmLeadResultDto>>(async ct =>
         {
-            var partnerActivated = false;
-            if (string.Equals(partner.Status, "DRAFT", StringComparison.OrdinalIgnoreCase))
-            {
-                partner.Status = "ACTIVE";
-                partner.IsCustomer = true;
-                partner.OnboardedDate ??= today;
-                partner.OwnerUserId ??= ownerUserId;
-                partner.IndustryId ??= lead.IndustryId;
-                partnerRepository.Update(partner);
-                partnerActivated = true;
-            }
+            // Keep DRAFT customer in DRAFT until the opportunity is closed as won.
+            const bool partnerActivated = false;
 
             var optyCode = await EntityCodeGenerator.GenerateAsync(
                 "OP-" + lead.CompanyName,
@@ -106,6 +96,7 @@ public class ConvertCrmLeadCommandHandler(
                 Name = opportunityName,
                 LeadId = lead.Id,
                 PartnerId = partner.Id,
+                NeedDescription = CrmLeadNeedTypeExtensions.Normalize(lead.NeedDescription),
                 OpportunityType = request.OpportunityType,
                 Stage = initialStage,
                 ExpectedValue = request.ExpectedValue,

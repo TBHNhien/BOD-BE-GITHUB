@@ -85,7 +85,7 @@ public class CrmOpportunityEndpoint : IEndpoint
         group.MapPost("/{id}/close-won", CloseWonAsync)
             .RequireAuthorization(Permissions.CrmOpportunity.Close)
             .WithName("CrmOpportunity.CloseWon")
-            .WithSummary("Close an open opportunity as won, activate customer on partners, and optionally link a project")
+            .WithSummary("Close an open opportunity as won and fulfill by need type (Project, Digital Transformation, or SaaS)")
             .Accepts<CloseWonCrmOpportunityCommand>("application/json")
             .Produces<AppResponse<CloseWonCrmOpportunityResultDto>>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
@@ -138,6 +138,7 @@ public class CrmOpportunityEndpoint : IEndpoint
         [FromQuery] string? q = null,
         [FromQuery] CrmPipelineStage? stage = null,
         [FromQuery] CrmOpportunityType? opportunityType = null,
+        [FromQuery] string? needDescription = null,
         [FromQuery] ulong? ownerUserId = null,
         [FromQuery] ulong? partnerId = null,
         [FromQuery] ulong? leadId = null,
@@ -151,6 +152,7 @@ public class CrmOpportunityEndpoint : IEndpoint
             Q = q,
             Stage = stage,
             OpportunityType = opportunityType,
+            NeedDescription = needDescription,
             OwnerUserId = ownerUserId,
             PartnerId = partnerId,
             LeadId = leadId,

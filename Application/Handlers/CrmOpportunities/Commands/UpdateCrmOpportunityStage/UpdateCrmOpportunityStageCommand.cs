@@ -18,6 +18,15 @@ public class UpdateCrmOpportunityStageCommand : IRequest<AppResponse<UpdateCrmOp
     public string? ProjectDescription { get; set => field = TrimOptional(value); }
     public DateOnly? ProjectStartDate { get; set; }
     public ulong? ManagerUserId { get; set; }
+    public ulong? ProvinceId { get; set; }
+    public ulong? SaasSubscriptionId { get; set; }
+    public ulong? ProductId { get; set; }
+    public ulong? SaasCategoryId { get; set; }
+    public SaasBillingCycle? BillingCycle { get; set; }
+    public decimal? Mrr { get; set; }
+    public DateOnly? SaasStartDate { get; set; }
+    public DateOnly? SaasEndDate { get; set; }
+    public SaasSubscriptionStatus? SaasStatus { get; set; }
     public string? CustomerName { get; set => field = TrimOptional(value); }
     public string? TaxCode { get; set => field = TrimOptional(value); }
     public string? LostReason { get; set => field = TrimOptional(value); }
