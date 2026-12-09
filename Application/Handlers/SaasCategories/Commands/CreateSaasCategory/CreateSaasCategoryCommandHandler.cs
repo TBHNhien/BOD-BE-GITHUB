@@ -10,7 +10,10 @@ using MediatR;
 
 namespace Application.Handlers.SaasCategories.Commands.CreateSaasCategory;
 
-public class CreateSaasCategoryCommandHandler(ISaasCategoryRepository repository, IUnitOfWork unitOfWork)
+public class CreateSaasCategoryCommandHandler(
+    ISaasCategoryRepository repository,
+    IProductRepository productRepository,
+    IUnitOfWork unitOfWork)
     : IRequestHandler<CreateSaasCategoryCommand, AppResponse<SaasCategoryResponse>>
 {
     public async Task<AppResponse<SaasCategoryResponse>> Handle(
@@ -21,16 +24,16 @@ public class CreateSaasCategoryCommandHandler(ISaasCategoryRepository repository
         var writeResult = await unitOfWork.ExecuteWithCodeRetryAsync<SaasCategory, AppResponse>(async ct =>
         {
             createdId = null;
+
+            if (!await productRepository.AnyAsync(p => p.Id == request.ProductId, ct))
+                return AppResponse.Fail(MessageConstants.Product.NotFound);
+
             var code = await EntityCodeGenerator.GenerateAsync(request.Name, "SAAS", repository.CodeExistsAsync, ct);
             if (code == null)
                 return AppResponse.Fail(MessageConstants.Http.DuplicateData, statusCode: HttpStatusCode.Conflict);
 
             var category = new SaasCategory { Code = code };
             request.ApplyTo(category);
-
-            var productLinks = request.BuildMergedProductLinks();
-            if (productLinks.Length > 0 && !await repository.SyncProductLinksAsync(category, productLinks, ct))
-                return AppResponse.Fail(MessageConstants.Product.NotFound);
 
             repository.Add(category);
             await repository.SaveChangesAsync(ct);

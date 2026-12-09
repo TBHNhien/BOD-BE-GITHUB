@@ -5,6 +5,7 @@ namespace Domain.Entities.Business;
 
 public class SaasCategory : DeletionAuditedEntity
 {
+    public ulong ProductId { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
@@ -14,6 +15,6 @@ public class SaasCategory : DeletionAuditedEntity
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
 
-    public IList<SaasCategoryProduct> CategoryProducts { get; set; } = [];
+    public Product Product { get; set; } = null!;
     public IList<SaasSubscription> Subscriptions { get; set; } = [];
 }

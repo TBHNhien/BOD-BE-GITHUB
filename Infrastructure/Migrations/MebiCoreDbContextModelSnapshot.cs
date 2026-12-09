@@ -3554,6 +3554,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("numeric(19,2)")
                         .HasColumnName("price");
 
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer")
                         .HasColumnName("sort_order");
@@ -3561,9 +3565,15 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_saas_categories");
 
+                    b.HasAlternateKey("Id", "ProductId")
+                        .HasName("ak_saas_categories_id_product_id");
+
                     b.HasIndex("Code")
                         .IsUnique()
                         .HasDatabaseName("ix_saas_categories_code");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_saas_categories_product_id");
 
                     b.ToTable("saas_categories", null, t =>
                         {
@@ -3574,39 +3584,6 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_saas_categories_price", "price >= 0 AND price <> 'NaN'::numeric");
 
                             t.HasCheckConstraint("ck_saas_categories_sort_order", "sort_order >= 0");
-                        });
-                });
-
-            modelBuilder.Entity("Domain.Entities.Business.SaasCategoryProduct", b =>
-                {
-                    b.Property<long>("SaasCategoryId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("saas_category_id");
-
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("product_id");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at")
-                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
-
-                    b.Property<decimal?>("RevenueSharePercent")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("numeric(5,2)")
-                        .HasColumnName("revenue_share_percent");
-
-                    b.HasKey("SaasCategoryId", "ProductId")
-                        .HasName("pk_saas_category_products");
-
-                    b.HasIndex("ProductId")
-                        .HasDatabaseName("ix_saas_category_products_product_id");
-
-                    b.ToTable("saas_category_products", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_saas_category_products_revenue_share_percent", "revenue_share_percent > 0 AND revenue_share_percent <= 100 AND revenue_share_percent <> 'NaN'::numeric");
                         });
                 });
 
@@ -3727,6 +3704,9 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_saas_subscriptions_status");
+
+                    b.HasIndex("SaasCategoryId", "ProductId")
+                        .HasDatabaseName("ix_saas_subscriptions_saas_category_id_product_id");
 
                     b.ToTable("saas_subscriptions", null, t =>
                         {
@@ -5771,25 +5751,16 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Business.SaasCategoryProduct", b =>
+            modelBuilder.Entity("Domain.Entities.Business.SaasCategory", b =>
                 {
                     b.HasOne("Domain.Entities.Business.Product", "Product")
-                        .WithMany("SaasCategoryProducts")
+                        .WithMany("SaasCategories")
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_saas_category_products_products_product_id");
-
-                    b.HasOne("Domain.Entities.Business.SaasCategory", "SaasCategory")
-                        .WithMany("CategoryProducts")
-                        .HasForeignKey("SaasCategoryId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_saas_category_products_saas_categories_saas_category_id");
+                        .HasConstraintName("fk_saas_categories_products_product_id");
 
                     b.Navigation("Product");
-
-                    b.Navigation("SaasCategory");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.SaasSubscription", b =>
@@ -5808,9 +5779,10 @@ namespace Infrastructure.Migrations
 
                     b.HasOne("Domain.Entities.Business.SaasCategory", "SaasCategory")
                         .WithMany("Subscriptions")
-                        .HasForeignKey("SaasCategoryId")
+                        .HasForeignKey("SaasCategoryId", "ProductId")
+                        .HasPrincipalKey("Id", "ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_saas_subscriptions_saas_categories_saas_category_id");
+                        .HasConstraintName("fk_saas_subscriptions_saas_categories_saas_category_id_product");
 
                     b.Navigation("Partner");
 
@@ -6224,7 +6196,7 @@ namespace Infrastructure.Migrations
 
                     b.Navigation("ProjectProducts");
 
-                    b.Navigation("SaasCategoryProducts");
+                    b.Navigation("SaasCategories");
 
                     b.Navigation("SaasSubscriptions");
                 });
@@ -6275,8 +6247,6 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.SaasCategory", b =>
                 {
-                    b.Navigation("CategoryProducts");
-
                     b.Navigation("Subscriptions");
                 });
 
