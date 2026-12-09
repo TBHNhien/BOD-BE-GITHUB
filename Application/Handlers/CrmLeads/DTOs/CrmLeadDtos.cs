@@ -12,6 +12,7 @@ public class CrmLeadListItemResponse
     public string? Phone { get; set; }
     public string Source { get; set; } = string.Empty;
     public string NeedDescription { get; set; } = string.Empty;
+    public string? NeedDescriptionLabel { get; set; }
     public ulong? IndustryId { get; set; }
     public string? IndustryName { get; set; }
     public string Priority { get; set; } = string.Empty;
@@ -21,6 +22,7 @@ public class CrmLeadListItemResponse
     public ulong? PartnerId { get; set; }
     public string? PartnerCode { get; set; }
     public string? PartnerName { get; set; }
+    public string? PartnerStatus { get; set; }
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 }
@@ -46,6 +48,11 @@ public class CrmLeadCreatedResponse
 {
     public ulong Id { get; set; }
     public string Code { get; set; } = string.Empty;
+    public ulong? PartnerId { get; set; }
+    public string? PartnerCode { get; set; }
+    public string? PartnerName { get; set; }
+    public string? PartnerStatus { get; set; }
+    public bool PartnerCreated { get; set; }
 }
 
 public class ConvertCrmLeadResultDto
@@ -57,6 +64,11 @@ public class ConvertCrmLeadResultDto
     public string OpportunityName { get; set; } = string.Empty;
     public string Stage { get; set; } = nameof(CrmPipelineStage.DISCOVERY);
     public string WorkflowStep { get; set; } = nameof(CrmWorkflowStep.QUALIFY);
+    public ulong? PartnerId { get; set; }
+    public string? PartnerCode { get; set; }
+    public string? PartnerName { get; set; }
+    public string? PartnerStatus { get; set; }
+    public bool PartnerActivated { get; set; }
 }
 
 public class ConvertCrmLeadToCustomerResultDto

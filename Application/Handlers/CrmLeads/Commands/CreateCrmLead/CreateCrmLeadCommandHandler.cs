@@ -8,6 +8,7 @@ using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
 using Domain.Entities.Business;
+using Domain.Entities.System;
 using Domain.Enums;
 using MediatR;
 
@@ -17,6 +18,7 @@ public class CreateCrmLeadCommandHandler(
     ICrmLeadRepository leadRepository,
     IIndustryRepository industryRepository,
     IPartnerRepository partnerRepository,
+    IVietnamProvinceRepository provinceRepository,
     IUserRepository userRepository,
     ICurrentUserService currentUserService,
     IUnitOfWork unitOfWork
@@ -26,26 +28,42 @@ public class CreateCrmLeadCommandHandler(
         CreateCrmLeadCommand request,
         CancellationToken cancellationToken)
     {
-        if (!request.PartnerId.HasValue || request.PartnerId.Value == 0)
+        var normalizedNeed = CrmLeadNeedTypeExtensions.Normalize(request.NeedDescription);
+        var isDigitalTransformationLead = normalizedNeed == nameof(CrmLeadNeedType.DIGITAL_TRANSFORMATION);
+
+        Partner? existingPartner = null;
+        if (request.PartnerId.HasValue)
         {
-            return AppResponse<CrmLeadCreatedResponse>.Fail(
-                MessageConstants.Crm.CustomerRequired,
-                statusCode: HttpStatusCode.BadRequest);
+            existingPartner = await partnerRepository.FirstOrDefaultAsync(
+                predicate: p => p.Id == request.PartnerId.Value && p.IsCustomer,
+                asNoTracking: true,
+                cancellationToken: cancellationToken);
+
+            if (existingPartner == null)
+            {
+                return AppResponse<CrmLeadCreatedResponse>.Fail(
+                    MessageConstants.Crm.CustomerInvalid,
+                    statusCode: HttpStatusCode.BadRequest);
+            }
         }
 
-        var partner = await partnerRepository.FirstOrDefaultAsync(
-            predicate: p => p.Id == request.PartnerId.Value && p.IsCustomer,
-            asNoTracking: true,
-            cancellationToken: cancellationToken);
-
-        if (partner == null)
+        VietnamProvince? province = null;
+        if (!request.PartnerId.HasValue && request.ProvinceId.HasValue)
         {
-            return AppResponse<CrmLeadCreatedResponse>.Fail(
-                MessageConstants.Crm.CustomerInvalid,
-                statusCode: HttpStatusCode.BadRequest);
+            province = await provinceRepository.FirstOrDefaultAsync(
+                predicate: x => x.Id == request.ProvinceId.Value,
+                asNoTracking: true,
+                cancellationToken: cancellationToken);
+
+            if (province == null)
+            {
+                return AppResponse<CrmLeadCreatedResponse>.Fail(
+                    MessageConstants.Partner.ProvinceNotFound,
+                    statusCode: HttpStatusCode.BadRequest);
+            }
         }
 
-        var industryId = request.IndustryId ?? partner.IndustryId;
+        var industryId = request.IndustryId ?? existingPartner?.IndustryId;
         if (request.IndustryId.HasValue &&
             !await industryRepository.AnyAsync(i => i.Id == request.IndustryId.Value, cancellationToken))
         {
@@ -54,7 +72,7 @@ public class CreateCrmLeadCommandHandler(
                 statusCode: HttpStatusCode.BadRequest);
         }
 
-        var ownerUserId = request.OwnerUserId ?? partner.OwnerUserId ?? currentUserService.UserId;
+        var ownerUserId = request.OwnerUserId ?? existingPartner?.OwnerUserId ?? currentUserService.UserId;
         if (ownerUserId.HasValue &&
             !await userRepository.AnyAsync(u => u.Id == ownerUserId.Value, cancellationToken))
         {
@@ -63,19 +81,83 @@ public class CreateCrmLeadCommandHandler(
                 statusCode: HttpStatusCode.BadRequest);
         }
 
-        var companyName = string.IsNullOrWhiteSpace(request.CompanyName)
-            ? partner.Name
-            : request.CompanyName;
+        var createDtPartner = existingPartner == null && isDigitalTransformationLead && province != null;
+        var companyName = existingPartner != null
+            ? (string.IsNullOrWhiteSpace(request.CompanyName) ? existingPartner.Name : request.CompanyName)
+            : (createDtPartner ? province!.Name : request.CompanyName);
+
+        if (string.IsNullOrWhiteSpace(companyName))
+        {
+            return AppResponse<CrmLeadCreatedResponse>.Fail(
+                MessageConstants.Crm.CompanyNameRequired,
+                statusCode: HttpStatusCode.BadRequest);
+        }
 
         return await unitOfWork.ExecuteWithCodeRetryAsync<CrmLead, AppResponse<CrmLeadCreatedResponse>>(async ct =>
         {
-            var code = await EntityCodeGenerator.GenerateAsync(
+            ulong partnerId;
+            string partnerCode;
+            string partnerName;
+            string partnerStatus;
+            var partnerCreated = false;
+
+            if (existingPartner != null)
+            {
+                partnerId = existingPartner.Id;
+                partnerCode = existingPartner.Code;
+                partnerName = existingPartner.Name;
+                partnerStatus = existingPartner.Status;
+            }
+            else
+            {
+                var generatedPartnerCode = await EntityCodeGenerator.GenerateAsync(
+                    companyName,
+                    "CUST",
+                    partnerRepository.CodeExistsAsync,
+                    ct);
+
+                if (generatedPartnerCode == null)
+                {
+                    return AppResponse<CrmLeadCreatedResponse>.Fail(
+                        MessageConstants.Partner.AlreadyExists,
+                        statusCode: HttpStatusCode.Conflict);
+                }
+
+                var draftPartner = new Partner
+                {
+                    Code = generatedPartnerCode,
+                    Name = companyName,
+                    PartnerType = createDtPartner ? "GOVERNMENT" : "CUSTOMER",
+                    ContactName = request.ContactName,
+                    Email = request.Email,
+                    Phone = request.Phone,
+                    Notes = request.Notes,
+                    Status = "DRAFT",
+                    IsCustomer = true,
+                    IsDigitalTransformation = createDtPartner,
+                    ProvinceId = province?.Id,
+                    OnboardedDate = null,
+                    IndustryId = industryId,
+                    OwnerUserId = ownerUserId
+                };
+
+                partnerRepository.Add(draftPartner);
+                await partnerRepository.SaveChangesAsync(ct);
+
+                partnerId = draftPartner.Id;
+                partnerCode = draftPartner.Code;
+                partnerName = draftPartner.Name;
+                partnerStatus = draftPartner.Status;
+                partnerCreated = true;
+            }
+
+            var leadCode = await EntityCodeGenerator.GenerateAsync(
                 "LD-" + companyName,
                 "LEAD",
                 leadRepository.CodeExistsAsync,
                 ct);
 
-            if (code == null)
+            if (leadCode == null)
             {
                 return AppResponse<CrmLeadCreatedResponse>.Fail(
                     MessageConstants.Crm.LeadCodeConflict,
@@ -84,18 +166,18 @@ public class CreateCrmLeadCommandHandler(
 
             var lead = new CrmLead
             {
-                Code = code,
+                Code = leadCode,
                 CompanyName = companyName,
-                ContactName = request.ContactName ?? partner.ContactName,
-                Email = request.Email ?? partner.Email,
-                Phone = request.Phone ?? partner.Phone,
+                ContactName = request.ContactName ?? existingPartner?.ContactName,
+                Email = request.Email ?? existingPartner?.Email,
+                Phone = request.Phone ?? existingPartner?.Phone,
                 Source = request.Source,
-                NeedDescription = request.NeedDescription,
+                NeedDescription = normalizedNeed ?? string.Empty,
                 IndustryId = industryId,
                 Priority = request.Priority,
                 Status = CrmLeadStatus.NEW,
                 OwnerUserId = ownerUserId,
-                PartnerId = partner.Id,
+                PartnerId = partnerId,
                 Notes = request.Notes
             };
 
@@ -103,7 +185,16 @@ public class CreateCrmLeadCommandHandler(
             await leadRepository.SaveChangesAsync(ct);
 
             return AppResponse<CrmLeadCreatedResponse>.Success(
-                new CrmLeadCreatedResponse { Id = lead.Id, Code = lead.Code },
+                new CrmLeadCreatedResponse
+                {
+                    Id = lead.Id,
+                    Code = lead.Code,
+                    PartnerId = partnerId,
+                    PartnerCode = partnerCode,
+                    PartnerName = partnerName,
+                    PartnerStatus = partnerStatus,
+                    PartnerCreated = partnerCreated
+                },
                 MessageConstants.MessageResponse.Success);
         }, cancellationToken: cancellationToken);
     }

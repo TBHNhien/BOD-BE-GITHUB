@@ -45,7 +45,11 @@ public class ConvertCrmLeadCommandHandler(
         if (!partnerId.HasValue || partnerId.Value == 0)
             return AppResponse<ConvertCrmLeadResultDto>.Fail(MessageConstants.Crm.CustomerRequired, statusCode: HttpStatusCode.BadRequest);
 
-        if (!await partnerRepository.AnyAsync(p => p.Id == partnerId.Value && p.IsCustomer, cancellationToken))
+        var partner = await partnerRepository.FirstOrDefaultAsync(
+            predicate: p => p.Id == partnerId.Value && p.IsCustomer,
+            cancellationToken: cancellationToken);
+
+        if (partner == null)
             return AppResponse<ConvertCrmLeadResultDto>.Fail(MessageConstants.Crm.CustomerInvalid, statusCode: HttpStatusCode.BadRequest);
 
         var ownerUserId = request.OwnerUserId ?? lead.OwnerUserId ?? currentUserService.UserId;
@@ -55,17 +59,34 @@ public class ConvertCrmLeadCommandHandler(
             return AppResponse<ConvertCrmLeadResultDto>.Fail(MessageConstants.User.NotFound, statusCode: HttpStatusCode.BadRequest);
         }
 
+        var needLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(lead.NeedDescription);
+        var defaultOptyName = string.IsNullOrWhiteSpace(needLabel)
+            ? lead.CompanyName
+            : $"{lead.CompanyName} - {needLabel}";
         var opportunityName = string.IsNullOrWhiteSpace(request.OpportunityName)
-            ? $"{lead.CompanyName} - {lead.NeedDescription}"
+            ? defaultOptyName
             : request.OpportunityName;
         if (opportunityName.Length > 250)
             opportunityName = opportunityName[..250];
 
         var initialStage = CrmPipelineStage.DISCOVERY;
         var probability = request.Probability ?? initialStage.GetDefaultProbability();
+        var today = DateOnly.FromDateTime(dateTimeService.UtcNow);
 
         return await unitOfWork.ExecuteWithCodeRetryAsync<CrmOpportunity, AppResponse<ConvertCrmLeadResultDto>>(async ct =>
         {
+            var partnerActivated = false;
+            if (string.Equals(partner.Status, "DRAFT", StringComparison.OrdinalIgnoreCase))
+            {
+                partner.Status = "ACTIVE";
+                partner.IsCustomer = true;
+                partner.OnboardedDate ??= today;
+                partner.OwnerUserId ??= ownerUserId;
+                partner.IndustryId ??= lead.IndustryId;
+                partnerRepository.Update(partner);
+                partnerActivated = true;
+            }
+
             var optyCode = await EntityCodeGenerator.GenerateAsync(
                 "OP-" + lead.CompanyName,
                 "OPTY",
@@ -84,7 +105,7 @@ public class ConvertCrmLeadCommandHandler(
                 Code = optyCode,
                 Name = opportunityName,
                 LeadId = lead.Id,
-                PartnerId = partnerId,
+                PartnerId = partner.Id,
                 OpportunityType = request.OpportunityType,
                 Stage = initialStage,
                 ExpectedValue = request.ExpectedValue,
@@ -110,7 +131,7 @@ public class ConvertCrmLeadCommandHandler(
             });
 
             lead.Status = CrmLeadStatus.CONVERTED;
-            lead.PartnerId ??= partnerId;
+            lead.PartnerId = partner.Id;
             leadRepository.Update(lead);
 
             await opportunityRepository.SaveChangesAsync(ct);
@@ -123,8 +144,13 @@ public class ConvertCrmLeadCommandHandler(
                 OpportunityCode = opportunity.Code,
                 OpportunityName = opportunity.Name,
                 Stage = opportunity.Stage.ToString(),
-                WorkflowStep = opportunity.Stage.ToWorkflowStep().ToString()
-            }, "Chuyển đổi Lead sang Opportunity thành công.");
+                WorkflowStep = opportunity.Stage.ToWorkflowStep().ToString(),
+                PartnerId = partner.Id,
+                PartnerCode = partner.Code,
+                PartnerName = partner.Name,
+                PartnerStatus = partner.Status,
+                PartnerActivated = partnerActivated
+            }, MessageConstants.MessageResponse.Success);
         }, cancellationToken: cancellationToken);
     }
 }

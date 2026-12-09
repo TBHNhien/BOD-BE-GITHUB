@@ -13,7 +13,7 @@ public class UpdateCrmLeadCommand : IRequest<AppResponse>
     public string? Email { get; set => field = TrimOptional(value); }
     public string? Phone { get; set => field = TrimOptional(value); }
     public CrmLeadSource Source { get; set; } = CrmLeadSource.MANUAL;
-    public string NeedDescription { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
+    public string? NeedDescription { get; set => field = TrimOptional(value); }
     public ulong? IndustryId { get; set; }
     public CrmLeadPriority Priority { get; set; } = CrmLeadPriority.MEDIUM;
     public CrmLeadStatus Status { get; set; } = CrmLeadStatus.NEW;

@@ -120,8 +120,11 @@ public class ExecutiveDashboardService(
         var previousMrr = ProjectFinancials.SumComplete(previousSubscriptions.Select(x => x.Mrr));
         var saasGrowthPercent = Percent(currentMrr - previousMrr, previousMrr);
 
-        var totalPartners = await context.Partners.CountAsync(cancellationToken);
-        var newPartnersInPeriod = await context.Partners
+        var officialPartnersQuery = context.Partners
+            .AsNoTracking()
+            .Where(p => p.Status.ToUpper() != "DRAFT");
+        var totalPartners = await officialPartnersQuery.CountAsync(cancellationToken);
+        var newPartnersInPeriod = await officialPartnersQuery
             .CountAsync(p => p.CreatedAt >= fromUtc && p.CreatedAt <= toUtc, cancellationToken);
 
         var headcountStatuses = HrEmployeeStatusExtensions.HeadcountStatuses;
@@ -611,9 +614,10 @@ public class ExecutiveDashboardService(
             };
         }).OrderByDescending(x => x.Arr).ThenBy(x => x.Id).Take(20).ToList();
 
-        // 3. Retrieve featured ecosystem partners (counting distinct non-deleted linked projects)
+        // 3. Retrieve featured ecosystem partners (excluding DRAFT; counting distinct non-deleted linked projects)
         var partners = await context.Partners
             .AsNoTracking()
+            .Where(p => p.Status.ToUpper() != "DRAFT")
             .Include(p => p.ProjectPartners)
                 .ThenInclude(pp => pp.Project)
             .OrderByDescending(p => p.ProjectPartners
@@ -641,7 +645,9 @@ public class ExecutiveDashboardService(
         var totalIndustries = await context.Industries.CountAsync(cancellationToken);
         var coveredIndustries = totalIndustries > 0
             ? await context.ProjectPartners
-                .Where(pp => pp.Project.DeletedAt == null && pp.Partner.DeletedAt == null)
+                .Where(pp => pp.Project.DeletedAt == null
+                             && pp.Partner.DeletedAt == null
+                             && pp.Partner.Status.ToUpper() != "DRAFT")
                 .SelectMany(pp => pp.Project.ProjectIndustries.Where(pi => pi.Industry.DeletedAt == null).Select(pi => pi.IndustryId))
                 .Distinct()
                 .CountAsync(cancellationToken)
@@ -873,15 +879,16 @@ public class ExecutiveDashboardService(
             {
                 p.Id,
                 p.CustomerPartnerId,
-                IsDigitalTransformation = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null && p.CustomerPartner.IsDigitalTransformation,
-                ProvinceId = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null ? p.CustomerPartner.ProvinceId : null
+                IsDraftCustomer = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null && p.CustomerPartner.Status.ToUpper() == "DRAFT",
+                IsDigitalTransformation = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null && p.CustomerPartner.Status.ToUpper() != "DRAFT" && p.CustomerPartner.IsDigitalTransformation,
+                ProvinceId = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null && p.CustomerPartner.Status.ToUpper() != "DRAFT" ? p.CustomerPartner.ProvinceId : null
             })
             .ToListAsync(cancellationToken);
 
         var regularProjectInfo = projectInfo.Where(p => !p.IsDigitalTransformation).ToList();
         var regularProjectIds = regularProjectInfo.Select(p => p.Id).ToList();
         var projectCustomerIds = regularProjectInfo
-            .Where(p => p.CustomerPartnerId.HasValue)
+            .Where(p => p.CustomerPartnerId.HasValue && !p.IsDraftCustomer)
             .Select(p => p.CustomerPartnerId!.Value)
             .ToHashSet();
 
@@ -891,6 +898,7 @@ public class ExecutiveDashboardService(
                 .AsNoTracking()
                 .Where(pp => regularProjectIds.Contains(pp.ProjectId)
                              && pp.Partner.DeletedAt == null
+                             && pp.Partner.Status.ToUpper() != "DRAFT"
                              && !pp.Partner.IsDigitalTransformation)
                 .Select(pp => pp.PartnerId)
                 .Distinct()
@@ -902,11 +910,13 @@ public class ExecutiveDashboardService(
 
         var projectCount = projectCustomerIds.Count;
 
-        // 2. SaaS segment: distinct active customers from saas_subscriptions (prefer partnerId, fallback customerName)
+        // 2. SaaS segment: distinct active customers from saas_subscriptions (prefer partnerId, fallback customerName; exclude DRAFT partners)
         var operationalSaasStatuses = SaasSubscriptionStatusExtensions.OperationalStatuses;
         var saasQuery = context.SaasSubscriptions
             .AsNoTracking()
-            .Where(s => s.DeletedAt == null && operationalSaasStatuses.Contains(s.Status));
+            .Where(s => s.DeletedAt == null
+                        && operationalSaasStatuses.Contains(s.Status)
+                        && (s.PartnerId == null || (s.Partner != null && s.Partner.DeletedAt == null && s.Partner.Status.ToUpper() != "DRAFT")));
 
         if (period != null)
         {
@@ -953,8 +963,9 @@ public class ExecutiveDashboardService(
                 p.Id,
                 p.StartDate,
                 p.CustomerPartnerId,
-                IsDigitalTransformation = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null && p.CustomerPartner.IsDigitalTransformation,
-                ProvinceId = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null ? p.CustomerPartner.ProvinceId : null
+                IsDraftCustomer = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null && p.CustomerPartner.Status.ToUpper() == "DRAFT",
+                IsDigitalTransformation = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null && p.CustomerPartner.Status.ToUpper() != "DRAFT" && p.CustomerPartner.IsDigitalTransformation,
+                ProvinceId = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null && p.CustomerPartner.Status.ToUpper() != "DRAFT" ? p.CustomerPartner.ProvinceId : null
             })
             .ToListAsync(cancellationToken);
 
@@ -970,6 +981,7 @@ public class ExecutiveDashboardService(
                 .AsNoTracking()
                 .Where(pp => trendRegularProjectIds.Contains(pp.ProjectId)
                              && pp.Partner.DeletedAt == null
+                             && pp.Partner.Status.ToUpper() != "DRAFT"
                              && !pp.Partner.IsDigitalTransformation)
                 .Select(pp => new { pp.ProjectId, pp.PartnerId })
                 .ToListAsync(cancellationToken);
@@ -989,6 +1001,7 @@ public class ExecutiveDashboardService(
             .AsNoTracking()
             .Where(s => s.DeletedAt == null
                         && operationalSaasStatuses.Contains(s.Status)
+                        && (s.PartnerId == null || (s.Partner != null && s.Partner.DeletedAt == null && s.Partner.Status.ToUpper() != "DRAFT"))
                         && s.StartDate <= trendYearEnd
                         && (s.EndDate == null || s.EndDate >= trendYearStart))
             .Select(s => new { s.StartDate, s.EndDate, s.PartnerId, s.CustomerName })
@@ -1015,7 +1028,7 @@ public class ExecutiveDashboardService(
                 }
                 else
                 {
-                    if (p.CustomerPartnerId.HasValue)
+                    if (p.CustomerPartnerId.HasValue && !p.IsDraftCustomer)
                         monthProjectCustomerIds.Add(p.CustomerPartnerId.Value);
 
                     if (trendLinkedPartnersByProject.TryGetValue(p.Id, out var linkedIds))

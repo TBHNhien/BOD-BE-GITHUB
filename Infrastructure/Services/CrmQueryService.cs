@@ -64,7 +64,9 @@ public class CrmQueryService(
         var openOpportunities = opportunities.Where(o => o.Stage.IsOpen()).ToList();
         var opportunityCount = totalOpportunityCount;
 
-        var customersQuery = dbContext.Partners.AsNoTracking().Where(p => p.IsCustomer);
+        var customersQuery = dbContext.Partners
+            .AsNoTracking()
+            .Where(p => p.IsCustomer && p.Status.ToUpper() != "DRAFT");
         if (query.OwnerUserId.HasValue) customersQuery = customersQuery.Where(p => p.OwnerUserId == query.OwnerUserId.Value);
         if (query.IndustryId.HasValue) customersQuery = customersQuery.Where(p => p.IndustryId == query.IndustryId.Value);
 
@@ -218,8 +220,10 @@ public class CrmQueryService(
             })
             .ToList();
 
-        // 3. Customer status counts (Partners where IsCustomer = true)
-        var customersQuery = dbContext.Partners.AsNoTracking().Where(p => p.IsCustomer);
+        // 3. Customer status counts (official Partners where IsCustomer = true, excluding DRAFT)
+        var customersQuery = dbContext.Partners
+            .AsNoTracking()
+            .Where(p => p.IsCustomer && p.Status.ToUpper() != "DRAFT");
         if (query.FromDate.HasValue) customersQuery = customersQuery.Where(p => p.OnboardedDate >= query.FromDate.Value);
         if (query.ToDate.HasValue) customersQuery = customersQuery.Where(p => p.OnboardedDate <= query.ToDate.Value);
         if (query.OwnerUserId.HasValue) customersQuery = customersQuery.Where(p => p.OwnerUserId == query.OwnerUserId.Value);
@@ -234,6 +238,8 @@ public class CrmQueryService(
         foreach (var row in rawCustomerStatuses)
         {
             var key = string.IsNullOrWhiteSpace(row.Status) ? "UNKNOWN" : row.Status.Trim().ToUpperInvariant();
+            if (key == "DRAFT")
+                continue;
             normalizedCustomerCounts[key] = normalizedCustomerCounts.GetValueOrDefault(key) + row.Count;
         }
 
