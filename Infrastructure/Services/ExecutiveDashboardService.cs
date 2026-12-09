@@ -107,13 +107,12 @@ public class ExecutiveDashboardService(
         var projectsAdded = currentProjects.Count;
 
         var totalSaasProducts = await context.Products.CountAsync(cancellationToken);
-        var subscriptions = await LoadSaasSubscriptionsWithCategoriesAsync(cancellationToken);
+        var subscriptions = await context.SaasSubscriptions.AsNoTracking().ToListAsync(cancellationToken);
         var currentSubscriptions = subscriptions.Where(x => x.Status.IsOperational() && x.StartDate <= period.ToDate && (x.EndDate == null || x.EndDate >= period.ToDate)).ToList();
         var previousSubscriptions = subscriptions.Where(x => x.Status.IsOperational() && x.StartDate <= period.CompareToDate && (x.EndDate == null || x.EndDate >= period.CompareToDate)).ToList();
         var revenueSaasProducts = currentSubscriptions
-            .SelectMany(GetProductAllocations)
-            .Where(a => a.AllocatedMrr > 0m)
-            .Select(a => a.ProductId)
+            .Where(x => x.Mrr > 0m && x.ProductId.HasValue)
+            .Select(x => x.ProductId!.Value)
             .Distinct()
             .Count();
         var currentMrr = ProjectFinancials.SumComplete(currentSubscriptions.Select(x => x.Mrr));
@@ -580,25 +579,16 @@ public class ExecutiveDashboardService(
 
         // SaaS values come from recurring subscriptions, never ProjectProduct associations.
         var products = await context.Products.AsNoTracking().ToListAsync(cancellationToken);
-        var subscriptions = await LoadSaasSubscriptionsWithCategoriesAsync(cancellationToken);
+        var subscriptions = await context.SaasSubscriptions.AsNoTracking().ToListAsync(cancellationToken);
         var currentActiveSubs = subscriptions.Where(x => x.Status.IsOperational() && x.StartDate <= period.ToDate && (x.EndDate == null || x.EndDate >= period.ToDate)).ToList();
         var previousActiveSubs = subscriptions.Where(x => x.Status.IsOperational() && x.StartDate <= period.CompareToDate && (x.EndDate == null || x.EndDate >= period.CompareToDate)).ToList();
 
-        var currentByProduct = currentActiveSubs
-            .SelectMany(s => GetProductAllocations(s).Select(a => (a.ProductId, a.AllocatedMrr, CustomerKey: GetSaasCustomerKey(s))))
-            .GroupBy(x => x.ProductId)
-            .ToDictionary(g => g.Key, g => g.ToList());
-        var previousByProduct = previousActiveSubs
-            .SelectMany(s => GetProductAllocations(s).Select(a => (a.ProductId, a.AllocatedMrr)))
-            .GroupBy(x => x.ProductId)
-            .ToDictionary(g => g.Key, g => g.ToList());
-
         var saasItems = products.Select(product =>
         {
-            var currentEntries = currentByProduct.GetValueOrDefault(product.Id, []);
-            var previousEntries = previousByProduct.GetValueOrDefault(product.Id, []);
-            var arr = ProjectFinancials.SumComplete(currentEntries.Select(x => x.AllocatedMrr)) * 12;
-            var oldArr = ProjectFinancials.SumComplete(previousEntries.Select(x => x.AllocatedMrr)) * 12;
+            var currentEntries = currentActiveSubs.Where(x => x.ProductId == product.Id).ToList();
+            var previousEntries = previousActiveSubs.Where(x => x.ProductId == product.Id).ToList();
+            var arr = ProjectFinancials.SumComplete(currentEntries.Select(x => x.Mrr)) * 12;
+            var oldArr = ProjectFinancials.SumComplete(previousEntries.Select(x => x.Mrr)) * 12;
             return new SaasProductItemDto
             {
                 Id = product.Id,
@@ -607,7 +597,7 @@ public class ExecutiveDashboardService(
                 Arr = arr,
                 GrowthPercent = Percent(arr - oldArr, oldArr),
                 CustomerCount = currentEntries
-                    .Select(x => x.CustomerKey)
+                    .Select(GetSaasCustomerKey)
                     .Where(k => k != null)
                     .Distinct()
                     .Count()
@@ -794,50 +784,6 @@ public class ExecutiveDashboardService(
 
     private static decimal? Percent(decimal? numerator, decimal? denominator) =>
         numerator.HasValue && denominator > 0 ? Math.Round(numerator.Value / denominator.Value * 100, 1) : null;
-
-    private async Task<List<SaasSubscription>> LoadSaasSubscriptionsWithCategoriesAsync(CancellationToken cancellationToken)
-    {
-        using var scope = context.DisableSoftDelete();
-        return await context.SaasSubscriptions
-            .AsNoTracking()
-            .AsSplitQuery()
-            .Include(s => s.SaasCategory)
-                .ThenInclude(c => c!.CategoryProducts)
-            .Where(s => s.DeletedAt == null)
-            .ToListAsync(cancellationToken);
-    }
-
-    private static IEnumerable<(ulong ProductId, decimal? AllocatedMrr)> GetProductAllocations(SaasSubscription subscription)
-    {
-        var categoryProducts = subscription.SaasCategory?.CategoryProducts;
-        if (categoryProducts is { Count: > 1 })
-        {
-            var count = categoryProducts.Count;
-            foreach (var cp in categoryProducts)
-            {
-                var weight = cp.RevenueSharePercent.HasValue
-                    ? cp.RevenueSharePercent.Value / 100m
-                    : 1m / count;
-                var allocated = subscription.Mrr.HasValue
-                    ? Math.Round(subscription.Mrr.Value * weight, 2, MidpointRounding.AwayFromZero)
-                    : (decimal?)null;
-                yield return (cp.ProductId, allocated);
-            }
-
-            yield break;
-        }
-
-        if (subscription.ProductId.HasValue)
-        {
-            yield return (subscription.ProductId.Value, subscription.Mrr);
-            yield break;
-        }
-
-        if (categoryProducts is { Count: 1 })
-        {
-            yield return (categoryProducts[0].ProductId, subscription.Mrr);
-        }
-    }
 
     private static string? GetSaasCustomerKey(SaasSubscription subscription) =>
         subscription.PartnerId.HasValue

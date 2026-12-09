@@ -417,8 +417,6 @@ public class SaasPortfolioService(
                 .ThenInclude(p => p!.Industry)
             .Include(s => s.Product)
             .Include(s => s.SaasCategory)
-                .ThenInclude(c => c!.CategoryProducts)
-                    .ThenInclude(cp => cp.Product)
             .Where(s => s.DeletedAt == null)
             .ToListAsync(cancellationToken);
     }
@@ -549,34 +547,9 @@ public class SaasPortfolioService(
 
     private static IEnumerable<(ulong ProductId, decimal? AllocatedMrr)> GetProductAllocations(SaasSubscription subscription)
     {
-        var categoryProducts = subscription.SaasCategory?.CategoryProducts;
-        if (categoryProducts is { Count: > 1 })
-        {
-            var count = categoryProducts.Count;
-            foreach (var cp in categoryProducts)
-            {
-                var weight = cp.RevenueSharePercent.HasValue
-                    ? cp.RevenueSharePercent.Value / 100m
-                    : 1m / count;
-                var allocated = subscription.Mrr.HasValue
-                    ? Math.Round(subscription.Mrr.Value * weight, 2, MidpointRounding.AwayFromZero)
-                    : (decimal?)null;
-                yield return (cp.ProductId, allocated);
-            }
-
-            yield break;
-        }
-
-        if (subscription.ProductId.HasValue)
-        {
-            yield return (subscription.ProductId.Value, subscription.Mrr);
-            yield break;
-        }
-
-        if (categoryProducts is { Count: 1 })
-        {
-            yield return (categoryProducts[0].ProductId, subscription.Mrr);
-        }
+        var productId = subscription.ProductId ?? subscription.SaasCategory?.ProductId;
+        if (productId.HasValue)
+            yield return (productId.Value, subscription.Mrr);
     }
 
     private static SaasCustomerStatusDto ComputeCustomerStatus(
@@ -746,15 +719,7 @@ public class SaasPortfolioService(
                 map[key] = names;
             }
 
-            if (sub.SaasCategory?.CategoryProducts is { Count: > 0 } categoryProducts)
-            {
-                foreach (var cp in categoryProducts)
-                {
-                    if (!string.IsNullOrWhiteSpace(cp.Product?.Name))
-                        names.Add(cp.Product.Name);
-                }
-            }
-            else if (!string.IsNullOrWhiteSpace(sub.Product?.Name))
+            if (!string.IsNullOrWhiteSpace(sub.Product?.Name))
             {
                 names.Add(sub.Product.Name);
             }

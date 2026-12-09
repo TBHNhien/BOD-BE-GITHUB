@@ -37,11 +37,27 @@ public class UpdateSaasSubscriptionCommandHandler(
             }
             else
             {
-                // Keep existing partner link even if the partner was later soft-deleted or updated.
                 partner = await repository.GetPartnerByIdIncludingDeletedAsync(partnerId, ct);
                 if (partner == null)
                     return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Project.CustomerInvalid);
             }
+
+            var productId = request.ProductId!.Value;
+            Product? product;
+            if (productId != subscription.ProductId)
+            {
+                product = await productRepository.FirstOrDefaultAsync(
+                    predicate: x => x.Id == productId,
+                    asNoTracking: true,
+                    cancellationToken: ct);
+            }
+            else
+            {
+                product = await repository.GetProductByIdIncludingDeletedAsync(productId, ct);
+            }
+
+            if (product == null)
+                return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Product.NotFound);
 
             var categoryChanged = request.SaasCategoryId != subscription.SaasCategoryId;
             SaasCategory? category = null;
@@ -49,76 +65,26 @@ public class UpdateSaasSubscriptionCommandHandler(
             {
                 if (categoryChanged)
                 {
-                    category = await saasCategoryRepository.GetActiveWithProductsAsync(saasCategoryId, ct);
+                    category = await saasCategoryRepository.GetActiveByIdAsync(saasCategoryId, ct);
                     if (category == null)
                         return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.SaasCategory.NotFoundOrInactive);
                 }
                 else
                 {
-                    // Keep the existing category link even if the category was later deactivated or soft-deleted.
                     category = await saasCategoryRepository.GetByIdIncludingDeletedAsync(saasCategoryId, ct);
                 }
-            }
 
-            Product? resolvedProduct = null;
-            ulong? resolvedProductId;
-            string resolvedProductName;
-
-            if (category is { CategoryProducts.Count: 1 })
-            {
-                var linkedProduct = category.CategoryProducts[0].Product;
-                if (request.ProductId.HasValue && request.ProductId.Value != linkedProduct.Id)
+                if (category == null || category.ProductId != product.Id)
                     return AppResponse<SaasSubscriptionResponse>.Fail(
-                        "Selected productId does not match the product linked to this SaaS category.");
-
-                resolvedProduct = linkedProduct;
-                resolvedProductId = linkedProduct.Id;
-                resolvedProductName = linkedProduct.Name;
-            }
-            else if (category is { CategoryProducts.Count: > 1 })
-            {
-                if (request.ProductId.HasValue)
-                    return AppResponse<SaasSubscriptionResponse>.Fail(
-                        "Do not specify productId when selecting a combo SaaS category.");
-
-                resolvedProductId = null;
-                resolvedProductName = string.IsNullOrWhiteSpace(request.ProductName)
-                    ? category.Name
-                    : request.ProductName;
-            }
-            else
-            {
-                if (!request.ProductId.HasValue)
-                    return AppResponse<SaasSubscriptionResponse>.Fail(
-                        "productId is required when no product-linked SaaS category is selected.");
-
-                var requestedProductId = request.ProductId.Value;
-                if (requestedProductId != subscription.ProductId)
-                {
-                    resolvedProduct = await productRepository.FirstOrDefaultAsync(
-                        predicate: x => x.Id == requestedProductId,
-                        asNoTracking: true,
-                        cancellationToken: ct);
-                }
-                else
-                {
-                    // A subscription may keep the link to a product that was deleted after it was entered.
-                    resolvedProduct = await repository.GetProductByIdIncludingDeletedAsync(requestedProductId, ct);
-                }
-
-                if (resolvedProduct == null)
-                    return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Product.NotFound);
-
-                resolvedProductId = resolvedProduct.Id;
-                resolvedProductName = resolvedProduct.Name;
+                        "Selected SaaS package does not belong to the selected product.");
             }
 
             var existingBillingCycle = subscription.BillingCycle;
             request.ApplyTo(subscription);
             subscription.PartnerId = partner.Id;
             subscription.CustomerName = partner.Name;
-            subscription.ProductId = resolvedProductId;
-            subscription.ProductName = resolvedProductName;
+            subscription.ProductId = product.Id;
+            subscription.ProductName = product.Name;
             subscription.BillingCycle = request.BillingCycle ??
                 (categoryChanged ? category?.BillingCycle : existingBillingCycle ?? category?.BillingCycle);
 
@@ -134,7 +100,7 @@ public class UpdateSaasSubscriptionCommandHandler(
 
             await repository.SaveChangesAsync(ct);
 
-            var response = SaasSubscriptionResponse.FromEntity(subscription, partner, resolvedProduct, category);
+            var response = SaasSubscriptionResponse.FromEntity(subscription, partner, product, category);
             return AppResponse<SaasSubscriptionResponse>.Success(response);
         }, cancellationToken: cancellationToken);
 }

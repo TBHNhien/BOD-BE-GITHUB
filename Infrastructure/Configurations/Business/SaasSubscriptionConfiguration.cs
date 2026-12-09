@@ -44,7 +44,9 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
         builder.HasOne(e => e.Product).WithMany(p => p.SaasSubscriptions)
             .HasForeignKey(e => e.ProductId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(e => e.SaasCategory).WithMany(c => c.Subscriptions)
-            .HasForeignKey(e => e.SaasCategoryId).OnDelete(DeleteBehavior.Restrict);
+            .HasForeignKey(e => new { e.SaasCategoryId, e.ProductId })
+            .HasPrincipalKey(c => new { c.Id, c.ProductId })
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(e => e.PartnerId);
         builder.HasIndex(e => e.ProductId);
