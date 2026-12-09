@@ -30,7 +30,8 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             (r.SalesUserId == null || p.SalesAccounts.Any(x => x.UserId == r.SalesUserId)) &&
             (r.Currency == null || p.Currency == r.Currency));
         var projects = await repository.GetDashboardProjectsAsync(predicate, ct);
-        var financial = Financial(projects, cutoff);
+        var projectFinances = projects.ToDictionary(p => p.Id, p => ProjectFinancials.Project(p, cutoff));
+        var financial = Financial(projects, projectFinances);
         var progress = Progress(projects, cutoff);
         var result = new ProjectDashboardResponse
         {
@@ -47,6 +48,8 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
                 AverageProfitMarginPercent = financial.GrossMarginPercent
             },
             FinancialOverview = financial,
+            ProvinceRevenueBreakdown = r.IsDigitalTransformation == true
+                ? GetProvinceRevenueBreakdown(projects, projectFinances, financial) : null,
             OverallProgress = progress,
             IndustryBreakdown = projects.SelectMany(p => p.ProjectIndustries.Where(x => x.Industry != null).Select(x => new { p.Id, x.IndustryId, x.Industry.Code, x.Industry.Name }))
                 .GroupBy(x => x.IndustryId).Select(g => new ProjectIndustryBreakdownItemDto
@@ -98,7 +101,9 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             var scope = projects.Where(p => ProjectReportingScope.Contains(p, period.FromDate ?? new DateOnly(month.Year, 1, 1), date)).ToList();
             var monthStart=new DateOnly(month.Year,month.Month,1);
             if(period.FromDate.HasValue && period.FromDate.Value>monthStart) monthStart=period.FromDate.Value;
-            var f = future ? null : Financial(scope, date, monthStart); var pr = future ? null : Progress(scope, date);
+            var f = future ? null : Financial(scope,
+                scope.ToDictionary(p => p.Id, p => ProjectFinancials.ProjectForPeriod(p, monthStart, date)));
+            var pr = future ? null : Progress(scope, date);
             result.FinancialTrend.Add(new()
             {
                 Label = $"T{month.Month}/{month.Year}",
@@ -129,7 +134,7 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             DelayedCount = result.Summary.DelayedProjects,
             Items = featured.Select(p =>
             {
-                var f = ProjectFinancials.Project(p, cutoff); var profit = f.RecognizedRevenueCumulative - f.ActualCostCumulative;
+                var f = projectFinances[p.Id]; var profit = f.RecognizedRevenueCumulative - f.ActualCostCumulative;
                 var pr = LatestProgress(p, cutoff);
                 return new ProjectDashboardFeaturedItemDto
                 {
@@ -158,6 +163,39 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
         };
         return AppResponse<ProjectDashboardResponse>.Success(result);
     }
+
+    private static List<ProjectProvinceRevenueDto> GetProvinceRevenueBreakdown(List<Project> projects,
+        IReadOnlyDictionary<ulong, ProjectFinance> projectFinances, ProjectPortfolioFinancialOverviewDto financial)
+    {
+        var totalsByCurrency = financial.ByCurrency.Count > 0
+            ? financial.ByCurrency.ToDictionary(row => row.Currency, row => row.TotalRecognizedRevenue)
+            : new Dictionary<string, decimal?> { [financial.Currency] = financial.TotalRecognizedRevenue };
+
+        return projects.Where(project => project.CustomerPartner?.Province != null)
+            .GroupBy(project => project.CustomerPartner!.Province!.Id)
+            .Select(provinceProjects =>
+            {
+                var byCurrency = provinceProjects.GroupBy(project => project.Currency)
+                    .OrderBy(group => group.Key, StringComparer.Ordinal)
+                    .Select(group =>
+                    {
+                        var revenue = SumKnown(group.Select(project => projectFinances[project.Id].RecognizedRevenueCumulative));
+                        var total = totalsByCurrency[group.Key];
+                        var percentage = revenue.HasValue && total > 0m
+                            ? revenue.Value / total.Value * 100m : (decimal?)null;
+                        return new ProjectProvinceCurrencyRevenueDto(group.Key, revenue, percentage);
+                    }).ToList();
+
+                var singleCurrency = totalsByCurrency.Count == 1 ? byCurrency[0] : null;
+                return new ProjectProvinceRevenueDto(provinceProjects.Key, provinceProjects.First().CustomerPartner!.Province!.Name,
+                    provinceProjects.Count(), singleCurrency?.Revenue, singleCurrency?.Percentage, byCurrency);
+            })
+            .OrderByDescending(row => row.Revenue)
+            .ThenBy(row => row.ProvinceName, StringComparer.Ordinal)
+            .ThenBy(row => row.ProvinceId)
+            .ToList();
+    }
+
     private static ProjectProgressHistory? LatestProgress(Project p, DateOnly date) => p.ProgressHistories.Where(x => x.ReportDate <= date)
         .OrderByDescending(x => x.ReportDate).ThenByDescending(x => x.RecordedAt).ThenByDescending(x => x.Id).FirstOrDefault();
     private static ProjectOverallProgressDto Progress(List<Project> projects, DateOnly date)
@@ -174,7 +212,8 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             TotalProjectCount = projects.Count
         };
     }
-    private static ProjectPortfolioFinancialOverviewDto Financial(List<Project> projects, DateOnly date, DateOnly? from = null)
+    private static ProjectPortfolioFinancialOverviewDto Financial(List<Project> projects,
+        IReadOnlyDictionary<ulong, ProjectFinance> projectFinances)
     {
         var groups = projects.GroupBy(p => p.Currency).ToList();
         if (groups.Count > 1) return new()
@@ -182,13 +221,14 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             Currency = "MULTI",
             LegacyFinancePhaseCount = projects.Sum(p => p.Phases.Count(ph => !ph.UsesReceiptFinance)),
             UnassignedPhaseCount = projects.Sum(p => p.Phases.Count(ph => !ProjectFinancials.AllocationDate(ph).HasValue)),
-            ByCurrency = groups.Select(g => Financial(g.ToList(), date, from)).ToList(),
+            ByCurrency = groups.Select(g => Financial(g.ToList(), projectFinances)).ToList(),
             MissingFinancialDataCount = projects.Count(p =>
             {
-                var f = from.HasValue ? ProjectFinancials.ProjectForPeriod(p, from.Value, date) : ProjectFinancials.Project(p, date); return !f.RecognizedRevenueCumulative.HasValue || !f.ActualCostCumulative.HasValue;
+                var f = projectFinances[p.Id];
+                return !f.RecognizedRevenueCumulative.HasValue || !f.ActualCostCumulative.HasValue;
             })
         };
-        var rows = projects.Select(p => from.HasValue ? ProjectFinancials.ProjectForPeriod(p, from.Value, date) : ProjectFinancials.Project(p, date)).ToList();
+        var rows = projects.Select(p => projectFinances[p.Id]).ToList();
         // Dự án chưa nhập tài chính/hợp đồng được bỏ qua (đếm ở MissingFinancialDataCount), không làm trống cả tổng.
         var revenue = SumKnown(rows.Select(f => f.RecognizedRevenueCumulative));
         var cost = SumKnown(rows.Select(f => f.ActualCostCumulative));
