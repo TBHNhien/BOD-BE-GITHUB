@@ -5,6 +5,7 @@ using Application.Handlers.CrmLeads.DTOs;
 using Application.Interfaces.Paginate;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
+using Domain.Enums;
 using MediatR;
 
 namespace Application.Handlers.CrmLeads.Queries.GetCrmLeads;
@@ -23,6 +24,8 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
             x => x.ContactName,
             x => x.Email,
             x => x.NeedDescription);
+
+        var needFilter = CrmLeadNeedTypeExtensions.Normalize(request.NeedDescription);
 
         var leads = await leadRepository.GetPagingListAsync(
             selector: x => new CrmLeadListItemResponse
@@ -48,6 +51,7 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
                 PartnerId = x.PartnerId,
                 PartnerCode = x.Partner != null ? x.Partner.Code : null,
                 PartnerName = x.Partner != null ? x.Partner.Name : null,
+                PartnerStatus = x.Partner != null ? x.Partner.Status : null,
                 CreatedAt = x.CreatedAt,
                 UpdatedAt = x.LastModifiedAt
             },
@@ -55,6 +59,7 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
                 (!request.Priority.HasValue || x.Priority == request.Priority.Value) &&
                 (!request.Status.HasValue || x.Status == request.Status.Value) &&
                 (!request.Source.HasValue || x.Source == request.Source.Value) &&
+                (needFilter == null || x.NeedDescription == needFilter) &&
                 (!request.IndustryId.HasValue || x.IndustryId == request.IndustryId.Value) &&
                 (!request.OwnerUserId.HasValue || x.OwnerUserId == request.OwnerUserId.Value) &&
                 (!request.PartnerId.HasValue || x.PartnerId == request.PartnerId.Value)),
@@ -62,6 +67,9 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
             page: request.Page,
             size: request.PageSize,
             cancellationToken: cancellationToken);
+
+        foreach (var item in leads.Items)
+            item.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(item.NeedDescription);
 
         return AppResponse<IPaginate<CrmLeadListItemResponse>>.Success(leads);
     }

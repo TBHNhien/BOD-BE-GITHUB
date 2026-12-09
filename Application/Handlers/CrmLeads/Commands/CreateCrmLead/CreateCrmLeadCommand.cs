@@ -12,11 +12,12 @@ public class CreateCrmLeadCommand : IRequest<AppResponse<CrmLeadCreatedResponse>
     public string? Email { get; set => field = TrimOptional(value); }
     public string? Phone { get; set => field = TrimOptional(value); }
     public CrmLeadSource Source { get; set; } = CrmLeadSource.MANUAL;
-    public string NeedDescription { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
+    public string? NeedDescription { get; set => field = TrimOptional(value); }
     public ulong? IndustryId { get; set; }
     public CrmLeadPriority Priority { get; set; } = CrmLeadPriority.MEDIUM;
     public ulong? OwnerUserId { get; set; }
     public ulong? PartnerId { get; set; }
+    public ulong? ProvinceId { get; set; }
     public string? Notes { get; set => field = TrimOptional(value); }
     public bool AllowDuplicate { get; set; }
 

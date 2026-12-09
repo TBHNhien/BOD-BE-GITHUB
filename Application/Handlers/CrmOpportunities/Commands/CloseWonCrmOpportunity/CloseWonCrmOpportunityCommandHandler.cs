@@ -132,6 +132,8 @@ public class CloseWonCrmOpportunityCommandHandler(
             else
             {
                 partner.IsCustomer = true;
+                if (string.Equals(partner.Status, "DRAFT", StringComparison.OrdinalIgnoreCase))
+                    partner.Status = "ACTIVE";
                 partner.OnboardedDate ??= closedDate;
                 partner.OwnerUserId ??= opportunity.OwnerUserId ?? currentUserService.UserId;
                 partner.IndustryId ??= sourceLead?.IndustryId;

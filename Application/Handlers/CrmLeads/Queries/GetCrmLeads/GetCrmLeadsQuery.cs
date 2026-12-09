@@ -13,6 +13,7 @@ public class GetCrmLeadsQuery : IRequest<AppResponse<IPaginate<CrmLeadListItemRe
     public CrmLeadPriority? Priority { get; set; }
     public CrmLeadStatus? Status { get; set; }
     public CrmLeadSource? Source { get; set; }
+    public string? NeedDescription { get; set; }
     public ulong? IndustryId { get; set; }
     public ulong? OwnerUserId { get; set; }
     public ulong? PartnerId { get; set; }

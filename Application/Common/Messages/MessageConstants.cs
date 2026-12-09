@@ -723,6 +723,8 @@ public static class MessageConstants
     {
         public static string CustomerRequired => L.Get("Crm_CustomerRequired");
         public static string CustomerInvalid => L.Get("Crm_CustomerInvalid");
+        public static string CompanyNameRequired => L.Get("Crm_CompanyNameRequired");
+        public static string InvalidNeedDescription => L.Get("Crm_InvalidNeedDescription");
         public static string LeadNotFound => L.Get("Crm_LeadNotFound");
         public static string LeadAlreadyConverted => L.Get("Crm_LeadAlreadyConverted");
         public static string LeadDisqualifiedCannotConvert => L.Get("Crm_LeadDisqualifiedCannotConvert");

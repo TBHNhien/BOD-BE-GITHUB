@@ -27,6 +27,44 @@ public enum CrmLeadStatus
     DISQUALIFIED
 }
 
+public enum CrmLeadNeedType
+{
+    PROJECT,
+    SAAS,
+    DIGITAL_TRANSFORMATION,
+    OTHER
+}
+
+public static class CrmLeadNeedTypeExtensions
+{
+    public static string? Normalize(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var upper = raw.Trim().ToUpperInvariant();
+        return upper == "OTHERS" ? nameof(CrmLeadNeedType.OTHER) : upper;
+    }
+
+    public static bool IsValidOrEmpty(string? raw)
+    {
+        var normalized = Normalize(raw);
+        return normalized == null || Enum.TryParse<CrmLeadNeedType>(normalized, ignoreCase: false, out _);
+    }
+
+    public static string? GetDisplayLabel(string? raw)
+    {
+        var normalized = Normalize(raw);
+        if (normalized == null) return null;
+        return normalized switch
+        {
+            nameof(CrmLeadNeedType.PROJECT) => "Dự án",
+            nameof(CrmLeadNeedType.SAAS) => "SaaS",
+            nameof(CrmLeadNeedType.DIGITAL_TRANSFORMATION) => "Chuyển đổi số",
+            nameof(CrmLeadNeedType.OTHER) => "Khác",
+            _ => raw!.Trim()
+        };
+    }
+}
+
 public enum CrmOpportunityType
 {
     NEW_BUSINESS,
