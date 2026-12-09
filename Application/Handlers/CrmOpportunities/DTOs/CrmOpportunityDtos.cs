@@ -7,6 +7,7 @@ public class CrmOpportunityListItemResponse
     public string Name { get; set; } = string.Empty;
     public ulong? LeadId { get; set; }
     public string? LeadCode { get; set; }
+    public string? LeadName { get; set; }
     public string? LeadCompanyName { get; set; }
     public ulong? PartnerId { get; set; }
     public string? PartnerCode { get; set; }

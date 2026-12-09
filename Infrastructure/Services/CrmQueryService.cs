@@ -642,6 +642,7 @@ public class CrmQueryService(
             {
                 Id = l.Id,
                 Code = l.Code,
+                Name = l.Name,
                 CompanyName = l.CompanyName,
                 Source = l.Source.ToString(),
                 NeedDescription = l.NeedDescription,

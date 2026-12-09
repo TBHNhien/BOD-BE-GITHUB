@@ -6,6 +6,7 @@ public class CrmLeadListItemResponse
 {
     public ulong Id { get; set; }
     public string Code { get; set; } = string.Empty;
+    public string? Name { get; set; }
     public string CompanyName { get; set; } = string.Empty;
     public string? ContactName { get; set; }
     public string? Email { get; set; }
@@ -48,6 +49,7 @@ public class CrmLeadCreatedResponse
 {
     public ulong Id { get; set; }
     public string Code { get; set; } = string.Empty;
+    public string? Name { get; set; }
     public ulong? PartnerId { get; set; }
     public string? PartnerCode { get; set; }
     public string? PartnerName { get; set; }

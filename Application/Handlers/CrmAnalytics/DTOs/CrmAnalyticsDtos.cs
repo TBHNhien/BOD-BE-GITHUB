@@ -162,6 +162,7 @@ public class CrmCustomerLeadDto
 {
     public ulong Id { get; set; }
     public string Code { get; set; } = string.Empty;
+    public string? Name { get; set; }
     public string CompanyName { get; set; } = string.Empty;
     public string Source { get; set; } = string.Empty;
     public string NeedDescription { get; set; } = string.Empty;
