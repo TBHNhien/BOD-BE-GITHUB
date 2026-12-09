@@ -43,6 +43,7 @@ public class ProjectWriteRequest
     public DateOnly? PlannedEndDate { get; set; }
     public DateOnly? PlannedAcceptanceDate { get; set; }
     public DateOnly? ActualEndDate { get; set; }
+    /// <summary>At most one industry. On update, null preserves existing links; an empty array clears them.</summary>
     public ulong[]? IndustryIds { get; set; }
     public ProjectConfigurationRequest? Configuration { get; set; }
 
@@ -116,6 +117,9 @@ internal class ProjectWriteRequestValidator : AbstractValidator<ProjectWriteRequ
             .When(x => x.StartDate.HasValue && x.PlannedEndDate.HasValue);
         RuleFor(x => x.PlannedAcceptanceDate).GreaterThanOrEqualTo(x => x.StartDate)
             .When(x => x.StartDate.HasValue && x.PlannedAcceptanceDate.HasValue);
+        RuleFor(x => x.IndustryIds)
+            .Must(ids => ids == null || ids.Length <= 1)
+            .WithMessage(_ => MessageConstants.Validation.ProjectSingleIndustry);
         RuleFor(x => x.IndustryIds)
             .Must(ids => ids == null || ids.Distinct().Count() == ids.Length)
             .WithMessage(_ => MessageConstants.Validation.DuplicateIndustryIds);
