@@ -8,6 +8,7 @@ namespace Domain.Entities.Business;
 public class CrmLead : DeletionAuditedEntity
 {
     public string Code { get; set; } = string.Empty;
+    public string? Name { get; set; }
     public string CompanyName { get; set; } = string.Empty;
     public string? ContactName { get; set; }
     [EmailAddress] public string? Email { get; set; }

@@ -16,6 +16,7 @@ public class CrmLeadConfiguration : IEntityTypeConfiguration<CrmLead>
         });
 
         builder.Property(e => e.Code).HasMaxLength(100).IsRequired();
+        builder.Property(e => e.Name).HasMaxLength(250);
         builder.Property(e => e.CompanyName).HasMaxLength(200).IsRequired();
         builder.Property(e => e.ContactName).HasMaxLength(200);
         builder.Property(e => e.Email).HasMaxLength(254);

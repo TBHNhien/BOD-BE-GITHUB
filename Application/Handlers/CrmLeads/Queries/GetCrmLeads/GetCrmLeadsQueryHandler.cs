@@ -20,6 +20,7 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
         var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<CrmLead>(
             request.Q,
             x => x.Code,
+            x => x.Name,
             x => x.CompanyName,
             x => x.ContactName,
             x => x.Email,
@@ -32,6 +33,7 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
             {
                 Id = x.Id,
                 Code = x.Code,
+                Name = x.Name,
                 CompanyName = x.CompanyName,
                 ContactName = x.ContactName,
                 Email = x.Email,
@@ -79,6 +81,8 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
         var dir = sortDir?.Trim().ToLowerInvariant();
         var ordered = (sortBy?.Trim().ToLowerInvariant(), dir) switch
         {
+            ("name", "asc") => query.OrderBy(x => x.Name == null).ThenBy(x => x.Name),
+            ("name", _) => query.OrderBy(x => x.Name == null).ThenByDescending(x => x.Name),
             ("companyname", "asc") => query.OrderBy(x => x.CompanyName),
             ("companyname", _) => query.OrderByDescending(x => x.CompanyName),
             ("code", "asc") => query.OrderBy(x => x.Code),

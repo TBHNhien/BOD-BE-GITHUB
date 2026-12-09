@@ -387,6 +387,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("last_modifier_id");
 
+                    b.Property<string>("Name")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("name");
+
                     b.Property<string>("NeedDescription")
                         .IsRequired()
                         .HasMaxLength(2000)

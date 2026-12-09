@@ -8,6 +8,7 @@ namespace Application.Handlers.CrmLeads.Commands.UpdateCrmLead;
 public class UpdateCrmLeadCommand : IRequest<AppResponse>
 {
     [JsonIgnore] public ulong Id { get; set; }
+    public string? Name { get; set => field = TrimOptional(value); }
     public string CompanyName { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string? ContactName { get; set => field = TrimOptional(value); }
     public string? Email { get; set => field = TrimOptional(value); }

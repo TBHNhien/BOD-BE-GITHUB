@@ -22,6 +22,7 @@ public class GetCrmLeadDetailsQueryHandler(
             {
                 Id = x.Id,
                 Code = x.Code,
+                Name = x.Name,
                 CompanyName = x.CompanyName,
                 ContactName = x.ContactName,
                 Email = x.Email,
