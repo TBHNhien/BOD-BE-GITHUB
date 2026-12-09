@@ -37,7 +37,7 @@ public class AccountingDocumentEndpoint : IEndpoint
             .RequireAuthorization(Permissions.AccountingDocument.Create)
             .DisableAntiforgery()
             .WithName("AccountingDocument.Create")
-            .WithSummary("Create an accounting document and upload its PDF")
+            .WithSummary("Create an accounting document and upload its file")
             .Accepts<CreateAccountingDocumentCommand>("multipart/form-data")
             .Produces<AppResponse<AccountingDocumentResponse>>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
@@ -47,7 +47,7 @@ public class AccountingDocumentEndpoint : IEndpoint
             .RequireAuthorization(Permissions.AccountingDocument.Update)
             .DisableAntiforgery()
             .WithName("AccountingDocument.Update")
-            .WithSummary("Update an accounting document and optionally replace its PDF")
+            .WithSummary("Update an accounting document and optionally replace its file")
             .Accepts<UpdateAccountingDocumentCommand>("multipart/form-data")
             .Produces<AppResponse<AccountingDocumentResponse>>()
             .ProducesValidationProblem()
@@ -64,8 +64,11 @@ public class AccountingDocumentEndpoint : IEndpoint
         group.MapGet("/{id}/file", DownloadFileAsync)
             .RequireAuthorization(Permissions.AccountingDocument.ReadAll)
             .WithName("AccountingDocument.GetFile")
-            .WithSummary("View or download the private PDF file of an accounting document")
-            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .WithSummary("View or download the private file of an accounting document")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf", additionalContentTypes:
+                ["image/png", "image/jpeg", "application/msword", "application/vnd.ms-excel",
+                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"])
             .Produces(StatusCodes.Status404NotFound);
 
         return endpoint;
@@ -108,9 +111,9 @@ public class AccountingDocumentEndpoint : IEndpoint
         HttpContext httpContext,
         CancellationToken cancellationToken,
         [FromQuery] bool download = false) =>
-        StreamPdfFileAsync(id, download, mediator, httpContext, cancellationToken);
+        StreamDocumentFileAsync(id, download, mediator, httpContext, cancellationToken);
 
-    internal static async Task<IResult> StreamPdfFileAsync(
+    internal static async Task<IResult> StreamDocumentFileAsync(
         ulong id,
         bool download,
         IMediator mediator,
@@ -121,7 +124,7 @@ public class AccountingDocumentEndpoint : IEndpoint
         if (file == null)
             return Results.NotFound();
 
-        if (download)
+        if (download || file.ContentType is not ("application/pdf" or "image/png" or "image/jpeg"))
             return Results.File(file.Stream, file.ContentType, file.FileName, enableRangeProcessing: true);
 
         var disposition = new ContentDispositionHeaderValue("inline");

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Domain.Entities.Business;
 using Application.Common.Constants;
+using Application.Common.Helpers;
 using System.Net;
 using Application.Common.Models;
 using Application.Handlers.Projects.DTOs;
@@ -54,7 +55,8 @@ public class UploadProjectDocumentsCommandHandler(IProjectRepository projects, I
                 foreach (var file in request.Files)
                 {
                     await using var stream = file.OpenReadStream();
-                    var uploadedFile = await storage.UploadFileAsync(stream, Path.GetFileName(file.FileName), file.ContentType,
+                    var contentType = OfficeUploadValidation.GetContentType(file.FileName) ?? file.ContentType;
+                    var uploadedFile = await storage.UploadFileAsync(stream, Path.GetFileName(file.FileName), contentType,
                         StorageTypeEnum.ProjectPrivate, cancellationToken: ct);
                     uploadedFile.AccessScope = FileAccessScope.PROJECT_PRIVATE; uploadedFile.OwnerProjectId = project.Id;
                     uploaded.Add(uploadedFile);
