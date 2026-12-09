@@ -1550,42 +1550,6 @@
   <data name="Validation_InvalidCurrencyCode" xml:space="preserve">
     <value>Currency code must be 3 uppercase letters (e.g., USD, VND).</value>
   </data>
-  <data name="Validation_InvalidProductAiModelStatus" xml:space="preserve">
-    <value>Invalid AI model status (allowed: ACTIVE, INACTIVE, DEPRECATED).</value>
-  </data>
-  <data name="ProductAiModel_NotFound" xml:space="preserve">
-    <value>Product AI model not found.</value>
-  </data>
-  <data name="ProductAiModel_AlreadyExists" xml:space="preserve">
-    <value>This AI model already exists in the product.</value>
-  </data>
-  <data name="ProductAiModel_ExternalKeyAlreadyExists" xml:space="preserve">
-    <value>The external key is already in use by another AI model.</value>
-  </data>
-  <data name="ProductAiModel_CreatedSuccessfully" xml:space="preserve">
-    <value>Product AI model created successfully.</value>
-  </data>
-  <data name="ProductAiModel_UpdatedSuccessfully" xml:space="preserve">
-    <value>Product AI model updated successfully.</value>
-  </data>
-  <data name="ProductAiModel_DeletedSuccessfully" xml:space="preserve">
-    <value>Product AI model deleted successfully.</value>
-  </data>
-  <data name="ProductAiUsage_NotFound" xml:space="preserve">
-    <value>Product AI usage record not found.</value>
-  </data>
-  <data name="ProductAiUsage_AlreadyExists" xml:space="preserve">
-    <value>A usage record for this task on the selected date already exists.</value>
-  </data>
-  <data name="ProductAiUsage_CreatedSuccessfully" xml:space="preserve">
-    <value>Product AI usage record created successfully.</value>
-  </data>
-  <data name="ProductAiUsage_UpdatedSuccessfully" xml:space="preserve">
-    <value>Product AI usage record updated successfully.</value>
-  </data>
-  <data name="ProductAiUsage_DeletedSuccessfully" xml:space="preserve">
-    <value>Product AI usage record deleted successfully.</value>
-  </data>
   <data name="Project_CustomerRequired" xml:space="preserve">
     <value>Select a primary customer for the project.</value>
   </data>
