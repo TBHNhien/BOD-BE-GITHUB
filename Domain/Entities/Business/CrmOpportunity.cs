@@ -18,12 +18,15 @@ public class CrmOpportunity : DeletionAuditedEntity
     public DateOnly? ClosedAt { get; set; }
     public string? LostReason { get; set; }
     public ulong? ProjectId { get; set; }
+    public ulong? SaasSubscriptionId { get; set; }
+    public string? NeedDescription { get; set; }
     public ulong? OwnerUserId { get; set; }
     public string? Notes { get; set; }
 
     public CrmLead? Lead { get; set; }
     public Partner? Partner { get; set; }
     public Project? Project { get; set; }
+    public SaasSubscription? SaasSubscription { get; set; }
     public ApplicationUser? OwnerUser { get; set; }
     public IList<CrmOpportunityStageHistory> StageHistories { get; set; } = [];
 }

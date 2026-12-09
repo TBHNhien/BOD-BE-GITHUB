@@ -30,6 +30,7 @@ public class CrmOpportunityConfiguration : IEntityTypeConfiguration<CrmOpportuni
         builder.Property(e => e.ExpectedCloseDate).HasColumnType("date");
         builder.Property(e => e.ClosedAt).HasColumnType("date");
         builder.Property(e => e.LostReason).HasMaxLength(1000);
+        builder.Property(e => e.NeedDescription).HasMaxLength(50);
         builder.Property(e => e.Notes).HasMaxLength(4000);
 
         builder.HasIndex(e => e.Code).IsUnique();
@@ -43,6 +44,10 @@ public class CrmOpportunityConfiguration : IEntityTypeConfiguration<CrmOpportuni
         builder.HasIndex(e => e.ProjectId)
             .IsUnique()
             .HasFilter("project_id IS NOT NULL AND deleted_at IS NULL");
+        builder.HasIndex(e => e.SaasSubscriptionId)
+            .IsUnique()
+            .HasFilter("saas_subscription_id IS NOT NULL AND deleted_at IS NULL");
+        builder.HasIndex(e => e.NeedDescription);
 
         builder.HasOne(e => e.Lead)
             .WithMany(l => l.Opportunities)
@@ -57,6 +62,11 @@ public class CrmOpportunityConfiguration : IEntityTypeConfiguration<CrmOpportuni
         builder.HasOne(e => e.Project)
             .WithMany()
             .HasForeignKey(e => e.ProjectId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(e => e.SaasSubscription)
+            .WithMany()
+            .HasForeignKey(e => e.SaasSubscriptionId)
             .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne(e => e.OwnerUser)

@@ -11,6 +11,7 @@ public class CrmFunnelResponse
     public int OpportunityCount { get; set; }
     public int WonOpportunityCount { get; set; }
     public int WonProjectCount { get; set; }
+    public int WonSaasCount { get; set; }
     public int LostOpportunityCount { get; set; }
     public int CustomerCount { get; set; }
     public int NewCustomerCount { get; set; }
@@ -152,6 +153,9 @@ public class CrmCustomerOpportunityDto
     public DateOnly? ExpectedCloseDate { get; set; }
     public DateOnly? ClosedAt { get; set; }
     public ulong? ProjectId { get; set; }
+    public ulong? SaasSubscriptionId { get; set; }
+    public string? NeedDescription { get; set; }
+    public string? NeedDescriptionLabel { get; set; }
 }
 
 public class CrmCustomerLeadDto

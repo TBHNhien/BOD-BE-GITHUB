@@ -60,6 +60,7 @@ public class CreateCrmOpportunityCommandHandler(
             return AppResponse<CrmOpportunityCreatedResponse>.Fail(MessageConstants.User.NotFound, statusCode: HttpStatusCode.BadRequest);
         }
 
+        var normalizedNeed = CrmLeadNeedTypeExtensions.Normalize(request.NeedDescription ?? lead?.NeedDescription);
         var probability = request.Probability ?? request.Stage.GetDefaultProbability();
 
         return await unitOfWork.ExecuteWithCodeRetryAsync<CrmOpportunity, AppResponse<CrmOpportunityCreatedResponse>>(async ct =>
@@ -83,6 +84,7 @@ public class CreateCrmOpportunityCommandHandler(
                 Name = request.Name,
                 LeadId = request.LeadId,
                 PartnerId = partnerId.Value,
+                NeedDescription = normalizedNeed,
                 OpportunityType = request.OpportunityType,
                 Stage = request.Stage,
                 ExpectedValue = request.ExpectedValue,

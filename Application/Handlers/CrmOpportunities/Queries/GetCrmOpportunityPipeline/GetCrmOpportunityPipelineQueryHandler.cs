@@ -37,6 +37,12 @@ public class GetCrmOpportunityPipelineQueryHandler(ICrmOpportunityRepository opp
                 ProjectId = x.ProjectId,
                 ProjectCode = x.Project != null ? x.Project.Code : null,
                 ProjectName = x.Project != null ? x.Project.Name : null,
+                SaasSubscriptionId = x.SaasSubscriptionId,
+                SaasProductId = x.SaasSubscription != null ? x.SaasSubscription.ProductId : null,
+                SaasProductName = x.SaasSubscription != null ? x.SaasSubscription.ProductName : null,
+                SaasCategoryId = x.SaasSubscription != null ? x.SaasSubscription.SaasCategoryId : null,
+                SaasCategoryName = x.SaasSubscription != null && x.SaasSubscription.SaasCategory != null ? x.SaasSubscription.SaasCategory.Name : null,
+                NeedDescription = x.NeedDescription ?? (x.Lead != null && x.Lead.NeedDescription != "" ? x.Lead.NeedDescription : null),
                 OpportunityType = x.OpportunityType.ToString(),
                 Stage = x.Stage.ToString(),
                 ExpectedValue = x.ExpectedValue,
@@ -63,6 +69,8 @@ public class GetCrmOpportunityPipelineQueryHandler(ICrmOpportunityRepository opp
 
         foreach (var item in items)
         {
+            item.NeedDescription = CrmLeadNeedTypeExtensions.Normalize(item.NeedDescription);
+            item.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(item.NeedDescription);
             if (Enum.TryParse<CrmPipelineStage>(item.Stage, out var parsed))
             {
                 item.StageLabel = parsed.GetDisplayLabel();

@@ -2467,4 +2467,10 @@
   <data name="Validation_ProjectSingleIndustry" xml:space="preserve"><value>Mỗi dự án chỉ được gắn tối đa một lĩnh vực.</value></data>
   <data name="Crm_CompanyNameRequired" xml:space="preserve"><value>Vui lòng nhập tên doanh nghiệp/khách hàng khi không chọn khách hàng có sẵn.</value></data>
   <data name="Crm_InvalidNeedDescription" xml:space="preserve"><value>Nhu cầu (needDescription) chỉ chấp nhận: PROJECT, SAAS, DIGITAL_TRANSFORMATION, OTHER hoặc để trống.</value></data>
+  <data name="Crm_SaasProductRequiredOnCloseWon" xml:space="preserve"><value>Vui lòng chọn sản phẩm SaaS (productId) hoặc thuê bao SaaS có sẵn (saasSubscriptionId) khi chốt thắng cơ hội SaaS.</value></data>
+  <data name="Crm_SaasSubscriptionNotFound" xml:space="preserve"><value>Không tìm thấy thuê bao SaaS được chọn.</value></data>
+  <data name="Crm_SaasSubscriptionAlreadyLinked" xml:space="preserve"><value>Thuê bao SaaS này đã được gắn với một Opportunity khác.</value></data>
+  <data name="Crm_SaasCategoryProductMismatch" xml:space="preserve"><value>Gói dịch vụ SaaS (saasCategoryId) không thuộc sản phẩm SaaS đã chọn.</value></data>
+  <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>Cơ hội nhu cầu SaaS không thể liên kết với Dự án (projectId).</value></data>
+  <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>Ngày kết thúc thuê bao SaaS (saasEndDate) phải lớn hơn hoặc bằng ngày bắt đầu.</value></data>
 </root>
