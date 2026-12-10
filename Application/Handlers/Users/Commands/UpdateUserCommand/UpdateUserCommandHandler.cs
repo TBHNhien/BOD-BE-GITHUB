@@ -37,8 +37,9 @@ public class UpdateUserCommandHandler(
             return AppResponse.Fail(MessageConstants.User.OnlyOneRole);
         }
         
-        if (!string.IsNullOrWhiteSpace(request.FirstName)) dbUser.FirstName = request.FirstName;
-        if (!string.IsNullOrWhiteSpace(request.LastName)) dbUser.LastName = request.LastName;
+        if (!string.IsNullOrWhiteSpace(request.FirstName)) dbUser.FirstName = request.FirstName.Trim();
+        if (request.LastName != null)
+            dbUser.LastName = string.IsNullOrWhiteSpace(request.LastName) ? null : request.LastName.Trim();
         if (!string.IsNullOrWhiteSpace(request.Address)) dbUser.Address = request.Address;
         if (!string.IsNullOrWhiteSpace(request.Cccd)) dbUser.Cccd = request.Cccd;
         if (request.Birthday.HasValue) dbUser.Birthday = request.Birthday.Value;
