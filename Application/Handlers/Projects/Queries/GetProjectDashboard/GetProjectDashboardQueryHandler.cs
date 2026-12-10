@@ -50,6 +50,8 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             FinancialOverview = financial,
             ProvinceRevenueBreakdown = r.IsDigitalTransformation == true
                 ? GetProvinceRevenueBreakdown(projects, projectFinances, financial) : null,
+            IndustryRevenueBreakdown = r.IsDigitalTransformation == true
+                ? GetIndustryRevenueBreakdown(projects, projectFinances, financial) : null,
             OverallProgress = progress,
             IndustryBreakdown = projects.SelectMany(p => p.ProjectIndustries.Where(x => x.Industry != null).Select(x => new { p.Id, x.IndustryId, x.Industry.Code, x.Industry.Name }))
                 .GroupBy(x => x.IndustryId).Select(g => new ProjectIndustryBreakdownItemDto
@@ -189,12 +191,58 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
                     }).ToList();
 
                 var singleCurrency = totalsByCurrency.Count == 1 ? byCurrency[0] : null;
+                var projectPercentage = projects.Count > 0
+                    ? Math.Round(provinceProjects.Count() * 100m / projects.Count, 1) : 0m;
                 return new ProjectProvinceRevenueDto(provinceProjects.Key, provinceProjects.First().CustomerPartner!.Province!.Name,
-                    provinceProjects.Count(), singleCurrency?.Revenue, singleCurrency?.Percentage, byCurrency);
+                    provinceProjects.Count(), projectPercentage, singleCurrency?.Revenue, singleCurrency?.Percentage, byCurrency);
             })
             .OrderByDescending(row => row.Revenue)
             .ThenBy(row => row.ProvinceName, StringComparer.Ordinal)
             .ThenBy(row => row.ProvinceId)
+            .ToList();
+    }
+
+    private static List<ProjectIndustryRevenueDto> GetIndustryRevenueBreakdown(List<Project> projects,
+        IReadOnlyDictionary<ulong, ProjectFinance> projectFinances, ProjectPortfolioFinancialOverviewDto financial)
+    {
+        var totalsByCurrency = financial.ByCurrency.Count > 0
+            ? financial.ByCurrency.ToDictionary(row => row.Currency, row => row.TotalRecognizedRevenue)
+            : new Dictionary<string, decimal?> { [financial.Currency] = financial.TotalRecognizedRevenue };
+
+        return projects
+            .Select(project =>
+            {
+                var industry = project.ProjectIndustries.FirstOrDefault(x => x.Industry != null)?.Industry;
+                return new
+                {
+                    Project = project,
+                    IndustryId = (ulong?)industry?.Id,
+                    Code = industry?.Code ?? "UNASSIGNED",
+                    Name = industry?.Name ?? MessageConstants.ProjectDossier.Uncategorized
+                };
+            })
+            .GroupBy(item => item.IndustryId)
+            .Select(group =>
+            {
+                var first = group.First();
+                var byCurrency = group.GroupBy(item => item.Project.Currency)
+                    .OrderBy(c => c.Key, StringComparer.Ordinal)
+                    .Select(c =>
+                    {
+                        var revenue = SumKnown(c.Select(item => projectFinances[item.Project.Id].RecognizedRevenueCumulative));
+                        var total = totalsByCurrency[c.Key];
+                        var percentage = revenue.HasValue && total > 0m
+                            ? revenue.Value / total.Value * 100m : (decimal?)null;
+                        return new ProjectProvinceCurrencyRevenueDto(c.Key, revenue, percentage);
+                    }).ToList();
+
+                var singleCurrency = totalsByCurrency.Count == 1 ? byCurrency[0] : null;
+                return new ProjectIndustryRevenueDto(first.IndustryId, first.Code, first.Name,
+                    group.Count(), singleCurrency?.Revenue, singleCurrency?.Percentage, byCurrency);
+            })
+            .OrderByDescending(row => row.IndustryId.HasValue)
+            .ThenByDescending(row => row.Revenue)
+            .ThenBy(row => row.Name, StringComparer.Ordinal)
             .ToList();
     }
 
