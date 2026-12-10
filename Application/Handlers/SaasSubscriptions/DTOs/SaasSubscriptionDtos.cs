@@ -9,6 +9,7 @@ namespace Application.Handlers.SaasSubscriptions.DTOs;
 public class SaasSubscriptionResponse
 {
     public ulong Id { get; set; }
+    public ulong? ProjectId { get; set; }
     public ulong? PartnerId { get; set; }
     public string? PartnerCode { get; set; }
     public string? PartnerName { get; set; }

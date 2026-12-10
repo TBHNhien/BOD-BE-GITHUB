@@ -657,6 +657,12 @@ public static class MessageConstants
         public static string PartnerNotFound => L.Get("Project_PartnerNotFound");
         public static string CustomerRequired => L.Get("Project_CustomerRequired");
         public static string CustomerInvalid => L.Get("Project_CustomerInvalid");
+        public static string LegacyProductLinksReadOnly => L.Get("Project_LegacyProductLinksReadOnly");
+        public static string SaasSubscriptionNotFound => L.Get("Project_SaasSubscriptionNotFound");
+        public static string SaasSubscriptionCustomerMismatch => L.Get("Project_SaasSubscriptionCustomerMismatch");
+        public static string SaasSubscriptionAssignedElsewhere => L.Get("Project_SaasSubscriptionAssignedElsewhere");
+        public static string UnlinkSaasSubscriptionsBeforeCustomerChange => L.Get("Project_UnlinkSaasSubscriptionsBeforeCustomerChange");
+        public static string DuplicateSaasSubscriptionIds => L.Get("Project_DuplicateSaasSubscriptionIds");
         public static string CustomerLocked => L.Get("Project_CustomerLocked");
         public static string ProjectActivationRequirements => L.Get("Project_ProjectActivationRequirements");
         public static string AcceptanceContractRequired => L.Get("Project_AcceptanceContractRequired");

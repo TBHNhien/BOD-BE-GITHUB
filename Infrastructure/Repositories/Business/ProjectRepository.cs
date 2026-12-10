@@ -97,14 +97,6 @@ public partial class ProjectRepository(IDbContextResolver dbContextResolver)
         var p = await new ProjectDossierRepository(GetDbContext()).LoadAsync(projectId, false, ct);
         return p == null ? null : ProjectFinanceResponse.From(Application.Handlers.Projects.Services.ProjectFinancials.Project(p, asOfDate is { } cutoff && cutoff < DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ? cutoff : DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))));
     }
-    public async Task<bool> SyncImplementationProductsAsync(ulong projectId, ProjectProductLinkRequest[] items, CancellationToken ct)
-    {
-        if (items.Any(i => i.RelationType != "IMPLEMENTATION")) return false;
-        var other = await GetDbContext().ProjectProducts.AsNoTracking().Where(x => x.ProjectId == projectId && x.RelationType != "IMPLEMENTATION")
-            .Select(x => new ProjectProductLinkRequest { ProductId = x.ProductId, RelationType = x.RelationType }).ToListAsync(ct);
-        return await SyncProductLinksAsync(projectId, other.Concat(items).ToArray(), ct);
-    }
-
     public Task<List<ProjectProductResponse>> GetProjectProductsAsync(
         ulong projectId, CancellationToken cancellationToken) =>
         GetDbContext().ProjectProducts.AsNoTracking()
@@ -114,6 +106,21 @@ public partial class ProjectRepository(IDbContextResolver dbContextResolver)
                 link.ProductId, link.Product.Code, link.Product.Name, link.RelationType))
             .ToListAsync(cancellationToken);
 
+    public Task<List<ProjectSaasSubscriptionResponse>> GetProjectSaasSubscriptionsAsync(
+        ulong projectId, ulong? availableForCustomerId, CancellationToken cancellationToken)
+    {
+        var subscriptions = GetDbContext().SaasSubscriptions.AsNoTracking();
+        subscriptions = availableForCustomerId.HasValue
+            ? subscriptions.Where(s => s.ProjectId == null && s.PartnerId == availableForCustomerId)
+            : subscriptions.Where(s => s.ProjectId == projectId);
+
+        return subscriptions.OrderByDescending(s => s.StartDate).ThenByDescending(s => s.Id)
+            .Select(s => new ProjectSaasSubscriptionResponse(
+                s.Id, s.ProductId, s.ProductName, s.SaasCategory != null ? s.SaasCategory.Name : null,
+                s.PlanTier, s.StartDate, s.EndDate, s.Status))
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<List<ProjectPartnerResponse>> GetProjectPartnersAsync(
         ulong projectId, CancellationToken cancellationToken) =>
         GetDbContext().ProjectPartners.AsNoTracking()
@@ -122,40 +129,6 @@ public partial class ProjectRepository(IDbContextResolver dbContextResolver)
             .Select(link => new ProjectPartnerResponse(
                 link.PartnerId, link.Partner.Code, link.Partner.Name, link.RelationType, link.Notes))
             .ToListAsync(cancellationToken);
-
-    public async Task<bool> SyncProductLinksAsync(
-        ulong projectId, ProjectProductLinkRequest[] items, CancellationToken cancellationToken)
-    {
-        var db = GetDbContext();
-        var productIds = items.Select(item => checked((long)item.ProductId)).Distinct().ToArray();
-        if (productIds.Length > 0)
-        {
-            // Hold shared row locks through commit so a target cannot be soft-deleted during sync.
-            var existingIds = await db.Products
-                .FromSql($"SELECT * FROM products WHERE id = ANY ({productIds}) AND deleted_at IS NULL ORDER BY id FOR SHARE")
-                .Select(product => product.Id)
-                .ToListAsync(cancellationToken);
-            if (existingIds.Count != productIds.Length)
-                return false;
-        }
-
-        var existingLinks = await db.ProjectProducts.Where(link => link.ProjectId == projectId)
-            .ToDictionaryAsync(link => (link.ProductId, link.RelationType), cancellationToken);
-
-        foreach (var item in items)
-        {
-            if (!existingLinks.Remove((item.ProductId, item.RelationType)))
-                db.ProjectProducts.Add(new ProjectProduct
-                {
-                    ProjectId = projectId,
-                    ProductId = item.ProductId,
-                    RelationType = item.RelationType
-                });
-        }
-
-        db.ProjectProducts.RemoveRange(existingLinks.Values);
-        return true;
-    }
 
     public async Task<bool> SyncPartnerLinksAsync(
         ulong projectId, ProjectPartnerLinkRequest[] items, CancellationToken cancellationToken)

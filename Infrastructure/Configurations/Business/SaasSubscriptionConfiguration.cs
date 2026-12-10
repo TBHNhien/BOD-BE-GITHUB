@@ -39,6 +39,8 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
         builder.Property(e => e.RenewedAt).HasColumnType("date");
         builder.Property(e => e.Notes).HasMaxLength(2000);
 
+        builder.HasOne(e => e.Project).WithMany(p => p.SaasSubscriptions)
+            .HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(e => e.Partner).WithMany(p => p.SaasSubscriptions)
             .HasForeignKey(e => e.PartnerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(e => e.Product).WithMany(p => p.SaasSubscriptions)
@@ -48,6 +50,7 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
             .HasPrincipalKey(c => new { c.Id, c.ProductId })
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasIndex(e => e.ProjectId);
         builder.HasIndex(e => e.PartnerId);
         builder.HasIndex(e => e.ProductId);
         builder.HasIndex(e => e.SaasCategoryId);

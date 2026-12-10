@@ -20,6 +20,9 @@ public class ExecutiveDashboardService(
         var period = ResolvePeriod(filter);
         var fromUtc = period.FromDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var toUtc = period.ToDate.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc);
+        var todaySea = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        var segmentCutoff = period.ToDate > todaySea ? todaySea : period.ToDate;
+        var compareCutoff = period.CompareToDate > todaySea ? todaySea : period.CompareToDate;
 
         // Project scope includes activity overlap and dated financial reports, including cancelled projects.
         var currentProjects = await context.Projects
@@ -36,23 +39,6 @@ public class ExecutiveDashboardService(
         var currentFinancialProjects = currentProjects
             .ToList();
 
-        decimal? revenue = null;
-        decimal? cost = null;
-        decimal? pnl = null;
-
-        foreach (var p in currentFinancialProjects)
-        {
-            var latestFinance = GetFinanceAsOf(p, period.ToDate);
-            if (latestFinance != null)
-            {
-                // Dự án chưa nhập tài chính được bỏ qua, không làm trống cả kỳ.
-                var (pRev, pCost, pPnl) = CalculateProjectFinancials(latestFinance);
-                if (pRev.HasValue) revenue = (revenue ?? 0) + pRev;
-                if (pCost.HasValue) cost = (cost ?? 0) + pCost;
-                if (pPnl.HasValue) pnl = (pnl ?? 0) + pPnl;
-            }
-        }
-
         // Apply the same reporting scope and metric resolver to the comparison period.
         var compareProjects = await context.Projects
             .AsNoTracking().AsSplitQuery()
@@ -60,55 +46,22 @@ public class ExecutiveDashboardService(
             .Include(p => p.Contract).ThenInclude(c => c!.ValueReports)
             .Include(p => p.ARReports).Include(p => p.CostBreakdowns).Include(p => p.ProgressHistories)
             .Where(ProjectReportingScope.InPeriod(period.CompareFromDate, period.CompareToDate))
-            .Where(p => true
-                        && p.DeletedAt == null
+            .Where(p => p.DeletedAt == null
                         && (string.IsNullOrEmpty(filter.Currency) || p.Currency == filter.Currency))
             .ToListAsync(cancellationToken);
 
-        decimal? compareRevenue = null;
-        decimal? comparePnl = null;
-
-        foreach (var p in compareProjects)
-        {
-            var latestFinance = GetFinanceAsOf(p, period.CompareToDate);
-            if (latestFinance != null)
-            {
-                var (pRev, _, pPnl) = CalculateProjectFinancials(latestFinance);
-                if (pRev.HasValue) compareRevenue = (compareRevenue ?? 0) + pRev;
-                if (pPnl.HasValue) comparePnl = (comparePnl ?? 0) + pPnl;
-            }
-        }
-
-        var currencies = currentFinancialProjects.Select(p => p.Currency).Distinct().ToList();
-        if (currencies.Count > 1) { revenue = null; cost = null; pnl = null; }
-        var missingCount = currentFinancialProjects.Count(p => GetFinanceAsOf(p, period.ToDate) is not { RecognizedRevenueCumulative: not null, ActualCostCumulative: not null });
-        if (compareProjects.Select(p => GetFinanceAsOf(p, period.CompareToDate)?.Currency ?? p.Currency).Distinct().Count() > 1)
-        { compareRevenue = null; comparePnl = null; }
-        var revenueGrowth = Percent(revenue - compareRevenue, compareRevenue);
-        var pnlGrowth = Percent(pnl - comparePnl, comparePnl);
-        var costRatio = Percent(cost, revenue);
-        var netMargin = Percent(pnl, revenue);
-        const decimal annualTargetMargin = 32.0m;
-        var exceedTargetPoints = netMargin - annualTargetMargin;
-        var grossProfit = revenue - cost;
-        decimal? operatingCost = null;
-        var netProfit = pnl;
-
-        // 3. Financial trend data points (reusing currentFinancialProjects to guarantee exact match with FinancialPerformance)
-        var monthlyTrend = GenerateTrendPoints(period, currentFinancialProjects);
-
-        // Project metadata is current; financial values follow the reporting cutoff.
-        var totalActiveProjects = currentProjects
-            .Count(p => p.Status == nameof(ProjectStatus.IN_PROGRESS));
-
-        var onScheduleProjects = currentProjects
-            .Count(p => p.Status == nameof(ProjectStatus.IN_PROGRESS)
-                        && p.ScheduleStatus == nameof(ScheduleStatus.ON_TRACK));
-
-        var projectsAdded = currentProjects.Count;
-
         var totalSaasProducts = await context.Products.CountAsync(cancellationToken);
-        var subscriptions = await context.SaasSubscriptions.AsNoTracking().ToListAsync(cancellationToken);
+        var minSubDate = period.CompareFromDate < period.FromDate ? period.CompareFromDate : period.FromDate;
+        var minSubMonthStart = new DateOnly(minSubDate.Year, minSubDate.Month, 1);
+        var maxSubDate = period.CompareToDate > period.ToDate ? period.CompareToDate : period.ToDate;
+        var subscriptions = await context.SaasSubscriptions
+            .AsNoTracking()
+            .Where(s => s.DeletedAt == null
+                        && (s.PartnerId == null || (s.Partner != null && s.Partner.DeletedAt == null && s.Partner.Status.ToUpper() != "DRAFT"))
+                        && s.StartDate <= maxSubDate
+                        && (s.EndDate == null || s.EndDate >= minSubMonthStart))
+            .ToListAsync(cancellationToken);
+
         var currentSubscriptions = subscriptions.Where(x => x.Status.IsOperational() && x.StartDate <= period.ToDate && (x.EndDate == null || x.EndDate >= period.ToDate)).ToList();
         var previousSubscriptions = subscriptions.Where(x => x.Status.IsOperational() && x.StartDate <= period.CompareToDate && (x.EndDate == null || x.EndDate >= period.CompareToDate)).ToList();
         var revenueSaasProducts = currentSubscriptions
@@ -120,61 +73,139 @@ public class ExecutiveDashboardService(
         var previousMrr = ProjectFinancials.SumComplete(previousSubscriptions.Select(x => x.Mrr));
         var saasGrowthPercent = Percent(currentMrr - previousMrr, previousMrr);
 
-        // 4. Doanh thu thực tế theo 3 mảng chính trên sidebar (Dự án · SaaS · Chuyển đổi số)
-        var todaySea = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
-        var segmentCutoff = period.ToDate > todaySea ? todaySea : period.ToDate;
-
-        decimal projectSegmentRevenue = 0m;
-        decimal dxSegmentRevenue = 0m;
-        if (currencies.Count <= 1)
-        {
-            foreach (var p in currentFinancialProjects)
-            {
-                var pRev = GetFinanceAsOf(p, segmentCutoff)?.RecognizedRevenueCumulative;
-                if (!pRev.HasValue) continue;
-                if (p.CustomerPartner?.IsDigitalTransformation == true)
-                    dxSegmentRevenue += pRev.Value;
-                else
-                    projectSegmentRevenue += pRev.Value;
-            }
-        }
-
+        // 1. Doanh thu phát sinh trong kỳ theo 3 mảng (Dự án · SaaS · Chuyển đổi số) và tổng hiệu quả tài chính
         var saasCurrencyMatches = string.IsNullOrWhiteSpace(filter.Currency)
             || string.Equals(filter.Currency.Trim(), "VND", StringComparison.OrdinalIgnoreCase);
         var saasSegmentRevenue = saasCurrencyMatches
             ? ComputeSaasSegmentRevenue(subscriptions, period.FromDate, segmentCutoff)
             : 0m;
+        var compareSaasRevenue = saasCurrencyMatches
+            ? ComputeSaasSegmentRevenue(subscriptions, period.CompareFromDate, compareCutoff)
+            : 0m;
 
-        var totalSegmentRevenue = projectSegmentRevenue + saasSegmentRevenue + dxSegmentRevenue;
-        static decimal SegmentPercent(decimal value, decimal total) =>
-            total > 0m ? Math.Round(value / total * 100m, 1) : 0m;
+        var projectCurrencies = currentFinancialProjects
+            .Select(p => p.Currency)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var effectiveCurrencies = new HashSet<string>(projectCurrencies, StringComparer.OrdinalIgnoreCase);
+        if (saasSegmentRevenue > 0m)
+            effectiveCurrencies.Add("VND");
+        var isMultiCurrency = effectiveCurrencies.Count > 1;
+        var resolvedCurrency = isMultiCurrency
+            ? "MULTI"
+            : effectiveCurrencies.FirstOrDefault() ?? (string.IsNullOrWhiteSpace(filter.Currency) ? "VND" : filter.Currency.Trim().ToUpperInvariant());
+
+        decimal projectSegmentRevenue = 0m;
+        decimal dxSegmentRevenue = 0m;
+        var hasProjectRevenue = false;
+        decimal? cost = null;
+
+        if (!isMultiCurrency)
+        {
+            foreach (var p in currentFinancialProjects)
+            {
+                if (period.FromDate <= segmentCutoff)
+                {
+                    var periodRev = ProjectFinancials.ProjectForPeriod(p, period.FromDate, segmentCutoff).RecognizedRevenueCumulative;
+                    if (periodRev.HasValue)
+                    {
+                        hasProjectRevenue = true;
+                        if (IsDigitalTransformationProject(p))
+                            dxSegmentRevenue += periodRev.Value;
+                        else
+                            projectSegmentRevenue += periodRev.Value;
+                    }
+                }
+
+                var pCost = GetFinanceAsOf(p, period.ToDate)?.ActualCostCumulative;
+                if (pCost.HasValue) cost = (cost ?? 0m) + pCost.Value;
+            }
+        }
+        else
+        {
+            saasSegmentRevenue = 0m;
+        }
+
+        var totalSegmentRevenue = isMultiCurrency ? 0m : projectSegmentRevenue + saasSegmentRevenue + dxSegmentRevenue;
+        decimal? revenue = isMultiCurrency
+            ? null
+            : (hasProjectRevenue || saasSegmentRevenue > 0m ? totalSegmentRevenue : null);
+        decimal? pnl = revenue - cost;
+
+        var compareCurrencies = new HashSet<string>(
+            compareProjects.Select(p => GetFinanceAsOf(p, period.CompareToDate)?.Currency ?? p.Currency),
+            StringComparer.OrdinalIgnoreCase);
+        if (compareSaasRevenue > 0m)
+            compareCurrencies.Add("VND");
+        var isCompareMultiCurrency = compareCurrencies.Count > 1;
+
+        decimal compareProjectRevenue = 0m;
+        var hasCompareProjectRevenue = false;
+        decimal? compareCost = null;
+
+        if (!isCompareMultiCurrency)
+        {
+            foreach (var p in compareProjects)
+            {
+                if (period.CompareFromDate <= compareCutoff)
+                {
+                    var pRev = ProjectFinancials.ProjectForPeriod(p, period.CompareFromDate, compareCutoff).RecognizedRevenueCumulative;
+                    if (pRev.HasValue)
+                    {
+                        hasCompareProjectRevenue = true;
+                        compareProjectRevenue += pRev.Value;
+                    }
+                }
+
+                var pCost = GetFinanceAsOf(p, period.CompareToDate)?.ActualCostCumulative;
+                if (pCost.HasValue) compareCost = (compareCost ?? 0m) + pCost.Value;
+            }
+        }
+
+        decimal? compareRevenue = isCompareMultiCurrency
+            ? null
+            : (hasCompareProjectRevenue || compareSaasRevenue > 0m ? compareProjectRevenue + compareSaasRevenue : null);
+        decimal? comparePnl = compareRevenue - compareCost;
+
+        var missingCount = currentFinancialProjects.Count(p => GetFinanceAsOf(p, period.ToDate) is not { RecognizedRevenueCumulative: not null, ActualCostCumulative: not null });
+        var revenueGrowth = Percent(revenue - compareRevenue, compareRevenue);
+        var pnlGrowth = Percent(pnl - comparePnl, comparePnl);
+        var costRatio = Percent(cost, revenue);
+        var netMargin = Percent(pnl, revenue);
+        const decimal annualTargetMargin = 32.0m;
+        var exceedTargetPoints = netMargin - annualTargetMargin;
+        var grossProfit = revenue - cost;
+        decimal? operatingCost = null;
+        var netProfit = pnl;
+
+        // 2. Cơ cấu doanh thu theo 3 mảng (tổng tỷ trọng chuẩn hóa đúng 100.0% khi totalSegmentRevenue > 0)
+        var segmentItems = new List<ExecutiveRevenueSegmentItemDto>
+        {
+            new() { Key = "PROJECT", Revenue = projectSegmentRevenue },
+            new() { Key = "SAAS", Revenue = saasSegmentRevenue },
+            new() { Key = "DIGITAL_TRANSFORMATION", Revenue = dxSegmentRevenue }
+        };
+        NormalizeSegmentPercentages(segmentItems, totalSegmentRevenue);
 
         var revenueBySegment = new ExecutiveRevenueBySegmentDto
         {
             TotalRevenue = totalSegmentRevenue,
-            Currency = currencies.Count > 1 ? "MULTI" : currencies.FirstOrDefault() ?? "VND",
-            Items =
-            [
-                new()
-                {
-                    Key = "PROJECT",
-                    Revenue = projectSegmentRevenue,
-                    Percentage = SegmentPercent(projectSegmentRevenue, totalSegmentRevenue)
-                },
-                new()
-                {
-                    Key = "SAAS",
-                    Revenue = saasSegmentRevenue,
-                    Percentage = SegmentPercent(saasSegmentRevenue, totalSegmentRevenue)
-                },
-                new()
-                {
-                    Key = "DIGITAL_TRANSFORMATION",
-                    Revenue = dxSegmentRevenue,
-                    Percentage = SegmentPercent(dxSegmentRevenue, totalSegmentRevenue)
-                }
-            ]
+            Currency = resolvedCurrency,
+            Items = segmentItems
         };
+
+        // 3. Financial trend data points (bao gồm cả Dự án + CĐS + SaaS theo từng tháng để khớp FinancialPerformance & RevenueBySegment)
+        var monthlyTrend = GenerateTrendPoints(period, currentFinancialProjects, subscriptions, saasCurrencyMatches);
+
+        // Project metadata is current; financial values follow the reporting cutoff.
+        var totalActiveProjects = currentProjects
+            .Count(p => p.Status == nameof(ProjectStatus.IN_PROGRESS));
+
+        var onScheduleProjects = currentProjects
+            .Count(p => p.Status == nameof(ProjectStatus.IN_PROGRESS)
+                        && p.ScheduleStatus == nameof(ScheduleStatus.ON_TRACK));
+
+        var projectsAdded = currentProjects.Count;
 
         var officialPartnersQuery = context.Partners
             .AsNoTracking()
@@ -224,7 +255,7 @@ public class ExecutiveDashboardService(
             },
             FinancialPerformance = new FinancialPerformanceDto
             {
-                IsComplete = missingCount == 0 && currencies.Count <= 1,
+                IsComplete = missingCount == 0 && !isMultiCurrency,
                 MissingFinancialDataCount = missingCount,
                 Revenue = revenue,
                 RevenueGrowthPercent = revenueGrowth,
@@ -232,7 +263,7 @@ public class ExecutiveDashboardService(
                 CostRatioPercent = costRatio,
                 PnL = pnl,
                 PnlGrowthPercent = pnlGrowth,
-                Currency = currencies.Count > 1 ? "MULTI" : currencies.FirstOrDefault() ?? "VND"
+                Currency = resolvedCurrency
             },
             ProfitMargin = new ProfitMarginDto
             {
@@ -242,7 +273,7 @@ public class ExecutiveDashboardService(
                 GrossProfit = grossProfit,
                 OperatingCost = operatingCost,
                 NetProfit = netProfit,
-                Currency = currencies.Count > 1 ? "MULTI" : currencies.FirstOrDefault() ?? "VND"
+                Currency = resolvedCurrency
             },
             RevenueBySegment = revenueBySegment,
             MonthlyTrend = monthlyTrend,
@@ -745,7 +776,9 @@ public class ExecutiveDashboardService(
 
     private static List<FinancialTrendPointDto> GenerateTrendPoints(
         ResolvedPeriod period,
-        List<Project> periodFinancialProjects)
+        List<Project> periodFinancialProjects,
+        List<SaasSubscription> subscriptions,
+        bool saasCurrencyMatches)
     {
         var points = new List<FinancialTrendPointDto>();
         List<(int Year, int Month)> targetMonths = [];
@@ -791,36 +824,64 @@ public class ExecutiveDashboardService(
         }
 
         bool spansMultipleYears = targetMonths.Select(x => x.Year).Distinct().Count() > 1;
+        var todaySea = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
 
         foreach (var (year, month) in targetMonths)
         {
+            var firstOfMonth = new DateOnly(year, month, 1);
+            if (firstOfMonth > todaySea)
+            {
+                points.Add(new FinancialTrendPointDto
+                {
+                    Label = spansMultipleYears ? $"T{month}/{year % 100:D2}" : $"T{month}",
+                    Revenue = null,
+                    Cost = null,
+                    PnL = null
+                });
+                continue;
+            }
+
+            var monthStart = period.FromDate > firstOfMonth ? period.FromDate : firstOfMonth;
+            var monthEnd = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
+            if (period.ToDate < monthEnd) monthEnd = period.ToDate;
+            var monthCutoff = monthEnd > todaySea ? todaySea : monthEnd;
+
             var monthProjects = periodFinancialProjects
                 .Where(p => ProjectReportingScope.Contains(p, new DateOnly(year, 1, 1), new DateOnly(year, month, DateTime.DaysInMonth(year, month))))
                 .ToList();
 
             decimal? mRev = null;
             decimal? mCost = null;
-            decimal? mPnl = null;
 
             foreach (var p in monthProjects)
             {
-                var monthStart=new DateOnly(year,month,1);
-                if(period.FromDate>monthStart) monthStart=period.FromDate;
-                var monthEnd=new DateOnly(year,month,DateTime.DaysInMonth(year,month));
-                if(period.ToDate<monthEnd) monthEnd=period.ToDate;
-                var latestFinance = ProjectFinancials.ProjectForPeriod(p,monthStart,monthEnd);
+                if (monthStart > monthCutoff) continue;
+                var latestFinance = ProjectFinancials.ProjectForPeriod(p, monthStart, monthCutoff);
                 if (latestFinance != null)
                 {
                     // Dự án chưa nhập tài chính được bỏ qua, không làm trống cả tháng.
-                    var (pRev, pCost, pPnl) = CalculateProjectFinancials(latestFinance);
+                    var (pRev, pCost, _) = CalculateProjectFinancials(latestFinance);
                     if (pRev.HasValue) mRev = (mRev ?? 0) + pRev;
                     if (pCost.HasValue) mCost = (mCost ?? 0) + pCost;
-                    if (pPnl.HasValue) mPnl = (mPnl ?? 0) + pPnl;
                 }
             }
 
-            if (new DateOnly(year, month, 1) > DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) || monthProjects.Select(p => p.Currency).Distinct().Count() > 1)
+            var monthSaasRev = saasCurrencyMatches && monthStart <= monthCutoff
+                ? ComputeSaasSegmentRevenue(subscriptions, monthStart, monthCutoff)
+                : 0m;
+            if (monthSaasRev > 0m)
+                mRev = (mRev ?? 0m) + monthSaasRev;
+
+            var monthCurrencies = new HashSet<string>(
+                monthProjects.Select(p => p.Currency),
+                StringComparer.OrdinalIgnoreCase);
+            if (monthSaasRev > 0m)
+                monthCurrencies.Add("VND");
+
+            decimal? mPnl = mRev - mCost;
+            if (monthCurrencies.Count > 1)
                 mRev = mCost = mPnl = null;
+
             points.Add(new FinancialTrendPointDto
             {
                 Label = spansMultipleYears ? $"T{month}/{year % 100:D2}" : $"T{month}",
@@ -831,6 +892,38 @@ public class ExecutiveDashboardService(
         }
 
         return points;
+    }
+
+    private static bool IsDigitalTransformationProject(Project p) =>
+        p.CustomerPartner != null
+        && p.CustomerPartner.DeletedAt == null
+        && !string.Equals(p.CustomerPartner.Status, "DRAFT", StringComparison.OrdinalIgnoreCase)
+        && p.CustomerPartner.IsDigitalTransformation
+        && p.CustomerPartner.ProvinceId.HasValue;
+
+    private static void NormalizeSegmentPercentages(List<ExecutiveRevenueSegmentItemDto> items, decimal totalRevenue)
+    {
+        if (totalRevenue <= 0m)
+        {
+            foreach (var item in items)
+                item.Percentage = 0m;
+            return;
+        }
+
+        foreach (var item in items)
+            item.Percentage = Math.Round(item.Revenue / totalRevenue * 100m, 1, MidpointRounding.AwayFromZero);
+
+        var diff = 100.0m - items.Sum(x => x.Percentage);
+        if (diff == 0m)
+            return;
+
+        var largest = items
+            .Where(x => x.Revenue > 0m)
+            .OrderByDescending(x => x.Revenue)
+            .FirstOrDefault();
+
+        if (largest != null)
+            largest.Percentage = Math.Max(0m, largest.Percentage + diff);
     }
 
     private static (decimal? Revenue, decimal? Cost, decimal? PnL) CalculateProjectFinancials(ProjectFinance finance)

@@ -1556,6 +1556,24 @@
   <data name="Project_CustomerInvalid" xml:space="preserve">
     <value>Khách hàng chính phải là đối tác đang tồn tại và được đánh dấu là khách hàng.</value>
   </data>
+  <data name="Project_LegacyProductLinksReadOnly" xml:space="preserve">
+    <value>Liên kết sản phẩm cũ chỉ dùng để tra cứu. Hãy cập nhật danh sách thuê bao SaaS của dự án.</value>
+  </data>
+  <data name="Project_SaasSubscriptionNotFound" xml:space="preserve">
+    <value>Một hoặc nhiều thuê bao SaaS được chọn không tồn tại hoặc đã bị xóa.</value>
+  </data>
+  <data name="Project_SaasSubscriptionCustomerMismatch" xml:space="preserve">
+    <value>Thuê bao SaaS được chọn phải được đăng ký cho khách hàng chính của dự án.</value>
+  </data>
+  <data name="Project_SaasSubscriptionAssignedElsewhere" xml:space="preserve">
+    <value>Một hoặc nhiều thuê bao SaaS được chọn đã gắn với dự án khác.</value>
+  </data>
+  <data name="Project_UnlinkSaasSubscriptionsBeforeCustomerChange" xml:space="preserve">
+    <value>Hãy gỡ liên kết giữa dự án và thuê bao SaaS trước khi đổi khách hàng.</value>
+  </data>
+  <data name="Project_DuplicateSaasSubscriptionIds" xml:space="preserve">
+    <value>Danh sách thuê bao SaaS không được chứa ID trùng lặp.</value>
+  </data>
   <data name="Project_CustomerLocked" xml:space="preserve">
     <value>Không thể đổi khách hàng chính sau khi đã ký hợp đồng hoặc phát sinh tài chính.</value>
   </data>

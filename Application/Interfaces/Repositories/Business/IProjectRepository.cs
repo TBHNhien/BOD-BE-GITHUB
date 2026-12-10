@@ -21,10 +21,9 @@ public interface IProjectRepository : IBaseRepository<Project>
         ulong projectId, int page, int pageSize, CancellationToken cancellationToken);
     Task<ProjectFinanceResponse?> GetLatestProjectFinanceAsync(ulong projectId, CancellationToken cancellationToken, DateOnly? asOfDate = null);
     Task<List<ProjectProductResponse>> GetProjectProductsAsync(ulong projectId, CancellationToken cancellationToken);
+    Task<List<ProjectSaasSubscriptionResponse>> GetProjectSaasSubscriptionsAsync(
+        ulong projectId, ulong? availableForCustomerId, CancellationToken cancellationToken);
     Task<List<ProjectPartnerResponse>> GetProjectPartnersAsync(ulong projectId, CancellationToken cancellationToken);
-    Task<bool> SyncImplementationProductsAsync(ulong projectId, ProjectProductLinkRequest[] items, CancellationToken ct);
-    Task<bool> SyncProductLinksAsync(
-        ulong projectId, ProjectProductLinkRequest[] items, CancellationToken cancellationToken);
     Task<bool> SyncPartnerLinksAsync(
         ulong projectId, ProjectPartnerLinkRequest[] items, CancellationToken cancellationToken);
     Task<Dictionary<string, int>> CountByStatusAsync(

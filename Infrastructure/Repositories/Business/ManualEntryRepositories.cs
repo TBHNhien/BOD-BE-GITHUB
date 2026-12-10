@@ -79,6 +79,20 @@ public class SaasSubscriptionRepository(IDbContextResolver dbContextResolver)
             .FromSql($"SELECT * FROM saas_subscriptions WHERE id = {checked((long)id)} AND deleted_at IS NULL FOR UPDATE")
             .FirstOrDefaultAsync(cancellationToken);
 
+    public Task<List<SaasSubscription>> GetProjectLinksForUpdateAsync(
+        ulong projectId, ulong[] subscriptionIds, CancellationToken cancellationToken)
+    {
+        var ids = subscriptionIds.Select(id => checked((long)id)).ToArray();
+        // Lock current and requested rows in the same order for all projects before validating ownership.
+        return GetDbContext().SaasSubscriptions
+            .FromSql($"""
+                SELECT * FROM saas_subscriptions
+                WHERE deleted_at IS NULL AND (project_id = {checked((long)projectId)} OR id = ANY ({ids}))
+                ORDER BY id FOR UPDATE
+                """)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<List<SaasSubscriptionResponse>> GetListForReportingAsync(
         Expression<Func<SaasSubscription, bool>> predicate, CancellationToken cancellationToken)
     {

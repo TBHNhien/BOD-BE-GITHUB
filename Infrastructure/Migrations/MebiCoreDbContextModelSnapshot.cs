@@ -3481,6 +3481,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("product_name");
 
+                    b.Property<long?>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
                     b.Property<DateOnly?>("RenewedAt")
                         .HasColumnType("date")
                         .HasColumnName("renewed_at");
@@ -3507,6 +3511,9 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_saas_subscriptions_product_id");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_saas_subscriptions_project_id");
 
                     b.HasIndex("SaasCategoryId")
                         .HasDatabaseName("ix_saas_subscriptions_saas_category_id");
@@ -5599,6 +5606,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_saas_subscriptions_products_product_id");
 
+                    b.HasOne("Domain.Entities.Business.Project", "Project")
+                        .WithMany("SaasSubscriptions")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_saas_subscriptions_projects_project_id");
+
                     b.HasOne("Domain.Entities.Business.SaasCategory", "SaasCategory")
                         .WithMany("Subscriptions")
                         .HasForeignKey("SaasCategoryId", "ProductId")
@@ -5609,6 +5622,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("Partner");
 
                     b.Navigation("Product");
+
+                    b.Navigation("Project");
 
                     b.Navigation("SaasCategory");
                 });
@@ -6044,6 +6059,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("ProjectPartners");
 
                     b.Navigation("ProjectProducts");
+
+                    b.Navigation("SaasSubscriptions");
 
                     b.Navigation("SalesAccounts");
                 });

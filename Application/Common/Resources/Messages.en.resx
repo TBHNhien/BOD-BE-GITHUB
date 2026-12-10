@@ -1556,6 +1556,24 @@
   <data name="Project_CustomerInvalid" xml:space="preserve">
     <value>The primary customer must be an existing partner marked as a customer.</value>
   </data>
+  <data name="Project_LegacyProductLinksReadOnly" xml:space="preserve">
+    <value>Legacy product links are read-only. Update the project's SaaS subscription assignments.</value>
+  </data>
+  <data name="Project_SaasSubscriptionNotFound" xml:space="preserve">
+    <value>One or more selected SaaS subscriptions do not exist or were deleted.</value>
+  </data>
+  <data name="Project_SaasSubscriptionCustomerMismatch" xml:space="preserve">
+    <value>Selected SaaS subscriptions must be registered to the project's primary customer.</value>
+  </data>
+  <data name="Project_SaasSubscriptionAssignedElsewhere" xml:space="preserve">
+    <value>One or more selected SaaS subscriptions are already assigned to another project.</value>
+  </data>
+  <data name="Project_UnlinkSaasSubscriptionsBeforeCustomerChange" xml:space="preserve">
+    <value>Unlink the SaaS subscriptions from the project before changing the customer.</value>
+  </data>
+  <data name="Project_DuplicateSaasSubscriptionIds" xml:space="preserve">
+    <value>SaaS subscription IDs must be unique within the request.</value>
+  </data>
   <data name="Project_CustomerLocked" xml:space="preserve">
     <value>The primary customer cannot change after a contract is signed or finance has been recorded.</value>
   </data>

@@ -7,7 +7,7 @@ using Domain.Exceptions;
 namespace Application.Handlers.Projects.Services;
 
 public enum ProjectDossierQueryKind { OVERVIEW, TERMS }
-public class ProjectDossierReader(IProjectDossierRepository repository, IDateTimeService clock)
+public class ProjectDossierReader(IProjectDossierRepository repository, IProjectRepository projects, IDateTimeService clock)
 {
     private DateOnly Today => DateOnly.FromDateTime(clock.SeaNow);
     private DateOnly Date(DateOnly? asOf, int? year = null)
@@ -224,6 +224,7 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
             contract = terms,
             salesAccounts = p.SalesAccounts.Select(s => new { s.UserId, name = s.User?.FullName }),
             resourceBreakdown = Resources(p),
+            saasSubscriptions = await projects.GetProjectSaasSubscriptionsAsync(p.Id, null, ct),
             products = p.ProjectProducts.Where(x => x.RelationType == "IMPLEMENTATION").Select(x => new
             {
                 x.ProductId,

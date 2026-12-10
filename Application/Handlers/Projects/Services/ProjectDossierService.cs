@@ -56,8 +56,14 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
     {
         await ActorAsync(ct);
         operation.ChangeSetId ??= Guid.NewGuid();
-        if (r.Products != null && !await projects.SyncImplementationProductsAsync(project.Id, r.Products, ct))
-            throw Invalid(MessageConstants.Product.NotFound);
+        if (r.Products != null)
+        {
+            var legacyProducts = await projects.GetProjectProductsAsync(project.Id, ct);
+            var currentLinks = legacyProducts.Where(x => x.RelationType == "IMPLEMENTATION")
+                .Select(x => (x.ProductId, x.RelationType)).ToHashSet();
+            if (!currentLinks.SetEquals(r.Products.Select(x => (x.ProductId, x.RelationType))))
+                throw Invalid(MessageConstants.Project.LegacyProductLinksReadOnly);
+        }
         if (r.SalesUserIds != null && !await dossier.SyncSalesAsync(project, r.SalesUserIds, ct))
             throw Invalid(MessageConstants.User.NotFound);
         if (r.Contract != null) await ApplyContractAsync(project, r.Contract, ct);

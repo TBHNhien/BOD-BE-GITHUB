@@ -36,6 +36,8 @@ public interface IPaymentMilestoneRepository : IBaseRepository<PaymentMilestone>
 public interface ISaasSubscriptionRepository : IBaseRepository<SaasSubscription>
 {
     Task<SaasSubscription?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken);
+    Task<List<SaasSubscription>> GetProjectLinksForUpdateAsync(
+        ulong projectId, ulong[] subscriptionIds, CancellationToken cancellationToken);
 
     /// <summary>Reads subscriptions with their partner, product and category (including links that were later deleted).</summary>
     Task<List<SaasSubscriptionResponse>> GetListForReportingAsync(
