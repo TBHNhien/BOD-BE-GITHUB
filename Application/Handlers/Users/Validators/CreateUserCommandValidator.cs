@@ -25,10 +25,6 @@ public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
             .NotEmpty()
             .WithMessage(_ => MessageConstants.User.FirstNameRequired);
 
-        RuleFor(x => x.LastName)
-            .NotEmpty()
-            .WithMessage(_ => MessageConstants.User.LastNameRequired);
-
         RuleFor(x => x.Password)
             .NotEmpty()
             .WithMessage(_ => MessageConstants.User.PasswordRequired)

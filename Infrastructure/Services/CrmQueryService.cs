@@ -437,12 +437,28 @@ public class CrmQueryService(
         var pageIds = pagedPartners.Select(p => p.Id).ToList();
         if (pageIds.Count > 0)
         {
-            var productCounts = (await dbContext.ProductPartners
+            var subscriptionProductLinks = await dbContext.SaasSubscriptions
+                .AsNoTracking()
+                .Where(s => s.PartnerId != null
+                            && pageIds.Contains(s.PartnerId.Value)
+                            && s.DeletedAt == null
+                            && s.ProductId != null
+                            && s.Product != null
+                            && s.Product.DeletedAt == null)
+                .Select(s => new { PartnerId = s.PartnerId!.Value, ProductId = s.ProductId!.Value })
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            var legacyProductLinks = await dbContext.ProductPartners
                 .AsNoTracking()
                 .Where(pp => pageIds.Contains(pp.PartnerId) && pp.Product.DeletedAt == null)
                 .Select(pp => new { pp.PartnerId, pp.ProductId })
                 .Distinct()
-                .ToListAsync(cancellationToken))
+                .ToListAsync(cancellationToken);
+
+            var productCounts = subscriptionProductLinks
+                .Concat(legacyProductLinks)
+                .Distinct()
                 .GroupBy(x => x.PartnerId)
                 .ToDictionary(g => g.Key, g => g.Count());
 
@@ -588,10 +604,47 @@ public class CrmQueryService(
 
         customer.Projects = projectLinks;
 
-        customer.SaasProducts = await dbContext.ProductPartners
+        var subscriptionProducts = (await dbContext.SaasSubscriptions
+            .AsNoTracking()
+            .Where(s => s.PartnerId == customerId
+                        && s.DeletedAt == null
+                        && s.ProductId != null
+                        && s.Product != null
+                        && s.Product.DeletedAt == null)
+            .Select(s => new
+            {
+                ProductId = s.ProductId!.Value,
+                s.Product!.Code,
+                s.Product!.Name,
+                s.Product!.PricingModel,
+                s.Status,
+                s.StartDate,
+                s.Id
+            })
+            .ToListAsync(cancellationToken))
+            .GroupBy(x => x.ProductId)
+            .Select(g =>
+            {
+                var best = g
+                    .OrderByDescending(x => x.Status.IsOperational())
+                    .ThenByDescending(x => x.StartDate)
+                    .ThenByDescending(x => x.Id)
+                    .First();
+                return new CrmCustomerSaasProductDto
+                {
+                    ProductId = best.ProductId,
+                    Code = best.Code,
+                    Name = best.Name,
+                    PricingModel = best.PricingModel,
+                    Status = best.Status.ToString(),
+                    RelationType = "SUBSCRIPTION"
+                };
+            })
+            .ToList();
+
+        var legacySaasProducts = await dbContext.ProductPartners
             .AsNoTracking()
             .Where(pp => pp.PartnerId == customerId && pp.Product.DeletedAt == null)
-            .OrderBy(pp => pp.Product.Name)
             .Select(pp => new CrmCustomerSaasProductDto
             {
                 ProductId = pp.ProductId,
@@ -602,6 +655,13 @@ public class CrmQueryService(
                 RelationType = pp.RelationType
             })
             .ToListAsync(cancellationToken);
+
+        var subscriptionProductIds = subscriptionProducts.Select(p => p.ProductId).ToHashSet();
+        customer.SaasProducts = subscriptionProducts
+            .Concat(legacySaasProducts.Where(p => !subscriptionProductIds.Contains(p.ProductId)))
+            .OrderBy(p => p.Name)
+            .ThenBy(p => p.ProductId)
+            .ToList();
 
         var opportunities = await dbContext.CrmOpportunities
             .AsNoTracking()
