@@ -76,6 +76,10 @@ public class ExecutiveDashboardService(
         // 1. Doanh thu phát sinh trong kỳ theo 3 mảng (Dự án · SaaS · Chuyển đổi số) và tổng hiệu quả tài chính
         var saasCurrencyMatches = string.IsNullOrWhiteSpace(filter.Currency)
             || string.Equals(filter.Currency.Trim(), "VND", StringComparison.OrdinalIgnoreCase);
+        var subscriptionsByProjectId = subscriptions
+            .Where(s => s.ProjectId.HasValue)
+            .GroupBy(s => s.ProjectId!.Value)
+            .ToDictionary(g => g.Key, g => g.ToList());
         var saasSegmentRevenue = saasCurrencyMatches
             ? ComputeSaasSegmentRevenue(subscriptions, period.FromDate, segmentCutoff)
             : 0m;
@@ -110,10 +114,18 @@ public class ExecutiveDashboardService(
                     if (periodRev.HasValue)
                     {
                         hasProjectRevenue = true;
+                        var netProjectRev = DeductLinkedSaasRevenue(
+                            p.Id,
+                            periodRev.Value,
+                            p.Currency,
+                            subscriptionsByProjectId,
+                            saasCurrencyMatches,
+                            period.FromDate,
+                            segmentCutoff);
                         if (IsDigitalTransformationProject(p))
-                            dxSegmentRevenue += periodRev.Value;
+                            dxSegmentRevenue += netProjectRev;
                         else
-                            projectSegmentRevenue += periodRev.Value;
+                            projectSegmentRevenue += netProjectRev;
                     }
                 }
 
@@ -153,7 +165,15 @@ public class ExecutiveDashboardService(
                     if (pRev.HasValue)
                     {
                         hasCompareProjectRevenue = true;
-                        compareProjectRevenue += pRev.Value;
+                        var netCompareRev = DeductLinkedSaasRevenue(
+                            p.Id,
+                            pRev.Value,
+                            p.Currency,
+                            subscriptionsByProjectId,
+                            saasCurrencyMatches,
+                            period.CompareFromDate,
+                            compareCutoff);
+                        compareProjectRevenue += netCompareRev;
                     }
                 }
 
@@ -195,7 +215,12 @@ public class ExecutiveDashboardService(
         };
 
         // 3. Financial trend data points (bao gồm cả Dự án + CĐS + SaaS theo từng tháng để khớp FinancialPerformance & RevenueBySegment)
-        var monthlyTrend = GenerateTrendPoints(period, currentFinancialProjects, subscriptions, saasCurrencyMatches);
+        var monthlyTrend = GenerateTrendPoints(
+            period,
+            currentFinancialProjects,
+            subscriptions,
+            subscriptionsByProjectId,
+            saasCurrencyMatches);
 
         // Project metadata is current; financial values follow the reporting cutoff.
         var totalActiveProjects = currentProjects
@@ -778,6 +803,7 @@ public class ExecutiveDashboardService(
         ResolvedPeriod period,
         List<Project> periodFinancialProjects,
         List<SaasSubscription> subscriptions,
+        Dictionary<ulong, List<SaasSubscription>> subscriptionsByProjectId,
         bool saasCurrencyMatches)
     {
         var points = new List<FinancialTrendPointDto>();
@@ -861,7 +887,18 @@ public class ExecutiveDashboardService(
                 {
                     // Dự án chưa nhập tài chính được bỏ qua, không làm trống cả tháng.
                     var (pRev, pCost, _) = CalculateProjectFinancials(latestFinance);
-                    if (pRev.HasValue) mRev = (mRev ?? 0) + pRev;
+                    if (pRev.HasValue)
+                    {
+                        var netMonthProjectRev = DeductLinkedSaasRevenue(
+                            p.Id,
+                            pRev.Value,
+                            p.Currency,
+                            subscriptionsByProjectId,
+                            saasCurrencyMatches,
+                            monthStart,
+                            monthCutoff);
+                        mRev = (mRev ?? 0m) + netMonthProjectRev;
+                    }
                     if (pCost.HasValue) mCost = (mCost ?? 0) + pCost;
                 }
             }
@@ -900,6 +937,27 @@ public class ExecutiveDashboardService(
         && !string.Equals(p.CustomerPartner.Status, "DRAFT", StringComparison.OrdinalIgnoreCase)
         && p.CustomerPartner.IsDigitalTransformation
         && p.CustomerPartner.ProvinceId.HasValue;
+
+    private static decimal DeductLinkedSaasRevenue(
+        ulong projectId,
+        decimal rawProjectRevenue,
+        string projectCurrency,
+        Dictionary<ulong, List<SaasSubscription>> subscriptionsByProjectId,
+        bool saasCurrencyMatches,
+        DateOnly fromDate,
+        DateOnly cutoff)
+    {
+        if (!saasCurrencyMatches
+            || !string.Equals(projectCurrency, "VND", StringComparison.OrdinalIgnoreCase)
+            || !subscriptionsByProjectId.TryGetValue(projectId, out var linkedSubs)
+            || linkedSubs.Count == 0)
+        {
+            return rawProjectRevenue;
+        }
+
+        var linkedSaasRevenue = ComputeSaasSegmentRevenue(linkedSubs, fromDate, cutoff);
+        return Math.Max(0m, rawProjectRevenue - linkedSaasRevenue);
+    }
 
     private static void NormalizeSegmentPercentages(List<ExecutiveRevenueSegmentItemDto> items, decimal totalRevenue)
     {

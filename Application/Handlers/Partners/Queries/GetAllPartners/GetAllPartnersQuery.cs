@@ -9,6 +9,7 @@ public class GetAllPartnersQuery : IRequest<AppResponse<List<PartnerListItemResp
     public string? Q { get; set => field = value?.Trim(); }
     public string? PartnerType { get; set => field = value?.Trim(); }
     public string? Status { get; set => field = value?.Trim(); }
+    public bool? ExcludeDraft { get; set; }
     public bool? IsCustomer { get; set; }
     public bool? IsDigitalTransformation { get; set; }
     public ulong? ProvinceId { get; set; }

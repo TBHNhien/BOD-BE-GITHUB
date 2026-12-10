@@ -31,6 +31,7 @@ public class GetPartnersQueryHandler(IPartnerRepository partnerRepository)
             predicate: search.AndAlso(x =>
                 (string.IsNullOrEmpty(request.PartnerType) || x.PartnerType == request.PartnerType) &&
                 (string.IsNullOrEmpty(request.Status) || x.Status == request.Status) &&
+                (request.ExcludeDraft != true || x.Status.ToUpper() != "DRAFT") &&
                 (!request.IsCustomer.HasValue || x.IsCustomer == request.IsCustomer.Value) &&
                 (!request.IsDigitalTransformation.HasValue || x.IsDigitalTransformation == request.IsDigitalTransformation.Value) &&
                 (!request.ProvinceId.HasValue || x.ProvinceId == request.ProvinceId.Value) &&

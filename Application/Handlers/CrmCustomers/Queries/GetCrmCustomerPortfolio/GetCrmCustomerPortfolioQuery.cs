@@ -12,6 +12,7 @@ public class GetCrmCustomerPortfolioQuery : IRequest<AppResponse<CrmCustomerPort
     public ulong? IndustryId { get; set; }
     public ulong? OwnerUserId { get; set; }
     public string? Status { get; set; }
+    public bool? ExcludeDraft { get; set; }
     public bool? IsCustomer { get; set; }
     public bool? IsDigitalTransformation { get; set; }
     public ulong? ProvinceId { get; set; }

@@ -320,6 +320,8 @@ public class CrmQueryService(
             baseQuery = baseQuery.Where(p => p.OwnerUserId == query.OwnerUserId.Value);
         if (!string.IsNullOrWhiteSpace(query.Status))
             baseQuery = baseQuery.Where(p => p.Status == query.Status.Trim());
+        if (query.ExcludeDraft == true)
+            baseQuery = baseQuery.Where(p => p.Status.ToUpper() != "DRAFT");
 
         var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<Partner>(
             query.Q,
