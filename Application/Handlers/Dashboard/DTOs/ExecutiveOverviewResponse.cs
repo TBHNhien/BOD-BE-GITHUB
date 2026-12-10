@@ -7,6 +7,7 @@ public class ExecutiveOverviewResponse
     public DashboardPeriodInfoDto PeriodInfo { get; set; } = new();
     public FinancialPerformanceDto FinancialPerformance { get; set; } = new();
     public ProfitMarginDto ProfitMargin { get; set; } = new();
+    public ExecutiveRevenueBySegmentDto RevenueBySegment { get; set; } = new();
     public List<FinancialTrendPointDto> MonthlyTrend { get; set; } = [];
     public ProjectKpiDto ProjectsKpi { get; set; } = new();
     public SaasProductKpiDto SaasProductsKpi { get; set; } = new();
@@ -48,6 +49,22 @@ public class ProfitMarginDto
     public decimal? OperatingCost { get; set; }
     public decimal? NetProfit { get; set; }
     public string Currency { get; set; } = "VND";
+}
+
+/// <summary>Doanh thu thực tế theo 3 mảng trên sidebar: Dự án (Phân hệ 2), SaaS (Phân hệ 3), Chuyển đổi số (Phân hệ 4).</summary>
+public class ExecutiveRevenueBySegmentDto
+{
+    public decimal TotalRevenue { get; set; }
+    public string Currency { get; set; } = "VND";
+    public List<ExecutiveRevenueSegmentItemDto> Items { get; set; } = [];
+}
+
+public class ExecutiveRevenueSegmentItemDto
+{
+    /// <summary>PROJECT | SAAS | DIGITAL_TRANSFORMATION</summary>
+    public string Key { get; set; } = string.Empty;
+    public decimal Revenue { get; set; }
+    public decimal Percentage { get; set; }
 }
 
 public class FinancialTrendPointDto

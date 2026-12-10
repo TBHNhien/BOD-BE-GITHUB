@@ -24,6 +24,7 @@ public class ExecutiveDashboardService(
         // Project scope includes activity overlap and dated financial reports, including cancelled projects.
         var currentProjects = await context.Projects
             .AsNoTracking().AsSplitQuery()
+            .Include(p => p.CustomerPartner)
             .Include(p => p.Phases).ThenInclude(ph => ph.Finances)
             .Include(p => p.Contract).ThenInclude(c => c!.ValueReports)
             .Include(p => p.ARReports).Include(p => p.CostBreakdowns).Include(p => p.ProgressHistories)
@@ -119,6 +120,62 @@ public class ExecutiveDashboardService(
         var previousMrr = ProjectFinancials.SumComplete(previousSubscriptions.Select(x => x.Mrr));
         var saasGrowthPercent = Percent(currentMrr - previousMrr, previousMrr);
 
+        // 4. Doanh thu thực tế theo 3 mảng chính trên sidebar (Dự án · SaaS · Chuyển đổi số)
+        var todaySea = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        var segmentCutoff = period.ToDate > todaySea ? todaySea : period.ToDate;
+
+        decimal projectSegmentRevenue = 0m;
+        decimal dxSegmentRevenue = 0m;
+        if (currencies.Count <= 1)
+        {
+            foreach (var p in currentFinancialProjects)
+            {
+                var pRev = GetFinanceAsOf(p, segmentCutoff)?.RecognizedRevenueCumulative;
+                if (!pRev.HasValue) continue;
+                if (p.CustomerPartner?.IsDigitalTransformation == true)
+                    dxSegmentRevenue += pRev.Value;
+                else
+                    projectSegmentRevenue += pRev.Value;
+            }
+        }
+
+        var saasCurrencyMatches = string.IsNullOrWhiteSpace(filter.Currency)
+            || string.Equals(filter.Currency.Trim(), "VND", StringComparison.OrdinalIgnoreCase);
+        var saasSegmentRevenue = saasCurrencyMatches
+            ? ComputeSaasSegmentRevenue(subscriptions, period.FromDate, segmentCutoff)
+            : 0m;
+
+        var totalSegmentRevenue = projectSegmentRevenue + saasSegmentRevenue + dxSegmentRevenue;
+        static decimal SegmentPercent(decimal value, decimal total) =>
+            total > 0m ? Math.Round(value / total * 100m, 1) : 0m;
+
+        var revenueBySegment = new ExecutiveRevenueBySegmentDto
+        {
+            TotalRevenue = totalSegmentRevenue,
+            Currency = currencies.Count > 1 ? "MULTI" : currencies.FirstOrDefault() ?? "VND",
+            Items =
+            [
+                new()
+                {
+                    Key = "PROJECT",
+                    Revenue = projectSegmentRevenue,
+                    Percentage = SegmentPercent(projectSegmentRevenue, totalSegmentRevenue)
+                },
+                new()
+                {
+                    Key = "SAAS",
+                    Revenue = saasSegmentRevenue,
+                    Percentage = SegmentPercent(saasSegmentRevenue, totalSegmentRevenue)
+                },
+                new()
+                {
+                    Key = "DIGITAL_TRANSFORMATION",
+                    Revenue = dxSegmentRevenue,
+                    Percentage = SegmentPercent(dxSegmentRevenue, totalSegmentRevenue)
+                }
+            ]
+        };
+
         var officialPartnersQuery = context.Partners
             .AsNoTracking()
             .Where(p => p.Status.ToUpper() != "DRAFT");
@@ -187,6 +244,7 @@ public class ExecutiveDashboardService(
                 NetProfit = netProfit,
                 Currency = currencies.Count > 1 ? "MULTI" : currencies.FirstOrDefault() ?? "VND"
             },
+            RevenueBySegment = revenueBySegment,
             MonthlyTrend = monthlyTrend,
             ProjectsKpi = new ProjectKpiDto
             {
@@ -796,6 +854,35 @@ public class ExecutiveDashboardService(
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
         return ProjectFinancials.Project(p, date > today ? today : date);
+    }
+
+    private static decimal ComputeSaasSegmentRevenue(
+        List<SaasSubscription> subscriptions, DateOnly fromDate, DateOnly cutoff)
+    {
+        if (fromDate > cutoff) return 0m;
+        decimal total = 0m;
+        var cursor = new DateOnly(fromDate.Year, fromDate.Month, 1);
+        var lastMonth = new DateOnly(cutoff.Year, cutoff.Month, 1);
+        while (cursor <= lastMonth)
+        {
+            var monthStart = cursor;
+            var monthEnd = new DateOnly(cursor.Year, cursor.Month, DateTime.DaysInMonth(cursor.Year, cursor.Month));
+            var effectiveEnd = monthEnd > cutoff ? cutoff : monthEnd;
+
+            foreach (var s in subscriptions)
+            {
+                if (!s.Mrr.HasValue) continue;
+                var revenueGenerating =
+                    s.StartDate <= effectiveEnd &&
+                    (!s.EndDate.HasValue || s.EndDate.Value >= monthStart) &&
+                    (s.Status.IsOperational() || (s.EndDate.HasValue && s.EndDate.Value >= monthStart));
+                if (revenueGenerating)
+                    total += s.Mrr.Value;
+            }
+
+            cursor = cursor.AddMonths(1);
+        }
+        return total;
     }
 
     public async Task<ExecutiveCustomerSegmentsResponse> GetCustomerSegmentsAsync(
