@@ -1337,6 +1337,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("last_modifier_id");
 
+                    b.Property<long?>("LogoFileId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("logo_file_id");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1397,6 +1401,9 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("IsDigitalTransformation")
                         .HasDatabaseName("ix_partners_is_digital_transformation");
+
+                    b.HasIndex("LogoFileId")
+                        .HasDatabaseName("ix_partners_logo_file_id");
 
                     b.HasIndex("OwnerUserId")
                         .HasDatabaseName("ix_partners_owner_user_id");
@@ -2110,6 +2117,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("last_modifier_id");
 
+                    b.Property<long?>("LogoFileId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("logo_file_id");
+
                     b.Property<long?>("ManagerUserId")
                         .HasColumnType("bigint")
                         .HasColumnName("manager_user_id");
@@ -2204,6 +2215,9 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("CustomerPartnerId")
                         .HasDatabaseName("ix_projects_customer_partner_id");
+
+                    b.HasIndex("LogoFileId")
+                        .HasDatabaseName("ix_projects_logo_file_id");
 
                     b.HasIndex("ManagerUserId")
                         .HasDatabaseName("ix_projects_manager_user_id");
@@ -5311,6 +5325,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_partners_industries_industry_id");
 
+                    b.HasOne("Domain.Entities.System.FileAttachment", "LogoFile")
+                        .WithMany()
+                        .HasForeignKey("LogoFileId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_partners_file_attachments_logo_file_id");
+
                     b.HasOne("Domain.Entities.System.ApplicationUser", "OwnerUser")
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
@@ -5324,6 +5344,8 @@ namespace Infrastructure.Migrations
                         .HasConstraintName("fk_partners_vietnam_provinces_province_id");
 
                     b.Navigation("Industry");
+
+                    b.Navigation("LogoFile");
 
                     b.Navigation("OwnerUser");
 
@@ -5438,6 +5460,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.ClientNoAction)
                         .HasConstraintName("fk_projects_partners_customer_partner_id");
 
+                    b.HasOne("Domain.Entities.System.FileAttachment", "LogoFile")
+                        .WithMany()
+                        .HasForeignKey("LogoFileId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_projects_file_attachments_logo_file_id");
+
                     b.HasOne("Domain.Entities.System.ApplicationUser", "ManagerUser")
                         .WithMany()
                         .HasForeignKey("ManagerUserId")
@@ -5445,6 +5473,8 @@ namespace Infrastructure.Migrations
                         .HasConstraintName("fk_projects_application_user_manager_user_id");
 
                     b.Navigation("CustomerPartner");
+
+                    b.Navigation("LogoFile");
 
                     b.Navigation("ManagerUser");
                 });

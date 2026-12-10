@@ -217,7 +217,9 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
                 p.ActualEndDate,
                 p.ManagerUserId,
                 managerName = p.ManagerUser?.FullName,
-                p.CustomerPartnerId
+                p.CustomerPartnerId,
+                p.LogoFileId,
+                customerLogoFileId = customer?.LogoFileId
             },
             contract = terms,
             salesAccounts = p.SalesAccounts.Select(s => new { s.UserId, name = s.User?.FullName }),
@@ -235,6 +237,7 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
                 customer.Id,
                 customer.Code,
                 customer.Name,
+                customer.LogoFileId,
                 customer.PartnerType,
                 customer.IsDigitalTransformation,
                 customer.ProvinceId,
