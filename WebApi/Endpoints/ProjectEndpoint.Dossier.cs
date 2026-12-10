@@ -1,4 +1,6 @@
 using Application.Common.Constants;
+using Application.Common.Models;
+using Application.Interfaces.Services;
 using Application.Handlers.Projects.Commands.SaveProjectDocument;
 using Application.Handlers.Projects.Commands.DeleteProjectDocument;
 using Application.Handlers.Projects.Commands.SaveProjectFinancialDetails;
@@ -60,5 +62,29 @@ public partial class ProjectEndpoint
             var file = await m.Send(new DownloadProjectDocumentQuery { ProjectId = id, FileId = fileId }, ct);
             return Results.File(file.Stream!, file.ContentType ?? "application/octet-stream", file.FileName);
         }).RequireAuthorization(Permissions.Project.Read).WithName("Project.DownloadDocument");
+
+        group.MapPost("/{id}/logo", async (ulong id, IFormFile file, IEntityLogoService logoService, CancellationToken ct) =>
+            (await logoService.UploadProjectLogoAsync(id, file, ct)).ToResult())
+            .RequireAuthorization(Permissions.Project.Update)
+            .DisableAntiforgery()
+            .WithName("Project.UploadLogo")
+            .WithSummary("Upload or replace a project logo image (PNG/JPG/WEBP/GIF, max 5MB)")
+            .Produces<AppResponse<EntityLogoUploadResult>>(StatusCodes.Status200OK);
+
+        group.MapDelete("/{id}/logo", async (ulong id, IEntityLogoService logoService, CancellationToken ct) =>
+            (await logoService.DeleteProjectLogoAsync(id, ct)).ToResult())
+            .RequireAuthorization(Permissions.Project.Update)
+            .WithName("Project.DeleteLogo")
+            .WithSummary("Remove the logo of a project");
+
+        group.MapGet("/{id}/logo", async (ulong id, IEntityLogoService logoService, HttpContext httpContext, CancellationToken ct) =>
+        {
+            var file = await logoService.GetProjectLogoStreamAsync(id, ct);
+            if (file == null) return Results.NotFound();
+            httpContext.Response.Headers.CacheControl = "private, max-age=3600";
+            return Results.File(file.Stream, file.ContentType, enableRangeProcessing: true);
+        }).RequireAuthorization()
+            .WithName("Project.GetLogo")
+            .WithSummary("Stream the logo image of a project");
     }
 }

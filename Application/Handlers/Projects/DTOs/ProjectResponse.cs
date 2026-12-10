@@ -15,6 +15,8 @@ public class ProjectResponse
     public ulong? ManagerUserId { get; set; }
     public string? ManagerName { get; set; }
     public ulong? CustomerPartnerId { get; set; }
+    public ulong? LogoFileId { get; set; }
+    public ulong? CustomerLogoFileId { get; set; }
     public ProjectCustomerResponse? Customer { get; set; }
     public ProjectContractSummaryResponse? Contract { get; set; }
     public string ArchitectureType { get; set; } = "";
@@ -40,6 +42,7 @@ public class ProjectResponse
     {
         dto.Id = p.Id; dto.ProjectRevision = p.Revision; dto.Code = p.Code; dto.Name = p.Name; dto.Description = p.Description;
         dto.ManagerUserId = p.ManagerUserId; dto.ManagerName = p.ManagerUser?.FullName; dto.CustomerPartnerId = p.CustomerPartnerId;
+        dto.LogoFileId = p.LogoFileId; dto.CustomerLogoFileId = p.CustomerPartner?.LogoFileId;
         dto.Customer = p.CustomerPartner == null ? null : new(
             p.CustomerPartner.Id,
             p.CustomerPartner.Code,

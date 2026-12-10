@@ -24,10 +24,12 @@ public class Partner : DeletionAuditedEntity
     public DateOnly? OnboardedDate { get; set; }
     public ulong? IndustryId { get; set; }
     public ulong? OwnerUserId { get; set; }
+    public ulong? LogoFileId { get; set; }
 
     public VietnamProvince? Province { get; set; }
     public Industry? Industry { get; set; }
     public ApplicationUser? OwnerUser { get; set; }
+    public FileAttachment? LogoFile { get; set; }
     public IList<ProjectPartner> ProjectPartners { get; set; } = [];
     public IList<ProductPartner> ProductPartners { get; set; } = [];
     public IList<SaasSubscription> SaasSubscriptions { get; set; } = [];

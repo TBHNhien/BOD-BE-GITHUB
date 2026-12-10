@@ -153,6 +153,8 @@ public class ProjectDashboardFeaturedItemDto
     public string ScheduleStatus { get; set; } = string.Empty;
     public ulong? CustomerPartnerId { get; set; }
     public string? CustomerName { get; set; }
+    public ulong? LogoFileId { get; set; }
+    public ulong? CustomerLogoFileId { get; set; }
     public ulong? ManagerUserId { get; set; }
     public string? ManagerName { get; set; }
     public List<ProjectIndustryResponse> Industries { get; set; } = [];

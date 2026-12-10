@@ -145,6 +145,8 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
                     ScheduleStatus = p.ScheduleStatus,
                     CustomerPartnerId = p.CustomerPartnerId,
                     CustomerName = p.CustomerPartner?.Name,
+                    LogoFileId = p.LogoFileId,
+                    CustomerLogoFileId = p.CustomerPartner?.LogoFileId,
                     ManagerUserId = p.ManagerUserId,
                     ManagerName = p.ManagerUser?.FullName,
                     Industries = p.ProjectIndustries.Where(x => x.Industry != null).Select(x => new ProjectIndustryResponse(x.IndustryId, x.Industry.Code, x.Industry.Name)).ToList(),

@@ -1,0 +1,22 @@
+using Domain.Entities.Business;
+using Domain.Entities.System;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Infrastructure.Configurations.Business;
+
+public class AiChatExchangeConfiguration : IEntityTypeConfiguration<AiChatExchange>
+{
+    public void Configure(EntityTypeBuilder<AiChatExchange> builder)
+    {
+        builder.ToTable("ai_chat_exchanges");
+        builder.Property(x => x.Question).HasMaxLength(8000).IsRequired();
+        builder.Property(x => x.Answer).HasColumnType("text").IsRequired();
+
+        builder.HasIndex(x => new { x.UserId, x.Id });
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Infrastructure;
 
@@ -48,6 +49,18 @@ public static class ConfigureServices
         services.Configure<OpenIddictConfig>(configuration.GetSection(nameof(OpenIddictConfig)));
         services.Configure<AzureConfig>(configuration.GetSection(nameof(AzureConfig)));
         services.Configure<HrSyncConfig>(configuration.GetSection(HrSyncConfig.SectionName));
+        services.Configure<AiChatConfig>(configuration.GetSection(AiChatConfig.SectionName));
+
+        services.AddHttpClient<IAiChatClient, AiChatClient>((sp, client) =>
+        {
+            var config = sp.GetRequiredService<IOptions<AiChatConfig>>().Value;
+            client.Timeout = TimeSpan.FromSeconds(config.TimeoutSeconds > 0
+                ? config.TimeoutSeconds
+                : AiChatConfig.DefaultTimeoutSeconds);
+            client.MaxResponseContentBufferSize = 2 * 1024 * 1024;
+        })
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+            .RedactLoggedHeaders(_ => true);
 
         services.AddHttpClient<IHrSystemClient, HrSystemClient>((sp, client) =>
         {
@@ -72,11 +85,13 @@ public static class ConfigureServices
         services.AddScoped<IExecutiveDashboardService, ExecutiveDashboardService>();
         services.AddScoped<ISaasPortfolioService, SaasPortfolioService>();
         services.AddScoped<ICrmQueryService, CrmQueryService>();
+        services.AddScoped<IEntityLogoService, EntityLogoService>();
         services.AddScoped<IHrSyncService, HrSyncService>();
         // Use SmtpEmailService via SendGrid for all environments
         services.AddTransient<IEmailService, SmtpEmailService>();
 
         services.AddScoped<IUnitOfWork, EfUnitOfWork<MebiCoreDbContext>>();
+        services.AddScoped<IAiChatExchangeRepository, AiChatExchangeRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IProjectDossierRepository, ProjectDossierRepository>();

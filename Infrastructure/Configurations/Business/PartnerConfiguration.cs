@@ -35,6 +35,7 @@ public class PartnerConfiguration : IEntityTypeConfiguration<Partner>
         builder.HasIndex(e => e.ProvinceId);
         builder.HasIndex(e => e.IndustryId);
         builder.HasIndex(e => e.OwnerUserId);
+        builder.HasIndex(e => e.LogoFileId);
 
         builder.HasOne(e => e.Province)
             .WithMany()
@@ -49,6 +50,11 @@ public class PartnerConfiguration : IEntityTypeConfiguration<Partner>
         builder.HasOne(e => e.OwnerUser)
             .WithMany()
             .HasForeignKey(e => e.OwnerUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(e => e.LogoFile)
+            .WithMany()
+            .HasForeignKey(e => e.LogoFileId)
             .OnDelete(DeleteBehavior.SetNull);
     }
 }

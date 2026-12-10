@@ -12,6 +12,7 @@ public class Project : DeletionAuditedEntity
     public string? Description { get; set; }
     public ulong? ManagerUserId { get; set; }
     public ulong? CustomerPartnerId { get; set; }
+    public ulong? LogoFileId { get; set; }
     public string ArchitectureType { get; set; } = string.Empty;
     public string TechnologyStack { get; set; } = string.Empty;
     public string Objective { get; set; } = string.Empty;
@@ -37,6 +38,7 @@ public class Project : DeletionAuditedEntity
 
     public ApplicationUser? ManagerUser { get; set; }
     public Partner? CustomerPartner { get; set; }
+    public FileAttachment? LogoFile { get; set; }
     public ProjectConfiguration? Configuration { get; set; }
     public ProjectContract? Contract { get; set; }
     public IList<ProjectPhase> Phases { get; set; } = [];

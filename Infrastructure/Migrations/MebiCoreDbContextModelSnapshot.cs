@@ -182,6 +182,43 @@ namespace Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.AiChatExchange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("answer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)")
+                        .HasColumnName("question");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_chat_exchanges");
+
+                    b.HasIndex("UserId", "Id")
+                        .HasDatabaseName("ix_ai_chat_exchanges_user_id_id");
+
+                    b.ToTable("ai_chat_exchanges", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.CompanyExpense", b =>
                 {
                     b.Property<long>("Id")
@@ -1337,6 +1374,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("last_modifier_id");
 
+                    b.Property<long?>("LogoFileId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("logo_file_id");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1397,6 +1438,9 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("IsDigitalTransformation")
                         .HasDatabaseName("ix_partners_is_digital_transformation");
+
+                    b.HasIndex("LogoFileId")
+                        .HasDatabaseName("ix_partners_logo_file_id");
 
                     b.HasIndex("OwnerUserId")
                         .HasDatabaseName("ix_partners_owner_user_id");
@@ -1697,272 +1741,6 @@ namespace Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Domain.Entities.Business.ProductAiModel", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<decimal?>("CachedInputPricePerMillion")
-                        .HasPrecision(19, 6)
-                        .HasColumnType("numeric(19,6)")
-                        .HasColumnName("cached_input_price_per_million");
-
-                    b.Property<DateTime?>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<long?>("CreatorId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("creator_id");
-
-                    b.Property<string>("Currency")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(3)
-                        .HasColumnType("character varying(3)")
-                        .HasDefaultValue("USD")
-                        .HasColumnName("currency");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at");
-
-                    b.Property<long?>("DeleterId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("deleter_id");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("description");
-
-                    b.Property<string>("ExternalKey")
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)")
-                        .HasColumnName("external_key");
-
-                    b.Property<JsonElement?>("ExtraSettings")
-                        .HasColumnType("jsonb")
-                        .HasColumnName("extra_settings");
-
-                    b.Property<decimal?>("InputPricePerMillion")
-                        .HasPrecision(19, 6)
-                        .HasColumnType("numeric(19,6)")
-                        .HasColumnName("input_price_per_million");
-
-                    b.Property<DateTime?>("LastModifiedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("last_modified_at");
-
-                    b.Property<long?>("LastModifierId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("last_modifier_id");
-
-                    b.Property<string>("ModelName")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)")
-                        .HasColumnName("model_name");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("name");
-
-                    b.Property<decimal?>("OutputPricePerMillion")
-                        .HasPrecision(19, 6)
-                        .HasColumnType("numeric(19,6)")
-                        .HasColumnName("output_price_per_million");
-
-                    b.Property<long>("ProductId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("product_id");
-
-                    b.Property<string>("Provider")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("provider");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("status");
-
-                    b.HasKey("Id")
-                        .HasName("pk_product_ai_models");
-
-                    b.HasIndex("ExternalKey")
-                        .IsUnique()
-                        .HasDatabaseName("ix_product_ai_models_external_key")
-                        .HasFilter("external_key IS NOT NULL AND deleted_at IS NULL");
-
-                    b.HasIndex("ProductId", "Status")
-                        .HasDatabaseName("ix_product_ai_models_product_id_status");
-
-                    b.HasIndex("ProductId", "Provider", "ModelName")
-                        .IsUnique()
-                        .HasDatabaseName("ix_product_ai_models_product_id_provider_model_name")
-                        .HasFilter("deleted_at IS NULL");
-
-                    b.ToTable("product_ai_models", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_product_ai_models_cached_input_price", "cached_input_price_per_million IS NULL OR (cached_input_price_per_million >= 0 AND cached_input_price_per_million <> 'NaN'::numeric)");
-
-                            t.HasCheckConstraint("ck_product_ai_models_currency", "currency ~ '^[A-Z]{3}$'");
-
-                            t.HasCheckConstraint("ck_product_ai_models_external_key", "external_key IS NULL OR external_key ~ '[^[:space:]]'");
-
-                            t.HasCheckConstraint("ck_product_ai_models_input_price", "input_price_per_million IS NULL OR (input_price_per_million >= 0 AND input_price_per_million <> 'NaN'::numeric)");
-
-                            t.HasCheckConstraint("ck_product_ai_models_output_price", "output_price_per_million IS NULL OR (output_price_per_million >= 0 AND output_price_per_million <> 'NaN'::numeric)");
-
-                            t.HasCheckConstraint("ck_product_ai_models_required_text", "name ~ '[^[:space:]]' AND provider ~ '[^[:space:]]' AND model_name ~ '[^[:space:]]' AND status ~ '[^[:space:]]'");
-                        });
-                });
-
-            modelBuilder.Entity("Domain.Entities.Business.ProductAiUsage", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<decimal>("CachedInputCost")
-                        .ValueGeneratedOnAdd()
-                        .HasPrecision(19, 6)
-                        .HasColumnType("numeric(19,6)")
-                        .HasDefaultValue(0m)
-                        .HasColumnName("cached_input_cost");
-
-                    b.Property<long>("CachedInputTokens")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasDefaultValue(0L)
-                        .HasColumnName("cached_input_tokens");
-
-                    b.Property<decimal>("Cost")
-                        .ValueGeneratedOnAdd()
-                        .HasPrecision(19, 6)
-                        .HasColumnType("numeric(19,6)")
-                        .HasDefaultValue(0m)
-                        .HasColumnName("cost");
-
-                    b.Property<DateTime?>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<long?>("CreatorId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("creator_id");
-
-                    b.Property<string>("Currency")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(3)
-                        .HasColumnType("character varying(3)")
-                        .HasDefaultValue("USD")
-                        .HasColumnName("currency");
-
-                    b.Property<int>("ErrorCount")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
-                        .HasColumnName("error_count");
-
-                    b.Property<decimal>("InputCost")
-                        .ValueGeneratedOnAdd()
-                        .HasPrecision(19, 6)
-                        .HasColumnType("numeric(19,6)")
-                        .HasDefaultValue(0m)
-                        .HasColumnName("input_cost");
-
-                    b.Property<long>("InputTokens")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasDefaultValue(0L)
-                        .HasColumnName("input_tokens");
-
-                    b.Property<DateTime?>("LastModifiedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("last_modified_at");
-
-                    b.Property<long?>("LastModifierId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("last_modifier_id");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("notes");
-
-                    b.Property<decimal>("OutputCost")
-                        .ValueGeneratedOnAdd()
-                        .HasPrecision(19, 6)
-                        .HasColumnType("numeric(19,6)")
-                        .HasDefaultValue(0m)
-                        .HasColumnName("output_cost");
-
-                    b.Property<long>("OutputTokens")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasDefaultValue(0L)
-                        .HasColumnName("output_tokens");
-
-                    b.Property<long>("ProductAiModelId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("product_ai_model_id");
-
-                    b.Property<int>("RequestCount")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
-                        .HasColumnName("request_count");
-
-                    b.Property<string>("TaskName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("task_name");
-
-                    b.Property<DateOnly>("UsageDate")
-                        .HasColumnType("date")
-                        .HasColumnName("usage_date");
-
-                    b.HasKey("Id")
-                        .HasName("pk_product_ai_usages");
-
-                    b.HasIndex("UsageDate")
-                        .HasDatabaseName("ix_product_ai_usages_usage_date");
-
-                    b.HasIndex("ProductAiModelId", "UsageDate", "TaskName")
-                        .IsUnique()
-                        .HasDatabaseName("ix_product_ai_usages_product_ai_model_id_usage_date_task_name");
-
-                    b.ToTable("product_ai_usages", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_product_ai_usages_cost", "cost >= 0 AND cost <> 'NaN'::numeric");
-
-                            t.HasCheckConstraint("ck_product_ai_usages_counts", "request_count >= 0 AND error_count >= 0");
-
-                            t.HasCheckConstraint("ck_product_ai_usages_currency", "currency ~ '^[A-Z]{3}$'");
-
-                            t.HasCheckConstraint("ck_product_ai_usages_task_name", "task_name ~ '[^[:space:]]'");
-
-                            t.HasCheckConstraint("ck_product_ai_usages_tier_costs", "input_cost >= 0 AND input_cost <> 'NaN'::numeric AND cached_input_cost >= 0 AND cached_input_cost <> 'NaN'::numeric AND output_cost >= 0 AND output_cost <> 'NaN'::numeric");
-
-                            t.HasCheckConstraint("ck_product_ai_usages_tokens", "input_tokens >= 0 AND cached_input_tokens >= 0 AND output_tokens >= 0");
-                        });
-                });
-
             modelBuilder.Entity("Domain.Entities.Business.ProductIndustry", b =>
                 {
                     b.Property<long>("ProductId")
@@ -2110,6 +1888,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("last_modifier_id");
 
+                    b.Property<long?>("LogoFileId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("logo_file_id");
+
                     b.Property<long?>("ManagerUserId")
                         .HasColumnType("bigint")
                         .HasColumnName("manager_user_id");
@@ -2204,6 +1986,9 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("CustomerPartnerId")
                         .HasDatabaseName("ix_projects_customer_partner_id");
+
+                    b.HasIndex("LogoFileId")
+                        .HasDatabaseName("ix_projects_logo_file_id");
 
                     b.HasIndex("ManagerUserId")
                         .HasDatabaseName("ix_projects_manager_user_id");
@@ -5168,6 +4953,16 @@ namespace Infrastructure.Migrations
                     b.Navigation("FileAttachment");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.AiChatExchange", b =>
+                {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_chat_exchanges_asp_net_users_user_id");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.CompanyExpense", b =>
                 {
                     b.HasOne("Domain.Entities.Business.CompanyExpenseCategory", "Category")
@@ -5311,6 +5106,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_partners_industries_industry_id");
 
+                    b.HasOne("Domain.Entities.System.FileAttachment", "LogoFile")
+                        .WithMany()
+                        .HasForeignKey("LogoFileId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_partners_file_attachments_logo_file_id");
+
                     b.HasOne("Domain.Entities.System.ApplicationUser", "OwnerUser")
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
@@ -5324,6 +5125,8 @@ namespace Infrastructure.Migrations
                         .HasConstraintName("fk_partners_vietnam_provinces_province_id");
 
                     b.Navigation("Industry");
+
+                    b.Navigation("LogoFile");
 
                     b.Navigation("OwnerUser");
 
@@ -5362,30 +5165,6 @@ namespace Infrastructure.Migrations
                         .HasConstraintName("fk_products_application_user_owner_user_id");
 
                     b.Navigation("OwnerUser");
-                });
-
-            modelBuilder.Entity("Domain.Entities.Business.ProductAiModel", b =>
-                {
-                    b.HasOne("Domain.Entities.Business.Product", "Product")
-                        .WithMany("AiModels")
-                        .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.ClientNoAction)
-                        .IsRequired()
-                        .HasConstraintName("fk_product_ai_models_products_product_id");
-
-                    b.Navigation("Product");
-                });
-
-            modelBuilder.Entity("Domain.Entities.Business.ProductAiUsage", b =>
-                {
-                    b.HasOne("Domain.Entities.Business.ProductAiModel", "ProductAiModel")
-                        .WithMany("Usages")
-                        .HasForeignKey("ProductAiModelId")
-                        .OnDelete(DeleteBehavior.ClientNoAction)
-                        .IsRequired()
-                        .HasConstraintName("fk_product_ai_usages_product_ai_models_product_ai_model_id");
-
-                    b.Navigation("ProductAiModel");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.ProductIndustry", b =>
@@ -5438,6 +5217,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.ClientNoAction)
                         .HasConstraintName("fk_projects_partners_customer_partner_id");
 
+                    b.HasOne("Domain.Entities.System.FileAttachment", "LogoFile")
+                        .WithMany()
+                        .HasForeignKey("LogoFileId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_projects_file_attachments_logo_file_id");
+
                     b.HasOne("Domain.Entities.System.ApplicationUser", "ManagerUser")
                         .WithMany()
                         .HasForeignKey("ManagerUserId")
@@ -5445,6 +5230,8 @@ namespace Infrastructure.Migrations
                         .HasConstraintName("fk_projects_application_user_manager_user_id");
 
                     b.Navigation("CustomerPartner");
+
+                    b.Navigation("LogoFile");
 
                     b.Navigation("ManagerUser");
                 });
@@ -6218,8 +6005,6 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.Product", b =>
                 {
-                    b.Navigation("AiModels");
-
                     b.Navigation("ProductIndustries");
 
                     b.Navigation("ProductPartners");
@@ -6229,11 +6014,6 @@ namespace Infrastructure.Migrations
                     b.Navigation("SaasCategories");
 
                     b.Navigation("SaasSubscriptions");
-                });
-
-            modelBuilder.Entity("Domain.Entities.Business.ProductAiModel", b =>
-                {
-                    b.Navigation("Usages");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.Project", b =>

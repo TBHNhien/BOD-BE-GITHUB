@@ -9,6 +9,7 @@ using Application.Handlers.CrmCustomers.Commands.UpdateCrmCustomerCode;
 using Application.Handlers.CrmCustomers.Queries.GetCrmCustomer360;
 using Application.Handlers.CrmCustomers.Queries.GetCrmCustomerPortfolio;
 using Application.Handlers.CrmOpportunities.DTOs;
+using Application.Interfaces.Services;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -90,6 +91,30 @@ public class CrmCustomerEndpoint : IEndpoint
             .Produces<AppResponse<CrmOpportunityCreatedResponse>>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id}/logo", async (ulong id, IFormFile file, IEntityLogoService logoService, CancellationToken ct) =>
+            (await logoService.UploadCustomerLogoAsync(id, file, ct)).ToResult())
+            .RequireAuthorization(Permissions.CrmCustomer.Update)
+            .DisableAntiforgery()
+            .WithName("CrmCustomer.UploadLogo")
+            .WithSummary("Upload or replace a customer logo image (PNG/JPG/WEBP/GIF, max 5MB)")
+            .Produces<AppResponse<EntityLogoUploadResult>>(StatusCodes.Status200OK);
+
+        group.MapDelete("/{id}/logo", async (ulong id, IEntityLogoService logoService, CancellationToken ct) =>
+            (await logoService.DeleteCustomerLogoAsync(id, ct)).ToResult())
+            .RequireAuthorization(Permissions.CrmCustomer.Update)
+            .WithName("CrmCustomer.DeleteLogo")
+            .WithSummary("Remove the logo of a customer");
+
+        group.MapGet("/{id}/logo", async (ulong id, IEntityLogoService logoService, HttpContext httpContext, CancellationToken ct) =>
+        {
+            var file = await logoService.GetCustomerLogoStreamAsync(id, ct);
+            if (file == null) return Results.NotFound();
+            httpContext.Response.Headers.CacheControl = "private, max-age=3600";
+            return Results.File(file.Stream, file.ContentType, enableRangeProcessing: true);
+        }).RequireAuthorization()
+            .WithName("CrmCustomer.GetLogo")
+            .WithSummary("Stream the logo image of a customer");
 
         return endpoint;
     }

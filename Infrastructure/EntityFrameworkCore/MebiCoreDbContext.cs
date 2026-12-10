@@ -183,6 +183,7 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<ProjectDocumentUploadBatch> ProjectDocumentUploadBatches { get; set; }
     public DbSet<ProjectDocument> ProjectDocuments { get; set; }
     public DbSet<Product> Products { get; set; }
+    public DbSet<AiChatExchange> AiChatExchanges { get; set; }
     public DbSet<ProjectProduct> ProjectProducts { get; set; }
     public DbSet<Industry> Industries { get; set; }
     public DbSet<ProjectIndustry> ProjectIndustries { get; set; }
@@ -190,8 +191,6 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<Partner> Partners { get; set; }
     public DbSet<ProjectPartner> ProjectPartners { get; set; }
     public DbSet<ProductPartner> ProductPartners { get; set; }
-    public DbSet<ProductAiModel> ProductAiModels { get; set; }
-    public DbSet<ProductAiUsage> ProductAiUsages { get; set; }
     public DbSet<CompanyExpense> CompanyExpenses { get; set; }
     public DbSet<CompanyExpenseCategory> CompanyExpenseCategories { get; set; }
     public DbSet<AccountingDocumentCategory> AccountingDocumentCategories { get; set; }

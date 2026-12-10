@@ -36,6 +36,7 @@ public class ProjectEntityConfiguration : IEntityTypeConfiguration<Project>
         builder.Property(e => e.ProgressPercent).HasPrecision(5, 2);
         builder.HasIndex(e => e.Code).IsUnique();
         builder.HasIndex(e => e.CustomerPartnerId);
+        builder.HasIndex(e => e.LogoFileId);
 
         builder.HasOne(e => e.ManagerUser)
             .WithMany()
@@ -46,5 +47,10 @@ public class ProjectEntityConfiguration : IEntityTypeConfiguration<Project>
             .WithMany()
             .HasForeignKey(e => e.CustomerPartnerId)
             .OnDelete(DeleteBehavior.ClientNoAction);
+
+        builder.HasOne(e => e.LogoFile)
+            .WithMany()
+            .HasForeignKey(e => e.LogoFileId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

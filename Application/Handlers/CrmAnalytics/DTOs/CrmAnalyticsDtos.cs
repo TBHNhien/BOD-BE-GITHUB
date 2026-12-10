@@ -56,6 +56,7 @@ public class CrmCustomerPortfolioItemDto
     public ulong Id { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public ulong? LogoFileId { get; set; }
     public string PartnerType { get; set; } = string.Empty;
     public bool IsCustomer { get; set; }
     public bool IsDigitalTransformation { get; set; }
@@ -83,6 +84,7 @@ public class CrmCustomer360Response
     public ulong Id { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public ulong? LogoFileId { get; set; }
     public string PartnerType { get; set; } = string.Empty;
     public bool IsCustomer { get; set; }
     public bool IsDigitalTransformation { get; set; }

@@ -2467,6 +2467,18 @@
   <data name="Validation_ProjectSingleIndustry" xml:space="preserve"><value>Mỗi dự án chỉ được gắn tối đa một lĩnh vực.</value></data>
   <data name="Crm_CompanyNameRequired" xml:space="preserve"><value>Vui lòng nhập tên doanh nghiệp/khách hàng khi không chọn khách hàng có sẵn.</value></data>
   <data name="Crm_InvalidNeedDescription" xml:space="preserve"><value>Nhu cầu (needDescription) chỉ chấp nhận: PROJECT, SAAS, DIGITAL_TRANSFORMATION, OTHER hoặc để trống.</value></data>
+  <data name="AiChat_Failed" xml:space="preserve">
+    <value>Dịch vụ AI chưa trả được câu trả lời hợp lệ.</value>
+  </data>
+  <data name="AiChat_Unavailable" xml:space="preserve">
+    <value>Chat AI hiện chưa được cấu hình.</value>
+  </data>
+  <data name="AiChat_Timeout" xml:space="preserve">
+    <value>Dịch vụ AI phản hồi quá thời gian chờ.</value>
+  </data>
+  <data name="AiChat_RateLimited" xml:space="preserve">
+    <value>Dịch vụ AI đang giới hạn số lượt gọi. Vui lòng thử lại sau.</value>
+  </data>
   <data name="Crm_SaasProductRequiredOnCloseWon" xml:space="preserve"><value>Vui lòng chọn sản phẩm SaaS (productId) hoặc thuê bao SaaS có sẵn (saasSubscriptionId) khi chốt thắng cơ hội SaaS.</value></data>
   <data name="Crm_SaasSubscriptionNotFound" xml:space="preserve"><value>Không tìm thấy thuê bao SaaS được chọn.</value></data>
   <data name="Crm_SaasSubscriptionAlreadyLinked" xml:space="preserve"><value>Thuê bao SaaS này đã được gắn với một Opportunity khác.</value></data>
