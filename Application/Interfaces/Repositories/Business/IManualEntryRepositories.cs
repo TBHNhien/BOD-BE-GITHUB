@@ -17,6 +17,12 @@ public interface IMonthlyMetricSheetRepository : IBaseRepository<MonthlyMetricSh
 
     Task<List<MonthlyMetricSheet>> GetRangeAsync(
         DateOnly from, DateOnly to, MonthlyMetricSection? section, CancellationToken cancellationToken);
+
+    /// <summary>Returns the latest (maximum PeriodStart) value for each requested metric code within a section.</summary>
+    Task<Dictionary<string, decimal>> GetLatestValuesByMetricCodesAsync(
+        MonthlyMetricSection section,
+        IReadOnlyCollection<string> metricCodes,
+        CancellationToken cancellationToken);
 }
 
 public interface IPlannedExpenseRepository : IBaseRepository<PlannedExpense>

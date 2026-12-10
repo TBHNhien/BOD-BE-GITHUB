@@ -40,6 +40,30 @@ public class MonthlyMetricSheetRepository(IDbContextResolver dbContextResolver)
             .Where(x => x.PeriodStart >= from && x.PeriodStart <= to && (section == null || x.Section == section))
             .OrderBy(x => x.PeriodStart).ThenBy(x => x.Section)
             .ToListAsync(cancellationToken);
+
+    public async Task<Dictionary<string, decimal>> GetLatestValuesByMetricCodesAsync(
+        MonthlyMetricSection section,
+        IReadOnlyCollection<string> metricCodes,
+        CancellationToken cancellationToken)
+    {
+        if (metricCodes.Count == 0)
+            return [];
+
+        var rows = await GetDbContext().MonthlyMetricSheets
+            .AsNoTracking()
+            .Where(s => s.Section == section)
+            .SelectMany(s => s.Values
+                .Where(v => metricCodes.Contains(v.MetricCode))
+                .Select(v => new { v.MetricCode, s.PeriodStart, v.Value }))
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(x => x.MetricCode, StringComparer.Ordinal)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(x => x.PeriodStart).First().Value,
+                StringComparer.Ordinal);
+    }
 }
 
 public class PlannedExpenseRepository(IDbContextResolver dbContextResolver)
