@@ -2854,6 +2854,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("owner_user_id");
 
+                    b.Property<string>("PaymentStatus")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("payment_status");
+
                     b.Property<DateOnly?>("PlannedEndDate")
                         .HasColumnType("date")
                         .HasColumnName("planned_end_date");

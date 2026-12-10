@@ -11,6 +11,7 @@ public record ProjectPhaseResponse(ulong Id, ulong ProjectId, string Code, strin
     public long ProjectRevision { get; init; }
     public bool IsGeneralFinance { get; init; }
     public decimal? CollectibleAmount { get; init; }
+    public string? PaymentStatus { get; init; }
     public decimal? Profit => Revenue - ActualCost;
     // Net management balance; Project AR sums these balances.
     public decimal? PhaseReceivableAmount => ContractValue - Revenue;
@@ -20,18 +21,21 @@ public record ProjectPhaseResponse(ulong Id, ulong ProjectId, string Code, strin
     public IReadOnlyList<ProjectPhaseCashMonthResponse> MonthlyCash { get; init; } = [];
     public string CashSource { get; init; } = "UNKNOWN";
     public ProjectPhaseContractValueCheckResponse? ContractValueCheck { get; init; }
-    public static ProjectPhaseResponse From(ProjectPhase p, ProjectPhaseFinanceResponse? f, DateOnly? asOfDate = null) => new(p.Id, p.ProjectId,
+    public static ProjectPhaseResponse From(ProjectPhase p, ProjectPhaseFinanceResponse? f, DateOnly? asOfDate = null,
+        bool? receiptsIncludeVat = null) => new(p.Id, p.ProjectId,
         p.Code, p.Name, p.Sequence, p.Status, p.AllocatedValue, p.TaxAmount, f?.Revenue, f?.ActualCost,
         f?.ReceivedAmount, f?.PaidAmount, p.ActualStartDate, p.ActualEndDate, p.AcceptedDate, p.Notes)
     {
         ProjectRevision = p.Project?.Revision ?? 0,
+        PaymentStatus = p.PaymentStatus?.ToString(),
         IsGeneralFinance = p.IsGeneralFinance,
         MonthlyCash = p.UsesReceiptFinance ? [] : ProjectPhaseMonthlyCash.Read(p, asOfDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))),
         FinanceMode = p.UsesReceiptFinance ? "RECEIPT_NET" : "LEGACY",
-        AmountBasis = p.UsesReceiptFinance || p.Project?.ReceiptsIncludeVat == false ? "NET_EXCLUDING_TAX" : "LEGACY_CASH_INCLUDING_TAX",
+        AmountBasis = p.UsesReceiptFinance || (receiptsIncludeVat ?? p.Project?.ReceiptsIncludeVat) == false ? "NET_EXCLUDING_TAX" : "LEGACY_CASH_INCLUDING_TAX",
         IsAssignedToMonth = ProjectFinancials.AllocationDate(p).HasValue,
         CashSource = p.UsesReceiptFinance ? "PHASE_RECEIPT_NET" : ProjectPhaseMonthlyCash.HasSource(p) ? "MONTHLY_CASH" :
             f?.ReceivedAmount != null || f?.PaidAmount != null ? "LEGACY_UNASSIGNED_TOTAL" : "UNKNOWN",
-        CollectibleAmount = p.UsesReceiptFinance || p.Project?.ReceiptsIncludeVat == false ? p.AllocatedValue : p.AllocatedValue + p.TaxAmount
+        CollectibleAmount = p.UsesReceiptFinance || (receiptsIncludeVat ?? p.Project?.ReceiptsIncludeVat) == false
+            ? p.AllocatedValue : p.AllocatedValue + p.TaxAmount
     };
 }
