@@ -9,7 +9,10 @@ namespace Infrastructure.Services;
 public sealed class ProjectPrivateStorageService(IOptions<AppConfig> options) : IStorageService
 {
     public StorageTypeEnum StorageType => StorageTypeEnum.ProjectPrivate;
-    private string Root => Path.GetFullPath(options.Value.ProjectDocumentsPath ?? Path.Combine(AppContext.BaseDirectory, "project-documents"));
+    private string Root => Path.GetFullPath(
+        string.IsNullOrWhiteSpace(options.Value.ProjectDocumentsPath)
+            ? Path.Combine(AppContext.BaseDirectory, "project-documents")
+            : options.Value.ProjectDocumentsPath.Trim());
     public string GetFileUrl(string filePath) => throw new InvalidOperationException("Private project documents have no public storage URL.");
     private string Resolve(string key)
     {
@@ -21,15 +24,16 @@ public sealed class ProjectPrivateStorageService(IOptions<AppConfig> options) : 
     {
         Directory.CreateDirectory(Root);
         var key = "project-private/" + Guid.NewGuid().ToString("N");
+        var targetPath = Resolve(key);
         try
         {
-            await using var target = new FileStream(Resolve(key), FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
+            await using var target = new FileStream(targetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
             if (stream.CanSeek) stream.Position = 0;
             await stream.CopyToAsync(target, cancellationToken);
         }
         catch
         {
-            File.Delete(Resolve(key));
+            TryDeletePhysicalFile(targetPath);
             throw;
         }
         return key;
@@ -46,5 +50,21 @@ public sealed class ProjectPrivateStorageService(IOptions<AppConfig> options) : 
         return Convert.ToBase64String(buffer.ToArray());
     }
     public Task DeleteFileAsync(string filePath, CancellationToken cancellationToken = default)
-    { File.Delete(Resolve(filePath)); return Task.CompletedTask; }
+    {
+        var path = Resolve(filePath);
+        if (File.Exists(path)) File.Delete(path);
+        return Task.CompletedTask;
+    }
+
+    private static void TryDeletePhysicalFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+        catch
+        {
+            // Preserve the original upload exception if cleanup also fails.
+        }
+    }
 }
