@@ -764,6 +764,14 @@ public static class MessageConstants
         public static string CannotActivateWhenCategoryInactive => L.Get("Product_CannotActivateWhenCategoryInactive");
     }
 
+    public static class AiChat
+    {
+        public static string Failed => L.Get("AiChat_Failed");
+        public static string Unavailable => L.Get("AiChat_Unavailable");
+        public static string Timeout => L.Get("AiChat_Timeout");
+        public static string RateLimited => L.Get("AiChat_RateLimited");
+    }
+
     public static class Store
     {
         public static string NotFound => L.Get("Store_NotFound");

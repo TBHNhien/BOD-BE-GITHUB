@@ -213,6 +213,11 @@ public static class Permissions
         public const string ExecutiveRead = "Dashboard.ExecutiveRead";
     }
 
+    public static class Ai
+    {
+        public const string Chat = "Ai.Chat";
+    }
+
     public static class Hr
     {
         public const string Read = "Hr.Read";
@@ -319,6 +324,7 @@ public static class Permissions
                 "Industry" => ("Lĩnh vực", "Industries", 90),
                 "Partner" => ("Đối tác", "Partners", 100),
                 "Dashboard" => ("Tổng quan", "Dashboard", 110),
+                "Ai" => ("Trợ lý AI", "AI assistant", 115),
                 "Hr" => ("Nhân sự", "Human resources", 120),
                 "CrmLead" => ("Lead CRM", "CRM leads", 130),
                 "CrmOpportunity" => ("Cơ hội CRM", "CRM opportunities", 140),
@@ -428,6 +434,7 @@ public static class Permissions
    
 
             Define(Dashboard.ExecutiveRead, "Xem tổng quan Dashboard", "View dashboard overview", "Dashboard"),
+            Define(Ai.Chat, "Chat với trợ lý AI", "Chat with the AI assistant", "Ai"),
 
             Define(Hr.Read, "Xem dữ liệu nhân sự đồng bộ", "View synchronized HR data", "Hr"),
             Define(Hr.Sync, "Đồng bộ dữ liệu nhân sự từ HR System", "Synchronize data from HR System", "Hr"),

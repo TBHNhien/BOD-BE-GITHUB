@@ -33,10 +33,11 @@ public class AuditSaveChangesInterceptor(
     // Secrets are recorded as changed, but never with their value.
     private static readonly string[] SensitiveNameParts = ["Password", "Secret", "Hash"];
 
-    // Tables that hold tokens, credentials, or externally synced HR mirrors (tracked via hr_sync_logs).
+    // Avoid copying private payloads, credentials and externally synchronized HR data into audit logs.
     private static readonly HashSet<string> ExcludedTables = new(StringComparer.OrdinalIgnoreCase)
     {
         "AspNetUserTokens",
+        "ai_chat_exchanges",
         "hr_departments",
         "hr_employees",
         "hr_sync_logs"
