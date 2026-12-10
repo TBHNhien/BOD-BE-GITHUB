@@ -23,6 +23,33 @@ public class CrmFunnelResponse
     public decimal WeightedPipelineValue { get; set; }
     public decimal WonValue { get; set; }
     public List<CrmFunnelStageDto> StageBreakdowns { get; set; } = [];
+    public int TrendYear { get; set; }
+    public CrmFunnelMonthlySummaryDto MonthlySummary { get; set; } = new();
+    public List<CrmFunnelMonthlyPointDto> MonthlyTrend { get; set; } = [];
+}
+
+public class CrmFunnelMonthlySummaryDto
+{
+    public int Year { get; set; }
+    public int LeadCount { get; set; }
+    public decimal LeadPercentage { get; set; }
+    public int OpportunityCount { get; set; }
+    public decimal OpportunityPercentage { get; set; }
+    public int WonOpportunityCount { get; set; }
+    public decimal WonPercentage { get; set; }
+    public int WonProjectCount { get; set; }
+    public int WonSaasCount { get; set; }
+}
+
+public class CrmFunnelMonthlyPointDto
+{
+    public int Month { get; set; }
+    public string Label { get; set; } = string.Empty;
+    public int LeadCount { get; set; }
+    public int OpportunityCount { get; set; }
+    public int WonOpportunityCount { get; set; }
+    public int WonProjectCount { get; set; }
+    public int WonSaasCount { get; set; }
 }
 
 public class CrmFunnelStageDto

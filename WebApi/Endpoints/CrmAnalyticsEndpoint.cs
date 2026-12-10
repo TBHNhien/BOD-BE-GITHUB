@@ -24,8 +24,8 @@ public class CrmAnalyticsEndpoint : IEndpoint
         group.MapGet("/funnel", GetFunnelAsync)
             .RequireAuthorization(Permissions.CrmAnalytics.FunnelRead)
             .WithName("CrmAnalytics.GetFunnel")
-            .WithSummary("Get CRM conversion funnel overview")
-            .WithDescription("Return Lead to Opportunity to Won Project funnel counts, conversion rates, total and weighted pipeline values, and open stage breakdown.")
+            .WithSummary("Get CRM conversion funnel overview and monthly trend")
+            .WithDescription("Return Lead to Opportunity to Won funnel counts, conversion rates, pipeline values, open stage breakdown, and 12-month Lead/Opportunity/Won trend.")
             .Produces<AppResponse<CrmFunnelResponse>>(StatusCodes.Status200OK);
 
         group.MapGet("/status-breakdown", GetStatusBreakdownAsync)
@@ -65,6 +65,7 @@ public class CrmAnalyticsEndpoint : IEndpoint
         CancellationToken cancellationToken,
         [FromQuery] DateOnly? fromDate = null,
         [FromQuery] DateOnly? toDate = null,
+        [FromQuery] int? year = null,
         [FromQuery] ulong? ownerUserId = null,
         [FromQuery] ulong? industryId = null)
     {
@@ -72,6 +73,7 @@ public class CrmAnalyticsEndpoint : IEndpoint
         {
             FromDate = fromDate,
             ToDate = toDate,
+            Year = year,
             OwnerUserId = ownerUserId,
             IndustryId = industryId
         }, cancellationToken);

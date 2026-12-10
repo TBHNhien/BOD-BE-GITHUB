@@ -111,6 +111,126 @@ public class CrmQueryService(
             })
             .ToList();
 
+        // Monthly trend (T1..T12 of trendYear, default current Vietnam year; Won counts use ClosedAt ?? CreatedAt)
+        var vietnamToday = DateOnly.FromDateTime(dateTimeService.UtcNow.AddHours(7));
+        var trendYear = Math.Clamp(query.Year ?? query.ToDate?.Year ?? query.FromDate?.Year ?? vietnamToday.Year, 2000, 2100);
+        var trendStart = new DateOnly(trendYear, 1, 1);
+        var trendEnd = new DateOnly(trendYear, 12, 31);
+        if (query.FromDate.HasValue && query.FromDate.Value > trendStart)
+            trendStart = query.FromDate.Value;
+        if (query.ToDate.HasValue && query.ToDate.Value < trendEnd)
+            trendEnd = query.ToDate.Value;
+
+        var leadCountsByMonth = new int[13];
+        var optyCountsByMonth = new int[13];
+        var wonCountsByMonth = new int[13];
+        var wonProjectCountsByMonth = new int[13];
+        var wonSaasCountsByMonth = new int[13];
+
+        if (trendStart <= trendEnd)
+        {
+            var trendStartUtc = trendStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddHours(-7);
+            var trendEndUtc = trendEnd.ToDateTime(TimeOnly.MaxValue, DateTimeKind.Utc).AddHours(-7);
+
+            var monthlyLeadsQuery = dbContext.CrmLeads
+                .AsNoTracking()
+                .Where(x => x.CreatedAt != null && x.CreatedAt >= trendStartUtc && x.CreatedAt <= trendEndUtc);
+            if (query.OwnerUserId.HasValue)
+                monthlyLeadsQuery = monthlyLeadsQuery.Where(x => x.OwnerUserId == query.OwnerUserId.Value);
+            if (query.IndustryId.HasValue)
+                monthlyLeadsQuery = monthlyLeadsQuery.Where(x => x.IndustryId == query.IndustryId.Value);
+
+            var monthlyLeadDates = await monthlyLeadsQuery
+                .Select(x => x.CreatedAt!.Value)
+                .ToListAsync(cancellationToken);
+
+            foreach (var createdUtc in monthlyLeadDates)
+            {
+                var createdVn = DateOnly.FromDateTime(createdUtc.AddHours(7));
+                if (createdVn >= trendStart && createdVn <= trendEnd)
+                    leadCountsByMonth[createdVn.Month]++;
+            }
+
+            var monthlyOptysQuery = dbContext.CrmOpportunities
+                .AsNoTracking()
+                .Where(x =>
+                    (x.CreatedAt != null && x.CreatedAt >= trendStartUtc && x.CreatedAt <= trendEndUtc) ||
+                    (x.Stage == CrmPipelineStage.CLOSED_WON && x.ClosedAt != null && x.ClosedAt >= trendStart && x.ClosedAt <= trendEnd));
+            if (query.OwnerUserId.HasValue)
+                monthlyOptysQuery = monthlyOptysQuery.Where(x => x.OwnerUserId == query.OwnerUserId.Value);
+            if (query.IndustryId.HasValue)
+            {
+                monthlyOptysQuery = monthlyOptysQuery.Where(x =>
+                    (x.Partner != null && x.Partner.IndustryId == query.IndustryId.Value) ||
+                    (x.Lead != null && x.Lead.IndustryId == query.IndustryId.Value));
+            }
+
+            var monthlyOptys = await monthlyOptysQuery
+                .Select(x => new
+                {
+                    x.Stage,
+                    x.CreatedAt,
+                    x.ClosedAt,
+                    HasActiveProject = x.ProjectId != null && x.Project != null && x.Project.DeletedAt == null,
+                    HasActiveSaasSubscription = x.SaasSubscriptionId != null && x.SaasSubscription != null && x.SaasSubscription.DeletedAt == null
+                })
+                .ToListAsync(cancellationToken);
+
+            foreach (var op in monthlyOptys)
+            {
+                DateOnly? createdVn = op.CreatedAt.HasValue
+                    ? DateOnly.FromDateTime(op.CreatedAt.Value.AddHours(7))
+                    : null;
+
+                if (createdVn.HasValue && createdVn.Value >= trendStart && createdVn.Value <= trendEnd)
+                    optyCountsByMonth[createdVn.Value.Month]++;
+
+                if (op.Stage == CrmPipelineStage.CLOSED_WON)
+                {
+                    var wonDate = op.ClosedAt ?? createdVn;
+                    if (wonDate.HasValue && wonDate.Value >= trendStart && wonDate.Value <= trendEnd)
+                    {
+                        wonCountsByMonth[wonDate.Value.Month]++;
+                        if (op.HasActiveProject)
+                            wonProjectCountsByMonth[wonDate.Value.Month]++;
+                        if (op.HasActiveSaasSubscription)
+                            wonSaasCountsByMonth[wonDate.Value.Month]++;
+                    }
+                }
+            }
+        }
+
+        var monthlyTrend = new List<CrmFunnelMonthlyPointDto>(12);
+        for (var month = 1; month <= 12; month++)
+        {
+            monthlyTrend.Add(new CrmFunnelMonthlyPointDto
+            {
+                Month = month,
+                Label = $"T{month}",
+                LeadCount = leadCountsByMonth[month],
+                OpportunityCount = optyCountsByMonth[month],
+                WonOpportunityCount = wonCountsByMonth[month],
+                WonProjectCount = wonProjectCountsByMonth[month],
+                WonSaasCount = wonSaasCountsByMonth[month]
+            });
+        }
+
+        var monthlyLeadTotal = monthlyTrend.Sum(x => x.LeadCount);
+        var monthlyOptyTotal = monthlyTrend.Sum(x => x.OpportunityCount);
+        var monthlyWonTotal = monthlyTrend.Sum(x => x.WonOpportunityCount);
+        var monthlySummary = new CrmFunnelMonthlySummaryDto
+        {
+            Year = trendYear,
+            LeadCount = monthlyLeadTotal,
+            LeadPercentage = monthlyLeadTotal > 0 ? 100m : 0m,
+            OpportunityCount = monthlyOptyTotal,
+            OpportunityPercentage = CalculatePercentage(monthlyOptyTotal, monthlyLeadTotal),
+            WonOpportunityCount = monthlyWonTotal,
+            WonPercentage = CalculatePercentage(monthlyWonTotal, monthlyLeadTotal),
+            WonProjectCount = monthlyTrend.Sum(x => x.WonProjectCount),
+            WonSaasCount = monthlyTrend.Sum(x => x.WonSaasCount)
+        };
+
         return new CrmFunnelResponse
         {
             FromDate = query.FromDate,
@@ -131,7 +251,10 @@ public class CrmQueryService(
             TotalPipelineValue = openOpportunities.Sum(o => o.ExpectedValue),
             WeightedPipelineValue = openOpportunities.Sum(o => Math.Round(o.ExpectedValue * o.Probability / 100m, 2)),
             WonValue = wonOpportunities.Sum(o => o.ExpectedValue),
-            StageBreakdowns = stageBreakdowns
+            StageBreakdowns = stageBreakdowns,
+            TrendYear = trendYear,
+            MonthlySummary = monthlySummary,
+            MonthlyTrend = monthlyTrend
         };
     }
 
