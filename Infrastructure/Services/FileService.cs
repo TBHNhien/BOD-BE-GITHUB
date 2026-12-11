@@ -78,6 +78,17 @@ public class FileService(
         var originalFilePath =
             await storageService.UploadFileAsync(fileStream, fileName, contentType, cancellationToken);
 
+        var response = httpContextAccessor.HttpContext?.Response;
+        if (response != null && !response.HasStarted && !response.Headers.ContainsKey("X-Storage-Backend"))
+        {
+            response.Headers["X-Storage-Backend"] = storageType switch
+            {
+                StorageTypeEnum.Azure => $"azure-blob:{Application.Common.Constants.AppConstants.StoragePathName}",
+                StorageTypeEnum.Local => "local-fallback",
+                _ => storageType.ToString().ToLowerInvariant()
+            };
+        }
+
         // 2. Tạo Thumbnail (Dùng hàm chung)
         var thumbnailPath = await TryGenerateThumbnailInternalAsync(
             fileStream,

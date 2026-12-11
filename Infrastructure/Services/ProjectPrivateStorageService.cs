@@ -3,6 +3,7 @@ using Application.Interfaces.Services;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Domain.Enums;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Services;
@@ -10,7 +11,8 @@ namespace Infrastructure.Services;
 // Private documents never enter the public web root or the public Azure container.
 public sealed class ProjectPrivateStorageService(
     IOptions<AppConfig> options,
-    IOptions<AzureConfig> azureOptions) : IStorageService
+    IOptions<AzureConfig> azureOptions,
+    IHttpContextAccessor httpContextAccessor) : IStorageService
 {
     private const string KeyPrefix = "project-private/";
     private const string DefaultContainerName = "project-documents-private";
@@ -71,6 +73,7 @@ public sealed class ProjectPrivateStorageService(
             };
             if (stream.CanSeek) stream.Position = 0;
             await blobClient.UploadAsync(stream, uploadOptions, cancellationToken);
+            SetStorageHeader($"azure-blob:{_containerName}");
             return key;
         }
 
@@ -87,7 +90,15 @@ public sealed class ProjectPrivateStorageService(
             TryDeletePhysicalFile(targetPath);
             throw;
         }
+        SetStorageHeader("local-fallback");
         return key;
+    }
+
+    private void SetStorageHeader(string value)
+    {
+        var response = httpContextAccessor.HttpContext?.Response;
+        if (response != null && !response.HasStarted)
+            response.Headers["X-Storage-Backend"] = value;
     }
 
     public async Task<Stream> GetFileStreamAsync(string filePath, CancellationToken cancellationToken = default)
