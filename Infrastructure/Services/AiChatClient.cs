@@ -30,6 +30,7 @@ public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options,
         }
 
         object content = message;
+        var imageContentTypes = new List<string>(images.Count);
         if (images.Count > 0)
         {
             var parts = new List<ChatContentPart>(images.Count + 1)
@@ -38,10 +39,11 @@ public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options,
             };
             foreach (var image in images)
             {
-                var (dataUrl, status) = await ReadImageDataUrlAsync(image, cancellationToken);
-                if (dataUrl is null)
+                var (dataUrl, mimeType, status) = await ReadImageDataUrlAsync(image, cancellationToken);
+                if (dataUrl is null || mimeType is null)
                     return new AiChatResult(null, status);
 
+                imageContentTypes.Add(mimeType);
                 parts.Add(new ChatContentPart("image_url", ImageUrl: new ChatImageUrl(dataUrl)));
             }
             content = parts;
@@ -65,7 +67,7 @@ public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options,
             var body = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
             var reply = body?.Choices?.FirstOrDefault()?.Message?.Content;
             if (!string.IsNullOrWhiteSpace(reply) && !reply.Contains('\0'))
-                return new AiChatResult(reply, HttpStatusCode.OK);
+                return new AiChatResult(reply, HttpStatusCode.OK, imageContentTypes);
 
             logger.LogWarning("AI chat returned no usable answer");
         }
@@ -86,13 +88,13 @@ public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options,
         return new AiChatResult(null, HttpStatusCode.BadGateway);
     }
 
-    private static async Task<(string? DataUrl, HttpStatusCode Status)> ReadImageDataUrlAsync(
+    private static async Task<(string? DataUrl, string? MimeType, HttpStatusCode Status)> ReadImageDataUrlAsync(
         AiChatImage image, CancellationToken cancellationToken)
     {
         if (image.Length <= 0)
-            return (null, HttpStatusCode.BadRequest);
+            return (null, null, HttpStatusCode.BadRequest);
         if (image.Length > AiChatImage.MaxBytes)
-            return (null, HttpStatusCode.RequestEntityTooLarge);
+            return (null, null, HttpStatusCode.RequestEntityTooLarge);
 
         try
         {
@@ -106,24 +108,24 @@ public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options,
             var format = await Image.DetectFormatAsync(buffer, cancellationToken);
             var mimeType = format.DefaultMimeType;
             if (mimeType is not ("image/jpeg" or "image/png" or "image/webp"))
-                return (null, HttpStatusCode.UnsupportedMediaType);
+                return (null, null, HttpStatusCode.UnsupportedMediaType);
 
             var decoderOptions = new DecoderOptions { SkipMetadata = true, MaxFrames = 1 };
             buffer.Position = 0;
             var info = await Image.IdentifyAsync(decoderOptions, buffer, cancellationToken);
             if ((long)info.Width * info.Height > AiChatImage.MaxPixels)
-                return (null, HttpStatusCode.RequestEntityTooLarge);
+                return (null, null, HttpStatusCode.RequestEntityTooLarge);
 
             buffer.Position = 0;
             using (await Image.LoadAsync(decoderOptions, buffer, cancellationToken))
             {
-                return ($"data:{mimeType};base64,{Convert.ToBase64String(bytes)}", HttpStatusCode.OK);
+                return ($"data:{mimeType};base64,{Convert.ToBase64String(bytes)}", mimeType, HttpStatusCode.OK);
             }
         }
         catch (Exception exception) when (exception is UnknownImageFormatException or InvalidImageContentException
             or EndOfStreamException or NotSupportedException)
         {
-            return (null, HttpStatusCode.UnsupportedMediaType);
+            return (null, null, HttpStatusCode.UnsupportedMediaType);
         }
     }
 

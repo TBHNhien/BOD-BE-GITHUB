@@ -8,5 +8,6 @@ public enum StorageTypeEnum
     S3,
     Azure,
     ProjectPrivate,
-    AccountingPrivate
+    AccountingPrivate,
+    AiChatPrivate
 }

@@ -4,6 +4,7 @@ using Application.Common.Models;
 using Application.Handlers.AiChat.Commands.SendAiChat;
 using Application.Handlers.AiChat.DTOs;
 using Application.Handlers.AiChat.Queries.GetAiChatHistory;
+using Application.Handlers.AiChat.Queries.GetAiChatImage;
 using Application.Interfaces.Services;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -71,6 +72,14 @@ public class AiChatEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
+        group.MapGet("/{exchangeId}/images/{imageId}", GetImageAsync)
+            .WithName("AiChat.GetImage")
+            .WithSummary("Stream a private image uploaded in the current user's AI chat history")
+            .Produces(StatusCodes.Status200OK, contentType: "image/jpeg", additionalContentTypes: ["image/png", "image/webp"])
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound);
+
         return endpoint;
     }
 
@@ -96,7 +105,7 @@ public class AiChatEndpoint : IEndpoint
         return (await mediator.Send(new SendAiChatCommand
         {
             Message = message ?? string.Empty,
-            Images = files.Select(file => new AiChatImage(file.OpenReadStream, file.Length)).ToArray()
+            Images = files.Select(file => new AiChatImage(file.OpenReadStream, file.Length, Path.GetFileName(file.FileName))).ToArray()
         }, cancellationToken)).ToResult();
     }
 
@@ -110,4 +119,21 @@ public class AiChatEndpoint : IEndpoint
             BeforeId = beforeId,
             PageSize = pageSize
         }, cancellationToken)).ToResult();
+
+    private static async Task<IResult> GetImageAsync(
+        [FromRoute] ulong exchangeId,
+        [FromRoute] ulong imageId,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        var image = await mediator.Send(new GetAiChatImageQuery
+        {
+            ExchangeId = exchangeId,
+            ImageId = imageId
+        }, cancellationToken);
+
+        return image is null
+            ? Results.NotFound()
+            : Results.File(image.Stream, image.ContentType, enableRangeProcessing: true);
+    }
 }

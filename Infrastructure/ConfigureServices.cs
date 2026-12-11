@@ -76,6 +76,7 @@ public static class ConfigureServices
         services.AddSingleton<IStorageService, LocalStorageService>();
         services.AddSingleton<IStorageService, ProjectPrivateStorageService>();
         services.AddSingleton<IStorageService, AccountingPrivateStorageService>();
+        services.AddSingleton<IStorageService, AiChatPrivateStorageService>();
         services.AddSingleton<IStorageService, ExternalStorageService>();
         services.AddSingleton<IStorageService, AzureBlobStorageService>();
         services.AddSingleton<IFileService, FileService>();

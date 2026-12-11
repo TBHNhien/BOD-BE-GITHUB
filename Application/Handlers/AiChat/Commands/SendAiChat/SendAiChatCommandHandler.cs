@@ -2,10 +2,13 @@ using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.AiChat.DTOs;
+using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Services;
 using Domain.Entities.Business;
+using Domain.Enums;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Application.Handlers.AiChat.Commands.SendAiChat;
 
@@ -13,9 +16,14 @@ public class SendAiChatCommandHandler(
     ICurrentUserService currentUser,
     IAiChatClient aiChatClient,
     IAiChatExchangeRepository repository,
-    IDateTimeService dateTimeService)
+    IEnumerable<IStorageService> storageServices,
+    IDateTimeService dateTimeService,
+    IUnitOfWork unitOfWork,
+    ILogger<SendAiChatCommandHandler> logger)
     : IRequestHandler<SendAiChatCommand, AppResponse<AiChatExchangeResponse>>
 {
+    private readonly IStorageService _storage = storageServices.Single(s => s.StorageType == StorageTypeEnum.AiChatPrivate);
+
     public async Task<AppResponse<AiChatExchangeResponse>> Handle(
         SendAiChatCommand request, CancellationToken cancellationToken)
     {
@@ -39,18 +47,90 @@ public class SendAiChatCommandHandler(
             return AppResponse<AiChatExchangeResponse>.Fail(message, statusCode: response.StatusCode);
         }
 
-        var exchange = new AiChatExchange
+        var now = dateTimeService.UtcNow;
+        var uploadedPaths = new List<string>(request.Images.Count);
+        var exchangeImages = new List<AiChatExchangeImage>(request.Images.Count);
+
+        try
         {
-            UserId = currentUser.UserId.Value,
-            Question = request.Message,
-            Answer = reply,
-            CreatedAt = dateTimeService.UtcNow
-        };
+            for (var i = 0; i < request.Images.Count; i++)
+            {
+                var image = request.Images[i];
+                var contentType = response.ImageContentTypes is { Count: > 0 } types && i < types.Count
+                    ? types[i]
+                    : "application/octet-stream";
+                var fileName = NormalizeFileName(image.FileName, contentType, i + 1);
 
-        repository.Add(exchange);
-        await repository.SaveChangesAsync(cancellationToken);
+                await using var stream = image.OpenRead();
+                var filePath = await _storage.UploadFileAsync(stream, fileName, contentType, cancellationToken);
+                uploadedPaths.Add(filePath);
 
-        return AppResponse<AiChatExchangeResponse>.Success(
-            new AiChatExchangeResponse(exchange.Id, exchange.Question, exchange.Answer, exchange.CreatedAt));
+                exchangeImages.Add(new AiChatExchangeImage
+                {
+                    SortOrder = i,
+                    FileName = fileName,
+                    FilePath = filePath,
+                    ContentType = contentType,
+                    Size = image.Length,
+                    CreatedAt = now
+                });
+            }
+
+            var exchange = await unitOfWork.ExecuteInTransactionAsync(async ct =>
+            {
+                var entity = new AiChatExchange
+                {
+                    UserId = currentUser.UserId.Value,
+                    Question = request.Message,
+                    Answer = reply,
+                    CreatedAt = now,
+                    Images = exchangeImages
+                };
+
+                repository.Add(entity);
+                await repository.SaveChangesAsync(ct);
+                return entity;
+            }, cancellationToken: cancellationToken);
+
+            return AppResponse<AiChatExchangeResponse>.Success(AiChatExchangeResponse.From(exchange));
+        }
+        catch
+        {
+            await TryCleanupUploadedAsync(uploadedPaths);
+            throw;
+        }
+    }
+
+    private async Task TryCleanupUploadedAsync(List<string> paths)
+    {
+        foreach (var path in paths)
+        {
+            try
+            {
+                await _storage.DeleteFileAsync(path, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Failed to cleanup AI chat image {FilePath}", path);
+            }
+        }
+    }
+
+    private static string NormalizeFileName(string? rawName, string contentType, int index)
+    {
+        var name = Path.GetFileName(rawName ?? string.Empty).Replace("\0", string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            var ext = contentType switch
+            {
+                "image/jpeg" => ".jpg",
+                "image/png" => ".png",
+                "image/webp" => ".webp",
+                _ => ".bin"
+            };
+            return $"image-{index}{ext}";
+        }
+
+        return name.Length <= 255 ? name : name[..255];
     }
 }

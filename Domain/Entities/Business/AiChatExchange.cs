@@ -8,4 +8,6 @@ public class AiChatExchange : BaseEntity
     public required string Question { get; set; }
     public required string Answer { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    public ICollection<AiChatExchangeImage> Images { get; set; } = new List<AiChatExchangeImage>();
 }
