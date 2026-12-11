@@ -2503,4 +2503,5 @@
   <data name="Crm_SaasCategoryProductMismatch" xml:space="preserve"><value>Gói dịch vụ SaaS (saasCategoryId) không thuộc sản phẩm SaaS đã chọn.</value></data>
   <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>Cơ hội nhu cầu SaaS không thể liên kết với Dự án (projectId).</value></data>
   <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>Ngày kết thúc thuê bao SaaS (saasEndDate) phải lớn hơn hoặc bằng ngày bắt đầu.</value></data>
+  <data name="Crm_OpportunityLinkedProjectCannotDelete" xml:space="preserve"><value>Không thể xóa Opportunity đã chốt thắng đang gắn với dự án.</value></data>
 </root>

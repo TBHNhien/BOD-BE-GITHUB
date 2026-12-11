@@ -2491,6 +2491,7 @@
   <data name="Crm_SaasCategoryProductMismatch" xml:space="preserve"><value>The selected SaaS category does not belong to the selected product.</value></data>
   <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>A SaaS opportunity cannot be linked to a project.</value></data>
   <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>SaaS subscription end date must be on or after the start date.</value></data>
+  <data name="Crm_OpportunityLinkedProjectCannotDelete" xml:space="preserve"><value>Cannot delete a closed-won opportunity that is linked to a project.</value></data>
   <data name="AiChat_Failed" xml:space="preserve">
     <value>The AI service did not return a usable answer.</value>
   </data>

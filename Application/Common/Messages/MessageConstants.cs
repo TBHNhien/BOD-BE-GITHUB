@@ -746,6 +746,7 @@ public static class MessageConstants
         public static string SaasCategoryProductMismatch => L.Get("Crm_SaasCategoryProductMismatch");
         public static string SaasCannotLinkProject => L.Get("Crm_SaasCannotLinkProject");
         public static string SaasEndDateBeforeStartDate => L.Get("Crm_SaasEndDateBeforeStartDate");
+        public static string OpportunityLinkedProjectCannotDelete => L.Get("Crm_OpportunityLinkedProjectCannotDelete");
     }
 
     public static class Product

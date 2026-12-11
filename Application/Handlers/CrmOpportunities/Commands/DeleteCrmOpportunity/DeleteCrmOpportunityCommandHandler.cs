@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -10,6 +11,7 @@ namespace Application.Handlers.CrmOpportunities.Commands.DeleteCrmOpportunity;
 public class DeleteCrmOpportunityCommandHandler(
     ICrmOpportunityRepository opportunityRepository,
     ICrmLeadRepository leadRepository,
+    IProjectRepository projectRepository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<DeleteCrmOpportunityCommand, AppResponse>
 {
@@ -20,10 +22,21 @@ public class DeleteCrmOpportunityCommandHandler(
             cancellationToken: cancellationToken);
 
         if (opportunity == null)
-            return AppResponse.Fail("Không tìm thấy Opportunity.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse.Fail(MessageConstants.Crm.OpportunityNotFound, statusCode: HttpStatusCode.NotFound);
 
-        if (opportunity.Stage == CrmPipelineStage.CLOSED_WON)
-            return AppResponse.Fail("Không thể xóa Opportunity đã chốt thắng (CLOSED_WON).", statusCode: HttpStatusCode.Conflict);
+        if (opportunity.Stage == CrmPipelineStage.CLOSED_WON && opportunity.ProjectId.HasValue)
+        {
+            var hasActiveProject = await projectRepository.AnyAsync(
+                p => p.Id == opportunity.ProjectId.Value,
+                cancellationToken);
+
+            if (hasActiveProject)
+            {
+                return AppResponse.Fail(
+                    MessageConstants.Crm.OpportunityLinkedProjectCannotDelete,
+                    statusCode: HttpStatusCode.Conflict);
+            }
+        }
 
         return await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
@@ -52,7 +65,7 @@ public class DeleteCrmOpportunityCommandHandler(
 
             await opportunityRepository.SaveChangesAsync(ct);
 
-            return AppResponse.Success("Xóa Opportunity thành công.");
+            return AppResponse.Success(MessageConstants.MessageResponse.Success);
         }, cancellationToken: cancellationToken);
     }
 }
