@@ -777,6 +777,9 @@ public static class MessageConstants
         public static string Unavailable => L.Get("AiChat_Unavailable");
         public static string Timeout => L.Get("AiChat_Timeout");
         public static string RateLimited => L.Get("AiChat_RateLimited");
+        public static string ImageRequired => L.Get("AiChat_ImageRequired");
+        public static string ImageTooLarge => L.Get("AiChat_ImageTooLarge");
+        public static string InvalidImage => L.Get("AiChat_InvalidImage");
     }
 
     public static class Store

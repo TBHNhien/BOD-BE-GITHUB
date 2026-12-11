@@ -1,69 +1,149 @@
 using Application.Common.Configs;
 using Application.Interfaces.Services;
+using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
 using Domain.Enums;
 using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Services;
 
 // Private accounting documents never enter the public web root or the public Azure container.
-public sealed class AccountingPrivateStorageService(IOptions<AppConfig> options) : IStorageService
+public sealed class AccountingPrivateStorageService(
+    IOptions<AppConfig> options,
+    IOptions<AzureConfig> azureOptions) : IStorageService
 {
     private const string KeyPrefix = "accounting-private/";
+    private const string DefaultContainerName = "accounting-documents-private";
+
+    private readonly BlobServiceClient? _blobServiceClient =
+        !string.IsNullOrWhiteSpace(azureOptions.Value?.BlobStorage?.ConnectionString)
+            ? new BlobServiceClient(azureOptions.Value.BlobStorage.ConnectionString)
+            : null;
+
+    private readonly string _containerName =
+        string.IsNullOrWhiteSpace(azureOptions.Value?.BlobStorage?.AccountingDocumentsContainerName)
+            ? DefaultContainerName
+            : azureOptions.Value.BlobStorage.AccountingDocumentsContainerName.Trim();
+
+    private volatile bool _containerReady;
 
     public StorageTypeEnum StorageType => StorageTypeEnum.AccountingPrivate;
 
     private string Root => Path.GetFullPath(
-        options.Value.AccountingDocumentsPath ?? Path.Combine(AppContext.BaseDirectory, "accounting-documents"));
+        string.IsNullOrWhiteSpace(options.Value.AccountingDocumentsPath)
+            ? Path.Combine(AppContext.BaseDirectory, "accounting-documents")
+            : options.Value.AccountingDocumentsPath.Trim());
 
     public string GetFileUrl(string filePath) =>
         throw new InvalidOperationException("Private accounting documents have no public storage URL.");
 
-    private string Resolve(string key)
+    private static string ExtractBlobName(string key)
     {
         if (!key.StartsWith(KeyPrefix, StringComparison.Ordinal) || !Guid.TryParseExact(key[KeyPrefix.Length..], "N", out _))
             throw new InvalidOperationException("Invalid private accounting document key.");
 
-        return Path.Combine(Root, key[KeyPrefix.Length..]);
+        return key[KeyPrefix.Length..];
+    }
+
+    private string ResolveLocalPath(string key) => Path.Combine(Root, ExtractBlobName(key));
+
+    private async Task<BlobContainerClient> GetContainerClientAsync(CancellationToken cancellationToken)
+    {
+        var container = _blobServiceClient!.GetBlobContainerClient(_containerName);
+        if (!_containerReady)
+        {
+            await container.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
+            _containerReady = true;
+        }
+        return container;
     }
 
     public async Task<string> UploadFileAsync(Stream stream, string fileName, string contentType, CancellationToken cancellationToken = default)
     {
-        Directory.CreateDirectory(Root);
         var key = KeyPrefix + Guid.NewGuid().ToString("N");
+        var blobName = ExtractBlobName(key);
+
+        if (_blobServiceClient != null)
+        {
+            var container = await GetContainerClientAsync(cancellationToken);
+            var blobClient = container.GetBlobClient(blobName);
+            var uploadOptions = new BlobUploadOptions
+            {
+                HttpHeaders = new BlobHttpHeaders { ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType }
+            };
+            if (stream.CanSeek) stream.Position = 0;
+            await blobClient.UploadAsync(stream, uploadOptions, cancellationToken);
+            return key;
+        }
+
+        Directory.CreateDirectory(Root);
+        var targetPath = ResolveLocalPath(key);
         try
         {
-            await using var target = new FileStream(Resolve(key), FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
+            await using var target = new FileStream(targetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
             if (stream.CanSeek) stream.Position = 0;
             await stream.CopyToAsync(target, cancellationToken);
         }
         catch
         {
-            File.Delete(Resolve(key));
+            TryDeletePhysicalFile(targetPath);
             throw;
         }
 
         return key;
     }
 
-    public Task<Stream> GetFileStreamAsync(string filePath, CancellationToken cancellationToken = default)
+    public async Task<Stream> GetFileStreamAsync(string filePath, CancellationToken cancellationToken = default)
     {
-        var path = Resolve(filePath);
-        return Task.FromResult<Stream>(File.Exists(path)
-            ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true)
-            : Stream.Null);
+        var blobName = ExtractBlobName(filePath);
+
+        if (_blobServiceClient != null)
+        {
+            var container = _blobServiceClient.GetBlobContainerClient(_containerName);
+            var blobClient = container.GetBlobClient(blobName);
+            if (await blobClient.ExistsAsync(cancellationToken))
+                return await blobClient.OpenReadAsync(cancellationToken: cancellationToken);
+        }
+
+        var localPath = Path.Combine(Root, blobName);
+        return File.Exists(localPath)
+            ? new FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true)
+            : Stream.Null;
     }
 
     public async Task<string> GetFileBase64Async(string filePath, CancellationToken cancellationToken = default)
     {
         await using var stream = await GetFileStreamAsync(filePath, cancellationToken);
+        if (stream == Stream.Null) return string.Empty;
         using var buffer = new MemoryStream();
         await stream.CopyToAsync(buffer, cancellationToken);
         return Convert.ToBase64String(buffer.ToArray());
     }
 
-    public Task DeleteFileAsync(string filePath, CancellationToken cancellationToken = default)
+    public async Task DeleteFileAsync(string filePath, CancellationToken cancellationToken = default)
     {
-        File.Delete(Resolve(filePath));
-        return Task.CompletedTask;
+        var blobName = ExtractBlobName(filePath);
+
+        if (_blobServiceClient != null)
+        {
+            var container = _blobServiceClient.GetBlobContainerClient(_containerName);
+            var blobClient = container.GetBlobClient(blobName);
+            await blobClient.DeleteIfExistsAsync(DeleteSnapshotsOption.IncludeSnapshots, cancellationToken: cancellationToken);
+        }
+
+        var localPath = Path.Combine(Root, blobName);
+        if (File.Exists(localPath)) File.Delete(localPath);
+    }
+
+    private static void TryDeletePhysicalFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+        catch
+        {
+            // Preserve the original upload exception if cleanup also fails.
+        }
     }
 }

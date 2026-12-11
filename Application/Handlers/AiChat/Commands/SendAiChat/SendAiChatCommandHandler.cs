@@ -22,7 +22,7 @@ public class SendAiChatCommandHandler(
         if (currentUser.UserId is not > 0)
             return AppResponse<AiChatExchangeResponse>.Fail(statusCode: HttpStatusCode.Unauthorized);
 
-        var response = await aiChatClient.SendAsync(request.Message, cancellationToken);
+        var response = await aiChatClient.SendAsync(request.Message, request.Images, cancellationToken);
         if (response.Reply is not { } reply)
         {
             var message = response.StatusCode switch
@@ -30,6 +30,9 @@ public class SendAiChatCommandHandler(
                 HttpStatusCode.ServiceUnavailable => MessageConstants.AiChat.Unavailable,
                 HttpStatusCode.GatewayTimeout => MessageConstants.AiChat.Timeout,
                 HttpStatusCode.TooManyRequests => MessageConstants.AiChat.RateLimited,
+                HttpStatusCode.BadRequest => MessageConstants.AiChat.ImageRequired,
+                HttpStatusCode.RequestEntityTooLarge => MessageConstants.AiChat.ImageTooLarge,
+                HttpStatusCode.UnsupportedMediaType => MessageConstants.AiChat.InvalidImage,
                 _ => MessageConstants.AiChat.Failed
             };
 

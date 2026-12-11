@@ -2,17 +2,21 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Application.Common.Configs;
 using Application.Interfaces.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats;
 
 namespace Infrastructure.Services;
 
 public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options, ILogger<AiChatClient> logger)
     : IAiChatClient
 {
-    public async Task<AiChatResult> SendAsync(string message, CancellationToken cancellationToken)
+    public async Task<AiChatResult> SendAsync(
+        string message, IReadOnlyList<AiChatImage> images, CancellationToken cancellationToken)
     {
         var config = options.Value;
         var apiKey = config.ApiKey?.Trim();
@@ -25,9 +29,27 @@ public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options,
             return new AiChatResult(null, HttpStatusCode.ServiceUnavailable);
         }
 
+        object content = message;
+        if (images.Count > 0)
+        {
+            var parts = new List<ChatContentPart>(images.Count + 1)
+            {
+                new ChatContentPart("text", Text: message)
+            };
+            foreach (var image in images)
+            {
+                var (dataUrl, status) = await ReadImageDataUrlAsync(image, cancellationToken);
+                if (dataUrl is null)
+                    return new AiChatResult(null, status);
+
+                parts.Add(new ChatContentPart("image_url", ImageUrl: new ChatImageUrl(dataUrl)));
+            }
+            content = parts;
+        }
+
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseUri, "/v1/chat/completions"));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-        request.Content = JsonContent.Create(new ChatRequest(config.Model, [new ChatMessage("user", message)]));
+        request.Content = JsonContent.Create(new ChatRequest(config.Model, [new ChatUserMessage("user", content)]));
 
         try
         {
@@ -64,8 +86,56 @@ public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options,
         return new AiChatResult(null, HttpStatusCode.BadGateway);
     }
 
-    private sealed record ChatRequest(string Model, ChatMessage[] Messages);
-    private sealed record ChatMessage(string Role, string Content);
+    private static async Task<(string? DataUrl, HttpStatusCode Status)> ReadImageDataUrlAsync(
+        AiChatImage image, CancellationToken cancellationToken)
+    {
+        if (image.Length <= 0)
+            return (null, HttpStatusCode.BadRequest);
+        if (image.Length > AiChatImage.MaxBytes)
+            return (null, HttpStatusCode.RequestEntityTooLarge);
+
+        try
+        {
+            var bytes = new byte[(int)image.Length];
+            await using (var stream = image.OpenRead())
+            {
+                await stream.ReadExactlyAsync(bytes, cancellationToken);
+            }
+
+            using var buffer = new MemoryStream(bytes, writable: false);
+            var format = await Image.DetectFormatAsync(buffer, cancellationToken);
+            var mimeType = format.DefaultMimeType;
+            if (mimeType is not ("image/jpeg" or "image/png" or "image/webp"))
+                return (null, HttpStatusCode.UnsupportedMediaType);
+
+            var decoderOptions = new DecoderOptions { SkipMetadata = true, MaxFrames = 1 };
+            buffer.Position = 0;
+            var info = await Image.IdentifyAsync(decoderOptions, buffer, cancellationToken);
+            if ((long)info.Width * info.Height > AiChatImage.MaxPixels)
+                return (null, HttpStatusCode.RequestEntityTooLarge);
+
+            buffer.Position = 0;
+            using (await Image.LoadAsync(decoderOptions, buffer, cancellationToken))
+            {
+                return ($"data:{mimeType};base64,{Convert.ToBase64String(bytes)}", HttpStatusCode.OK);
+            }
+        }
+        catch (Exception exception) when (exception is UnknownImageFormatException or InvalidImageContentException
+            or EndOfStreamException or NotSupportedException)
+        {
+            return (null, HttpStatusCode.UnsupportedMediaType);
+        }
+    }
+
+    private sealed record ChatRequest(string Model, ChatUserMessage[] Messages);
+    private sealed record ChatUserMessage(string Role, object Content);
+    private sealed record ChatContentPart(
+        string Type,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Text = null,
+        [property: JsonPropertyName("image_url"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        ChatImageUrl? ImageUrl = null);
+    private sealed record ChatImageUrl(string Url);
     private sealed record ChatResponse(ChatChoice[]? Choices);
-    private sealed record ChatChoice(ChatMessage? Message);
+    private sealed record ChatChoice(ChatReply? Message);
+    private sealed record ChatReply(string? Content);
 }
