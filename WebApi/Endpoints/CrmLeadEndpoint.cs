@@ -32,7 +32,7 @@ public class CrmLeadEndpoint : IEndpoint
             .RequireAuthorization(Permissions.CrmLead.ReadAll)
             .WithName("CrmLead.GetList")
             .WithSummary("Search and list CRM leads")
-            .WithDescription("Return paged CRM leads with search and filters for priority, status, source, industry, owner, and linked partner.")
+            .WithDescription("Return paged CRM leads with search, filters, and sorting (updatedAt, createdAt, priority, code, name, companyName, expectedValue).")
             .Produces<AppResponse<IPaginate<CrmLeadListItemResponse>>>(StatusCodes.Status200OK)
             .ProducesValidationProblem();
 

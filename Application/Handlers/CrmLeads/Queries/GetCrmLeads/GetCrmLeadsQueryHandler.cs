@@ -54,6 +54,9 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
                 PartnerCode = x.Partner != null ? x.Partner.Code : null,
                 PartnerName = x.Partner != null ? x.Partner.Name : null,
                 PartnerStatus = x.Partner != null ? x.Partner.Status : null,
+                TotalExpectedValue = x.Opportunities
+                    .Where(o => o.DeletedAt == null)
+                    .Sum(o => (decimal?)o.ExpectedValue) ?? 0m,
                 CreatedAt = x.CreatedAt,
                 UpdatedAt = x.LastModifiedAt
             },
@@ -81,6 +84,10 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
         var dir = sortDir?.Trim().ToLowerInvariant();
         var ordered = (sortBy?.Trim().ToLowerInvariant(), dir) switch
         {
+            ("expectedvalue" or "totalexpectedvalue" or "value", "asc") => query.OrderBy(x =>
+                x.Opportunities.Where(o => o.DeletedAt == null).Sum(o => (decimal?)o.ExpectedValue) ?? 0m),
+            ("expectedvalue" or "totalexpectedvalue" or "value", _) => query.OrderByDescending(x =>
+                x.Opportunities.Where(o => o.DeletedAt == null).Sum(o => (decimal?)o.ExpectedValue) ?? 0m),
             ("name", "asc") => query.OrderBy(x => x.Name == null).ThenBy(x => x.Name),
             ("name", _) => query.OrderBy(x => x.Name == null).ThenByDescending(x => x.Name),
             ("companyname", "asc") => query.OrderBy(x => x.CompanyName),

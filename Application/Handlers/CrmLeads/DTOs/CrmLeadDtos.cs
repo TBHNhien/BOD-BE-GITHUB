@@ -24,6 +24,7 @@ public class CrmLeadListItemResponse
     public string? PartnerCode { get; set; }
     public string? PartnerName { get; set; }
     public string? PartnerStatus { get; set; }
+    public decimal TotalExpectedValue { get; set; }
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 }
