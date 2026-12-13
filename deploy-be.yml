@@ -1,0 +1,66 @@
+name: Deploy BE (.NET) to Solare VPS
+
+on:
+  push:
+    branches: ["develop"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: WebApi/Dockerfile
+          push: true
+          tags: ghcr.io/tbhnhien/bod-be:latest
+
+      - name: Deploy to Solare VPS via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          envs: GHCR_USER,GHCR_TOKEN
+          script: |
+            set -e
+            mkdir -p /opt/bod-app
+            if ! grep -q "container_name: bod-be" /opt/bod-app/docker-compose.yml 2>/dev/null; then
+              cat << 'EOF' >> /opt/bod-app/docker-compose.yml
+
+              be:
+                image: ghcr.io/tbhnhien/bod-be:latest
+                container_name: bod-be
+                restart: unless-stopped
+                ports:
+                  - "127.0.0.1:10001:8080"
+                environment:
+                  - ASPNETCORE_ENVIRONMENT=Production
+                  - ASPNETCORE_URLS=http://+:8080
+            EOF
+            fi
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            cd /opt/bod-app
+            docker compose pull be
+            docker compose up -d be
+            docker image prune -f
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
