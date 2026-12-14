@@ -18,5 +18,6 @@ public class UpdateAccountingDocumentCommand : IRequest<AppResponse<AccountingDo
     public string? PeriodLabel { get; set; }
     public DateOnly? DocumentDate { get; set; }
     public AccountingDocumentStatus Status { get; set; } = AccountingDocumentStatus.RECONCILING;
+    public bool? AllowAiRead { get; set; }
     public IFormFile? File { get; set; }
 }

@@ -14,6 +14,7 @@ public class AccountingDocumentResponse
     public string? PeriodLabel { get; set; }
     public DateOnly DocumentDate { get; set; }
     public AccountingDocumentStatus Status { get; set; }
+    public bool AllowAiRead { get; set; } = true;
     public ulong FileAttachmentId { get; set; }
     public string FileName { get; set; } = string.Empty;
     public long FileSizeBytes { get; set; }
@@ -34,6 +35,7 @@ public class AccountingDocumentResponse
         PeriodLabel = entity.PeriodLabel,
         DocumentDate = entity.DocumentDate,
         Status = entity.Status,
+        AllowAiRead = entity.AllowAiRead,
         FileAttachmentId = entity.FileAttachmentId,
         FileName = entity.FileAttachment?.FileName ?? string.Empty,
         FileSizeBytes = entity.FileAttachment?.Size ?? 0,

@@ -4,7 +4,11 @@ namespace Application.Interfaces.Services;
 
 public interface IAiChatClient
 {
-    Task<AiChatResult> SendAsync(string message, IReadOnlyList<AiChatImage> images, CancellationToken cancellationToken);
+    Task<AiChatResult> SendAsync(
+        string message,
+        IReadOnlyList<AiChatImage> images,
+        CancellationToken cancellationToken,
+        string? mcpAccessToken = null);
 }
 
 public record AiChatImage(Func<Stream> OpenRead, long Length, string FileName = "")

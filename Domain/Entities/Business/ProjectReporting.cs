@@ -86,6 +86,7 @@ public class ProjectDocument : DeletionAuditedEntity
     public string? DocumentStatus { get; set; }
     public DateOnly? DocumentDate { get; set; }
     public string? Notes { get; set; }
+    public bool AllowAiRead { get; set; } = true;
     public Project Project { get; set; } = null!;
     public ProjectPhase? Phase { get; set; }
     public FileAttachment File { get; set; } = null!;

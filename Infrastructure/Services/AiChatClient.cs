@@ -16,7 +16,10 @@ public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options,
     : IAiChatClient
 {
     public async Task<AiChatResult> SendAsync(
-        string message, IReadOnlyList<AiChatImage> images, CancellationToken cancellationToken)
+        string message,
+        IReadOnlyList<AiChatImage> images,
+        CancellationToken cancellationToken,
+        string? mcpAccessToken = null)
     {
         var config = options.Value;
         var apiKey = config.ApiKey?.Trim();
@@ -51,6 +54,8 @@ public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options,
 
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseUri, "/v1/chat/completions"));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        if (!string.IsNullOrWhiteSpace(mcpAccessToken))
+            request.Headers.TryAddWithoutValidation("X-BOD-MCP-Token", mcpAccessToken);
         request.Content = JsonContent.Create(new ChatRequest(config.Model, [new ChatUserMessage("user", content)]));
 
         try

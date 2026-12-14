@@ -1,0 +1,197 @@
+using Application.Common.Constants;
+using Application.Handlers.Documents.Helpers;
+using Application.Interfaces.Services;
+using Application.Interfaces.Services.Mcp;
+using Domain.Entities.Business;
+using Domain.Enums;
+using Infrastructure.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Services.Mcp;
+
+public sealed class CompanyMcpDocumentSource(
+    MebiCoreDbContext db,
+    IFileService fileService,
+    ISharePointDocumentClient sharePointClient) : IMcpDocumentSource
+{
+    public string SourceKey => "company";
+
+    public bool CanAccess(McpCallerPermissions caller) =>
+        caller.Has(Permissions.Ai.ReadCompanyDocument) &&
+        (caller.Has(Permissions.Document.ReadAll) || caller.Has(Permissions.Document.Read));
+
+    public async Task<List<McpDocumentSummary>> ListAsync(
+        McpCallerPermissions caller,
+        McpDocumentListFilter filter,
+        CancellationToken cancellationToken)
+    {
+        if (!CanAccess(caller) || filter.ProjectId.HasValue)
+            return [];
+
+        var allFolders = await db.DocumentFolders.AsNoTracking()
+            .OrderBy(f => f.SortOrder).ThenBy(f => f.Name)
+            .ToListAsync(cancellationToken);
+
+        var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
+        var folderById = allFolders.ToDictionary(f => f.Id);
+        var folderPaths = BuildFolderPaths(allFolders, folderById);
+
+        var accessibleFolderIds = allFolders
+            .Where(f => f.IsActive && caller.MaxAccessLevel.CanAccess(effectiveLevels.GetValueOrDefault(f.Id, DocumentAccessLevel.ALL)))
+            .Select(f => f.Id)
+            .ToList();
+
+        if (!string.IsNullOrWhiteSpace(filter.Folder))
+        {
+            var folderTerm = filter.Folder.Trim();
+            accessibleFolderIds = accessibleFolderIds
+                .Where(id => folderPaths.GetValueOrDefault(id, string.Empty)
+                    .Contains(folderTerm, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        if (accessibleFolderIds.Count == 0)
+            return [];
+
+        var allowedLevels = caller.MaxAccessLevel.GetAllowedLevels();
+        var query = db.CompanyDocuments.AsNoTracking()
+            .Where(d => d.IsActive
+                && d.AllowAiRead
+                && accessibleFolderIds.Contains(d.FolderId)
+                && allowedLevels.Contains(d.AccessLevel));
+
+        if (!string.IsNullOrWhiteSpace(filter.FileType))
+        {
+            var ft = filter.FileType.Trim().TrimStart('.').ToUpperInvariant();
+            query = query.Where(d => d.FileType.ToUpper() == ft);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var term = $"%{filter.Search.Trim()}%";
+            query = query.Where(d =>
+                EF.Functions.ILike(d.Title, term) ||
+                (d.Summary != null && EF.Functions.ILike(d.Summary, term)) ||
+                EF.Functions.ILike(d.FileName, term));
+        }
+
+        var rows = await query
+            .OrderByDescending(d => d.LastModifiedAt ?? d.CreatedAt)
+            .ThenByDescending(d => d.Id)
+            .Take(Math.Clamp(filter.Limit, 1, 50))
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(d => new McpDocumentSummary(
+            Source: SourceKey,
+            DocumentId: d.Id,
+            Title: d.Title,
+            Summary: d.Summary,
+            FolderPath: folderPaths.GetValueOrDefault(d.FolderId, string.Empty),
+            FileName: d.FileName,
+            FileType: d.FileType,
+            ContentType: string.IsNullOrWhiteSpace(d.ContentType) ? "application/octet-stream" : d.ContentType,
+            SizeBytes: d.FileSize,
+            UpdatedAt: d.ExternalLastModifiedAt ?? d.LastModifiedAt ?? d.CreatedAt,
+            Metadata: new Dictionary<string, object?>
+            {
+                ["storageOrigin"] = d.Source.ToString(),
+                ["accessLevel"] = d.AccessLevel.ToString(),
+                ["folderId"] = d.FolderId
+            })).ToList();
+    }
+
+    public async Task<McpDocumentFileMetadata?> GetFileMetadataAsync(
+        McpCallerPermissions caller,
+        ulong documentId,
+        CancellationToken cancellationToken)
+    {
+        if (!CanAccess(caller))
+            return null;
+
+        var doc = await db.CompanyDocuments.AsNoTracking()
+            .Include(d => d.FileAttachment)
+            .FirstOrDefaultAsync(d => d.Id == documentId && d.IsActive && d.AllowAiRead, cancellationToken);
+        if (doc is null)
+            return null;
+
+        var allFolders = await db.DocumentFolders.AsNoTracking().ToListAsync(cancellationToken);
+        var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
+        var folderEffective = effectiveLevels.GetValueOrDefault(doc.FolderId, DocumentAccessLevel.ALL);
+        var requiredLevel = (int)folderEffective > (int)doc.AccessLevel ? folderEffective : doc.AccessLevel;
+
+        if (!caller.MaxAccessLevel.CanAccess(requiredLevel))
+            return null;
+
+        var fileName = !string.IsNullOrWhiteSpace(doc.FileName)
+            ? doc.FileName
+            : (doc.FileAttachment?.FileName ?? $"document-{doc.Id}");
+        var contentType = !string.IsNullOrWhiteSpace(doc.ContentType)
+            ? doc.ContentType
+            : (doc.FileAttachment?.ContentType ?? "application/octet-stream");
+        var size = doc.FileSize > 0 ? doc.FileSize : (doc.FileAttachment?.Size ?? 0);
+
+        return new McpDocumentFileMetadata(SourceKey, doc.Id, fileName, contentType, size);
+    }
+
+    public async Task<McpDocumentStreamResult?> OpenFileStreamAsync(
+        ulong documentId,
+        CancellationToken cancellationToken)
+    {
+        var doc = await db.CompanyDocuments.AsNoTracking()
+            .Include(d => d.FileAttachment)
+            .FirstOrDefaultAsync(d => d.Id == documentId && d.IsActive && d.AllowAiRead, cancellationToken);
+        if (doc is null)
+            return null;
+
+        Stream stream;
+        if (doc.Source == DocumentSource.SHAREPOINT)
+        {
+            if (string.IsNullOrWhiteSpace(doc.ExternalDriveId) || string.IsNullOrWhiteSpace(doc.ExternalItemId) || !sharePointClient.IsConfigured())
+                return null;
+
+            stream = await sharePointClient.OpenFileStreamAsync(doc.ExternalDriveId, doc.ExternalItemId, cancellationToken);
+        }
+        else
+        {
+            if (doc.FileAttachment is null || doc.FileAttachment.AccessScope != FileAccessScope.DOCUMENT_PRIVATE)
+                return null;
+
+            stream = await fileService.GetFileStreamAsync(doc.FileAttachment, cancellationToken);
+        }
+
+        if (ReferenceEquals(stream, Stream.Null))
+            return null;
+
+        var fileName = !string.IsNullOrWhiteSpace(doc.FileName)
+            ? doc.FileName
+            : (doc.FileAttachment?.FileName ?? $"document-{doc.Id}");
+        var contentType = !string.IsNullOrWhiteSpace(doc.ContentType)
+            ? doc.ContentType
+            : (doc.FileAttachment?.ContentType ?? "application/octet-stream");
+        var size = doc.FileSize > 0 ? doc.FileSize : (doc.FileAttachment?.Size ?? 0);
+
+        return new McpDocumentStreamResult(stream, fileName, contentType, size);
+    }
+
+    private static Dictionary<ulong, string> BuildFolderPaths(
+        List<DocumentFolder> folders,
+        Dictionary<ulong, DocumentFolder> byId)
+    {
+        var result = new Dictionary<ulong, string>(folders.Count);
+        foreach (var folder in folders)
+        {
+            var segments = new Stack<string>();
+            var visited = new HashSet<ulong>();
+            DocumentFolder? current = folder;
+            while (current != null && visited.Add(current.Id))
+            {
+                segments.Push(current.Name);
+                current = current.ParentId.HasValue && byId.TryGetValue(current.ParentId.Value, out var parent)
+                    ? parent
+                    : null;
+            }
+            result[folder.Id] = string.Join(" / ", segments);
+        }
+        return result;
+    }
+}

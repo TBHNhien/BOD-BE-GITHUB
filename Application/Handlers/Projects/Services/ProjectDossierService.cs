@@ -191,6 +191,7 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
             if (r.Specifies(nameof(r.DocumentStatus))) document.DocumentStatus = r.DocumentStatus;
             if (r.Specifies(nameof(r.DocumentDate))) document.DocumentDate = r.DocumentDate;
             if (r.Specifies(nameof(r.Notes))) document.Notes = r.Notes;
+            if (r.Specifies(nameof(r.AllowAiRead)) && r.AllowAiRead.HasValue) document.AllowAiRead = r.AllowAiRead.Value;
             await dossier.SaveAsync(token);
             return (document.Id, "SAVED", null);
         }, ct);

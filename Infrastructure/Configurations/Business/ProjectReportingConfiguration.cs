@@ -65,6 +65,7 @@ public class ProjectReportingConfiguration : IEntityTypeConfiguration<ProjectSal
         });
         b.Property(x => x.Type).HasMaxLength(30); b.Property(x => x.DocumentStatus).HasMaxLength(100);
         b.Property(x => x.DisplayName).HasMaxLength(255); b.Property(x => x.Notes).HasMaxLength(2000);
+        b.Property(x => x.AllowAiRead).HasDefaultValue(true).IsRequired();
         b.HasOne(x => x.Project).WithMany(x => x.Documents).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Phase).WithMany().HasForeignKey(x => new { x.ProjectId, x.PhaseId }).HasPrincipalKey(x => new { x.ProjectId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.File).WithMany().HasForeignKey(x => x.FileAttachmentId).OnDelete(DeleteBehavior.Restrict);

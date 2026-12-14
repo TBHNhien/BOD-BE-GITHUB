@@ -55,6 +55,7 @@ public class ProjectDocumentRequest
     public string? DocumentStatus { get; set => field = Track(value); }
     public DateOnly? DocumentDate { get; set => field = Track(value); }
     public string? Notes { get; set => field = Track(value); }
+    public bool? AllowAiRead { get; set => field = Track(value); }
     internal bool Specifies(string name) => specified.Contains(name);
     private T Track<T>(T value, [System.Runtime.CompilerServices.CallerMemberName] string name = "") { specified.Add(name); return value; }
 }

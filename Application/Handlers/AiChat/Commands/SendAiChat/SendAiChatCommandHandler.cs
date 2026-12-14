@@ -2,9 +2,11 @@ using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.AiChat.DTOs;
+using Application.Handlers.Documents.Helpers;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Services;
+using Application.Interfaces.Services.Mcp;
 using Domain.Entities.Business;
 using Domain.Enums;
 using MediatR;
@@ -15,6 +17,7 @@ namespace Application.Handlers.AiChat.Commands.SendAiChat;
 public class SendAiChatCommandHandler(
     ICurrentUserService currentUser,
     IAiChatClient aiChatClient,
+    IMcpTokenService mcpTokenService,
     IAiChatExchangeRepository repository,
     IEnumerable<IStorageService> storageServices,
     IDateTimeService dateTimeService,
@@ -30,7 +33,14 @@ public class SendAiChatCommandHandler(
         if (currentUser.UserId is not > 0)
             return AppResponse<AiChatExchangeResponse>.Fail(statusCode: HttpStatusCode.Unauthorized);
 
-        var response = await aiChatClient.SendAsync(request.Message, request.Images, cancellationToken);
+        var maxAccessLevel = DocumentAccessHelper.GetUserMaxLevel(currentUser);
+        var mcpToken = mcpTokenService.CreateMcpAccessToken(
+            currentUser.UserId.Value,
+            currentUser.RoleIds,
+            currentUser.IsSuperAdministrator,
+            maxAccessLevel);
+
+        var response = await aiChatClient.SendAsync(request.Message, request.Images, cancellationToken, mcpToken);
         if (response.Reply is not { } reply)
         {
             var message = response.StatusCode switch

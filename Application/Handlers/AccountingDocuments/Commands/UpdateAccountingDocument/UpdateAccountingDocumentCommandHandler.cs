@@ -76,6 +76,8 @@ public class UpdateAccountingDocumentCommandHandler(
                 if (request.DocumentDate.HasValue)
                     document.DocumentDate = request.DocumentDate.Value;
                 document.Status = request.Status;
+                if (request.AllowAiRead.HasValue)
+                    document.AllowAiRead = request.AllowAiRead.Value;
 
                 await documentRepository.SaveChangesAsync(ct);
 

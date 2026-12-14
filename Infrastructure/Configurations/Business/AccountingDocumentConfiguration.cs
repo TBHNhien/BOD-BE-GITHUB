@@ -19,6 +19,7 @@ public class AccountingDocumentConfiguration : IEntityTypeConfiguration<Accounti
         builder.Property(x => x.PeriodLabel).HasMaxLength(100);
         builder.Property(x => x.DocumentDate).HasColumnType("date").IsRequired();
         builder.Property(x => x.Status).HasDefaultValue(AccountingDocumentStatus.RECONCILING).IsRequired();
+        builder.Property(x => x.AllowAiRead).HasDefaultValue(true).IsRequired();
 
         builder.HasOne(x => x.Category)
             .WithMany(x => x.Documents)

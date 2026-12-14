@@ -63,6 +63,7 @@ public class CreateAccountingDocumentCommandHandler(
                     PeriodLabel = string.IsNullOrWhiteSpace(request.PeriodLabel) ? null : request.PeriodLabel.Trim(),
                     DocumentDate = request.DocumentDate ?? DateOnly.FromDateTime(dateTimeService.UtcNow),
                     Status = request.Status,
+                    AllowAiRead = request.AllowAiRead ?? true,
                     FileAttachmentId = uploadedFile.Id,
                     Category = category,
                     FileAttachment = uploadedFile

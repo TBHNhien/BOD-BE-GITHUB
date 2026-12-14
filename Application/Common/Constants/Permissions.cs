@@ -235,6 +235,11 @@ public static class Permissions
     public static class Ai
     {
         public const string Chat = "Ai.Chat";
+        public const string ReadCompanyDocument = "Ai.ReadCompanyDocument";
+        public const string ReadProjectContract = "Ai.ReadProjectContract";
+        public const string ReadProjectDelivery = "Ai.ReadProjectDelivery";
+        public const string ReadAllProjects = "Ai.ReadAllProjects";
+        public const string ReadAccountingDocument = "Ai.ReadAccountingDocument";
     }
 
     public static class Hr
@@ -469,6 +474,11 @@ public static class Permissions
 
             Define(Dashboard.ExecutiveRead, "Xem tổng quan Dashboard", "View dashboard overview", "Dashboard"),
             Define(Ai.Chat, "Chat với trợ lý AI", "Chat with the AI assistant", "Ai"),
+            Define(Ai.ReadCompanyDocument, "AI đọc Kho Tài Liệu Công Ty", "Allow AI to read company documents", "Ai"),
+            Define(Ai.ReadProjectContract, "AI đọc Hợp đồng & Phụ lục dự án", "Allow AI to read project contracts and addenda", "Ai"),
+            Define(Ai.ReadProjectDelivery, "AI đọc SoW & Biên bản nghiệm thu dự án", "Allow AI to read project SoW and acceptance documents", "Ai"),
+            Define(Ai.ReadAllProjects, "AI đọc tài liệu tất cả dự án", "Allow AI to read documents across all projects", "Ai"),
+            Define(Ai.ReadAccountingDocument, "AI đọc Hồ sơ kế toán", "Allow AI to read accounting documents", "Ai"),
 
             Define(Hr.Read, "Xem dữ liệu nhân sự đồng bộ", "View synchronized HR data", "Hr"),
             Define(Hr.Sync, "Đồng bộ dữ liệu nhân sự từ HR System", "Synchronize data from HR System", "Hr"),

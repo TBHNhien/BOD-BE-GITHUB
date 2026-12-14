@@ -25,7 +25,7 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
         return new { projectId, projectRevision = p.Revision, items };
     }
     public static ProjectDocumentResponse Document(ProjectDocument d) => new(d.Id, d.ProjectId, d.Type, d.DisplayName,
-        d.DocumentStatus, d.DocumentDate, d.Notes, d.PhaseId, ProjectDossierMapper.File(d.ProjectId, d.File));
+        d.DocumentStatus, d.DocumentDate, d.Notes, d.PhaseId, ProjectDossierMapper.File(d.ProjectId, d.File), d.AllowAiRead);
     public async Task<object> FinancialDetailsAsync(ulong projectId, DateOnly? asOf, CancellationToken ct)
     {
         var p = await Load(projectId, ct); var date = Date(asOf);
