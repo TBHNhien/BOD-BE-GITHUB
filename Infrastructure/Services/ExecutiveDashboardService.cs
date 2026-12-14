@@ -500,12 +500,13 @@ public class ExecutiveDashboardService(
     private static List<HrTenureBucketDto> BuildHrTenures(List<HrEmployee> employees, DateOnly asOf)
     {
         var present = employees.Where(e => WasEmployedOn(e, asOf)).ToList();
-        int Years(HrEmployee e) => asOf.DayNumber - e.JoinDate.DayNumber;
+        int Days(HrEmployee e) => asOf.DayNumber - e.JoinDate.DayNumber;
         return
         [
-            new HrTenureBucketDto { Code = "Over2Years", EmployeeCount = present.Count(e => Years(e) >= 730) },
-            new HrTenureBucketDto { Code = "From1To2Years", EmployeeCount = present.Count(e => Years(e) >= 365 && Years(e) < 730) },
-            new HrTenureBucketDto { Code = "Under1Year", EmployeeCount = present.Count(e => Years(e) < 365) }
+            new HrTenureBucketDto { Code = "Under3Months", EmployeeCount = present.Count(e => Days(e) < 90) },
+            new HrTenureBucketDto { Code = "From3To6Months", EmployeeCount = present.Count(e => Days(e) >= 90 && Days(e) < 180) },
+            new HrTenureBucketDto { Code = "From6To12Months", EmployeeCount = present.Count(e => Days(e) >= 180 && Days(e) < 365) },
+            new HrTenureBucketDto { Code = "Over1Year", EmployeeCount = present.Count(e => Days(e) >= 365) }
         ];
     }
 

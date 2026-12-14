@@ -33,7 +33,7 @@ public class HrMonthlyPointDto
     public decimal AttritionPercent { get; set; }
 }
 
-/// <summary>Nhóm thâm niên của nhân sự đang làm tại cuối kỳ: Under1Year, From1To2Years, Over2Years.</summary>
+/// <summary>Nhóm thâm niên của nhân sự đang làm tại cuối kỳ: Under3Months, From3To6Months, From6To12Months, Over1Year.</summary>
 public class HrTenureBucketDto
 {
     public string Code { get; set; } = string.Empty;
