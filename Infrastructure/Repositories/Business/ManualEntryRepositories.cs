@@ -40,6 +40,30 @@ public class MonthlyMetricSheetRepository(IDbContextResolver dbContextResolver)
             .Where(x => x.PeriodStart >= from && x.PeriodStart <= to && (section == null || x.Section == section))
             .OrderBy(x => x.PeriodStart).ThenBy(x => x.Section)
             .ToListAsync(cancellationToken);
+
+    public async Task<Dictionary<string, decimal>> GetLatestValuesByMetricCodesAsync(
+        MonthlyMetricSection section,
+        IReadOnlyCollection<string> metricCodes,
+        CancellationToken cancellationToken)
+    {
+        if (metricCodes.Count == 0)
+            return [];
+
+        var rows = await GetDbContext().MonthlyMetricSheets
+            .AsNoTracking()
+            .Where(s => s.Section == section)
+            .SelectMany(s => s.Values
+                .Where(v => metricCodes.Contains(v.MetricCode))
+                .Select(v => new { v.MetricCode, s.PeriodStart, v.Value }))
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(x => x.MetricCode, StringComparer.Ordinal)
+            .ToDictionary(
+                g => g.Key,
+                g => g.OrderByDescending(x => x.PeriodStart).First().Value,
+                StringComparer.Ordinal);
+    }
 }
 
 public class PlannedExpenseRepository(IDbContextResolver dbContextResolver)
@@ -78,6 +102,20 @@ public class SaasSubscriptionRepository(IDbContextResolver dbContextResolver)
         GetDbContext().SaasSubscriptions
             .FromSql($"SELECT * FROM saas_subscriptions WHERE id = {checked((long)id)} AND deleted_at IS NULL FOR UPDATE")
             .FirstOrDefaultAsync(cancellationToken);
+
+    public Task<List<SaasSubscription>> GetProjectLinksForUpdateAsync(
+        ulong projectId, ulong[] subscriptionIds, CancellationToken cancellationToken)
+    {
+        var ids = subscriptionIds.Select(id => checked((long)id)).ToArray();
+        // Lock current and requested rows in the same order for all projects before validating ownership.
+        return GetDbContext().SaasSubscriptions
+            .FromSql($"""
+                SELECT * FROM saas_subscriptions
+                WHERE deleted_at IS NULL AND (project_id = {checked((long)projectId)} OR id = ANY ({ids}))
+                ORDER BY id FOR UPDATE
+                """)
+            .ToListAsync(cancellationToken);
+    }
 
     public async Task<List<SaasSubscriptionResponse>> GetListForReportingAsync(
         Expression<Func<SaasSubscription, bool>> predicate, CancellationToken cancellationToken)

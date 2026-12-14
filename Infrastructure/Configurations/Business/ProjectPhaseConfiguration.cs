@@ -31,6 +31,7 @@ public class ProjectPhaseConfiguration : IEntityTypeConfiguration<ProjectPhase>
         builder.Property(e => e.Name).HasMaxLength(200).IsRequired();
         builder.Property(e => e.Description).HasMaxLength(2000);
         builder.Property(e => e.Status).HasMaxLength(50).IsRequired();
+        builder.Property(e => e.PaymentStatus).HasConversion<string>().HasMaxLength(50);
         builder.Property(e => e.ProgressPercent).HasPrecision(5, 2);
         builder.Property(e => e.AllocatedValue).HasPrecision(19, 2);
         builder.Property(e => e.TaxAmount).HasPrecision(19, 2);

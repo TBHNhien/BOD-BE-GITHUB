@@ -28,6 +28,18 @@ public class UpsertMonthlyMetricSheetCommandValidator : AbstractValidator<Upsert
             foreach (var (code, value) in command.Values)
             {
                 var field = $"Values.{code}";
+                if (command.Section == MonthlyMetricSection.HR_METRICS &&
+                    MonthlyMetricCatalog.TryParseOrgUnitMetricCode(code, out _))
+                {
+                    if (value is not { } deptAmount)
+                        continue;
+                    if (deptAmount < 0m || deptAmount > MonthlyMetricCatalog.MaxOrgUnitHeadcount)
+                        context.AddFailure(field, $"'{code}' must be between 0 and {MonthlyMetricCatalog.MaxOrgUnitHeadcount}.");
+                    else if (decimal.Truncate(deptAmount) != deptAmount)
+                        context.AddFailure(field, $"'{code}' must be a whole number.");
+                    continue;
+                }
+
                 var definition = MonthlyMetricCatalog.Find(command.Section, code);
                 if (definition == null)
                 {

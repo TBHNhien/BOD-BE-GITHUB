@@ -11,6 +11,7 @@ public class ProjectPhase : ModificationAuditedEntity
     public string? Description { get; set; }
     public int Sequence { get; set; }
     public ProjectPhaseStatus Status { get; set; }
+    public ProjectPhasePaymentStatus? PaymentStatus { get; set; }
     public decimal? ProgressPercent { get; set; }
     public decimal? PlannedProgressPercent { get; set; }
     // False for existing rows; switch only after an explicit net receipt entry.

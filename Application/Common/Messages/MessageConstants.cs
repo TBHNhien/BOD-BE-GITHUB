@@ -657,6 +657,12 @@ public static class MessageConstants
         public static string PartnerNotFound => L.Get("Project_PartnerNotFound");
         public static string CustomerRequired => L.Get("Project_CustomerRequired");
         public static string CustomerInvalid => L.Get("Project_CustomerInvalid");
+        public static string LegacyProductLinksReadOnly => L.Get("Project_LegacyProductLinksReadOnly");
+        public static string SaasSubscriptionNotFound => L.Get("Project_SaasSubscriptionNotFound");
+        public static string SaasSubscriptionCustomerMismatch => L.Get("Project_SaasSubscriptionCustomerMismatch");
+        public static string SaasSubscriptionAssignedElsewhere => L.Get("Project_SaasSubscriptionAssignedElsewhere");
+        public static string UnlinkSaasSubscriptionsBeforeCustomerChange => L.Get("Project_UnlinkSaasSubscriptionsBeforeCustomerChange");
+        public static string DuplicateSaasSubscriptionIds => L.Get("Project_DuplicateSaasSubscriptionIds");
         public static string CustomerLocked => L.Get("Project_CustomerLocked");
         public static string ProjectActivationRequirements => L.Get("Project_ProjectActivationRequirements");
         public static string AcceptanceContractRequired => L.Get("Project_AcceptanceContractRequired");
@@ -740,6 +746,7 @@ public static class MessageConstants
         public static string SaasCategoryProductMismatch => L.Get("Crm_SaasCategoryProductMismatch");
         public static string SaasCannotLinkProject => L.Get("Crm_SaasCannotLinkProject");
         public static string SaasEndDateBeforeStartDate => L.Get("Crm_SaasEndDateBeforeStartDate");
+        public static string OpportunityLinkedProjectCannotDelete => L.Get("Crm_OpportunityLinkedProjectCannotDelete");
     }
 
     public static class Product
@@ -770,6 +777,9 @@ public static class MessageConstants
         public static string Unavailable => L.Get("AiChat_Unavailable");
         public static string Timeout => L.Get("AiChat_Timeout");
         public static string RateLimited => L.Get("AiChat_RateLimited");
+        public static string ImageRequired => L.Get("AiChat_ImageRequired");
+        public static string ImageTooLarge => L.Get("AiChat_ImageTooLarge");
+        public static string InvalidImage => L.Get("AiChat_InvalidImage");
     }
 
     public static class Store

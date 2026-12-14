@@ -132,20 +132,28 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             .Include(p => p.ProjectProducts)
                 .ThenInclude(pp => pp.Project)
                     .ThenInclude(proj => proj.Contract).ThenInclude(c => c!.ValueReports)
+            .Include(p => p.SaasSubscriptions.Where(s => s.ProjectId != null))
+                .ThenInclude(s => s.Project)
+                    .ThenInclude(proj => proj!.Contract).ThenInclude(c => c!.ValueReports)
             .OrderBy(p => p.Id)
             .ToListAsync(cancellationToken);
 
         var distinctPeriodProjectIds = new HashSet<ulong>();
+        var linkedProjects = new Dictionary<ulong, Project>();
 
         var productItems = new List<ProductChartItemDto>(products.Count);
         foreach (var prod in products)
         {
             var validProjects = prod.ProjectProducts
-                .Select(pp => pp.Project)
-                .Where(proj => proj != null && proj.DeletedAt == null)
-                .GroupBy(proj => proj.Id)
-                .Select(g => g.First())
+                .Select(pp => (Project?)pp.Project)
+                .Concat(prod.SaasSubscriptions.Select(s => s.Project))
+                .OfType<Project>()
+                .Where(proj => proj.DeletedAt == null)
+                .DistinctBy(proj => proj.Id)
                 .ToList();
+
+            foreach (var project in validProjects)
+                linkedProjects.TryAdd(project.Id, project);
 
             var periodProjects = validProjects
                 .Where(proj => proj.StartDate == null || proj.StartDate >= period.FromDate && proj.StartDate <= period.ToDate)
@@ -207,7 +215,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             });
         }
 
-        var linked = products.SelectMany(x => x.ProjectProducts).Select(x => x.Project).Where(p => p != null && p.DeletedAt == null).DistinctBy(p => p.Id).ToList();
+        var linked = linkedProjects.Values;
         var totalPeriodRevenue = ContractTotal(linked.Where(p => p.StartDate == null || p.StartDate >= period.FromDate && p.StartDate <= period.ToDate), period.ToDate);
         var totalCompareRevenue = ContractTotal(linked.Where(p => p.StartDate == null || p.StartDate >= period.CompareFromDate && p.StartDate <= period.CompareToDate), period.CompareToDate);
         var summary = new ProductAnalyticsSummaryDto(

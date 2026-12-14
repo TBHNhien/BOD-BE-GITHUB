@@ -6,6 +6,8 @@ namespace Domain.Entities.Business;
 /// <summary>A customer's recurring plan on a SaaS product. Source of MRR, ARR, renewals and churn.</summary>
 public class SaasSubscription : DeletionAuditedEntity
 {
+    public ulong? ProjectId { get; set; }
+    public Project? Project { get; set; }
     public ulong? PartnerId { get; set; }
     public Partner? Partner { get; set; }
     public ulong? ProductId { get; set; }

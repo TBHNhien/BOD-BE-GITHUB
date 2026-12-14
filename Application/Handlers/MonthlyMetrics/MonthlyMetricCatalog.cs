@@ -1,3 +1,4 @@
+using System.Globalization;
 using Domain.Enums;
 
 namespace Application.Handlers.MonthlyMetrics;
@@ -53,6 +54,7 @@ public static class MonthlyMetricCatalog
 
         // Giờ đào tạo, % đào tạo bắt buộc, eNPS và kế hoạch tuyển (HIRING_PLAN) đã bỏ 07/12/2026: không màn nào hiển thị.
         new("headcount", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        new("existingHeadcount", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("hires", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Flow, 0m, 100_000m),
         new("leavers", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Flow, 0m, 100_000m),
         // 4 mốc thâm niên theo họp BOD 04/12/2026. Mốc cũ và số theo phòng ban đã bỏ; số đã lưu vẫn đọc được vì đọc không qua danh mục.
@@ -81,7 +83,27 @@ public static class MonthlyMetricCatalog
         Definitions.GroupBy(x => x.Section)
             .ToDictionary(g => g.Key, g => g.ToDictionary(x => x.Code, StringComparer.Ordinal));
 
+    public const string OrgUnitMetricPrefix = "dept:";
+    public const decimal MaxOrgUnitHeadcount = 1_000_000m;
+
     public static IReadOnlyList<MonthlyMetricDefinition> All => Definitions;
+
+    public static string OrgUnitMetricCode(ulong orgUnitId) => $"{OrgUnitMetricPrefix}{orgUnitId}";
+
+    public static bool TryParseOrgUnitMetricCode(string code, out ulong orgUnitId)
+    {
+        orgUnitId = 0;
+        if (!code.StartsWith(OrgUnitMetricPrefix, StringComparison.Ordinal))
+            return false;
+
+        var rawId = code.AsSpan(OrgUnitMetricPrefix.Length);
+        if (rawId.Length == 0 || (rawId.Length > 1 && rawId[0] == '0'))
+            return false;
+
+        return ulong.TryParse(rawId, NumberStyles.None, CultureInfo.InvariantCulture, out orgUnitId)
+               && orgUnitId >= 1UL
+               && orgUnitId <= (ulong)long.MaxValue;
+    }
 
     public static MonthlyMetricDefinition? Find(MonthlyMetricSection section, string code) =>
         BySection.TryGetValue(section, out var codes) && codes.TryGetValue(code, out var definition)

@@ -1556,6 +1556,24 @@
   <data name="Project_CustomerInvalid" xml:space="preserve">
     <value>Khách hàng chính phải là đối tác đang tồn tại và được đánh dấu là khách hàng.</value>
   </data>
+  <data name="Project_LegacyProductLinksReadOnly" xml:space="preserve">
+    <value>Liên kết sản phẩm cũ chỉ dùng để tra cứu. Hãy cập nhật danh sách thuê bao SaaS của dự án.</value>
+  </data>
+  <data name="Project_SaasSubscriptionNotFound" xml:space="preserve">
+    <value>Một hoặc nhiều thuê bao SaaS được chọn không tồn tại hoặc đã bị xóa.</value>
+  </data>
+  <data name="Project_SaasSubscriptionCustomerMismatch" xml:space="preserve">
+    <value>Thuê bao SaaS được chọn phải được đăng ký cho khách hàng chính của dự án.</value>
+  </data>
+  <data name="Project_SaasSubscriptionAssignedElsewhere" xml:space="preserve">
+    <value>Một hoặc nhiều thuê bao SaaS được chọn đã gắn với dự án khác.</value>
+  </data>
+  <data name="Project_UnlinkSaasSubscriptionsBeforeCustomerChange" xml:space="preserve">
+    <value>Hãy gỡ liên kết giữa dự án và thuê bao SaaS trước khi đổi khách hàng.</value>
+  </data>
+  <data name="Project_DuplicateSaasSubscriptionIds" xml:space="preserve">
+    <value>Danh sách thuê bao SaaS không được chứa ID trùng lặp.</value>
+  </data>
   <data name="Project_CustomerLocked" xml:space="preserve">
     <value>Không thể đổi khách hàng chính sau khi đã ký hợp đồng hoặc phát sinh tài chính.</value>
   </data>
@@ -2479,10 +2497,20 @@
   <data name="AiChat_RateLimited" xml:space="preserve">
     <value>Dịch vụ AI đang giới hạn số lượt gọi. Vui lòng thử lại sau.</value>
   </data>
+  <data name="AiChat_ImageRequired" xml:space="preserve">
+    <value>Cần gửi từ 1 đến 5 tệp ảnh trong trường image.</value>
+  </data>
+  <data name="AiChat_ImageTooLarge" xml:space="preserve">
+    <value>Mỗi ảnh được phép tối đa 5 MiB và 16 triệu pixel.</value>
+  </data>
+  <data name="AiChat_InvalidImage" xml:space="preserve">
+    <value>Ảnh không hợp lệ. Vui lòng chọn ảnh JPEG, PNG hoặc WebP.</value>
+  </data>
   <data name="Crm_SaasProductRequiredOnCloseWon" xml:space="preserve"><value>Vui lòng chọn sản phẩm SaaS (productId) hoặc thuê bao SaaS có sẵn (saasSubscriptionId) khi chốt thắng cơ hội SaaS.</value></data>
   <data name="Crm_SaasSubscriptionNotFound" xml:space="preserve"><value>Không tìm thấy thuê bao SaaS được chọn.</value></data>
   <data name="Crm_SaasSubscriptionAlreadyLinked" xml:space="preserve"><value>Thuê bao SaaS này đã được gắn với một Opportunity khác.</value></data>
   <data name="Crm_SaasCategoryProductMismatch" xml:space="preserve"><value>Gói dịch vụ SaaS (saasCategoryId) không thuộc sản phẩm SaaS đã chọn.</value></data>
   <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>Cơ hội nhu cầu SaaS không thể liên kết với Dự án (projectId).</value></data>
   <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>Ngày kết thúc thuê bao SaaS (saasEndDate) phải lớn hơn hoặc bằng ngày bắt đầu.</value></data>
+  <data name="Crm_OpportunityLinkedProjectCannotDelete" xml:space="preserve"><value>Không thể xóa Opportunity đã chốt thắng đang gắn với dự án.</value></data>
 </root>

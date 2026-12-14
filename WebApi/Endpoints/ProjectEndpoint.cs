@@ -6,7 +6,7 @@ using Application.Handlers.Projects.Commands.CreateProjectProgressReport;
 using Application.Handlers.Projects.Commands.DeleteProject;
 using Application.Handlers.Projects.Commands.UpdateProject;
 using Application.Handlers.Projects.Commands.UpdateProjectPartners;
-using Application.Handlers.Projects.Commands.UpdateProjectProducts;
+using Application.Handlers.Projects.Commands.UpdateProjectSaasSubscriptions;
 using Application.Handlers.Projects.Commands.UpdateProjectStatus;
 using Application.Handlers.Projects.DTOs;
 using Application.Handlers.Projects.Queries.GetLatestProjectFinance;
@@ -17,6 +17,7 @@ using Application.Handlers.Projects.Queries.GetProjectLookups;
 using Application.Handlers.Projects.Queries.GetProjectPartners;
 using Application.Handlers.Projects.Queries.GetProjectProducts;
 using Application.Handlers.Projects.Queries.GetProjectProgressReports;
+using Application.Handlers.Projects.Queries.GetProjectSaasSubscriptions;
 using Application.Handlers.Projects.Queries.GetProjectStatusCounts;
 using Application.Handlers.Projects.Queries.GetProjects;
 using Application.Interfaces.Paginate;
@@ -147,19 +148,39 @@ public partial class ProjectEndpoint : IEndpoint
         group.MapGet("/{id}/products", GetProjectProductsAsync)
             .RequireAuthorization(Permissions.Project.Read)
             .WithName("Project.GetProjectProducts")
-            .WithSummary("Get links to project products")
+            .WithSummary("Get legacy project product links")
+            .WithDescription("Historical product links. See the SaaS subscriptions endpoint for current subscription assignments.")
             .Produces<AppResponse<List<ProjectProductResponse>>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        group.MapPut("/{id}/products", UpdateProjectProductsAsync)
+        group.MapPut("/{id}/products", () =>
+                AppResponse.Fail(MessageConstants.Project.LegacyProductLinksReadOnly, statusCode: HttpStatusCode.Gone).ToResult())
             .RequireAuthorization(Permissions.Project.Update)
             .WithName("Project.UpdateProjectProducts")
-            .WithSummary("Replace links to project products")
-            .Accepts<UpdateProjectProductsCommand>("application/json")
-            .Produces(StatusCodes.Status200OK)
+            .WithSummary("Retired project product write endpoint")
+            .Produces<AppResponse>(StatusCodes.Status410Gone);
+
+        group.MapGet("/{id}/saas-subscriptions", GetProjectSaasSubscriptionsAsync)
+            .RequireAuthorization(Permissions.Project.Read)
+            .WithName("Project.GetSaasSubscriptions")
+            .WithSummary("Get project SaaS subscriptions")
+            .WithDescription("Set available=true to list unassigned subscriptions registered to the project's customer.")
+            .Produces<AppResponse<List<ProjectSaasSubscriptionResponse>>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPut("/{id}/saas-subscriptions", UpdateProjectSaasSubscriptionsAsync)
+            .RequireAuthorization(Permissions.Project.Update)
+            .WithName("Project.UpdateSaasSubscriptions")
+            .WithSummary("Replace project SaaS subscription assignments")
+            .WithDescription("Send expectedProjectRevision and subscriptionIds. An empty array removes all assignments.")
+            .Accepts<UpdateProjectSaasSubscriptionsCommand>("application/json")
+            .Produces<AppResponse<ProjectDossierMutationResponse>>()
+            .Produces(StatusCodes.Status400BadRequest)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapGet("/{id}/partners", GetProjectPartnersAsync)
             .RequireAuthorization(Permissions.Project.Read)
@@ -433,8 +454,15 @@ public partial class ProjectEndpoint : IEndpoint
         return response.ToResult();
     }
 
-    private static async Task<IResult> UpdateProjectProductsAsync(
-        [FromRoute] ulong id, [FromBody] UpdateProjectProductsCommand request,
+    private static async Task<IResult> GetProjectSaasSubscriptionsAsync(
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken, [FromQuery] bool available = false)
+    {
+        var response = await mediator.Send(new GetProjectSaasSubscriptionsQuery(id, available), cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> UpdateProjectSaasSubscriptionsAsync(
+        [FromRoute] ulong id, [FromBody] UpdateProjectSaasSubscriptionsCommand request,
         IMediator mediator, CancellationToken cancellationToken)
     {
         request.Id = id;

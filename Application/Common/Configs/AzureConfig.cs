@@ -15,6 +15,9 @@ public class AzureConfig
     public class BlobStorageConfig
     {
         public required string ConnectionString { get; set; }
+        public string? ProjectDocumentsContainerName { get; set; }
+        public string? AccountingDocumentsContainerName { get; set; }
+        public string? AiChatImagesContainerName { get; set; }
     }
 
     public class ServiceBusConfig

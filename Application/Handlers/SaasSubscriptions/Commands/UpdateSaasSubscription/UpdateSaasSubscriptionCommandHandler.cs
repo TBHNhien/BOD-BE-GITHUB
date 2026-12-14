@@ -28,6 +28,10 @@ public class UpdateSaasSubscriptionCommandHandler(
                     MessageConstants.Http.NotFound, statusCode: HttpStatusCode.NotFound);
 
             var partnerId = request.PartnerId!.Value;
+            if (subscription.ProjectId.HasValue && partnerId != subscription.PartnerId)
+                return AppResponse<SaasSubscriptionResponse>.Fail(
+                    MessageConstants.Project.UnlinkSaasSubscriptionsBeforeCustomerChange, statusCode: HttpStatusCode.Conflict);
+
             Partner? partner;
             if (partnerId != subscription.PartnerId)
             {

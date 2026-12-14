@@ -45,6 +45,7 @@ public class Project : DeletionAuditedEntity
     public IList<ProjectProgressHistory> ProgressHistories { get; set; } = [];
     public IList<ProjectFinance> Finances { get; set; } = [];
     public IList<ProjectProduct> ProjectProducts { get; set; } = [];
+    public IList<SaasSubscription> SaasSubscriptions { get; set; } = [];
     public IList<ProjectIndustry> ProjectIndustries { get; set; } = [];
     public IList<ProjectPartner> ProjectPartners { get; set; } = [];
     public IList<ProjectSalesAccount> SalesAccounts { get; set; } = [];

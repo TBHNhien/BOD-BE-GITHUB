@@ -38,6 +38,7 @@ public class AuditSaveChangesInterceptor(
     {
         "AspNetUserTokens",
         "ai_chat_exchanges",
+        "ai_chat_exchange_images",
         "hr_departments",
         "hr_employees",
         "hr_sync_logs"

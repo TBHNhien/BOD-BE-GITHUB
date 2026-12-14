@@ -13,6 +13,7 @@ public class ProjectPhaseRequest
     public string? Name { get; set => field = Track(value?.Trim()); }
     public int? Sequence { get; set => field = Track(value); }
     public string? Status { get; set => field = Track(value?.Trim()); }
+    public string? PaymentStatus { get; set => field = Track(value?.Trim()); }
     public decimal? ContractValue { get; set => field = Track(value); }
     public decimal? TaxAmount { get; set => field = Track(value); }
     public decimal? ReceivedAmount { get; set => field = Track(value); }
@@ -34,6 +35,8 @@ public class ProjectPhaseRequest
         if (Name != null) p.Name = Name;
         if (Sequence.HasValue) p.Sequence = Sequence.Value;
         if (Status != null) p.Status = Enum.Parse<ProjectPhaseStatus>(Status);
+        if (Specifies(nameof(PaymentStatus)))
+            p.PaymentStatus = PaymentStatus == null ? null : Enum.Parse<ProjectPhasePaymentStatus>(PaymentStatus);
         if (Specifies(nameof(ContractValue))) p.AllocatedValue = ContractValue;
         if (Specifies(nameof(TaxAmount))) p.TaxAmount = TaxAmount;
         if (Specifies(nameof(ActualStartDate))) p.ActualStartDate = ActualStartDate;
@@ -51,6 +54,8 @@ internal class ProjectPhaseRequestValidator : AbstractValidator<ProjectPhaseRequ
         RuleFor(x => x.Name).NotEmpty().ProjectText(200).When(x => creating || x.Specifies(nameof(x.Name)));
         RuleFor(x => x.Sequence).NotNull().GreaterThan(0).When(x => x.Specifies(nameof(x.Sequence)));
         RuleFor(x => x.Status).NotEmpty().Must(s => ProjectPhaseStatuses.Editable.Contains(s)).When(x => x.Specifies(nameof(x.Status)));
+        RuleFor(x => x.PaymentStatus).IsEnumName(typeof(ProjectPhasePaymentStatus), caseSensitive: true)
+            .When(x => x.PaymentStatus != null);
         RuleFor(x => x.ContractValue).ProjectAmount(); RuleFor(x => x.TaxAmount).ProjectAmount();
         RuleFor(x => x.ReceivedAmount).ProjectAmount();
         RuleFor(x => x.Notes).ProjectText(2000);

@@ -184,6 +184,7 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<ProjectDocument> ProjectDocuments { get; set; }
     public DbSet<Product> Products { get; set; }
     public DbSet<AiChatExchange> AiChatExchanges { get; set; }
+    public DbSet<AiChatExchangeImage> AiChatExchangeImages { get; set; }
     public DbSet<ProjectProduct> ProjectProducts { get; set; }
     public DbSet<Industry> Industries { get; set; }
     public DbSet<ProjectIndustry> ProjectIndustries { get; set; }

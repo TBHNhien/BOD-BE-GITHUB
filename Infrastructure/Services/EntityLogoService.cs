@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Configs;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
@@ -9,6 +10,7 @@ using Domain.Enums;
 using Infrastructure.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Services;
 
@@ -16,9 +18,15 @@ public class EntityLogoService(
     MebiCoreDbContext dbContext,
     IFileAttachmentRepository fileAttachmentRepository,
     IFileService fileService,
-    IUnitOfWork unitOfWork) : IEntityLogoService
+    IUnitOfWork unitOfWork,
+    IOptions<AzureConfig> azureOptions) : IEntityLogoService
 {
     private const long MaxLogoBytes = 5 * 1024 * 1024;
+
+    private StorageTypeEnum PreferredStorageType =>
+        !string.IsNullOrWhiteSpace(azureOptions.Value?.BlobStorage?.ConnectionString)
+            ? StorageTypeEnum.Azure
+            : StorageTypeEnum.Local;
 
     private static readonly Dictionary<string, string> AllowedImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -153,7 +161,7 @@ public class EntityLogoService(
                     stream,
                     fileName,
                     contentType,
-                    StorageTypeEnum.Local,
+                    PreferredStorageType,
                     thumbnailWidth: 256,
                     thumbnailQuality: 85,
                     cancellationToken: ct);

@@ -76,6 +76,7 @@ public class ProjectDetailResponse : ProjectResponse
     public string BusinessValue { get; set; } = "";
     public ProjectConfigurationResponse? Configuration { get; set; }
     public List<ProjectProductResponse> Products { get; set; } = [];
+    public List<ProjectSaasSubscriptionResponse> SaasSubscriptions { get; set; } = [];
     public List<ProjectPartnerResponse> Partners { get; set; } = [];
     public object? Resources { get; set; }
     public static ProjectDetailResponse From(Project p, DateOnly date)

@@ -219,6 +219,59 @@ namespace Infrastructure.Migrations
                     b.ToTable("ai_chat_exchanges", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.AiChatExchangeImage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("ExchangeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("exchange_id");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("file_path");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_chat_exchange_images");
+
+                    b.HasIndex("ExchangeId", "SortOrder")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ai_chat_exchange_images_exchange_id_sort_order");
+
+                    b.ToTable("ai_chat_exchange_images", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.CompanyExpense", b =>
                 {
                     b.Property<long>("Id")
@@ -2854,6 +2907,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("owner_user_id");
 
+                    b.Property<string>("PaymentStatus")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("payment_status");
+
                     b.Property<DateOnly?>("PlannedEndDate")
                         .HasColumnType("date")
                         .HasColumnName("planned_end_date");
@@ -3476,6 +3534,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("product_name");
 
+                    b.Property<long?>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
                     b.Property<DateOnly?>("RenewedAt")
                         .HasColumnType("date")
                         .HasColumnName("renewed_at");
@@ -3502,6 +3564,9 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ProductId")
                         .HasDatabaseName("ix_saas_subscriptions_product_id");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_saas_subscriptions_project_id");
 
                     b.HasIndex("SaasCategoryId")
                         .HasDatabaseName("ix_saas_subscriptions_saas_category_id");
@@ -4963,6 +5028,18 @@ namespace Infrastructure.Migrations
                         .HasConstraintName("fk_ai_chat_exchanges_asp_net_users_user_id");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.AiChatExchangeImage", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.AiChatExchange", "Exchange")
+                        .WithMany("Images")
+                        .HasForeignKey("ExchangeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_chat_exchange_images_ai_chat_exchanges_exchange_id");
+
+                    b.Navigation("Exchange");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.CompanyExpense", b =>
                 {
                     b.HasOne("Domain.Entities.Business.CompanyExpenseCategory", "Category")
@@ -5594,6 +5671,12 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_saas_subscriptions_products_product_id");
 
+                    b.HasOne("Domain.Entities.Business.Project", "Project")
+                        .WithMany("SaasSubscriptions")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_saas_subscriptions_projects_project_id");
+
                     b.HasOne("Domain.Entities.Business.SaasCategory", "SaasCategory")
                         .WithMany("Subscriptions")
                         .HasForeignKey("SaasCategoryId", "ProductId")
@@ -5604,6 +5687,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("Partner");
 
                     b.Navigation("Product");
+
+                    b.Navigation("Project");
 
                     b.Navigation("SaasCategory");
                 });
@@ -5953,6 +6038,11 @@ namespace Infrastructure.Migrations
                     b.Navigation("Documents");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.AiChatExchange", b =>
+                {
+                    b.Navigation("Images");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.CompanyExpenseCategory", b =>
                 {
                     b.Navigation("Expenses");
@@ -6039,6 +6129,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("ProjectPartners");
 
                     b.Navigation("ProjectProducts");
+
+                    b.Navigation("SaasSubscriptions");
 
                     b.Navigation("SalesAccounts");
                 });

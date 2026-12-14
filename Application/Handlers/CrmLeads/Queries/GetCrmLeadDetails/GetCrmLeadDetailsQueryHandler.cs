@@ -77,6 +77,7 @@ public class GetCrmLeadDetailsQueryHandler(
                 opty.StageLabel = parsed.GetDisplayLabel();
         }
 
+        detail.TotalExpectedValue = opportunities.Sum(o => o.ExpectedValue);
         detail.Opportunities = opportunities;
         return AppResponse<CrmLeadDetailResponse>.Success(detail);
     }

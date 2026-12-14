@@ -106,6 +106,7 @@ public class CrmOpportunityEndpoint : IEndpoint
             .RequireAuthorization(Permissions.CrmOpportunity.Delete)
             .WithName("CrmOpportunity.Delete")
             .WithSummary("Soft-delete a CRM opportunity")
+            .WithDescription("Soft-delete an open or lost CRM opportunity. If linked to a CONVERTED lead with no other remaining opportunities, reverts the lead status back to QUALIFIED.")
             .Produces<AppResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

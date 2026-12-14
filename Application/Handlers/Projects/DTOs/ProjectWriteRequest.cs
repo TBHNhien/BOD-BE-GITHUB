@@ -33,6 +33,7 @@ public class ProjectWriteRequest
     public string? Currency { get; set => field = value?.Trim().ToUpperInvariant(); }
     public bool? ReceiptsIncludeVat { get; set; }
     public ulong[]? SalesUserIds { get; set; }
+    /// <summary>Legacy product links are accepted only when they match the existing implementation links.</summary>
     public ProjectProductLinkRequest[]? Products { get; set; }
     public ProjectProgressInput? ProgressReport { get; set; }
     public ProjectResourcesRequest? Resources { get; set; }

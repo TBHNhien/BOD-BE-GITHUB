@@ -20,7 +20,7 @@ public class GetAiChatHistoryQueryHandler(ICurrentUserService currentUser, IAiCh
             currentUser.UserId.Value, request.BeforeId, request.PageSize + 1, cancellationToken);
         var hasNext = rows.Count > request.PageSize;
         var items = rows.Take(request.PageSize)
-            .Select(row => new AiChatExchangeResponse(row.Id, row.Question, row.Answer, row.CreatedAt))
+            .Select(AiChatExchangeResponse.From)
             .ToList();
 
         return AppResponse<AiChatHistoryResponse>.Success(

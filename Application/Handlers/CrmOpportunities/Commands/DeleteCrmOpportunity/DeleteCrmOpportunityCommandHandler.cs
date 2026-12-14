@@ -1,12 +1,18 @@
 using System.Net;
+using Application.Common.Constants;
 using Application.Common.Models;
+using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Domain.Enums;
 using MediatR;
 
 namespace Application.Handlers.CrmOpportunities.Commands.DeleteCrmOpportunity;
 
-public class DeleteCrmOpportunityCommandHandler(ICrmOpportunityRepository opportunityRepository)
+public class DeleteCrmOpportunityCommandHandler(
+    ICrmOpportunityRepository opportunityRepository,
+    ICrmLeadRepository leadRepository,
+    IProjectRepository projectRepository,
+    IUnitOfWork unitOfWork)
     : IRequestHandler<DeleteCrmOpportunityCommand, AppResponse>
 {
     public async Task<AppResponse> Handle(DeleteCrmOpportunityCommand request, CancellationToken cancellationToken)
@@ -16,14 +22,50 @@ public class DeleteCrmOpportunityCommandHandler(ICrmOpportunityRepository opport
             cancellationToken: cancellationToken);
 
         if (opportunity == null)
-            return AppResponse.Fail("Không tìm thấy Opportunity.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse.Fail(MessageConstants.Crm.OpportunityNotFound, statusCode: HttpStatusCode.NotFound);
 
-        if (opportunity.Stage == CrmPipelineStage.CLOSED_WON)
-            return AppResponse.Fail("Không thể xóa Opportunity đã chốt thắng (CLOSED_WON).", statusCode: HttpStatusCode.Conflict);
+        if (opportunity.Stage == CrmPipelineStage.CLOSED_WON && opportunity.ProjectId.HasValue)
+        {
+            var hasActiveProject = await projectRepository.AnyAsync(
+                p => p.Id == opportunity.ProjectId.Value,
+                cancellationToken);
 
-        opportunityRepository.Remove(opportunity);
-        await opportunityRepository.SaveChangesAsync(cancellationToken);
+            if (hasActiveProject)
+            {
+                return AppResponse.Fail(
+                    MessageConstants.Crm.OpportunityLinkedProjectCannotDelete,
+                    statusCode: HttpStatusCode.Conflict);
+            }
+        }
 
-        return AppResponse.Success("Xóa Opportunity thành công.");
+        return await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var leadId = opportunity.LeadId;
+            opportunityRepository.Remove(opportunity);
+
+            if (leadId.HasValue)
+            {
+                var lead = await leadRepository.FirstOrDefaultAsync(
+                    predicate: x => x.Id == leadId.Value,
+                    cancellationToken: ct);
+
+                if (lead != null && lead.Status == CrmLeadStatus.CONVERTED)
+                {
+                    var hasOtherOpportunities = await opportunityRepository.AnyAsync(
+                        o => o.LeadId == lead.Id && o.Id != opportunity.Id,
+                        ct);
+
+                    if (!hasOtherOpportunities)
+                    {
+                        lead.Status = CrmLeadStatus.QUALIFIED;
+                        leadRepository.Update(lead);
+                    }
+                }
+            }
+
+            await opportunityRepository.SaveChangesAsync(ct);
+
+            return AppResponse.Success(MessageConstants.MessageResponse.Success);
+        }, cancellationToken: cancellationToken);
     }
 }

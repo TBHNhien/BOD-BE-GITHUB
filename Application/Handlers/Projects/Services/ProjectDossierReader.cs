@@ -7,7 +7,7 @@ using Domain.Exceptions;
 namespace Application.Handlers.Projects.Services;
 
 public enum ProjectDossierQueryKind { OVERVIEW, TERMS }
-public class ProjectDossierReader(IProjectDossierRepository repository, IDateTimeService clock)
+public class ProjectDossierReader(IProjectDossierRepository repository, IProjectRepository projects, IDateTimeService clock)
 {
     private DateOnly Today => DateOnly.FromDateTime(clock.SeaNow);
     private DateOnly Date(DateOnly? asOf, int? year = null)
@@ -174,17 +174,17 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
         var phases = p.Phases.Where(x => !x.IsGeneralFinance).OrderBy(x => x.Sequence).Select(phase =>
         {
             var f = ProjectFinancials.Phase(phase, date);
-            var total = phase.UsesReceiptFinance ? phase.AllocatedValue : ProjectFinancials.Collectible(p, phase.AllocatedValue, phase.TaxAmount);
-            var receipt = f?.ReceivedAmountCumulative;
+            var phaseResponse = ProjectPhaseResponse.From(phase, f == null ? null : ProjectPhaseFinanceResponse.From(f), date, p.ReceiptsIncludeVat);
+            var total = phaseResponse.CollectibleAmount;
+            var receipt = phaseResponse.ReceivedAmount;
             var remaining = total.HasValue && receipt.HasValue ? Math.Max(total.Value - receipt.Value, 0) : (decimal?)null;
-            var paymentStatus = total is not > 0 || receipt == null ? "UNKNOWN" : receipt == 0 ? "NOT_RECEIVED" : receipt < total ? "PARTIAL" : "COLLECTED";
             return new
             {
-                phase = ProjectPhaseResponse.From(phase, f == null ? null : ProjectPhaseFinanceResponse.From(f), date),
+                phase = phaseResponse,
                 collectibleAmount = total,
                 receivedAmountCumulative = receipt,
                 remainingAmount = remaining,
-                paymentStatus,
+                paymentStatus = phaseResponse.PaymentStatus,
                 contractSharePercent = terms?.ContractValue > 0 ? phase.AllocatedValue / terms.ContractValue * 100 : null
             };
         }).ToList();
@@ -224,6 +224,7 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IDateTim
             contract = terms,
             salesAccounts = p.SalesAccounts.Select(s => new { s.UserId, name = s.User?.FullName }),
             resourceBreakdown = Resources(p),
+            saasSubscriptions = await projects.GetProjectSaasSubscriptionsAsync(p.Id, null, ct),
             products = p.ProjectProducts.Where(x => x.RelationType == "IMPLEMENTATION").Select(x => new
             {
                 x.ProductId,
