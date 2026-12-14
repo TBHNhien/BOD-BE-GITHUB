@@ -1,0 +1,224 @@
+using Application.Common.Constants;
+using Application.Common.Models;
+using Application.Handlers.Documents.Commands.CreateDocument;
+using Application.Handlers.Documents.Commands.DeleteDocument;
+using Application.Handlers.Documents.Commands.SyncSharePointDocuments;
+using Application.Handlers.Documents.Commands.UpdateDocument;
+using Application.Handlers.Documents.DTOs;
+using Application.Handlers.Documents.Queries.DownloadDocumentFile;
+using Application.Handlers.Documents.Queries.GetDocumentDetails;
+using Application.Handlers.Documents.Queries.GetDocuments;
+using Application.Handlers.Documents.Queries.GetDocumentSyncLogs;
+using Application.Interfaces.Paginate;
+using Domain.Enums;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
+using WebApi.Extensions;
+
+namespace WebApi.Endpoints;
+
+public class DocumentEndpoint : IEndpoint
+{
+    public IServiceCollection AddServices(IServiceCollection service) => service;
+
+    public IEndpointRouteBuilder MapEndpoints(IEndpointRouteBuilder endpoint)
+    {
+        var group = endpoint.MapGroup("/api/documents")
+            .WithTags("Documents")
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapGet("", GetListAsync)
+            .RequireAuthorization(Permissions.Document.ReadAll)
+            .WithName("Document.GetList")
+            .WithSummary("Search and list accessible documents")
+            .WithDescription("Returns paged documents visible to the current user access level. Supports folder subtree filtering, allowAiRead, source (MANUAL/SHAREPOINT), fileType, and Vietnamese text search.")
+            .Produces<AppResponse<IPaginate<DocumentResponse>>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem();
+
+        group.MapPost("/sync-sharepoint", SyncSharePointAsync)
+            .RequireAuthorization(Permissions.Document.Sync)
+            .WithName("Document.SyncSharePoint")
+            .WithSummary("Synchronize document folders and file metadata from SharePoint")
+            .Produces<AppResponse<DocumentSyncResultDto>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status502BadGateway);
+
+        group.MapGet("/sync-logs", GetSyncLogsAsync)
+            .RequireAuthorization($"{Permissions.Document.Sync}|{Permissions.Document.ReadAll}")
+            .WithName("Document.GetSyncLogs")
+            .WithSummary("Get SharePoint document sync execution logs")
+            .Produces<AppResponse<IPaginate<DocumentSyncLogResponse>>>(StatusCodes.Status200OK);
+
+        group.MapGet("/{id}", GetDetailsAsync)
+            .RequireAuthorization(Permissions.Document.Read)
+            .WithName("Document.GetDetails")
+            .WithSummary("Get document details")
+            .Produces<AppResponse<DocumentResponse>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id}/file", DownloadFileAsync)
+            .RequireAuthorization($"{Permissions.Document.Read}|{Permissions.Document.ReadAll}")
+            .WithName("Document.GetFile")
+            .WithSummary("Preview or download document file (Private Storage or SharePoint Graph stream)")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf", additionalContentTypes:
+                ["application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                 "application/vnd.ms-powerpoint",
+                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                 "application/msword",
+                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                 "application/vnd.ms-excel",
+                 "image/png", "image/jpeg", "text/plain", "text/markdown"])
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("", CreateAsync)
+            .RequireAuthorization(Permissions.Document.Create)
+            .DisableAntiforgery()
+            .WithName("Document.Create")
+            .WithSummary("Create a manual document and upload its private file (max 20 MB)")
+            .Accepts<CreateDocumentCommand>("multipart/form-data")
+            .Produces<AppResponse<DocumentResponse>>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPut("/{id}", UpdateAsync)
+            .RequireAuthorization(Permissions.Document.Update)
+            .DisableAntiforgery()
+            .WithName("Document.Update")
+            .WithSummary("Update document metadata and optionally replace file for manual documents")
+            .Accepts<UpdateDocumentCommand>("multipart/form-data")
+            .Produces<AppResponse<DocumentResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapDelete("/{id}", DeleteAsync)
+            .RequireAuthorization(Permissions.Document.Delete)
+            .WithName("Document.Delete")
+            .WithSummary("Soft-delete a document")
+            .Produces<AppResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        return endpoint;
+    }
+
+    private static async Task<IResult> GetListAsync(
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken,
+        [FromQuery] ulong? folderId = null,
+        [FromQuery] bool includeSubFolders = true,
+        [FromQuery] string? q = null,
+        [FromQuery] string? fileType = null,
+        [FromQuery] DocumentAccessLevel? accessLevel = null,
+        [FromQuery] bool? allowAiRead = null,
+        [FromQuery] DocumentSource? source = null,
+        [FromQuery] bool? isActive = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = AppConstants.DefaultPageSize,
+        [FromQuery] string sortBy = "updatedAt",
+        [FromQuery] string sortDir = "desc")
+    {
+        var response = await mediator.Send(new GetDocumentsQuery
+        {
+            FolderId = folderId,
+            IncludeSubFolders = includeSubFolders,
+            Q = q,
+            FileType = fileType,
+            AccessLevel = accessLevel,
+            AllowAiRead = allowAiRead,
+            Source = source,
+            IsActive = isActive,
+            Page = page,
+            PageSize = pageSize,
+            SortBy = sortBy,
+            SortDir = sortDir
+        }, cancellationToken);
+
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> SyncSharePointAsync(
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new SyncSharePointDocumentsCommand("MANUAL"), cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> GetSyncLogsAsync(
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = AppConstants.DefaultPageSize)
+    {
+        var response = await mediator.Send(new GetDocumentSyncLogsQuery(page, pageSize), cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> GetDetailsAsync(
+        [FromRoute] ulong id,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new GetDocumentDetailsQuery(id), cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> DownloadFileAsync(
+        [FromRoute] ulong id,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken,
+        [FromQuery] bool download = false)
+    {
+        var response = await mediator.Send(new DownloadDocumentFileQuery(id), cancellationToken);
+        if (!response.Result || response.Data == null)
+            return response.ToResult(context);
+
+        var file = response.Data;
+        var disposition = new ContentDispositionHeaderValue(download ? "attachment" : "inline");
+        disposition.SetHttpFileName(file.FileName);
+        context.Response.Headers[HeaderNames.ContentDisposition] = disposition.ToString();
+        context.Response.Headers.CacheControl = "private, no-store";
+
+        return Results.File(file.Stream, file.ContentType, enableRangeProcessing: true);
+    }
+
+    private static async Task<IResult> CreateAsync(
+        [FromForm] CreateDocumentCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> UpdateAsync(
+        [FromRoute] ulong id,
+        [FromForm] UpdateDocumentCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> DeleteAsync(
+        [FromRoute] ulong id,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new DeleteDocumentCommand(id), cancellationToken);
+        return response.ToResult(context);
+    }
+}

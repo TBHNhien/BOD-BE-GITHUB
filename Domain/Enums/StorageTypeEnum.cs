@@ -9,5 +9,6 @@ public enum StorageTypeEnum
     Azure,
     ProjectPrivate,
     AccountingPrivate,
-    AiChatPrivate
+    AiChatPrivate,
+    DocumentPrivate
 }

@@ -70,8 +70,12 @@ public class PermissionAuthorizationHandler(
             );
         }
 
-        // 4. So khớp quyền
-        if (policies.Contains(requirement.Permission))
+        // 4. So khớp quyền (hỗ trợ nhiều quyền cách nhau bởi '|' theo logic HOẶC)
+        var requiredPermissions = requirement.Permission.Split(
+            '|',
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (requiredPermissions.Any(p => policies.Contains(p)))
         {
             context.Succeed(requirement);
             return;

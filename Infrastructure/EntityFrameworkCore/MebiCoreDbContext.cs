@@ -196,6 +196,9 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<CompanyExpenseCategory> CompanyExpenseCategories { get; set; }
     public DbSet<AccountingDocumentCategory> AccountingDocumentCategories { get; set; }
     public DbSet<AccountingDocument> AccountingDocuments { get; set; }
+    public DbSet<DocumentFolder> DocumentFolders { get; set; }
+    public DbSet<CompanyDocument> CompanyDocuments { get; set; }
+    public DbSet<DocumentSyncLog> DocumentSyncLogs { get; set; }
     public DbSet<MonthlyMetricSheet> MonthlyMetricSheets { get; set; }
     public DbSet<MonthlyMetricValue> MonthlyMetricValues { get; set; }
     public DbSet<PlannedExpense> PlannedExpenses { get; set; }

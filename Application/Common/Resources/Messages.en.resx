@@ -2492,6 +2492,25 @@
   <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>A SaaS opportunity cannot be linked to a project.</value></data>
   <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>SaaS subscription end date must be on or after the start date.</value></data>
   <data name="Crm_OpportunityLinkedProjectCannotDelete" xml:space="preserve"><value>Cannot delete a closed-won opportunity that is linked to a project.</value></data>
+  <data name="Document_FolderNotFound" xml:space="preserve"><value>Document folder not found.</value></data>
+  <data name="Document_FolderInactive" xml:space="preserve"><value>The selected document folder is inactive.</value></data>
+  <data name="Document_FolderCodeConflict" xml:space="preserve"><value>Unable to generate a unique document folder code.</value></data>
+  <data name="Document_FolderAccessDenied" xml:space="preserve"><value>You do not have permission to access this document folder.</value></data>
+  <data name="Document_FolderParentInvalid" xml:space="preserve"><value>The parent folder does not exist or is outside your access level.</value></data>
+  <data name="Document_FolderCycleDetected" xml:space="preserve"><value>A folder cannot be moved under itself or one of its descendants.</value></data>
+  <data name="Document_FolderHasChildren" xml:space="preserve"><value>Cannot delete a folder while it still contains child folders.</value></data>
+  <data name="Document_FolderHasDocuments" xml:space="preserve"><value>Cannot delete a folder while it still contains documents.</value></data>
+  <data name="Document_NotFound" xml:space="preserve"><value>Document not found.</value></data>
+  <data name="Document_AccessDenied" xml:space="preserve"><value>You do not have permission to access this document.</value></data>
+  <data name="Document_AccessLevelExceedsUser" xml:space="preserve"><value>You cannot assign an access level higher than your own role level.</value></data>
+  <data name="Document_FileRequired" xml:space="preserve"><value>A document file is required.</value></data>
+  <data name="Document_FileInvalidType" xml:space="preserve"><value>Unsupported file type. Allowed formats: PDF, PPTX, PPT, DOCX, DOC, XLSX, XLS, PNG, JPG, TXT, MD.</value></data>
+  <data name="Document_FileInvalidContent" xml:space="preserve"><value>The uploaded file content is invalid, corrupted, or contains disallowed macros.</value></data>
+  <data name="Document_FileTooLarge" xml:space="preserve"><value>File size exceeds the maximum allowed limit (20 MB).</value></data>
+  <data name="Document_SharePointNotConfigured" xml:space="preserve"><value>SharePoint synchronization is not fully configured (SharePointSync).</value></data>
+  <data name="Document_SharePointSyncRunning" xml:space="preserve"><value>A SharePoint document sync is already running. Please try again later.</value></data>
+  <data name="Document_SharePointSyncFailed" xml:space="preserve"><value>SharePoint document synchronization failed. Please verify the configuration and Graph API permissions.</value></data>
+  <data name="Document_SharePointFileReplaceNotAllowed" xml:space="preserve"><value>Cannot replace the file directly for a SharePoint-synced document. Update the file on SharePoint and sync again.</value></data>
   <data name="AiChat_Failed" xml:space="preserve">
     <value>The AI service did not return a usable answer.</value>
   </data>

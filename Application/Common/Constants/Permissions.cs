@@ -150,6 +150,25 @@ public static class Permissions
         public const string Delete = "AccountingDocument.Delete";
     }
 
+    public static class DocumentFolder
+    {
+        public const string Read = "DocumentFolder.Read";
+        public const string ReadAll = "DocumentFolder.ReadAll";
+        public const string Create = "DocumentFolder.Create";
+        public const string Update = "DocumentFolder.Update";
+        public const string Delete = "DocumentFolder.Delete";
+    }
+
+    public static class Document
+    {
+        public const string Read = "Document.Read";
+        public const string ReadAll = "Document.ReadAll";
+        public const string Create = "Document.Create";
+        public const string Update = "Document.Update";
+        public const string Delete = "Document.Delete";
+        public const string Sync = "Document.Sync";
+    }
+
     /// <summary>Manual monthly figures (finance, accounting, HR, SaaS cost) that feed the executive dashboards.</summary>
     public static class MonthlyMetric
     {
@@ -316,6 +335,8 @@ public static class Permissions
                 "CompanyExpense" => ("Chi phí doanh nghiệp", "Company expenses", 80),
                 "CompanyExpenseCategory" => ("Nhóm chi phí", "Expense categories", 85),
                 "AccountingDocument" => ("Hồ sơ kế toán", "Accounting documents", 195),
+                "DocumentFolder" => ("Thư mục tài liệu", "Document folders", 200),
+                "Document" => ("Tài liệu", "Documents", 205),
                 "MonthlyMetric" => ("Số liệu nhập theo tháng", "Monthly figures", 86),
                 "PlannedExpense" => ("Dự chi", "Planned expenses", 87),
                 "PaymentMilestone" => ("Lịch thu tiền", "Payment milestones", 88),
@@ -395,6 +416,19 @@ public static class Permissions
             Define(AccountingDocument.Create, "Tạo hồ sơ và danh mục kế toán", "Create accounting documents and categories", "AccountingDocument"),
             Define(AccountingDocument.Update, "Cập nhật hồ sơ và danh mục kế toán", "Update accounting documents and categories", "AccountingDocument"),
             Define(AccountingDocument.Delete, "Xóa hồ sơ và danh mục kế toán", "Delete accounting documents and categories", "AccountingDocument"),
+
+            Define(DocumentFolder.Read, "Xem chi tiết thư mục tài liệu", "View document folder", "DocumentFolder"),
+            Define(DocumentFolder.ReadAll, "Xem cây và danh sách thư mục tài liệu", "View document folders", "DocumentFolder"),
+            Define(DocumentFolder.Create, "Tạo thư mục tài liệu", "Create document folder", "DocumentFolder"),
+            Define(DocumentFolder.Update, "Cập nhật thư mục tài liệu", "Update document folder", "DocumentFolder"),
+            Define(DocumentFolder.Delete, "Xóa thư mục tài liệu", "Delete document folder", "DocumentFolder"),
+
+            Define(Document.Read, "Xem chi tiết và tải tài liệu", "View and download document", "Document"),
+            Define(Document.ReadAll, "Xem danh sách tài liệu", "View documents", "Document"),
+            Define(Document.Create, "Tạo và tải lên tài liệu", "Create and upload document", "Document"),
+            Define(Document.Update, "Cập nhật tài liệu", "Update document", "Document"),
+            Define(Document.Delete, "Xóa tài liệu", "Delete document", "Document"),
+            Define(Document.Sync, "Đồng bộ tài liệu từ SharePoint", "Synchronize documents from SharePoint", "Document"),
 
             Define(MonthlyMetric.ReadAll, "Xem số liệu nhập theo tháng", "View monthly figures", "MonthlyMetric"),
             Define(MonthlyMetric.Update, "Nhập và cập nhật số liệu theo tháng", "Enter and update monthly figures", "MonthlyMetric"),

@@ -749,6 +749,29 @@ public static class MessageConstants
         public static string OpportunityLinkedProjectCannotDelete => L.Get("Crm_OpportunityLinkedProjectCannotDelete");
     }
 
+    public static class Document
+    {
+        public static string FolderNotFound => L.Get("Document_FolderNotFound");
+        public static string FolderInactive => L.Get("Document_FolderInactive");
+        public static string FolderCodeConflict => L.Get("Document_FolderCodeConflict");
+        public static string FolderAccessDenied => L.Get("Document_FolderAccessDenied");
+        public static string FolderParentInvalid => L.Get("Document_FolderParentInvalid");
+        public static string FolderCycleDetected => L.Get("Document_FolderCycleDetected");
+        public static string FolderHasChildren => L.Get("Document_FolderHasChildren");
+        public static string FolderHasDocuments => L.Get("Document_FolderHasDocuments");
+        public static string NotFound => L.Get("Document_NotFound");
+        public static string AccessDenied => L.Get("Document_AccessDenied");
+        public static string AccessLevelExceedsUser => L.Get("Document_AccessLevelExceedsUser");
+        public static string FileRequired => L.Get("Document_FileRequired");
+        public static string FileInvalidType => L.Get("Document_FileInvalidType");
+        public static string FileInvalidContent => L.Get("Document_FileInvalidContent");
+        public static string FileTooLarge => L.Get("Document_FileTooLarge");
+        public static string SharePointNotConfigured => L.Get("Document_SharePointNotConfigured");
+        public static string SharePointSyncRunning => L.Get("Document_SharePointSyncRunning");
+        public static string SharePointSyncFailed => L.Get("Document_SharePointSyncFailed");
+        public static string SharePointFileReplaceNotAllowed => L.Get("Document_SharePointFileReplaceNotAllowed");
+    }
+
     public static class Product
     {
         public static string IndustryNotFound => L.Get("Product_IndustryNotFound");

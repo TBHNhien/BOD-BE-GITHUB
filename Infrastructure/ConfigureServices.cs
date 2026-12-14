@@ -49,6 +49,7 @@ public static class ConfigureServices
         services.Configure<OpenIddictConfig>(configuration.GetSection(nameof(OpenIddictConfig)));
         services.Configure<AzureConfig>(configuration.GetSection(nameof(AzureConfig)));
         services.Configure<HrSyncConfig>(configuration.GetSection(HrSyncConfig.SectionName));
+        services.Configure<SharePointSyncConfig>(configuration.GetSection(SharePointSyncConfig.SectionName));
         services.Configure<AiChatConfig>(configuration.GetSection(AiChatConfig.SectionName));
 
         services.AddHttpClient<IAiChatClient, AiChatClient>((sp, client) =>
@@ -76,6 +77,7 @@ public static class ConfigureServices
         services.AddSingleton<IStorageService, LocalStorageService>();
         services.AddSingleton<IStorageService, ProjectPrivateStorageService>();
         services.AddSingleton<IStorageService, AccountingPrivateStorageService>();
+        services.AddSingleton<IStorageService, DocumentPrivateStorageService>();
         services.AddSingleton<IStorageService, AiChatPrivateStorageService>();
         services.AddSingleton<IStorageService, ExternalStorageService>();
         services.AddSingleton<IStorageService, AzureBlobStorageService>();
@@ -88,6 +90,8 @@ public static class ConfigureServices
         services.AddScoped<ICrmQueryService, CrmQueryService>();
         services.AddScoped<IEntityLogoService, EntityLogoService>();
         services.AddScoped<IHrSyncService, HrSyncService>();
+        services.AddScoped<ISharePointDocumentClient, SharePointDocumentClient>();
+        services.AddScoped<ISharePointDocumentSyncService, SharePointDocumentSyncService>();
         // Use SmtpEmailService via SendGrid for all environments
         services.AddTransient<IEmailService, SmtpEmailService>();
 
@@ -100,6 +104,9 @@ public static class ConfigureServices
         services.AddScoped<ICompanyExpenseCategoryRepository, CompanyExpenseCategoryRepository>();
         services.AddScoped<IAccountingDocumentCategoryRepository, AccountingDocumentCategoryRepository>();
         services.AddScoped<IAccountingDocumentRepository, AccountingDocumentRepository>();
+        services.AddScoped<IDocumentFolderRepository, DocumentFolderRepository>();
+        services.AddScoped<ICompanyDocumentRepository, CompanyDocumentRepository>();
+        services.AddScoped<IDocumentSyncLogRepository, DocumentSyncLogRepository>();
         services.AddScoped<IMonthlyMetricSheetRepository, MonthlyMetricSheetRepository>();
         services.AddScoped<IPlannedExpenseRepository, PlannedExpenseRepository>();
         services.AddScoped<IPaymentMilestoneRepository, PaymentMilestoneRepository>();

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Application.Common.Helpers;
 
-internal static class EntityCodeGenerator
+public static class EntityCodeGenerator
 {
     private const int MaxLength = 10;
     private const int MaxSequence = 99_999_999;

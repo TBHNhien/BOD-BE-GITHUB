@@ -2513,4 +2513,23 @@
   <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>Cơ hội nhu cầu SaaS không thể liên kết với Dự án (projectId).</value></data>
   <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>Ngày kết thúc thuê bao SaaS (saasEndDate) phải lớn hơn hoặc bằng ngày bắt đầu.</value></data>
   <data name="Crm_OpportunityLinkedProjectCannotDelete" xml:space="preserve"><value>Không thể xóa Opportunity đã chốt thắng đang gắn với dự án.</value></data>
+  <data name="Document_FolderNotFound" xml:space="preserve"><value>Không tìm thấy thư mục tài liệu.</value></data>
+  <data name="Document_FolderInactive" xml:space="preserve"><value>Thư mục tài liệu đang ngưng sử dụng.</value></data>
+  <data name="Document_FolderCodeConflict" xml:space="preserve"><value>Không thể sinh mã thư mục tài liệu duy nhất.</value></data>
+  <data name="Document_FolderAccessDenied" xml:space="preserve"><value>Bạn không có quyền truy cập thư mục tài liệu này.</value></data>
+  <data name="Document_FolderParentInvalid" xml:space="preserve"><value>Thư mục cha không tồn tại hoặc bạn không có quyền truy cập.</value></data>
+  <data name="Document_FolderCycleDetected" xml:space="preserve"><value>Không thể chọn chính thư mục này hoặc thư mục con của nó làm thư mục cha.</value></data>
+  <data name="Document_FolderHasChildren" xml:space="preserve"><value>Không thể xóa thư mục khi vẫn còn thư mục con.</value></data>
+  <data name="Document_FolderHasDocuments" xml:space="preserve"><value>Không thể xóa thư mục khi vẫn còn tài liệu bên trong.</value></data>
+  <data name="Document_NotFound" xml:space="preserve"><value>Không tìm thấy tài liệu.</value></data>
+  <data name="Document_AccessDenied" xml:space="preserve"><value>Bạn không có quyền truy cập tài liệu này.</value></data>
+  <data name="Document_AccessLevelExceedsUser" xml:space="preserve"><value>Bạn không thể gán cấp truy cập cao hơn quyền hiện tại của mình.</value></data>
+  <data name="Document_FileRequired" xml:space="preserve"><value>Vui lòng chọn tệp tài liệu để tải lên.</value></data>
+  <data name="Document_FileInvalidType" xml:space="preserve"><value>Định dạng tệp không được hỗ trợ. Chấp nhận: PDF, PPTX, PPT, DOCX, DOC, XLSX, XLS, PNG, JPG, TXT, MD.</value></data>
+  <data name="Document_FileInvalidContent" xml:space="preserve"><value>Nội dung tệp không hợp lệ, bị hỏng hoặc chứa macro không được phép.</value></data>
+  <data name="Document_FileTooLarge" xml:space="preserve"><value>Kích thước tệp vượt quá giới hạn cho phép (tối đa 20 MB).</value></data>
+  <data name="Document_SharePointNotConfigured" xml:space="preserve"><value>Chưa cấu hình đầy đủ thông tin kết nối SharePoint (SharePointSync).</value></data>
+  <data name="Document_SharePointSyncRunning" xml:space="preserve"><value>Đang có một tiến trình đồng bộ SharePoint chạy. Vui lòng thử lại sau.</value></data>
+  <data name="Document_SharePointSyncFailed" xml:space="preserve"><value>Đồng bộ tài liệu từ SharePoint thất bại. Vui lòng kiểm tra cấu hình và quyền truy cập Graph API.</value></data>
+  <data name="Document_SharePointFileReplaceNotAllowed" xml:space="preserve"><value>Không thể tải tệp thay thế trực tiếp cho tài liệu đồng bộ từ SharePoint. Vui lòng cập nhật tệp trên SharePoint và đồng bộ lại.</value></data>
 </root>

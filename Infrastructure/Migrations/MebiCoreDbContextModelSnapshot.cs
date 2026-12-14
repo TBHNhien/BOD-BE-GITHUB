@@ -272,6 +272,191 @@ namespace Infrastructure.Migrations
                     b.ToTable("ai_chat_exchange_images", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.CompanyDocument", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AccessLevel")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("ALL")
+                        .HasColumnName("access_level");
+
+                    b.Property<bool>("AllowAiRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("allow_ai_read");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<string>("ExternalDriveId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("external_drive_id");
+
+                    b.Property<string>("ExternalETag")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("external_e_tag");
+
+                    b.Property<string>("ExternalItemId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("external_item_id");
+
+                    b.Property<DateTime?>("ExternalLastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("external_last_modified_at");
+
+                    b.Property<string>("ExternalWebUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("external_web_url");
+
+                    b.Property<long?>("FileAttachmentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("file_attachment_id");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<long>("FileSize")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("file_size");
+
+                    b.Property<string>("FileType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("file_type");
+
+                    b.Property<long>("FolderId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("folder_id");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<DateTime?>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_synced_at");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("MANUAL")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("summary");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_company_documents");
+
+                    b.HasIndex("ExternalItemId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_company_documents_external_item_id")
+                        .HasFilter("external_item_id IS NOT NULL AND deleted_at IS NULL");
+
+                    b.HasIndex("FileAttachmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_company_documents_file_attachment_id")
+                        .HasFilter("file_attachment_id IS NOT NULL");
+
+                    b.HasIndex("FileType")
+                        .HasDatabaseName("ix_company_documents_file_type");
+
+                    b.HasIndex("FolderId")
+                        .HasDatabaseName("ix_company_documents_folder_id");
+
+                    b.HasIndex("Source")
+                        .HasDatabaseName("ix_company_documents_source");
+
+                    b.HasIndex("AllowAiRead", "AccessLevel")
+                        .HasDatabaseName("ix_company_documents_allow_ai_read_access_level");
+
+                    b.HasIndex("IsActive", "SortOrder", "Id")
+                        .HasDatabaseName("ix_company_documents_is_active_sort_order_id");
+
+                    b.ToTable("company_documents", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_company_documents_access_level", "access_level IN ('ALL','MANAGER','ADMIN','SUPER_ADMIN')");
+
+                            t.HasCheckConstraint("ck_company_documents_file_name", "file_name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_company_documents_file_size", "file_size >= 0");
+
+                            t.HasCheckConstraint("ck_company_documents_file_type", "file_type ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_company_documents_sort_order", "sort_order >= 0");
+
+                            t.HasCheckConstraint("ck_company_documents_source", "source IN ('MANUAL','SHAREPOINT')");
+
+                            t.HasCheckConstraint("ck_company_documents_source_ref", "(source = 'MANUAL' AND file_attachment_id IS NOT NULL) OR (source = 'SHAREPOINT' AND external_drive_id IS NOT NULL AND external_item_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_company_documents_title", "title ~ '[^[:space:]]'");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.CompanyExpense", b =>
                 {
                     b.Property<long>("Id")
@@ -781,6 +966,230 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_crm_opportunity_stage_histories_expected_value_non_negative", "expected_value >= 0");
 
                             t.HasCheckConstraint("ck_crm_opportunity_stage_histories_probability_range", "probability BETWEEN 0 AND 100");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.DocumentFolder", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AccessLevel")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("ALL")
+                        .HasColumnName("access_level");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("external_id");
+
+                    b.Property<string>("ExternalWebUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("external_web_url");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("icon");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<DateTime?>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_synced_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<long?>("ParentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("parent_id");
+
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("MANUAL")
+                        .HasColumnName("source");
+
+                    b.HasKey("Id")
+                        .HasName("pk_document_folders");
+
+                    b.HasIndex("AccessLevel")
+                        .HasDatabaseName("ix_document_folders_access_level");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_document_folders_code");
+
+                    b.HasIndex("ExternalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_document_folders_external_id")
+                        .HasFilter("external_id IS NOT NULL AND deleted_at IS NULL");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_document_folders_parent_id");
+
+                    b.HasIndex("Source")
+                        .HasDatabaseName("ix_document_folders_source");
+
+                    b.HasIndex("IsActive", "SortOrder", "Name")
+                        .HasDatabaseName("ix_document_folders_is_active_sort_order_name");
+
+                    b.ToTable("document_folders", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_document_folders_access_level", "access_level IN ('ALL','MANAGER','ADMIN','SUPER_ADMIN')");
+
+                            t.HasCheckConstraint("ck_document_folders_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_document_folders_no_self_parent", "parent_id IS NULL OR parent_id <> id");
+
+                            t.HasCheckConstraint("ck_document_folders_sort_order", "sort_order >= 0");
+
+                            t.HasCheckConstraint("ck_document_folders_source", "source IN ('MANUAL','SHAREPOINT')");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.DocumentSyncLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<int>("DocumentsCreated")
+                        .HasColumnType("integer")
+                        .HasColumnName("documents_created");
+
+                    b.Property<int>("DocumentsDeleted")
+                        .HasColumnType("integer")
+                        .HasColumnName("documents_deleted");
+
+                    b.Property<int>("DocumentsSkipped")
+                        .HasColumnType("integer")
+                        .HasColumnName("documents_skipped");
+
+                    b.Property<int>("DocumentsUpdated")
+                        .HasColumnType("integer")
+                        .HasColumnName("documents_updated");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("error_message");
+
+                    b.Property<int>("FoldersCreated")
+                        .HasColumnType("integer")
+                        .HasColumnName("folders_created");
+
+                    b.Property<int>("FoldersDeleted")
+                        .HasColumnType("integer")
+                        .HasColumnName("folders_deleted");
+
+                    b.Property<int>("FoldersUpdated")
+                        .HasColumnType("integer")
+                        .HasColumnName("folders_updated");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("RUNNING")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TriggerSource")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("MANUAL")
+                        .HasColumnName("trigger_source");
+
+                    b.Property<long?>("TriggeredByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("triggered_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_document_sync_logs");
+
+                    b.HasIndex("StartedAt")
+                        .HasDatabaseName("ix_document_sync_logs_started_at");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_document_sync_logs_status");
+
+                    b.ToTable("document_sync_logs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_document_sync_logs_status", "status IN ('RUNNING','SUCCESS','FAILED')");
                         });
                 });
 
@@ -4034,7 +4443,7 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("file_attachments", null, t =>
                         {
-                            t.HasCheckConstraint("ck_file_attachments_scope", "(access_scope = 'SHARED' AND owner_project_id IS NULL) OR (access_scope = 'PROJECT_PRIVATE' AND owner_project_id IS NOT NULL AND storage_type = 'ProjectPrivate') OR (access_scope = 'ACCOUNTING_PRIVATE' AND owner_project_id IS NULL AND storage_type = 'AccountingPrivate')");
+                            t.HasCheckConstraint("ck_file_attachments_scope", "(access_scope = 'SHARED' AND owner_project_id IS NULL) OR (access_scope = 'PROJECT_PRIVATE' AND owner_project_id IS NOT NULL AND storage_type = 'ProjectPrivate') OR (access_scope = 'ACCOUNTING_PRIVATE' AND owner_project_id IS NULL AND storage_type = 'AccountingPrivate') OR (access_scope = 'DOCUMENT_PRIVATE' AND owner_project_id IS NULL AND storage_type = 'DocumentPrivate')");
                         });
                 });
 
@@ -5040,6 +5449,26 @@ namespace Infrastructure.Migrations
                     b.Navigation("Exchange");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.CompanyDocument", b =>
+                {
+                    b.HasOne("Domain.Entities.System.FileAttachment", "FileAttachment")
+                        .WithMany()
+                        .HasForeignKey("FileAttachmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_company_documents_file_attachments_file_attachment_id");
+
+                    b.HasOne("Domain.Entities.Business.DocumentFolder", "Folder")
+                        .WithMany("Documents")
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_company_documents_document_folders_folder_id");
+
+                    b.Navigation("FileAttachment");
+
+                    b.Navigation("Folder");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.CompanyExpense", b =>
                 {
                     b.HasOne("Domain.Entities.Business.CompanyExpenseCategory", "Category")
@@ -5139,6 +5568,17 @@ namespace Infrastructure.Migrations
                     b.Navigation("ChangedByUser");
 
                     b.Navigation("Opportunity");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.DocumentFolder", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.DocumentFolder", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_document_folders_document_folders_parent_id");
+
+                    b.Navigation("Parent");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.HrEmployee", b =>
@@ -6056,6 +6496,13 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.Business.CrmOpportunity", b =>
                 {
                     b.Navigation("StageHistories");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.DocumentFolder", b =>
+                {
+                    b.Navigation("Children");
+
+                    b.Navigation("Documents");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.HrDepartment", b =>

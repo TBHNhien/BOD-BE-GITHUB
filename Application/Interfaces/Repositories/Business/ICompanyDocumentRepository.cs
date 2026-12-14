@@ -1,0 +1,30 @@
+using Application.Interfaces.Paginate;
+using Domain.Entities.Business;
+using Domain.Enums;
+
+namespace Application.Interfaces.Repositories.Business;
+
+public interface ICompanyDocumentRepository : IBaseRepository<CompanyDocument>
+{
+    Task<CompanyDocument?> GetWithDetailsAsync(ulong id, CancellationToken cancellationToken = default);
+    Task<CompanyDocument?> GetForUpdateWithFileAsync(ulong id, CancellationToken cancellationToken = default);
+    Task<List<CompanyDocument>> GetTrackedSharePointDocumentsAsync(CancellationToken cancellationToken = default);
+    Task<Dictionary<ulong, int>> GetAccessibleDocumentCountsByFolderAsync(
+        DocumentAccessLevel[] allowedLevels,
+        bool? isActive,
+        CancellationToken cancellationToken = default);
+    Task<IPaginate<CompanyDocument>> GetPagedAsync(
+        IReadOnlyCollection<ulong> accessibleFolderIds,
+        DocumentAccessLevel[] allowedLevels,
+        string? search,
+        string? fileType,
+        DocumentAccessLevel? accessLevelFilter,
+        bool? allowAiRead,
+        DocumentSource? source,
+        bool? isActive,
+        int page,
+        int pageSize,
+        string sortBy,
+        string sortDir,
+        CancellationToken cancellationToken = default);
+}
