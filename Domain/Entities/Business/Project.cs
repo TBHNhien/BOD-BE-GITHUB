@@ -25,6 +25,12 @@ public class Project : DeletionAuditedEntity
     public int? ResourceImplementation { get; set; }
     public int? ResourceSupportOps { get; set; }
     public int? ResourcePmo { get; set; }
+    public decimal? ResourceDevCost { get; set; }
+    public decimal? ResourceBaCost { get; set; }
+    public decimal? ResourceQaCost { get; set; }
+    public decimal? ResourceImplementationCost { get; set; }
+    public decimal? ResourceSupportOpsCost { get; set; }
+    public decimal? ResourcePmoCost { get; set; }
     public string Currency { get; set; } = "VND";
     public bool ReceiptsIncludeVat { get; set; } = true;
     public string Status { get; set; } = string.Empty;

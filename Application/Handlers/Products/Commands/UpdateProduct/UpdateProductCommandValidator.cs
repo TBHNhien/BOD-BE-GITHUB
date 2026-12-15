@@ -12,6 +12,10 @@ public class UpdateProductCommandValidator : AbstractValidator<UpdateProductComm
         RuleFor(x => x.Partners!).SetValidator(new ProductPartnerLinksValidator())
             .When(x => x.Partners != null);
         RuleFor(x => x.Id).InclusiveBetween(1UL, (ulong)long.MaxValue);
+        RuleFor(x => x.Code).MaximumLength(100)
+            .Must(code => !code!.Contains('\0'))
+            .WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Code"))
+            .When(x => x.Code != null);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Description).MaximumLength(2000);
         RuleFor(x => x.Status).NotEmpty().MaximumLength(50);

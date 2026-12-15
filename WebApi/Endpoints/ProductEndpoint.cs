@@ -74,7 +74,7 @@ public class ProductEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Product.Create)
             .WithName("Product.Create")
             .WithSummary("Create product with optional industry and partner links")
-            .WithDescription("The server generates the code from the name (up to 10 characters). Link partners immediately via partners ([{ partnerId, relationType, notes }]) or partnerIds ([id...], defaults relationType to PARTNER).")
+            .WithDescription("Uses code when provided (must be unique, max 100 chars); otherwise the server generates the code from the name (up to 10 characters). Link partners immediately via partners ([{ partnerId, relationType, notes }]) or partnerIds ([id...], defaults relationType to PARTNER).")
             .Accepts<CreateProductCommand>("application/json")
             .Produces<AppResponse<ProductResponse>>()
             .ProducesValidationProblem()
@@ -86,11 +86,12 @@ public class ProductEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Product.Update)
             .WithName("Product.Update")
             .WithSummary("Replace product")
-            .WithDescription("Name and status are required. The code stays fixed. Null or omitted optional scalar fields are cleared. Omit industryIds or partners to keep its links. An empty array clears the links. Null is invalid for these arrays.")
+            .WithDescription("Name and status are required. Provide code to update it (must be unique, max 100 chars), or omit/null to keep the existing code. Null or omitted optional scalar fields are cleared. Omit industryIds or partners to keep its links. An empty array clears the links. Null is invalid for these arrays.")
             .Accepts<UpdateProductCommand>("application/json")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 

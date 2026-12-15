@@ -40,24 +40,64 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
             Source = "PHASE_ROLLUP", KnownPhaseCount = values.Count(v => v.HasValue), ExpectedPhaseCount = phases.Count
         };
     }
+    public static decimal? CalculateResourcePersonnelCost(Project p)
+    {
+        var roles = new (int? Count, decimal? UnitCost)[]
+        {
+            (p.ResourceDev, p.ResourceDevCost),
+            (p.ResourceBa, p.ResourceBaCost),
+            (p.ResourceQa, p.ResourceQaCost),
+            (p.ResourceImplementation, p.ResourceImplementationCost),
+            (p.ResourceSupportOps, p.ResourceSupportOpsCost),
+            (p.ResourcePmo, p.ResourcePmoCost)
+        };
+
+        var totals = roles
+            .Where(r => r.Count.HasValue && r.UnitCost.HasValue)
+            .Select(r => r.Count!.Value * r.UnitCost!.Value)
+            .ToList();
+
+        return totals.Count > 0 ? totals.Sum() : null;
+    }
+
     public static object Resources(Project p)
     {
-        var counts = new Dictionary<string, int?>
+        var roles = new (string Role, int? Count, decimal? UnitCost)[]
         {
-            ["DEV"] = p.ResourceDev,
-            ["BA"] = p.ResourceBa,
-            ["QA"] = p.ResourceQa,
-            ["IMPLEMENTATION"] = p.ResourceImplementation,
-            ["SUPPORT_OPS"] = p.ResourceSupportOps,
-            ["PMO"] = p.ResourcePmo
+            ("DEV", p.ResourceDev, p.ResourceDevCost),
+            ("BA", p.ResourceBa, p.ResourceBaCost),
+            ("QA", p.ResourceQa, p.ResourceQaCost),
+            ("IMPLEMENTATION", p.ResourceImplementation, p.ResourceImplementationCost),
+            ("SUPPORT_OPS", p.ResourceSupportOps, p.ResourceSupportOpsCost),
+            ("PMO", p.ResourcePmo, p.ResourcePmoCost)
         };
-        int? total = counts.Values.All(x => x.HasValue) ? counts.Values.Sum(x => x!.Value) : null;
+        int? total = roles.All(x => x.Count.HasValue) ? roles.Sum(x => x.Count!.Value) : null;
+        var items = roles.Select(r =>
+        {
+            decimal? roleTotalCost = r.Count.HasValue && r.UnitCost.HasValue
+                ? r.Count.Value * r.UnitCost.Value
+                : null;
+            return new
+            {
+                role = r.Role,
+                count = r.Count,
+                percentage = total > 0 ? r.Count / (decimal?)total * 100 : null,
+                unitCost = r.UnitCost,
+                totalCost = roleTotalCost
+            };
+        }).ToList();
+
+        var knownCosts = items.Where(x => x.totalCost.HasValue).Select(x => x.totalCost!.Value).ToList();
+        decimal? totalEstimatedCost = knownCosts.Count > 0 ? knownCosts.Sum() : null;
+
         return new
         {
             total,
-            knownTotal = counts.Values.Where(x => x.HasValue).Sum(x => (long)x!.Value),
+            knownTotal = roles.Where(x => x.Count.HasValue).Sum(x => (long)x.Count!.Value),
             isComplete = total.HasValue,
-            items = counts.Select(c => new { role = c.Key, count = c.Value, percentage = total > 0 ? c.Value / (decimal?)total * 100 : null })
+            currency = p.Currency,
+            totalEstimatedCost,
+            items
         };
     }
     public static object Cost(Project p, DateOnly date)

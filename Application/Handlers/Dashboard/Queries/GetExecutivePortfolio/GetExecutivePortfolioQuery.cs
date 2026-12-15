@@ -6,4 +6,5 @@ namespace Application.Handlers.Dashboard.Queries.GetExecutivePortfolio;
 
 public class GetExecutivePortfolioQuery : ExecutiveDashboardFilterRequest, IRequest<AppResponse<ExecutivePortfolioResponse>>
 {
+    public bool? IsDigitalTransformation { get; set; }
 }

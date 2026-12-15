@@ -14,6 +14,10 @@ public class CreateProductCommandValidator : AbstractValidator<CreateProductComm
             .Must(ids => ids == null || ids.Distinct().Count() == ids.Length)
             .WithMessage(_ => MessageConstants.Validation.DuplicatePartnerLinks);
         RuleForEach(x => x.PartnerIds).InclusiveBetween(1UL, (ulong)long.MaxValue);
+        RuleFor(x => x.Code).MaximumLength(100)
+            .Must(code => !code!.Contains('\0'))
+            .WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Code"))
+            .When(x => x.Code != null);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Description).MaximumLength(2000);
         RuleFor(x => x.Status).NotEmpty().MaximumLength(50);

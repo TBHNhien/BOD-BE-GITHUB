@@ -28,9 +28,19 @@ public class CreateSaasCategoryCommandHandler(
             if (!await productRepository.AnyAsync(p => p.Id == request.ProductId, ct))
                 return AppResponse.Fail(MessageConstants.Product.NotFound);
 
-            var code = await EntityCodeGenerator.GenerateAsync(request.Name, "SAAS", repository.CodeExistsAsync, ct);
-            if (code == null)
-                return AppResponse.Fail(MessageConstants.Http.DuplicateData, statusCode: HttpStatusCode.Conflict);
+            string? code;
+            if (request.Code != null)
+            {
+                if (await repository.CodeExistsAsync(request.Code, ct))
+                    return AppResponse.Fail(MessageConstants.Http.DuplicateData, statusCode: HttpStatusCode.Conflict);
+                code = request.Code;
+            }
+            else
+            {
+                code = await EntityCodeGenerator.GenerateAsync(request.Name, "SAAS", repository.CodeExistsAsync, ct);
+                if (code == null)
+                    return AppResponse.Fail(MessageConstants.Http.DuplicateData, statusCode: HttpStatusCode.Conflict);
+            }
 
             var category = new SaasCategory { Code = code };
             request.ApplyTo(category);

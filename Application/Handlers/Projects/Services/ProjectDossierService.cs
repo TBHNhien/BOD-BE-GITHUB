@@ -54,7 +54,7 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
 
     public async Task ApplyProjectGroupsAsync(Project project, ProjectWriteRequest r, CancellationToken ct)
     {
-        await ActorAsync(ct);
+        var actor = await ActorAsync(ct);
         operation.ChangeSetId ??= Guid.NewGuid();
         if (r.Products != null)
         {
@@ -68,6 +68,38 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
             throw Invalid(MessageConstants.User.NotFound);
         if (r.Contract != null) await ApplyContractAsync(project, r.Contract, ct);
         if (r.ProgressReport != null) await ApplyProgressAsync(project, r.ProgressReport, ct);
+        if (r.Resources != null) await SyncPersonnelCostFromResourcesAsync(project, actor, ct);
+    }
+
+    private async Task SyncPersonnelCostFromResourcesAsync(Project project, ulong actor, CancellationToken ct)
+    {
+        var calculatedPersonnelCost = ProjectDossierReader.CalculateResourcePersonnelCost(project);
+        if (!calculatedPersonnelCost.HasValue)
+            return;
+
+        var latestCost = ProjectFinancials.LatestCost(project, Today);
+        if (latestCost != null && latestCost.Personnel == calculatedPersonnelCost.Value)
+            return;
+
+        project.CostBreakdowns.Add(new ProjectCostBreakdown
+        {
+            ProjectId = project.Id,
+            ReportDate = null,
+            RecordedAt = Now,
+            Personnel = calculatedPersonnelCost.Value,
+            InfraCloud = latestCost?.InfraCloud ?? 0m,
+            EquipmentIot = latestCost?.EquipmentIot ?? 0m,
+            Outsource = latestCost?.Outsource ?? 0m,
+            Operations = latestCost?.Operations ?? 0m,
+            Other = latestCost?.Other ?? 0m,
+            Currency = project.Currency,
+            CreatedByUserId = actor,
+            ProjectRevision = project.Revision + 1,
+            ChangeSetId = operation.ChangeSetId,
+            Notes = latestCost?.Notes
+        });
+
+        await rollup.RefreshAsync(project, ct);
     }
     public async Task ApplyContractAsync(Project p, ProjectContractRequest r, CancellationToken ct)
     {
@@ -147,12 +179,14 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
             {
                 if (cost.ReportDate.HasValue) CheckReportDate(cost.ReportDate);
                 var items = cost.Items.ToDictionary(x => x.Category, x => x.Amount);
+                var personnel = items.GetValueOrDefault("PERSONNEL")
+                    ?? ProjectDossierReader.CalculateResourcePersonnelCost(p);
                 p.CostBreakdowns.Add(new()
                 {
                     ProjectId = p.Id,
                     ReportDate = cost.ReportDate,
                     RecordedAt = Now,
-                    Personnel = items.GetValueOrDefault("PERSONNEL"),
+                    Personnel = personnel,
                     InfraCloud = items.GetValueOrDefault("INFRA_CLOUD"),
                     EquipmentIot = items.GetValueOrDefault("EQUIPMENT_IOT"),
                     Outsource = items.GetValueOrDefault("OUTSOURCE"),

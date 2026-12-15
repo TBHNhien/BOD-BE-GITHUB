@@ -6,6 +6,7 @@ namespace Application.Handlers.Products.Commands.CreateProduct;
 
 public class CreateProductCommand : IRequest<AppResponse<ProductResponse>>
 {
+    public string? Code { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
     public string Name { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string? Description { get; set => field = value?.Trim(); }
     public string Status { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;

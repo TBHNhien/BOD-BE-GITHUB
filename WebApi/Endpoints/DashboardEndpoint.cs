@@ -39,7 +39,7 @@ public class DashboardEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Dashboard.ExecutiveRead)
             .WithName("GetExecutivePortfolio")
             .WithSummary("Get executive portfolio")
-            .WithDescription("Return project pipeline, SaaS products, and featured partners.")
+            .WithDescription("Return project pipeline, SaaS products, and featured partners. Optionally filter projects by isDigitalTransformation (true = DX projects only, false = regular projects only).")
             .Produces<AppResponse<ExecutivePortfolioResponse>>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);

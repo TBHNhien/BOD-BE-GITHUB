@@ -1,4 +1,5 @@
 using Application.Handlers.Dashboard.DTOs;
+using Application.Handlers.Dashboard.Queries.GetExecutivePortfolio;
 using Application.Handlers.Hr.DTOs;
 
 namespace Application.Interfaces.Services;
@@ -10,7 +11,7 @@ public interface IExecutiveDashboardService
         CancellationToken cancellationToken = default);
 
     Task<ExecutivePortfolioResponse> GetPortfolioAsync(
-        ExecutiveDashboardFilterRequest filter,
+        GetExecutivePortfolioQuery filter,
         CancellationToken cancellationToken = default);
 
     Task<ExecutiveHrOverviewResponse> GetHrOverviewAsync(

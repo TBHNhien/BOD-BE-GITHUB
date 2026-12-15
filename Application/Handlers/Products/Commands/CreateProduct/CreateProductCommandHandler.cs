@@ -36,9 +36,19 @@ public class CreateProductCommandHandler(
                 await productRepository.CountIndustriesAsync(ids, ct) != ids.Length)
                 return AppResponse.Fail(MessageConstants.Product.IndustryNotFound);
 
-            var code = await EntityCodeGenerator.GenerateAsync(request.Name, "PRODUCT", productRepository.CodeExistsAsync, ct);
-            if (code == null)
-                return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict);
+            string? code;
+            if (request.Code != null)
+            {
+                if (await productRepository.CodeExistsAsync(request.Code, ct))
+                    return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict);
+                code = request.Code;
+            }
+            else
+            {
+                code = await EntityCodeGenerator.GenerateAsync(request.Name, "PRODUCT", productRepository.CodeExistsAsync, ct);
+                if (code == null)
+                    return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict);
+            }
 
             var product = request.Adapt<Product>();
             product.Code = code;

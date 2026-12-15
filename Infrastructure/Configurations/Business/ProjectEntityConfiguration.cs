@@ -15,6 +15,14 @@ public class ProjectEntityConfiguration : IEntityTypeConfiguration<Project>
             table.HasCheckConstraint("ck_projects_statuses", "status ~ '[^[:space:]]' AND schedule_status ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_projects_progress_percent", "progress_percent BETWEEN 0 AND 100");
             table.HasCheckConstraint("ck_projects_resources", "resource_dev >= 0 AND resource_ba >= 0 AND resource_qa >= 0 AND resource_implementation >= 0 AND resource_support_ops >= 0 AND resource_pmo >= 0");
+            table.HasCheckConstraint(
+                "ck_projects_resource_costs",
+                "(resource_dev_cost IS NULL OR (resource_dev_cost >= 0 AND resource_dev_cost <> 'NaN'::numeric)) AND " +
+                "(resource_ba_cost IS NULL OR (resource_ba_cost >= 0 AND resource_ba_cost <> 'NaN'::numeric)) AND " +
+                "(resource_qa_cost IS NULL OR (resource_qa_cost >= 0 AND resource_qa_cost <> 'NaN'::numeric)) AND " +
+                "(resource_implementation_cost IS NULL OR (resource_implementation_cost >= 0 AND resource_implementation_cost <> 'NaN'::numeric)) AND " +
+                "(resource_support_ops_cost IS NULL OR (resource_support_ops_cost >= 0 AND resource_support_ops_cost <> 'NaN'::numeric)) AND " +
+                "(resource_pmo_cost IS NULL OR (resource_pmo_cost >= 0 AND resource_pmo_cost <> 'NaN'::numeric))");
             table.HasCheckConstraint("ck_projects_currency", "currency ~ '^[A-Z]{3}$'");
             table.HasCheckConstraint("ck_projects_headcount", "headcount >= 0");
             table.HasCheckConstraint("ck_projects_estimated_man_months",
@@ -34,6 +42,12 @@ public class ProjectEntityConfiguration : IEntityTypeConfiguration<Project>
         builder.Property(e => e.ScheduleStatus).HasMaxLength(50).IsRequired();
         builder.Property(e => e.EstimatedManMonths).HasPrecision(12, 2);
         builder.Property(e => e.ProgressPercent).HasPrecision(5, 2);
+        builder.Property(e => e.ResourceDevCost).HasPrecision(19, 2);
+        builder.Property(e => e.ResourceBaCost).HasPrecision(19, 2);
+        builder.Property(e => e.ResourceQaCost).HasPrecision(19, 2);
+        builder.Property(e => e.ResourceImplementationCost).HasPrecision(19, 2);
+        builder.Property(e => e.ResourceSupportOpsCost).HasPrecision(19, 2);
+        builder.Property(e => e.ResourcePmoCost).HasPrecision(19, 2);
         builder.HasIndex(e => e.Code).IsUnique();
         builder.HasIndex(e => e.CustomerPartnerId);
         builder.HasIndex(e => e.LogoFileId);

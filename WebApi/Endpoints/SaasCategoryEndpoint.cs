@@ -48,7 +48,7 @@ public class SaasCategoryEndpoint : IEndpoint
             .RequireAuthorization(Permissions.SaasCategory.Create)
             .WithName("SaasCategory.Create")
             .WithSummary("Create a SaaS category")
-            .WithDescription("Generates an immutable code from the name.")
+            .WithDescription("Uses code when provided (must be unique, max 100 chars); otherwise generates a code from the name.")
             .Produces<AppResponse<SaasCategoryResponse>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -56,10 +56,12 @@ public class SaasCategoryEndpoint : IEndpoint
         group.MapPut("/{id}", UpdateAsync)
             .RequireAuthorization(Permissions.SaasCategory.Update)
             .WithName("SaasCategory.Update")
-            .WithSummary("Update SaaS category name, description, pricing, display order and active status")
+            .WithSummary("Update SaaS category code, name, description, pricing, display order and active status")
+            .WithDescription("Provide code to update it (must be unique, max 100 chars), or omit/null to keep the existing code.")
             .Produces<AppResponse<SaasCategoryResponse>>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapDelete("/{id}", DeleteAsync)
             .RequireAuthorization(Permissions.SaasCategory.Delete)

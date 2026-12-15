@@ -1,5 +1,6 @@
 using Application.Handlers.Projects.Services;
 using Application.Handlers.Dashboard.DTOs;
+using Application.Handlers.Dashboard.Queries.GetExecutivePortfolio;
 using Application.Handlers.Hr.DTOs;
 using Application.Interfaces.Services;
 using Domain.Entities.Business;
@@ -666,7 +667,7 @@ public class ExecutiveDashboardService(
     }
 
     public async Task<ExecutivePortfolioResponse> GetPortfolioAsync(
-        ExecutiveDashboardFilterRequest filter,
+        GetExecutivePortfolioQuery filter,
         CancellationToken cancellationToken = default)
     {
         var period = ResolvePeriod(filter);
@@ -675,6 +676,7 @@ public class ExecutiveDashboardService(
         var allPeriodProjects = await context.Projects
             .AsNoTracking()
             .AsSplitQuery()
+            .Include(p => p.CustomerPartner)
             .Include(p => p.ProjectIndustries)
                 .ThenInclude(pi => pi.Industry)
             .Include(p => p.Phases).ThenInclude(ph => ph.Finances)
@@ -682,7 +684,10 @@ public class ExecutiveDashboardService(
             .Include(p => p.ARReports).Include(p => p.CostBreakdowns).Include(p => p.ProgressHistories)
             .Where(ProjectReportingScope.InPeriod(period.FromDate, period.ToDate))
             .Where(p => p.DeletedAt == null
-                && (string.IsNullOrEmpty(filter.Currency) || p.Currency == filter.Currency))
+                && (string.IsNullOrEmpty(filter.Currency) || p.Currency == filter.Currency)
+                && (filter.IsDigitalTransformation == null || (filter.IsDigitalTransformation.Value
+                    ? p.CustomerPartner != null && p.CustomerPartner.IsDigitalTransformation
+                    : p.CustomerPartner == null || !p.CustomerPartner.IsDigitalTransformation)))
             .OrderByDescending(p => p.StartDate)
             .ToListAsync(cancellationToken);
 
@@ -732,29 +737,40 @@ public class ExecutiveDashboardService(
         int highRiskCount = atRiskCount + delayedCount;
         int totalProjectCount = allPeriodProjects.Count;
 
-        var projectItems = allPeriodProjects.Take(30).Select(p =>
-        {
-            var industryNames = p.ProjectIndustries
-                .Where(pi => pi.Industry != null && pi.Industry.DeletedAt == null)
-                .Select(pi => pi.Industry!.Name)
-                .Where(n => !string.IsNullOrWhiteSpace(n))
-                .ToList();
-            var industryName = industryNames.Count > 0 ? string.Join(", ", industryNames) : string.Empty;
+        var portfolioToday = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        var portfolioCutoff = period.ToDate > portfolioToday ? portfolioToday : period.ToDate;
 
-            return new ProjectPortfolioItemDto
+        var projectItems = allPeriodProjects
+            .Select(p =>
             {
-                Id = p.Id,
-                Code = p.Code,
-                Name = p.Name,
-                IndustryName = industryName,
-                ContractRevenue = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, period.ToDate > DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) : period.ToDate).ContractValue,
-                Currency = p.Currency,
-                ProgressPercent = p.ProgressHistories.Where(h => h.ReportDate <= (period.ToDate > DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) : period.ToDate)).OrderByDescending(h => h.ReportDate).ThenByDescending(h => h.RecordedAt).ThenByDescending(h => h.Id).FirstOrDefault()?.ProgressPercent,
-                ScheduleStatus = string.IsNullOrWhiteSpace(p.ScheduleStatus) ? nameof(ScheduleStatus.NOT_ASSESSED) : p.ScheduleStatus,
-                Status = string.IsNullOrWhiteSpace(p.Status) ? nameof(ProjectStatus.PLANNED) : p.Status,
-                StartDate = p.StartDate
-            };
-        }).ToList();
+                var industryNames = p.ProjectIndustries
+                    .Where(pi => pi.Industry != null && pi.Industry.DeletedAt == null)
+                    .Select(pi => pi.Industry!.Name)
+                    .Where(n => !string.IsNullOrWhiteSpace(n))
+                    .ToList();
+                var industryName = industryNames.Count > 0 ? string.Join(", ", industryNames) : string.Empty;
+
+                return new ProjectPortfolioItemDto
+                {
+                    Id = p.Id,
+                    Code = p.Code,
+                    Name = p.Name,
+                    IndustryName = industryName,
+                    ContractRevenue = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, portfolioCutoff).ContractValue,
+                    Currency = p.Currency,
+                    ProgressPercent = p.ProgressHistories.Where(h => h.ReportDate <= portfolioCutoff).OrderByDescending(h => h.ReportDate).ThenByDescending(h => h.RecordedAt).ThenByDescending(h => h.Id).FirstOrDefault()?.ProgressPercent,
+                    ScheduleStatus = string.IsNullOrWhiteSpace(p.ScheduleStatus) ? nameof(ScheduleStatus.NOT_ASSESSED) : p.ScheduleStatus,
+                    Status = string.IsNullOrWhiteSpace(p.Status) ? nameof(ProjectStatus.PLANNED) : p.Status,
+                    StartDate = p.StartDate,
+                    IsDigitalTransformation = p.CustomerPartner?.IsDigitalTransformation ?? false
+                };
+            })
+            .OrderByDescending(x => x.ContractRevenue.HasValue)
+            .ThenByDescending(x => x.ContractRevenue)
+            .ThenByDescending(x => x.StartDate)
+            .ThenBy(x => x.Id)
+            .Take(30)
+            .ToList();
 
         // SaaS values come from recurring subscriptions, never ProjectProduct associations.
         var products = await context.Products.AsNoTracking().ToListAsync(cancellationToken);

@@ -36,6 +36,13 @@ public class UpdateProductCommandHandler(
                 !await productRepository.SyncPartnerLinksAsync(product, request.Partners, ct))
                 return AppResponse.Fail(MessageConstants.Partner.NotFound);
 
+            if (request.Code != null && !string.Equals(request.Code, product.Code, StringComparison.Ordinal))
+            {
+                if (await productRepository.CodeExistsAsync(request.Code, ct))
+                    return AppResponse.Fail(MessageConstants.Product.AlreadyExists, statusCode: HttpStatusCode.Conflict);
+                product.Code = request.Code;
+            }
+
             // PUT replaces editable fields, including clearing nullable values.
             // Explicit assignment also keeps server-managed audit fields unchanged.
             product.Name = request.Name;

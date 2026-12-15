@@ -4,16 +4,38 @@ namespace Application.Handlers.Projects.DTOs;
 
 public class ProjectResourcesRequest
 {
+    private readonly HashSet<string> specifiedCosts = [];
+
     public int? Dev { get; set; }
     public int? Ba { get; set; }
     public int? Qa { get; set; }
     public int? Implementation { get; set; }
     public int? SupportOps { get; set; }
     public int? Pmo { get; set; }
+
+    public decimal? DevCost { get; set => field = TrackCost(value); }
+    public decimal? BaCost { get; set => field = TrackCost(value); }
+    public decimal? QaCost { get; set => field = TrackCost(value); }
+    public decimal? ImplementationCost { get; set => field = TrackCost(value); }
+    public decimal? SupportOpsCost { get; set => field = TrackCost(value); }
+    public decimal? PmoCost { get; set => field = TrackCost(value); }
+
+    private decimal? TrackCost(decimal? value, [System.Runtime.CompilerServices.CallerMemberName] string name = "")
+    {
+        specifiedCosts.Add(name);
+        return value;
+    }
+
     internal void Apply(Project p)
     {
         p.ResourceDev = Dev; p.ResourceBa = Ba; p.ResourceQa = Qa;
         p.ResourceImplementation = Implementation; p.ResourceSupportOps = SupportOps; p.ResourcePmo = Pmo;
+        if (specifiedCosts.Contains(nameof(DevCost))) p.ResourceDevCost = DevCost;
+        if (specifiedCosts.Contains(nameof(BaCost))) p.ResourceBaCost = BaCost;
+        if (specifiedCosts.Contains(nameof(QaCost))) p.ResourceQaCost = QaCost;
+        if (specifiedCosts.Contains(nameof(ImplementationCost))) p.ResourceImplementationCost = ImplementationCost;
+        if (specifiedCosts.Contains(nameof(SupportOpsCost))) p.ResourceSupportOpsCost = SupportOpsCost;
+        if (specifiedCosts.Contains(nameof(PmoCost))) p.ResourcePmoCost = PmoCost;
         var counts = new[] { Dev, Ba, Qa, Implementation, SupportOps, Pmo };
         p.Headcount = counts.All(x => x.HasValue) ? counts.Sum(x => x!.Value) : null;
     }
@@ -25,6 +47,12 @@ public class ProjectResourcesValidator : AbstractValidator<ProjectResourcesReque
         RuleFor(x => x.Dev).GreaterThanOrEqualTo(0); RuleFor(x => x.Ba).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Qa).GreaterThanOrEqualTo(0); RuleFor(x => x.Implementation).GreaterThanOrEqualTo(0);
         RuleFor(x => x.SupportOps).GreaterThanOrEqualTo(0); RuleFor(x => x.Pmo).GreaterThanOrEqualTo(0);
+        RuleFor(x => x.DevCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+        RuleFor(x => x.BaCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+        RuleFor(x => x.QaCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+        RuleFor(x => x.ImplementationCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+        RuleFor(x => x.SupportOpsCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+        RuleFor(x => x.PmoCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
         RuleFor(x => x).Must(x => new[] { x.Dev, x.Ba, x.Qa, x.Implementation, x.SupportOps, x.Pmo }.Sum(n => (long)(n ?? 0)) <= int.MaxValue);
     }
 }

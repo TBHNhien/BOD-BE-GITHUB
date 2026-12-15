@@ -18,7 +18,7 @@ namespace Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.7")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -2408,25 +2408,55 @@ namespace Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("resource_ba");
 
+                    b.Property<decimal?>("ResourceBaCost")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("resource_ba_cost");
+
                     b.Property<int?>("ResourceDev")
                         .HasColumnType("integer")
                         .HasColumnName("resource_dev");
+
+                    b.Property<decimal?>("ResourceDevCost")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("resource_dev_cost");
 
                     b.Property<int?>("ResourceImplementation")
                         .HasColumnType("integer")
                         .HasColumnName("resource_implementation");
 
+                    b.Property<decimal?>("ResourceImplementationCost")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("resource_implementation_cost");
+
                     b.Property<int?>("ResourcePmo")
                         .HasColumnType("integer")
                         .HasColumnName("resource_pmo");
+
+                    b.Property<decimal?>("ResourcePmoCost")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("resource_pmo_cost");
 
                     b.Property<int?>("ResourceQa")
                         .HasColumnType("integer")
                         .HasColumnName("resource_qa");
 
+                    b.Property<decimal?>("ResourceQaCost")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("resource_qa_cost");
+
                     b.Property<int?>("ResourceSupportOps")
                         .HasColumnType("integer")
                         .HasColumnName("resource_support_ops");
+
+                    b.Property<decimal?>("ResourceSupportOpsCost")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("resource_support_ops_cost");
 
                     b.Property<long>("Revision")
                         .HasColumnType("bigint")
@@ -2481,6 +2511,8 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_projects_headcount", "headcount >= 0");
 
                             t.HasCheckConstraint("ck_projects_progress_percent", "progress_percent BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_projects_resource_costs", "(resource_dev_cost IS NULL OR (resource_dev_cost >= 0 AND resource_dev_cost <> 'NaN'::numeric)) AND (resource_ba_cost IS NULL OR (resource_ba_cost >= 0 AND resource_ba_cost <> 'NaN'::numeric)) AND (resource_qa_cost IS NULL OR (resource_qa_cost >= 0 AND resource_qa_cost <> 'NaN'::numeric)) AND (resource_implementation_cost IS NULL OR (resource_implementation_cost >= 0 AND resource_implementation_cost <> 'NaN'::numeric)) AND (resource_support_ops_cost IS NULL OR (resource_support_ops_cost >= 0 AND resource_support_ops_cost <> 'NaN'::numeric)) AND (resource_pmo_cost IS NULL OR (resource_pmo_cost >= 0 AND resource_pmo_cost <> 'NaN'::numeric))");
 
                             t.HasCheckConstraint("ck_projects_resources", "resource_dev >= 0 AND resource_ba >= 0 AND resource_qa >= 0 AND resource_implementation >= 0 AND resource_support_ops >= 0 AND resource_pmo >= 0");
 

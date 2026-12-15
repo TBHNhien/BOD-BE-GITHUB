@@ -34,6 +34,12 @@ public class UpdateSaasCategoryCommandHandler(
                     return AppResponse.Fail(MessageConstants.Product.NotFound);
             }
 
+            if (request.Code != null && !string.Equals(request.Code, category.Code, StringComparison.Ordinal))
+            {
+                if (await repository.CodeExistsAsync(request.Code, ct))
+                    return AppResponse.Fail(MessageConstants.Http.DuplicateData, statusCode: HttpStatusCode.Conflict);
+            }
+
             request.ApplyTo(category);
             await repository.SaveChangesAsync(ct);
             return AppResponse.Success();

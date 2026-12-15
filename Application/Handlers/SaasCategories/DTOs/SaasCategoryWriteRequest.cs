@@ -8,6 +8,7 @@ namespace Application.Handlers.SaasCategories.DTOs;
 public class SaasCategoryWriteRequest
 {
     public ulong ProductId { get; set; }
+    public string? Code { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
     public string Name { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string? Description { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
     public decimal? Price { get; set; }
@@ -18,6 +19,8 @@ public class SaasCategoryWriteRequest
     internal void ApplyTo(SaasCategory category)
     {
         category.ProductId = ProductId;
+        if (Code != null)
+            category.Code = Code;
         category.Name = Name;
         category.Description = Description;
         category.Price = Price;
@@ -32,6 +35,9 @@ internal class SaasCategoryWriteRequestValidator : AbstractValidator<SaasCategor
     public SaasCategoryWriteRequestValidator()
     {
         RuleFor(x => x.ProductId).InclusiveBetween(1UL, (ulong)long.MaxValue);
+        RuleFor(x => x.Code).MaximumLength(100)
+            .Must(x => x?.Contains('\0') != true).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Code"))
+            .When(x => x.Code != null);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200)
             .Must(x => !x.Contains('\0')).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Name"));
         RuleFor(x => x.Description).MaximumLength(500)
