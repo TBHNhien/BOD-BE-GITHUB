@@ -5,6 +5,7 @@ using Application.Handlers.AiChat.DTOs;
 using Application.Handlers.Documents.Helpers;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
+using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
 using Application.Interfaces.Services.Mcp;
 using Domain.Entities.Business;
@@ -17,7 +18,7 @@ namespace Application.Handlers.AiChat.Commands.SendAiChat;
 public class SendAiChatCommandHandler(
     ICurrentUserService currentUser,
     IAiChatClient aiChatClient,
-    IMcpTokenService mcpTokenService,
+    IPolicyRepository policyRepository,
     IAiChatExchangeRepository repository,
     IEnumerable<IStorageService> storageServices,
     IDateTimeService dateTimeService,
@@ -34,13 +35,17 @@ public class SendAiChatCommandHandler(
             return AppResponse<AiChatExchangeResponse>.Fail(statusCode: HttpStatusCode.Unauthorized);
 
         var maxAccessLevel = DocumentAccessHelper.GetUserMaxLevel(currentUser);
-        var mcpToken = mcpTokenService.CreateMcpAccessToken(
-            currentUser.UserId.Value,
-            currentUser.RoleIds,
-            currentUser.IsSuperAdministrator,
-            maxAccessLevel);
+        var policies = currentUser.IsSuperAdministrator
+            ? new HashSet<string>(StringComparer.Ordinal)
+            : (await policyRepository.GetAllPoliciesByUserId(currentUser.UserId.Value)).ToHashSet(StringComparer.Ordinal);
 
-        var response = await aiChatClient.SendAsync(request.Message, request.Images, cancellationToken, mcpToken);
+        var toolCaller = new McpCallerPermissions(
+            currentUser.UserId.Value,
+            currentUser.IsSuperAdministrator,
+            maxAccessLevel,
+            policies);
+
+        var response = await aiChatClient.SendAsync(request.Message, request.Images, cancellationToken, toolCaller);
         if (response.Reply is not { } reply)
         {
             var message = response.StatusCode switch

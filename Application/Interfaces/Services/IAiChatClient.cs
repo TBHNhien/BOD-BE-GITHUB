@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Interfaces.Services.Mcp;
 
 namespace Application.Interfaces.Services;
 
@@ -8,7 +9,7 @@ public interface IAiChatClient
         string message,
         IReadOnlyList<AiChatImage> images,
         CancellationToken cancellationToken,
-        string? mcpAccessToken = null);
+        McpCallerPermissions? toolCaller = null);
 }
 
 public record AiChatImage(Func<Stream> OpenRead, long Length, string FileName = "")

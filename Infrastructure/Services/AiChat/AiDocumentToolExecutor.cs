@@ -1,0 +1,292 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Application.Interfaces.Services.AiChat;
+using Application.Interfaces.Services.Mcp;
+using Microsoft.Extensions.Logging;
+
+namespace Infrastructure.Services.AiChat;
+
+public sealed class AiDocumentToolExecutor(
+    IEnumerable<IMcpDocumentSource> sources,
+    ILogger<AiDocumentToolExecutor> logger)
+    : IAiDocumentToolExecutor
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
+    public IReadOnlyList<AiToolDefinition> GetToolDefinitions(McpCallerPermissions caller)
+    {
+        var allowedSourceKeys = sources
+            .Where(s => s.CanAccess(caller))
+            .Select(s => s.SourceKey)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (allowedSourceKeys.Length == 0)
+            return [];
+
+        return
+        [
+            new AiToolDefinition(
+                Name: "list_documents",
+                Description: "Search and list BOD documents that the current user is authorized to read (company library, project documents, accounting documents). Call this first to find matching documentId and source before calling get_document_file.",
+                ParametersSchema: new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        source = new
+                        {
+                            type = "string",
+                            @enum = allowedSourceKeys,
+                            description = "Optional document source filter."
+                        },
+                        search = new
+                        {
+                            type = "string",
+                            description = "Optional keyword matching document title, summary, or file name."
+                        },
+                        folder = new
+                        {
+                            type = "string",
+                            description = "Optional folder/category name filter."
+                        },
+                        fileType = new
+                        {
+                            type = "string",
+                            description = "Optional file type filter (e.g., PDF, DOCX, PPTX, XLSX)."
+                        },
+                        year = new
+                        {
+                            type = "integer",
+                            description = "Optional year filter (applicable to accounting documents)."
+                        },
+                        projectId = new
+                        {
+                            type = "integer",
+                            description = "Optional project ID filter (applicable to project documents)."
+                        },
+                        limit = new
+                        {
+                            type = "integer",
+                            minimum = 1,
+                            maximum = 50,
+                            description = "Maximum number of documents to return (default 20)."
+                        }
+                    }
+                }),
+            new AiToolDefinition(
+                Name: "get_document_file",
+                Description: "Read an authorized BOD document's content. Returns extracted text for Office/text files (DOCX, PPTX, XLSX, TXT, CSV, JSON, MD) or attaches the original file (PDF, PNG, JPG, WEBP) using OpenAI standard file/image_url format.",
+                ParametersSchema: new
+                {
+                    type = "object",
+                    required = new[] { "source", "documentId" },
+                    properties = new
+                    {
+                        source = new
+                        {
+                            type = "string",
+                            @enum = allowedSourceKeys,
+                            description = "Document source returned by list_documents."
+                        },
+                        documentId = new
+                        {
+                            type = "integer",
+                            description = "Document ID returned by list_documents."
+                        }
+                    }
+                })
+        ];
+    }
+
+    public async Task<AiToolExecutionResult> ExecuteAsync(
+        McpCallerPermissions caller,
+        string toolName,
+        string? argumentsJson,
+        CancellationToken cancellationToken)
+    {
+        var accessibleSources = sources
+            .Where(s => s.CanAccess(caller))
+            .ToDictionary(s => s.SourceKey, StringComparer.OrdinalIgnoreCase);
+
+        if (accessibleSources.Count == 0)
+            return ErrorResult("Access denied: user has no AI document read permissions.");
+
+        JsonObject args;
+        try
+        {
+            args = string.IsNullOrWhiteSpace(argumentsJson)
+                ? new JsonObject()
+                : JsonNode.Parse(argumentsJson) as JsonObject ?? new JsonObject();
+        }
+        catch (JsonException)
+        {
+            return ErrorResult("Invalid tool arguments JSON.");
+        }
+
+        return toolName switch
+        {
+            "list_documents" => await ExecuteListDocumentsAsync(caller, accessibleSources, args, cancellationToken),
+            "get_document_file" => await ExecuteGetDocumentFileAsync(caller, accessibleSources, args, cancellationToken),
+            _ => ErrorResult($"Unknown tool: {toolName}")
+        };
+    }
+
+    private async Task<AiToolExecutionResult> ExecuteListDocumentsAsync(
+        McpCallerPermissions caller,
+        Dictionary<string, IMcpDocumentSource> accessibleSources,
+        JsonObject args,
+        CancellationToken cancellationToken)
+    {
+        var requestedSource = GetString(args, "source")?.ToLowerInvariant();
+        var limit = Math.Clamp(GetInt(args, "limit") ?? 20, 1, 50);
+        var filter = new McpDocumentListFilter(
+            Search: GetString(args, "search"),
+            Folder: GetString(args, "folder"),
+            FileType: GetString(args, "fileType"),
+            Year: GetInt(args, "year"),
+            ProjectId: GetUlong(args, "projectId"),
+            Limit: limit);
+
+        IEnumerable<IMcpDocumentSource> targetSources;
+        if (!string.IsNullOrWhiteSpace(requestedSource))
+        {
+            if (!accessibleSources.TryGetValue(requestedSource, out var matchedSource))
+                return ErrorResult($"Access denied or unknown source '{requestedSource}'.");
+
+            targetSources = [matchedSource];
+        }
+        else
+        {
+            targetSources = accessibleSources.Values;
+        }
+
+        var items = new List<McpDocumentSummary>();
+        foreach (var source in targetSources)
+        {
+            try
+            {
+                var found = await source.ListAsync(caller, filter, cancellationToken);
+                items.AddRange(found);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "AI tool list_documents failed on source {SourceKey} for user {UserId}", source.SourceKey, caller.UserId);
+            }
+        }
+
+        var ordered = items
+            .OrderByDescending(x => x.UpdatedAt ?? DateTime.MinValue)
+            .ThenByDescending(x => x.DocumentId)
+            .Take(limit)
+            .ToList();
+
+        var payload = new
+        {
+            totalReturned = ordered.Count,
+            availableSources = accessibleSources.Keys.Order().ToArray(),
+            documents = ordered
+        };
+
+        return new AiToolExecutionResult(JsonSerializer.Serialize(payload, JsonOptions));
+    }
+
+    private async Task<AiToolExecutionResult> ExecuteGetDocumentFileAsync(
+        McpCallerPermissions caller,
+        Dictionary<string, IMcpDocumentSource> accessibleSources,
+        JsonObject args,
+        CancellationToken cancellationToken)
+    {
+        var sourceKey = GetString(args, "source")?.ToLowerInvariant();
+        var documentId = GetUlong(args, "documentId");
+
+        if (string.IsNullOrWhiteSpace(sourceKey) || documentId is null or 0)
+            return ErrorResult("Both 'source' and positive 'documentId' are required.");
+
+        if (!accessibleSources.TryGetValue(sourceKey, out var source))
+            return ErrorResult($"Access denied or unknown source '{sourceKey}'.");
+
+        var metadata = await source.GetFileMetadataAsync(caller, documentId.Value, cancellationToken);
+        if (metadata is null)
+            return ErrorResult($"Document '{sourceKey}:{documentId.Value}' not found or not accessible to this user.");
+
+        McpDocumentStreamResult? fileStreamResult;
+        try
+        {
+            fileStreamResult = await source.OpenFileStreamAsync(documentId.Value, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "AI tool get_document_file failed to stream {Source}:{DocumentId} for user {UserId}",
+                sourceKey, documentId.Value, caller.UserId);
+            return ErrorResult("Failed to read file content from storage.");
+        }
+
+        if (fileStreamResult is null)
+            return ErrorResult("File binary content is unavailable in storage.");
+
+        await using var stream = fileStreamResult.Stream;
+        var extracted = await DocumentContentExtractor.ExtractAsync(
+            stream,
+            fileStreamResult.FileName,
+            fileStreamResult.ContentType,
+            fileStreamResult.SizeBytes,
+            cancellationToken);
+
+        var payload = new
+        {
+            source = metadata.Source,
+            documentId = metadata.DocumentId,
+            fileName = metadata.FileName,
+            contentType = metadata.ContentType,
+            sizeBytes = metadata.SizeBytes,
+            deliveryMode = extracted.Mode,
+            truncated = extracted.Truncated,
+            content = extracted.ExtractedText,
+            note = extracted.Note
+        };
+
+        return new AiToolExecutionResult(
+            JsonSerializer.Serialize(payload, JsonOptions),
+            extracted.FileAttachment);
+    }
+
+    private static AiToolExecutionResult ErrorResult(string error) =>
+        new(JsonSerializer.Serialize(new { error }, JsonOptions));
+
+    private static string? GetString(JsonObject obj, string key)
+    {
+        if (!obj.TryGetPropertyValue(key, out var node) || node is null)
+            return null;
+        try { return node.GetValue<string>()?.Trim(); }
+        catch { return null; }
+    }
+
+    private static int? GetInt(JsonObject obj, string key)
+    {
+        if (!obj.TryGetPropertyValue(key, out var node) || node is null)
+            return null;
+        if (node is JsonValue v)
+        {
+            if (v.TryGetValue<int>(out var i)) return i;
+            if (v.TryGetValue<string>(out var s) && int.TryParse(s, out var parsed)) return parsed;
+        }
+        return null;
+    }
+
+    private static ulong? GetUlong(JsonObject obj, string key)
+    {
+        if (!obj.TryGetPropertyValue(key, out var node) || node is null)
+            return null;
+        if (node is JsonValue v)
+        {
+            if (v.TryGetValue<ulong>(out var u)) return u;
+            if (v.TryGetValue<long>(out var l) && l >= 0) return (ulong)l;
+            if (v.TryGetValue<string>(out var s) && ulong.TryParse(s, out var parsed)) return parsed;
+        }
+        return null;
+    }
+}

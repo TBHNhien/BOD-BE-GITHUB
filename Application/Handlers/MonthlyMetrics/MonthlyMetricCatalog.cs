@@ -31,6 +31,7 @@ public static class MonthlyMetricCatalog
         Money(MonthlyMetricSection.FINANCE, "revenueProject"),
         Money(MonthlyMetricSection.FINANCE, "revenueSaas"),
         Money(MonthlyMetricSection.FINANCE, "revenueService"),
+        Money(MonthlyMetricSection.FINANCE, "revenueTraining"),
         Money(MonthlyMetricSection.FINANCE, "revenueOther"),
         Money(MonthlyMetricSection.FINANCE, "cogsProject"),
         Money(MonthlyMetricSection.FINANCE, "cogsSaas"),

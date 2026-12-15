@@ -51,7 +51,7 @@ public class ProfitMarginDto
     public string Currency { get; set; } = "VND";
 }
 
-/// <summary>Doanh thu thực tế theo 3 mảng trên sidebar: Dự án (Phân hệ 2), SaaS (Phân hệ 3), Chuyển đổi số (Phân hệ 4).</summary>
+/// <summary>Actual revenue breakdown across 5 segments: Project, SaaS, Digital Transformation, Training, and Other.</summary>
 public class ExecutiveRevenueBySegmentDto
 {
     public decimal TotalRevenue { get; set; }
@@ -61,7 +61,7 @@ public class ExecutiveRevenueBySegmentDto
 
 public class ExecutiveRevenueSegmentItemDto
 {
-    /// <summary>PROJECT | SAAS | DIGITAL_TRANSFORMATION</summary>
+    /// <summary>PROJECT | SAAS | DIGITAL_TRANSFORMATION | TRAINING | OTHER</summary>
     public string Key { get; set; } = string.Empty;
     public decimal Revenue { get; set; }
     public decimal Percentage { get; set; }

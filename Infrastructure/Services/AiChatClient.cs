@@ -5,6 +5,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Application.Common.Configs;
 using Application.Interfaces.Services;
+using Application.Interfaces.Services.AiChat;
+using Application.Interfaces.Services.Mcp;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SixLabors.ImageSharp;
@@ -12,14 +14,20 @@ using SixLabors.ImageSharp.Formats;
 
 namespace Infrastructure.Services;
 
-public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options, ILogger<AiChatClient> logger)
+public class AiChatClient(
+    HttpClient httpClient,
+    IOptions<AiChatConfig> options,
+    IAiDocumentToolExecutor toolExecutor,
+    ILogger<AiChatClient> logger)
     : IAiChatClient
 {
+    private const int MaxToolRounds = 5;
+
     public async Task<AiChatResult> SendAsync(
         string message,
         IReadOnlyList<AiChatImage> images,
         CancellationToken cancellationToken,
-        string? mcpAccessToken = null)
+        McpCallerPermissions? toolCaller = null)
     {
         var config = options.Value;
         var apiKey = config.ApiKey?.Trim();
@@ -38,7 +46,7 @@ public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options,
         {
             var parts = new List<ChatContentPart>(images.Count + 1)
             {
-                new ChatContentPart("text", Text: message)
+                new("text", Text: message)
             };
             foreach (var image in images)
             {
@@ -52,29 +60,110 @@ public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options,
             content = parts;
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseUri, "/v1/chat/completions"));
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-        if (!string.IsNullOrWhiteSpace(mcpAccessToken))
-            request.Headers.TryAddWithoutValidation("X-BOD-MCP-Token", mcpAccessToken);
-        request.Content = JsonContent.Create(new ChatRequest(config.Model, [new ChatUserMessage("user", content)]));
+        var openAiTools = toolCaller is not null
+            ? toolExecutor.GetToolDefinitions(toolCaller)
+                .Select(t => new ChatTool("function", new ChatToolFunction(t.Name, t.Description, t.ParametersSchema)))
+                .ToArray()
+            : [];
+
+        var messages = new List<object>
+        {
+            new ChatUserMessage("user", content)
+        };
+
+        var endpointUri = new Uri(baseUri, "/v1/chat/completions");
 
         try
         {
-            using var response = await httpClient.SendAsync(request, cancellationToken);
-            if (!response.IsSuccessStatusCode)
+            for (var round = 0; round <= MaxToolRounds; round++)
             {
-                logger.LogWarning("AI chat returned HTTP {StatusCode}", (int)response.StatusCode);
-                return new AiChatResult(null, response.StatusCode == HttpStatusCode.TooManyRequests
-                    ? HttpStatusCode.TooManyRequests
-                    : HttpStatusCode.BadGateway);
+                var allowTools = openAiTools.Length > 0 && round < MaxToolRounds;
+                var requestBody = new ChatRequest(
+                    config.Model,
+                    messages,
+                    Tools: allowTools ? openAiTools : null,
+                    ToolChoice: allowTools ? "auto" : null);
+
+                using var request = new HttpRequestMessage(HttpMethod.Post, endpointUri);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+                request.Content = JsonContent.Create(requestBody);
+
+                using var response = await httpClient.SendAsync(request, cancellationToken);
+                if (!response.IsSuccessStatusCode)
+                {
+                    logger.LogWarning("AI chat returned HTTP {StatusCode} on round {Round}", (int)response.StatusCode, round);
+                    return new AiChatResult(null, response.StatusCode == HttpStatusCode.TooManyRequests
+                        ? HttpStatusCode.TooManyRequests
+                        : HttpStatusCode.BadGateway);
+                }
+
+                var body = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
+                var replyMessage = body?.Choices?.FirstOrDefault()?.Message;
+                if (replyMessage is null)
+                {
+                    logger.LogWarning("AI chat returned empty choice message on round {Round}", round);
+                    return new AiChatResult(null, HttpStatusCode.BadGateway);
+                }
+
+                if (allowTools && toolCaller is not null && replyMessage.ToolCalls is { Length: > 0 } toolCalls)
+                {
+                    messages.Add(new ChatAssistantToolMessage("assistant", replyMessage.Content, toolCalls));
+
+                    var attachments = new List<AiToolFileAttachment>();
+                    foreach (var toolCall in toolCalls)
+                    {
+                        var toolName = toolCall.Function?.Name ?? string.Empty;
+                        logger.LogInformation("Executing AI document tool {ToolName} (round {Round}) for user {UserId}",
+                            toolName, round + 1, toolCaller.UserId);
+
+                        var toolResult = await toolExecutor.ExecuteAsync(
+                            toolCaller,
+                            toolName,
+                            toolCall.Function?.Arguments,
+                            cancellationToken);
+
+                        messages.Add(new ChatToolResultMessage("tool", toolCall.Id, toolResult.ContentJson));
+
+                        if (toolResult.FileAttachment is not null)
+                            attachments.Add(toolResult.FileAttachment);
+                    }
+
+                    if (attachments.Count > 0)
+                    {
+                        var attachmentParts = new List<ChatContentPart>(attachments.Count + 1)
+                        {
+                            new("text", Text: "Attached authorized document file(s) retrieved by get_document_file for your analysis.")
+                        };
+
+                        foreach (var attachment in attachments)
+                        {
+                            if (attachment.IsImage)
+                            {
+                                attachmentParts.Add(new ChatContentPart(
+                                    "image_url",
+                                    ImageUrl: new ChatImageUrl(attachment.DataUrl)));
+                            }
+                            else
+                            {
+                                attachmentParts.Add(new ChatContentPart(
+                                    "file",
+                                    File: new ChatFilePart(attachment.FileName, attachment.DataUrl)));
+                            }
+                        }
+
+                        messages.Add(new ChatUserMessage("user", attachmentParts));
+                    }
+
+                    continue;
+                }
+
+                var reply = replyMessage.Content;
+                if (!string.IsNullOrWhiteSpace(reply) && !reply.Contains('\0'))
+                    return new AiChatResult(reply, HttpStatusCode.OK, imageContentTypes);
+
+                logger.LogWarning("AI chat returned no usable answer on round {Round}", round);
+                return new AiChatResult(null, HttpStatusCode.BadGateway);
             }
-
-            var body = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken);
-            var reply = body?.Choices?.FirstOrDefault()?.Message?.Content;
-            if (!string.IsNullOrWhiteSpace(reply) && !reply.Contains('\0'))
-                return new AiChatResult(reply, HttpStatusCode.OK, imageContentTypes);
-
-            logger.LogWarning("AI chat returned no usable answer");
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -134,15 +223,54 @@ public class AiChatClient(HttpClient httpClient, IOptions<AiChatConfig> options,
         }
     }
 
-    private sealed record ChatRequest(string Model, ChatUserMessage[] Messages);
+    private sealed record ChatRequest(
+        string Model,
+        List<object> Messages,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ChatTool[]? Tools = null,
+        [property: JsonPropertyName("tool_choice"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ToolChoice = null);
+
+    private sealed record ChatTool(string Type, ChatToolFunction Function);
+    private sealed record ChatToolFunction(string Name, string Description, object Parameters);
+
     private sealed record ChatUserMessage(string Role, object Content);
+
+    private sealed record ChatAssistantToolMessage(
+        string Role,
+        string? Content,
+        [property: JsonPropertyName("tool_calls")] ChatToolCall[] ToolCalls);
+
+    private sealed record ChatToolResultMessage(
+        string Role,
+        [property: JsonPropertyName("tool_call_id")] string ToolCallId,
+        string Content);
+
     private sealed record ChatContentPart(
         string Type,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Text = null,
         [property: JsonPropertyName("image_url"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        ChatImageUrl? ImageUrl = null);
+        ChatImageUrl? ImageUrl = null,
+        [property: JsonPropertyName("file"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        ChatFilePart? File = null);
+
     private sealed record ChatImageUrl(string Url);
+
+    private sealed record ChatFilePart(
+        [property: JsonPropertyName("filename")] string Filename,
+        [property: JsonPropertyName("file_data")] string FileData);
+
     private sealed record ChatResponse(ChatChoice[]? Choices);
     private sealed record ChatChoice(ChatReply? Message);
-    private sealed record ChatReply(string? Content);
+
+    private sealed record ChatReply(
+        string? Content,
+        [property: JsonPropertyName("tool_calls")] ChatToolCall[]? ToolCalls = null);
+
+    private sealed record ChatToolCall(
+        string Id,
+        string Type,
+        ChatToolCallFunction Function);
+
+    private sealed record ChatToolCallFunction(
+        string Name,
+        string Arguments);
 }

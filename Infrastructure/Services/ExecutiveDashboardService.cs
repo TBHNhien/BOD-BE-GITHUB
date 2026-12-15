@@ -73,7 +73,7 @@ public class ExecutiveDashboardService(
         var previousMrr = ProjectFinancials.SumComplete(previousSubscriptions.Select(x => x.Mrr));
         var saasGrowthPercent = Percent(currentMrr - previousMrr, previousMrr);
 
-        // 1. Doanh thu phát sinh trong kỳ theo 3 mảng (Dự án · SaaS · Chuyển đổi số) và tổng hiệu quả tài chính
+        // 1. Period revenue across 5 segments (Project, SaaS, Digital Transformation, Training, Other) and financial performance
         var saasCurrencyMatches = string.IsNullOrWhiteSpace(filter.Currency)
             || string.Equals(filter.Currency.Trim(), "VND", StringComparison.OrdinalIgnoreCase);
         var subscriptionsByProjectId = subscriptions
@@ -87,12 +87,65 @@ public class ExecutiveDashboardService(
             ? ComputeSaasSegmentRevenue(subscriptions, period.CompareFromDate, compareCutoff)
             : 0m;
 
+        var manualRevenueByMonth = new Dictionary<DateOnly, (decimal Training, decimal Other)>();
+        if (saasCurrencyMatches)
+        {
+            var minManualMonth = new DateOnly(minSubDate.Year, minSubDate.Month, 1);
+            var maxManualMonth = new DateOnly(maxSubDate.Year, maxSubDate.Month, 1);
+            var manualFinanceRows = await context.MonthlyMetricSheets
+                .AsNoTracking()
+                .Where(s => s.Section == MonthlyMetricSection.FINANCE
+                            && s.PeriodStart >= minManualMonth
+                            && s.PeriodStart <= maxManualMonth)
+                .SelectMany(s => s.Values
+                    .Where(v => v.MetricCode == "revenueTraining" || v.MetricCode == "revenueOther")
+                    .Select(v => new { s.PeriodStart, v.MetricCode, v.Value }))
+                .ToListAsync(cancellationToken);
+
+            foreach (var group in manualFinanceRows.GroupBy(x => x.PeriodStart))
+            {
+                var training = group.Where(x => x.MetricCode == "revenueTraining").Sum(x => x.Value);
+                var other = group.Where(x => x.MetricCode == "revenueOther").Sum(x => x.Value);
+                manualRevenueByMonth[group.Key] = (training, other);
+            }
+        }
+
+        decimal trainingSegmentRevenue = 0m;
+        decimal otherSegmentRevenue = 0m;
+        if (saasCurrencyMatches && period.FromDate <= segmentCutoff)
+        {
+            var curFromMonth = new DateOnly(period.FromDate.Year, period.FromDate.Month, 1);
+            var curToMonth = new DateOnly(segmentCutoff.Year, segmentCutoff.Month, 1);
+            foreach (var (monthStart, entry) in manualRevenueByMonth)
+            {
+                if (monthStart >= curFromMonth && monthStart <= curToMonth)
+                {
+                    trainingSegmentRevenue += entry.Training;
+                    otherSegmentRevenue += entry.Other;
+                }
+            }
+        }
+
+        decimal compareManualSegmentRevenue = 0m;
+        if (saasCurrencyMatches && period.CompareFromDate <= compareCutoff)
+        {
+            var cmpFromMonth = new DateOnly(period.CompareFromDate.Year, period.CompareFromDate.Month, 1);
+            var cmpToMonth = new DateOnly(compareCutoff.Year, compareCutoff.Month, 1);
+            foreach (var (monthStart, entry) in manualRevenueByMonth)
+            {
+                if (monthStart >= cmpFromMonth && monthStart <= cmpToMonth)
+                {
+                    compareManualSegmentRevenue += entry.Training + entry.Other;
+                }
+            }
+        }
+
         var projectCurrencies = currentFinancialProjects
             .Select(p => p.Currency)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         var effectiveCurrencies = new HashSet<string>(projectCurrencies, StringComparer.OrdinalIgnoreCase);
-        if (saasSegmentRevenue > 0m)
+        if (saasSegmentRevenue > 0m || trainingSegmentRevenue > 0m || otherSegmentRevenue > 0m)
             effectiveCurrencies.Add("VND");
         var isMultiCurrency = effectiveCurrencies.Count > 1;
         var resolvedCurrency = isMultiCurrency
@@ -136,18 +189,24 @@ public class ExecutiveDashboardService(
         else
         {
             saasSegmentRevenue = 0m;
+            trainingSegmentRevenue = 0m;
+            otherSegmentRevenue = 0m;
         }
 
-        var totalSegmentRevenue = isMultiCurrency ? 0m : projectSegmentRevenue + saasSegmentRevenue + dxSegmentRevenue;
+        var totalSegmentRevenue = isMultiCurrency
+            ? 0m
+            : projectSegmentRevenue + saasSegmentRevenue + dxSegmentRevenue + trainingSegmentRevenue + otherSegmentRevenue;
         decimal? revenue = isMultiCurrency
             ? null
-            : (hasProjectRevenue || saasSegmentRevenue > 0m ? totalSegmentRevenue : null);
+            : (hasProjectRevenue || saasSegmentRevenue > 0m || trainingSegmentRevenue > 0m || otherSegmentRevenue > 0m
+                ? totalSegmentRevenue
+                : null);
         decimal? pnl = revenue - cost;
 
         var compareCurrencies = new HashSet<string>(
             compareProjects.Select(p => GetFinanceAsOf(p, period.CompareToDate)?.Currency ?? p.Currency),
             StringComparer.OrdinalIgnoreCase);
-        if (compareSaasRevenue > 0m)
+        if (compareSaasRevenue > 0m || compareManualSegmentRevenue > 0m)
             compareCurrencies.Add("VND");
         var isCompareMultiCurrency = compareCurrencies.Count > 1;
 
@@ -184,7 +243,9 @@ public class ExecutiveDashboardService(
 
         decimal? compareRevenue = isCompareMultiCurrency
             ? null
-            : (hasCompareProjectRevenue || compareSaasRevenue > 0m ? compareProjectRevenue + compareSaasRevenue : null);
+            : (hasCompareProjectRevenue || compareSaasRevenue > 0m || compareManualSegmentRevenue > 0m
+                ? compareProjectRevenue + compareSaasRevenue + compareManualSegmentRevenue
+                : null);
         decimal? comparePnl = compareRevenue - compareCost;
 
         var missingCount = currentFinancialProjects.Count(p => GetFinanceAsOf(p, period.ToDate) is not { RecognizedRevenueCumulative: not null, ActualCostCumulative: not null });
@@ -198,12 +259,14 @@ public class ExecutiveDashboardService(
         decimal? operatingCost = null;
         var netProfit = pnl;
 
-        // 2. Cơ cấu doanh thu theo 3 mảng (tổng tỷ trọng chuẩn hóa đúng 100.0% khi totalSegmentRevenue > 0)
+        // 2. Revenue breakdown across 5 segments (normalized to 100.0% when totalSegmentRevenue > 0)
         var segmentItems = new List<ExecutiveRevenueSegmentItemDto>
         {
             new() { Key = "PROJECT", Revenue = projectSegmentRevenue },
             new() { Key = "SAAS", Revenue = saasSegmentRevenue },
-            new() { Key = "DIGITAL_TRANSFORMATION", Revenue = dxSegmentRevenue }
+            new() { Key = "DIGITAL_TRANSFORMATION", Revenue = dxSegmentRevenue },
+            new() { Key = "TRAINING", Revenue = trainingSegmentRevenue },
+            new() { Key = "OTHER", Revenue = otherSegmentRevenue }
         };
         NormalizeSegmentPercentages(segmentItems, totalSegmentRevenue);
 
@@ -214,12 +277,13 @@ public class ExecutiveDashboardService(
             Items = segmentItems
         };
 
-        // 3. Financial trend data points (bao gồm cả Dự án + CĐS + SaaS theo từng tháng để khớp FinancialPerformance & RevenueBySegment)
+        // 3. Financial trend data points (includes all 5 revenue segments per month to match FinancialPerformance & RevenueBySegment)
         var monthlyTrend = GenerateTrendPoints(
             period,
             currentFinancialProjects,
             subscriptions,
             subscriptionsByProjectId,
+            manualRevenueByMonth,
             saasCurrencyMatches);
 
         // Project metadata is current; financial values follow the reporting cutoff.
@@ -805,6 +869,7 @@ public class ExecutiveDashboardService(
         List<Project> periodFinancialProjects,
         List<SaasSubscription> subscriptions,
         Dictionary<ulong, List<SaasSubscription>> subscriptionsByProjectId,
+        Dictionary<DateOnly, (decimal Training, decimal Other)> manualRevenueByMonth,
         bool saasCurrencyMatches)
     {
         var points = new List<FinancialTrendPointDto>();
@@ -910,10 +975,17 @@ public class ExecutiveDashboardService(
             if (monthSaasRev > 0m)
                 mRev = (mRev ?? 0m) + monthSaasRev;
 
+            var monthManualRev = saasCurrencyMatches && monthStart <= monthCutoff
+                && manualRevenueByMonth.TryGetValue(firstOfMonth, out var manualMonth)
+                ? manualMonth.Training + manualMonth.Other
+                : 0m;
+            if (monthManualRev > 0m)
+                mRev = (mRev ?? 0m) + monthManualRev;
+
             var monthCurrencies = new HashSet<string>(
                 monthProjects.Select(p => p.Currency),
                 StringComparer.OrdinalIgnoreCase);
-            if (monthSaasRev > 0m)
+            if (monthSaasRev > 0m || monthManualRev > 0m)
                 monthCurrencies.Add("VND");
 
             decimal? mPnl = mRev - mCost;
