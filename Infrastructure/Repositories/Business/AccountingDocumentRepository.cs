@@ -10,6 +10,28 @@ namespace Infrastructure.Repositories.Business;
 public class AccountingDocumentRepository(IDbContextResolver dbContextResolver)
     : BaseRepository<AccountingDocument>(dbContextResolver), IAccountingDocumentRepository
 {
+    public Task<AccountingDocument?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken = default) =>
+        GetDbContext().AccountingDocuments
+            .FromSql($"SELECT * FROM accounting_documents WHERE id = {checked((long)id)} AND deleted_at IS NULL FOR UPDATE")
+            .AsTracking()
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public Task<bool> HasChildrenAsync(ulong id, CancellationToken cancellationToken = default) =>
+        GetDbContext().AccountingDocuments
+            .AnyAsync(x => x.ParentDocumentId == id && x.DeletedAt == null, cancellationToken);
+
+    public async Task<HashSet<ulong>> GetIdsWithChildrenAsync(
+        IReadOnlyCollection<ulong> ids, CancellationToken cancellationToken = default)
+    {
+        var parentIds = await GetDbContext().AccountingDocuments
+            .AsNoTracking()
+            .Where(x => x.DeletedAt == null && x.ParentDocumentId.HasValue && ids.Contains(x.ParentDocumentId.Value))
+            .Select(x => x.ParentDocumentId!.Value)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        return parentIds.ToHashSet();
+    }
+
     public async Task<AccountingDocument?> GetWithDetailsAsync(ulong id, CancellationToken cancellationToken = default)
     {
         var dbContext = GetDbContext();
@@ -29,11 +51,21 @@ public class AccountingDocumentRepository(IDbContextResolver dbContextResolver)
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 
+    public Task<List<AccountingDocument>> GetListWithDetailsAsync(
+        int? year,
+        ulong? categoryId,
+        AccountingDocumentStatus? status,
+        string? search,
+        CancellationToken cancellationToken = default) =>
+        GetListWithDetailsAsync(year, categoryId, status, search, false, null, cancellationToken);
+
     public async Task<List<AccountingDocument>> GetListWithDetailsAsync(
         int? year,
         ulong? categoryId,
         AccountingDocumentStatus? status,
         string? search,
+        bool rootOnly,
+        ulong? parentDocumentId,
         CancellationToken cancellationToken = default)
     {
         var dbContext = GetDbContext();
@@ -53,6 +85,12 @@ public class AccountingDocumentRepository(IDbContextResolver dbContextResolver)
 
         if (status.HasValue)
             query = query.Where(x => x.Status == status.Value);
+
+        if (rootOnly)
+            query = query.Where(x => x.ParentDocumentId == null);
+
+        if (parentDocumentId.HasValue)
+            query = query.Where(x => x.ParentDocumentId == parentDocumentId.Value);
 
         var searchPredicate = SearchNormalizer.BuildVietnameseTextSearchPredicate<AccountingDocument>(
             search?.Trim(),

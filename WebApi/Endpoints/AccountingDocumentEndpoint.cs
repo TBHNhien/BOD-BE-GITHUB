@@ -30,7 +30,8 @@ public class AccountingDocumentEndpoint : IEndpoint
             .RequireAuthorization(Permissions.AccountingDocument.ReadAll)
             .WithName("AccountingDocument.GetDocuments")
             .WithSummary("List accounting documents for data entry")
-            .Produces<AppResponse<List<AccountingDocumentResponse>>>()
+            .WithDescription("Defaults to the existing flat list. Use rootOnly=true for root documents, or parentDocumentId for direct children; do not combine both. hasChildren indicates any non-deleted direct child, regardless of the current filters.")
+            .Produces<AppResponse<List<AccountingDocumentListItemResponse>>>()
             .ProducesValidationProblem();
 
         group.MapPost("", CreateAsync)
@@ -38,6 +39,7 @@ public class AccountingDocumentEndpoint : IEndpoint
             .DisableAntiforgery()
             .WithName("AccountingDocument.Create")
             .WithSummary("Create an accounting document and upload its file")
+            .WithDescription("Optionally set parentDocumentId to create a child of an existing accounting document. Omit it to create a standalone document.")
             .Accepts<CreateAccountingDocumentCommand>("multipart/form-data")
             .Produces<AppResponse<AccountingDocumentResponse>>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
@@ -57,9 +59,11 @@ public class AccountingDocumentEndpoint : IEndpoint
             .RequireAuthorization(Permissions.AccountingDocument.Delete)
             .WithName("AccountingDocument.Delete")
             .WithSummary("Soft-delete an accounting document")
+            .WithDescription("Returns 409 when the document still has non-deleted child documents.")
             .Produces(StatusCodes.Status200OK)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapGet("/{id}/file", DownloadFileAsync)
             .RequireAuthorization(Permissions.AccountingDocument.ReadAll)
@@ -80,8 +84,10 @@ public class AccountingDocumentEndpoint : IEndpoint
         [FromQuery] int? year = null,
         [FromQuery] ulong? categoryId = null,
         [FromQuery] AccountingDocumentStatus? status = null,
-        [FromQuery] string? search = null) =>
-        (await mediator.Send(new GetAccountingDocumentsQuery(year, categoryId, status, search), cancellationToken)).ToResult();
+        [FromQuery] string? search = null,
+        [FromQuery] bool rootOnly = false,
+        [FromQuery] ulong? parentDocumentId = null) =>
+        (await mediator.Send(new GetAccountingDocumentsQuery(year, categoryId, status, search, rootOnly, parentDocumentId), cancellationToken)).ToResult();
 
     private static async Task<IResult> CreateAsync(
         [FromForm] CreateAccountingDocumentCommand request,

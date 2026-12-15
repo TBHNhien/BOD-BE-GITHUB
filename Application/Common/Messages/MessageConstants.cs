@@ -749,6 +749,11 @@ public static class MessageConstants
         public static string OpportunityLinkedProjectCannotDelete => L.Get("Crm_OpportunityLinkedProjectCannotDelete");
     }
 
+    public static class AccountingDocument
+    {
+        public static string HasChildren => L.Get("AccountingDocument_HasChildren");
+    }
+
     public static class Document
     {
         public static string FolderNotFound => L.Get("Document_FolderNotFound");

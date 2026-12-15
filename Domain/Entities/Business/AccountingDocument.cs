@@ -6,6 +6,7 @@ namespace Domain.Entities.Business;
 
 public class AccountingDocument : DeletionAuditedEntity
 {
+    public ulong? ParentDocumentId { get; set; }
     public ulong CategoryId { get; set; }
     public int Year { get; set; }
     public string Title { get; set; } = string.Empty;
@@ -17,4 +18,6 @@ public class AccountingDocument : DeletionAuditedEntity
 
     public AccountingDocumentCategory Category { get; set; } = null!;
     public FileAttachment FileAttachment { get; set; } = null!;
+    public AccountingDocument? ParentDocument { get; set; }
+    public IList<AccountingDocument> Children { get; set; } = [];
 }

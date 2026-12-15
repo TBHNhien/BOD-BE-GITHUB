@@ -1,11 +1,18 @@
 using System.Net;
+using System.Text.Json;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.AiChat.Commands.SendAiChat;
 using Application.Handlers.AiChat.DTOs;
 using Application.Handlers.AiChat.Queries.GetAiChatHistory;
 using Application.Handlers.AiChat.Queries.GetAiChatImage;
+using Application.Handlers.Documents.Helpers;
+using Application.Interfaces.Repositories.Business;
+using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
+using Application.Interfaces.Services.AiChat;
+using Application.Interfaces.Services.Mcp;
+using Domain.Entities.Business;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using WebApi.Extensions;
@@ -62,6 +69,14 @@ public class AiChatEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .ProducesProblem(StatusCodes.Status504GatewayTimeout);
+
+        group.MapPost("/stream", StreamAgUiAsync)
+            .WithName("AiChat.StreamAgUi")
+            .WithSummary("Stream AI assistant responses using SSE + AG-UI protocol (CopilotKit compatible, supports frontend GenUI tools)")
+            .WithDescription("Accepts AG-UI RunAgentInput and streams text/event-stream AG-UI events (RUN_STARTED, TEXT_MESSAGE_*, TOOL_CALL_*, RUN_FINISHED, RUN_ERROR).")
+            .Produces(StatusCodes.Status200OK, contentType: "text/event-stream")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         group.MapGet("/history", GetHistoryAsync)
             .WithName("AiChat.GetHistory")
@@ -135,5 +150,109 @@ public class AiChatEndpoint : IEndpoint
         return image is null
             ? Results.NotFound()
             : Results.File(image.Stream, image.ContentType, enableRangeProcessing: true);
+    }
+
+    private static readonly JsonSerializerOptions AgUiJsonOptions = new(JsonSerializerDefaults.Web);
+
+    private static async Task StreamAgUiAsync(
+        HttpContext httpContext,
+        [FromBody] AgUiRunAgentInput input,
+        ICurrentUserService currentUser,
+        IPolicyRepository policyRepository,
+        IAiChatClient aiChatClient,
+        IAiChatExchangeRepository exchangeRepository,
+        IDateTimeService dateTimeService,
+        ILogger<AiChatEndpoint> logger,
+        CancellationToken cancellationToken)
+    {
+        if (currentUser.UserId is not > 0)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        httpContext.Response.StatusCode = StatusCodes.Status200OK;
+        httpContext.Response.ContentType = "text/event-stream; charset=utf-8";
+        httpContext.Response.Headers.CacheControl = "no-cache, no-store";
+        httpContext.Response.Headers.Connection = "keep-alive";
+        httpContext.Response.Headers["X-Accel-Buffering"] = "no";
+
+        var maxAccessLevel = DocumentAccessHelper.GetUserMaxLevel(currentUser);
+        var policies = currentUser.IsSuperAdministrator
+            ? new HashSet<string>(StringComparer.Ordinal)
+            : (await policyRepository.GetAllPoliciesByUserId(currentUser.UserId.Value)).ToHashSet(StringComparer.Ordinal);
+
+        var toolCaller = new McpCallerPermissions(
+            currentUser.UserId.Value,
+            currentUser.IsSuperAdministrator,
+            maxAccessLevel,
+            policies);
+
+        async Task EmitEventAsync(AgUiEvent ev, CancellationToken ct)
+        {
+            var json = JsonSerializer.Serialize(ev, AgUiJsonOptions);
+            await httpContext.Response.WriteAsync($"data: {json}\n\n", ct);
+            await httpContext.Response.Body.FlushAsync(ct);
+        }
+
+        var result = await aiChatClient.StreamAgUiAsync(input, toolCaller, EmitEventAsync, cancellationToken);
+
+        if (result.Succeeded && !string.IsNullOrWhiteSpace(result.FinalAssistantText))
+        {
+            var lastQuestion = ExtractLastUserQuestion(input);
+            if (!string.IsNullOrWhiteSpace(lastQuestion))
+            {
+                try
+                {
+                    exchangeRepository.Add(new AiChatExchange
+                    {
+                        UserId = currentUser.UserId.Value,
+                        Question = lastQuestion.Length <= 8000 ? lastQuestion : lastQuestion[..8000],
+                        Answer = result.FinalAssistantText,
+                        CreatedAt = dateTimeService.UtcNow
+                    });
+                    await exchangeRepository.SaveChangesAsync(CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Failed to persist AG-UI chat exchange for user {UserId}", currentUser.UserId.Value);
+                }
+            }
+        }
+    }
+
+    private static string? ExtractLastUserQuestion(AgUiRunAgentInput input)
+    {
+        if (input.Messages.Count == 0)
+            return null;
+
+        var last = input.Messages[^1];
+        if (!string.Equals(last.Role, "user", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        if (last.Content is null || last.Content.Value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+            return null;
+
+        if (last.Content.Value.ValueKind == JsonValueKind.String)
+            return last.Content.Value.GetString()?.Trim();
+
+        if (last.Content.Value.ValueKind == JsonValueKind.Array)
+        {
+            var texts = new List<string>();
+            foreach (var part in last.Content.Value.EnumerateArray())
+            {
+                if (part.ValueKind == JsonValueKind.Object &&
+                    part.TryGetProperty("type", out var typeProp) &&
+                    typeProp.GetString() == "text" &&
+                    part.TryGetProperty("text", out var textProp) &&
+                    !string.IsNullOrWhiteSpace(textProp.GetString()))
+                {
+                    texts.Add(textProp.GetString()!.Trim());
+                }
+            }
+            return texts.Count > 0 ? string.Join("\n", texts) : null;
+        }
+
+        return null;
     }
 }

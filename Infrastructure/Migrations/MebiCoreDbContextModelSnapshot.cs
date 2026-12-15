@@ -74,6 +74,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("last_modifier_id");
 
+                    b.Property<long?>("ParentDocumentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("parent_document_id");
+
                     b.Property<string>("PeriodLabel")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -107,11 +111,16 @@ namespace Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_accounting_documents_file_attachment_id");
 
+                    b.HasIndex("ParentDocumentId")
+                        .HasDatabaseName("ix_accounting_documents_parent_document_id");
+
                     b.HasIndex("Year", "CategoryId", "DocumentDate")
                         .HasDatabaseName("ix_accounting_documents_year_category_id_document_date");
 
                     b.ToTable("accounting_documents", null, t =>
                         {
+                            t.HasCheckConstraint("ck_accounting_documents_no_self_parent", "parent_document_id IS NULL OR parent_document_id <> id");
+
                             t.HasCheckConstraint("ck_accounting_documents_title", "title ~ '[^[:space:]]'");
 
                             t.HasCheckConstraint("ck_accounting_documents_year", "year >= 2000 AND year <= 2100");
@@ -5434,9 +5443,17 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_accounting_documents_file_attachments_file_attachment_id");
 
+                    b.HasOne("Domain.Entities.Business.AccountingDocument", "ParentDocument")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_accounting_documents_accounting_documents_parent_document_id");
+
                     b.Navigation("Category");
 
                     b.Navigation("FileAttachment");
+
+                    b.Navigation("ParentDocument");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.AiChatExchange", b =>
@@ -6483,6 +6500,11 @@ namespace Infrastructure.Migrations
                     b.Navigation("Application");
 
                     b.Navigation("Authorization");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AccountingDocument", b =>
+                {
+                    b.Navigation("Children");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.AccountingDocumentCategory", b =>

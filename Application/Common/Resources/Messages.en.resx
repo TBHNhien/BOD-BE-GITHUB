@@ -2532,4 +2532,7 @@
   <data name="AiChat_InvalidImage" xml:space="preserve">
     <value>The image is invalid. Choose a JPEG, PNG, or WebP image.</value>
   </data>
+  <data name="AccountingDocument_HasChildren" xml:space="preserve">
+    <value>Cannot delete an accounting document while it has child documents.</value>
+  </data>
 </root>

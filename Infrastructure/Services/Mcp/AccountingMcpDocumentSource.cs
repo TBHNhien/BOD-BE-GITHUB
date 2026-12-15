@@ -28,7 +28,9 @@ public sealed class AccountingMcpDocumentSource(
         var query = db.AccountingDocuments.AsNoTracking()
             .Include(d => d.Category)
             .Include(d => d.FileAttachment)
-            .Where(d => d.AllowAiRead);
+            .Include(d => d.ParentDocument)
+            .Where(d => d.AllowAiRead
+                && (d.ParentDocument == null || d.ParentDocument.AllowAiRead));
 
         if (filter.Year.HasValue)
             query = query.Where(d => d.Year == filter.Year.Value);
@@ -67,12 +69,15 @@ public sealed class AccountingMcpDocumentSource(
         return rows.Select(d =>
         {
             var ext = Path.GetExtension(d.FileAttachment.FileName).TrimStart('.').ToUpperInvariant();
+            var folderPath = d.ParentDocument is not null
+                ? $"Kế toán / {d.Year} / {d.Category.Name} / {d.ParentDocument.Title}"
+                : $"Kế toán / {d.Year} / {d.Category.Name}";
             return new McpDocumentSummary(
                 Source: SourceKey,
                 DocumentId: d.Id,
                 Title: d.Title,
                 Summary: d.PeriodLabel,
-                FolderPath: $"Kế toán / {d.Year} / {d.Category.Name}",
+                FolderPath: folderPath,
                 FileName: d.FileAttachment.FileName,
                 FileType: string.IsNullOrWhiteSpace(ext) ? "PDF" : ext,
                 ContentType: string.IsNullOrWhiteSpace(d.FileAttachment.ContentType) ? "application/pdf" : d.FileAttachment.ContentType,
@@ -83,6 +88,8 @@ public sealed class AccountingMcpDocumentSource(
                     ["year"] = d.Year,
                     ["categoryCode"] = d.Category.Code,
                     ["categoryName"] = d.Category.Name,
+                    ["parentDocumentId"] = d.ParentDocumentId,
+                    ["parentTitle"] = d.ParentDocument?.Title,
                     ["periodLabel"] = d.PeriodLabel,
                     ["documentDate"] = d.DocumentDate.ToString("yyyy-MM-dd"),
                     ["status"] = d.Status.ToString()
@@ -100,7 +107,10 @@ public sealed class AccountingMcpDocumentSource(
 
         var doc = await db.AccountingDocuments.AsNoTracking()
             .Include(d => d.FileAttachment)
-            .FirstOrDefaultAsync(d => d.Id == documentId && d.AllowAiRead, cancellationToken);
+            .Include(d => d.ParentDocument)
+            .FirstOrDefaultAsync(d => d.Id == documentId
+                && d.AllowAiRead
+                && (d.ParentDocument == null || d.ParentDocument.AllowAiRead), cancellationToken);
         if (doc is null)
             return null;
 
@@ -118,7 +128,10 @@ public sealed class AccountingMcpDocumentSource(
     {
         var doc = await db.AccountingDocuments.AsNoTracking()
             .Include(d => d.FileAttachment)
-            .FirstOrDefaultAsync(d => d.Id == documentId && d.AllowAiRead, cancellationToken);
+            .Include(d => d.ParentDocument)
+            .FirstOrDefaultAsync(d => d.Id == documentId
+                && d.AllowAiRead
+                && (d.ParentDocument == null || d.ParentDocument.AllowAiRead), cancellationToken);
         if (doc is null || doc.FileAttachment.AccessScope != FileAccessScope.ACCOUNTING_PRIVATE)
             return null;
 

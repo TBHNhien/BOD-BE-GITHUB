@@ -41,6 +41,7 @@ public static class MonthlyMetricCatalog
         // Tổng doanh thu toàn công ty nhập tay theo tháng (họp BOD 07/12/2026). Không cộng từ các mã thành phần ở trên.
         // Chi phí tổng không nhập: BE lấy Chi phí doanh nghiệp của tháng (lưới Chi Phí Năm, không cộng giá vốn) khi đọc, trả dưới mã costTotal (xem MonthlyCostTotal).
         Money(MonthlyMetricSection.FINANCE, "revenueTotal"),
+        Money(MonthlyMetricSection.FINANCE, "opportunityTotal"),
 
         Balance(MonthlyMetricSection.BALANCE_SHEET, "currentAssets"),
         Balance(MonthlyMetricSection.BALANCE_SHEET, "nonCurrentAssets"),

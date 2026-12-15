@@ -10,5 +10,8 @@ public class GetAccountingDocumentsQueryValidator : AbstractValidator<GetAccount
         RuleFor(x => x.CategoryId).GreaterThan(0UL).When(x => x.CategoryId.HasValue);
         RuleFor(x => x.Status).IsInEnum().When(x => x.Status.HasValue);
         RuleFor(x => x.Search).MaximumLength(200);
+        RuleFor(x => x.ParentDocumentId).GreaterThan(0UL).LessThanOrEqualTo((ulong)long.MaxValue)
+            .When(x => x.ParentDocumentId.HasValue);
+        RuleFor(x => x.ParentDocumentId).Null().When(x => x.RootOnly);
     }
 }

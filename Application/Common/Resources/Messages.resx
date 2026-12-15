@@ -2532,4 +2532,7 @@
   <data name="Document_SharePointSyncRunning" xml:space="preserve"><value>Đang có một tiến trình đồng bộ SharePoint chạy. Vui lòng thử lại sau.</value></data>
   <data name="Document_SharePointSyncFailed" xml:space="preserve"><value>Đồng bộ tài liệu từ SharePoint thất bại. Vui lòng kiểm tra cấu hình và quyền truy cập Graph API.</value></data>
   <data name="Document_SharePointFileReplaceNotAllowed" xml:space="preserve"><value>Không thể tải tệp thay thế trực tiếp cho tài liệu đồng bộ từ SharePoint. Vui lòng cập nhật tệp trên SharePoint và đồng bộ lại.</value></data>
+  <data name="AccountingDocument_HasChildren" xml:space="preserve">
+    <value>Không thể xóa hồ sơ kế toán khi còn hồ sơ con.</value>
+  </data>
 </root>

@@ -13,6 +13,7 @@ public class AccountingDocumentConfiguration : IEntityTypeConfiguration<Accounti
         {
             table.HasCheckConstraint("ck_accounting_documents_title", "title ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_accounting_documents_year", "year >= 2000 AND year <= 2100");
+            table.HasCheckConstraint("ck_accounting_documents_no_self_parent", "parent_document_id IS NULL OR parent_document_id <> id");
         });
 
         builder.Property(x => x.Title).HasMaxLength(250).IsRequired();
@@ -20,6 +21,12 @@ public class AccountingDocumentConfiguration : IEntityTypeConfiguration<Accounti
         builder.Property(x => x.DocumentDate).HasColumnType("date").IsRequired();
         builder.Property(x => x.Status).HasDefaultValue(AccountingDocumentStatus.RECONCILING).IsRequired();
         builder.Property(x => x.AllowAiRead).HasDefaultValue(true).IsRequired();
+
+        builder.HasOne(x => x.ParentDocument)
+            .WithMany(x => x.Children)
+            .HasForeignKey(x => x.ParentDocumentId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.ParentDocumentId);
 
         builder.HasOne(x => x.Category)
             .WithMany(x => x.Documents)

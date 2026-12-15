@@ -42,6 +42,11 @@ public class CreateAccountingDocumentCommandHandler(
                     return AppResponse<AccountingDocumentResponse>.Fail(
                         "Danh mục hồ sơ kế toán đang ngưng sử dụng.", statusCode: HttpStatusCode.BadRequest);
 
+                if (request.ParentDocumentId.HasValue &&
+                    await documentRepository.GetForUpdateAsync(request.ParentDocumentId.Value, ct) == null)
+                    return AppResponse<AccountingDocumentResponse>.Fail(
+                        MessageConstants.Http.NotFound, statusCode: HttpStatusCode.NotFound);
+
                 await using var stream = request.File.OpenReadStream();
                 uploadedFile = await fileService.UploadFileAsync(
                     stream,
@@ -57,6 +62,7 @@ public class CreateAccountingDocumentCommandHandler(
 
                 var document = new AccountingDocument
                 {
+                    ParentDocumentId = request.ParentDocumentId,
                     CategoryId = category.Id,
                     Year = request.Year,
                     Title = request.Title.Trim(),

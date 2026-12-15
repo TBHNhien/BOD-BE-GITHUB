@@ -26,6 +26,7 @@ public class SendAiChatCommandHandler(
     ILogger<SendAiChatCommandHandler> logger)
     : IRequestHandler<SendAiChatCommand, AppResponse<AiChatExchangeResponse>>
 {
+    private const int MaxHistoryExchanges = 10;
     private readonly IStorageService _storage = storageServices.Single(s => s.StorageType == StorageTypeEnum.AiChatPrivate);
 
     public async Task<AppResponse<AiChatExchangeResponse>> Handle(
@@ -45,7 +46,18 @@ public class SendAiChatCommandHandler(
             maxAccessLevel,
             policies);
 
-        var response = await aiChatClient.SendAsync(request.Message, request.Images, cancellationToken, toolCaller);
+        var recentExchanges = await repository.GetHistoryAsync(
+            currentUser.UserId.Value,
+            beforeId: null,
+            limit: MaxHistoryExchanges,
+            cancellationToken);
+
+        var history = recentExchanges
+            .OrderBy(e => e.Id)
+            .Select(e => new AiChatHistoryTurn(e.Question, e.Answer, e.Images.Count))
+            .ToList();
+
+        var response = await aiChatClient.SendAsync(request.Message, request.Images, cancellationToken, toolCaller, history);
         if (response.Reply is not { } reply)
         {
             var message = response.StatusCode switch

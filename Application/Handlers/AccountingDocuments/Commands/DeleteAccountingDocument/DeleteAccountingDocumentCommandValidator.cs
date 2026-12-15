@@ -6,6 +6,6 @@ public class DeleteAccountingDocumentCommandValidator : AbstractValidator<Delete
 {
     public DeleteAccountingDocumentCommandValidator()
     {
-        RuleFor(x => x.Id).GreaterThan(0UL);
+        RuleFor(x => x.Id).GreaterThan(0UL).LessThanOrEqualTo((ulong)long.MaxValue);
     }
 }

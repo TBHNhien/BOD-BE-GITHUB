@@ -8,6 +8,7 @@ namespace Application.Handlers.AccountingDocuments.Commands.CreateAccountingDocu
 
 public class CreateAccountingDocumentCommand : IRequest<AppResponse<AccountingDocumentResponse>>
 {
+    public ulong? ParentDocumentId { get; set; }
     public ulong CategoryId { get; set; }
     public int Year { get; set; }
     public string Title { get; set; } = string.Empty;

@@ -7,6 +7,8 @@ public class CreateAccountingDocumentCommandValidator : AbstractValidator<Create
 {
     public CreateAccountingDocumentCommandValidator()
     {
+        RuleFor(x => x.ParentDocumentId).GreaterThan(0UL).LessThanOrEqualTo((ulong)long.MaxValue)
+            .When(x => x.ParentDocumentId.HasValue);
         RuleFor(x => x.CategoryId).GreaterThan(0UL);
         RuleFor(x => x.Year).InclusiveBetween(2000, 2100);
         RuleFor(x => x.Title).NotEmpty().MaximumLength(250).Must(x => !string.IsNullOrWhiteSpace(x));

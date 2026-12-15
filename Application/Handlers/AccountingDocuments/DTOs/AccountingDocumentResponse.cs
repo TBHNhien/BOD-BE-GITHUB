@@ -6,6 +6,7 @@ namespace Application.Handlers.AccountingDocuments.DTOs;
 public class AccountingDocumentResponse
 {
     public ulong Id { get; set; }
+    public ulong? ParentDocumentId { get; set; }
     public ulong CategoryId { get; set; }
     public string CategoryCode { get; set; } = string.Empty;
     public string CategoryName { get; set; } = string.Empty;
@@ -27,6 +28,7 @@ public class AccountingDocumentResponse
     public static AccountingDocumentResponse From(AccountingDocument entity) => new()
     {
         Id = entity.Id,
+        ParentDocumentId = entity.ParentDocumentId,
         CategoryId = entity.CategoryId,
         CategoryCode = entity.Category?.Code ?? string.Empty,
         CategoryName = entity.Category?.Name ?? string.Empty,

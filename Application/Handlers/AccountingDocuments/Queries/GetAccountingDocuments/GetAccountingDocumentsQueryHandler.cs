@@ -6,15 +6,19 @@ using MediatR;
 namespace Application.Handlers.AccountingDocuments.Queries.GetAccountingDocuments;
 
 public class GetAccountingDocumentsQueryHandler(IAccountingDocumentRepository repository)
-    : IRequestHandler<GetAccountingDocumentsQuery, AppResponse<List<AccountingDocumentResponse>>>
+    : IRequestHandler<GetAccountingDocumentsQuery, AppResponse<List<AccountingDocumentListItemResponse>>>
 {
-    public async Task<AppResponse<List<AccountingDocumentResponse>>> Handle(
+    public async Task<AppResponse<List<AccountingDocumentListItemResponse>>> Handle(
         GetAccountingDocumentsQuery request, CancellationToken cancellationToken)
     {
         var documents = await repository.GetListWithDetailsAsync(
-            request.Year, request.CategoryId, request.Status, request.Search, cancellationToken);
+            request.Year, request.CategoryId, request.Status, request.Search,
+            request.RootOnly, request.ParentDocumentId, cancellationToken);
 
-        var items = documents.Select(AccountingDocumentResponse.From).ToList();
-        return AppResponse<List<AccountingDocumentResponse>>.Success(items);
+        var parentIds = documents.Count == 0
+            ? new HashSet<ulong>()
+            : await repository.GetIdsWithChildrenAsync(documents.Select(x => x.Id).ToArray(), cancellationToken);
+        var items = documents.Select(x => AccountingDocumentListItemResponse.From(x, parentIds.Contains(x.Id))).ToList();
+        return AppResponse<List<AccountingDocumentListItemResponse>>.Success(items);
     }
 }

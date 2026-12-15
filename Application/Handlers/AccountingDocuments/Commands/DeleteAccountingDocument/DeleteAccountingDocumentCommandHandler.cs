@@ -15,12 +15,13 @@ public class DeleteAccountingDocumentCommandHandler(
     public Task<AppResponse> Handle(DeleteAccountingDocumentCommand request, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
-            var document = await repository.FirstOrDefaultAsync(
-                predicate: x => x.Id == request.Id,
-                asNoTracking: false,
-                cancellationToken: ct);
+            var document = await repository.GetForUpdateAsync(request.Id, ct);
             if (document == null)
                 return AppResponse.Fail(MessageConstants.Http.NotFound, statusCode: HttpStatusCode.NotFound);
+
+            if (await repository.HasChildrenAsync(document.Id, ct))
+                return AppResponse.Fail(MessageConstants.AccountingDocument.HasChildren,
+                    statusCode: HttpStatusCode.Conflict);
 
             repository.Remove(document);
             return AppResponse.Success();

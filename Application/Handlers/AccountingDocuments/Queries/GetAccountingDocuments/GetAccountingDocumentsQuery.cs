@@ -9,4 +9,6 @@ public record GetAccountingDocumentsQuery(
     int? Year = null,
     ulong? CategoryId = null,
     AccountingDocumentStatus? Status = null,
-    string? Search = null) : IRequest<AppResponse<List<AccountingDocumentResponse>>>;
+    string? Search = null,
+    bool RootOnly = false,
+    ulong? ParentDocumentId = null) : IRequest<AppResponse<List<AccountingDocumentListItemResponse>>>;

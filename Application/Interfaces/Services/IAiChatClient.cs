@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Interfaces.Services.AiChat;
 using Application.Interfaces.Services.Mcp;
 
 namespace Application.Interfaces.Services;
@@ -9,8 +10,17 @@ public interface IAiChatClient
         string message,
         IReadOnlyList<AiChatImage> images,
         CancellationToken cancellationToken,
-        McpCallerPermissions? toolCaller = null);
+        McpCallerPermissions? toolCaller = null,
+        IReadOnlyList<AiChatHistoryTurn>? history = null);
+
+    Task<AgUiStreamResult> StreamAgUiAsync(
+        AgUiRunAgentInput input,
+        McpCallerPermissions toolCaller,
+        Func<AgUiEvent, CancellationToken, Task> emitEventAsync,
+        CancellationToken cancellationToken);
 }
+
+public record AiChatHistoryTurn(string Question, string Answer, int ImageCount = 0);
 
 public record AiChatImage(Func<Stream> OpenRead, long Length, string FileName = "")
 {
