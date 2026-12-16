@@ -56,9 +56,9 @@ public class DigitalTransformationProvinceSummaryDto
     public ulong ProvinceId { get; set; }
     public string ProvinceCode { get; set; } = string.Empty;
     public string ProvinceName { get; set; } = string.Empty;
-    public ulong PartnerId { get; set; }
-    public string PartnerCode { get; set; } = string.Empty;
-    public string PartnerName { get; set; } = string.Empty;
+    public ulong? PartnerId { get; set; }
+    public string? PartnerCode { get; set; }
+    public string? PartnerName { get; set; }
     public decimal Revenue { get; set; }
     public decimal ContractValue { get; set; }
     public decimal CollectedAmount { get; set; }

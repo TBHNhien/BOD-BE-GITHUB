@@ -59,26 +59,20 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
         var totalActualCost = items.Sum(x => x.ActualCost);
 
         var provinces = items
-            .GroupBy(x => new
-            {
-                x.ProvinceId,
-                x.ProvinceCode,
-                x.ProvinceName,
-                x.PartnerId,
-                x.PartnerCode,
-                x.PartnerName
-            })
+            .GroupBy(x => x.ProvinceId)
             .Select(g =>
             {
+                var firstProject = g.First();
+                var hasSinglePartner = g.All(x => x.PartnerId == firstProject.PartnerId);
                 var provinceRevenue = g.Sum(x => x.Revenue);
                 return new DigitalTransformationProvinceSummaryDto
                 {
-                    ProvinceId = g.Key.ProvinceId,
-                    ProvinceCode = g.Key.ProvinceCode,
-                    ProvinceName = g.Key.ProvinceName,
-                    PartnerId = g.Key.PartnerId,
-                    PartnerCode = g.Key.PartnerCode,
-                    PartnerName = g.Key.PartnerName,
+                    ProvinceId = g.Key,
+                    ProvinceCode = firstProject.ProvinceCode,
+                    ProvinceName = firstProject.ProvinceName,
+                    PartnerId = hasSinglePartner ? firstProject.PartnerId : null,
+                    PartnerCode = hasSinglePartner ? firstProject.PartnerCode : null,
+                    PartnerName = hasSinglePartner ? firstProject.PartnerName : null,
                     Revenue = provinceRevenue,
                     ContractValue = g.Sum(x => x.ContractValue),
                     CollectedAmount = g.Sum(x => x.CollectedAmount),
