@@ -52,7 +52,8 @@ public static class MonthlyMetricCatalog
 
         Balance(MonthlyMetricSection.CASH_FUND, "bankBalance"),
         Balance(MonthlyMetricSection.CASH_FUND, "cashOnHand"),
-        new("operatingReserveMonths", MonthlyMetricSection.CASH_FUND, MonthlyMetricKind.Stock, 0m, 999m),
+        // "Cho mượn quỹ" thay "Số tháng dự phòng" (operatingReserveMonths) theo họp BOD 16/12/2026; số cũ đã lưu vẫn đọc được.
+        Balance(MonthlyMetricSection.CASH_FUND, "fundLoan"),
 
         // Giờ đào tạo, % đào tạo bắt buộc, eNPS và kế hoạch tuyển (HIRING_PLAN) đã bỏ 07/12/2026: không màn nào hiển thị.
         new("headcount", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),

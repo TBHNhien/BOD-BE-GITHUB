@@ -59,10 +59,7 @@ public class ProjectReportingConfiguration : IEntityTypeConfiguration<ProjectSal
     public void Configure(EntityTypeBuilder<ProjectDocument> b)
     {
         b.ToTable("project_documents", t =>
-        {
-            t.HasCheckConstraint("ck_project_document_type", "type IN ('CONTRACT','ADDENDUM','SOW','ACCEPTANCE')");
-            t.HasCheckConstraint("ck_project_document_phase", "phase_id IS NULL OR type = 'ACCEPTANCE'");
-        });
+            t.HasCheckConstraint("ck_project_document_phase", "phase_id IS NULL OR type = 'ACCEPTANCE'"));
         b.Property(x => x.Type).HasMaxLength(30); b.Property(x => x.DocumentStatus).HasMaxLength(100);
         b.Property(x => x.DisplayName).HasMaxLength(255); b.Property(x => x.Notes).HasMaxLength(2000);
         b.Property(x => x.AllowAiRead).HasDefaultValue(true).IsRequired();

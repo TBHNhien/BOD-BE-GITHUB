@@ -74,7 +74,16 @@ public class ProjectARReport : BaseEntity
     public Project Project { get; set; } = null!;
 }
 
-public enum ProjectDocumentType { CONTRACT, ADDENDUM, SOW, ACCEPTANCE }
+public enum ProjectDocumentType
+{
+    CONTRACT,
+    ADDENDUM,
+    SOW,
+    ACCEPTANCE,
+    LIQUIDATION,
+    INVOICE,
+    PAYMENT_REQUEST
+}
 
 public class ProjectDocument : DeletionAuditedEntity
 {

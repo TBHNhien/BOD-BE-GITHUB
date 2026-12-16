@@ -3005,8 +3005,6 @@ namespace Infrastructure.Migrations
                     b.ToTable("project_documents", null, t =>
                         {
                             t.HasCheckConstraint("ck_project_document_phase", "phase_id IS NULL OR type = 'ACCEPTANCE'");
-
-                            t.HasCheckConstraint("ck_project_document_type", "type IN ('CONTRACT','ADDENDUM','SOW','ACCEPTANCE')");
                         });
                 });
 
