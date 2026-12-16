@@ -38,7 +38,8 @@ public static class ProjectFinancials
         {
             var receipt = ReceiptSnapshot(phase);
             if (receipt == null) return null;
-            var visible = date >= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) || receipt.ReceiptDate <= date;
+            var effectiveDate = AllocationDate(phase);
+            var visible = date >= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) || effectiveDate <= date;
             return new ProjectPhaseFinance
             {
                 Id = receipt.Id, ProjectId = phase.ProjectId, PhaseId = phase.Id, Currency = receipt.Currency,
@@ -48,7 +49,7 @@ public static class ProjectFinancials
                 UpdateOrigin = receipt.UpdateOrigin, ChangeSetId = receipt.ChangeSetId, Notes = receipt.Notes,
                 RecognizedRevenueCumulative = visible ? receipt.ReceivedAmountCumulative : null,
                 ReceivedAmountCumulative = visible ? receipt.ReceivedAmountCumulative : null,
-                SourceDates = new() { ["recognizedRevenueCumulative"] = receipt.ReceiptDate, ["receivedAmountCumulative"] = receipt.ReceiptDate }
+                SourceDates = new() { ["recognizedRevenueCumulative"] = effectiveDate, ["receivedAmountCumulative"] = effectiveDate }
             };
         }
         var all = phase.Finances.Where(f => f.ReportDate <= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))).ToList();
@@ -94,7 +95,20 @@ public static class ProjectFinancials
         .Where(f => f.UpdateOrigin == ProjectFinanceUpdateOrigin.PHASE_RECEIPT)
         .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.ProjectRevision).ThenByDescending(f => f.Id).FirstOrDefault();
     public static DateOnly? AllocationDate(ProjectPhase phase) => phase.UsesReceiptFinance
-        ? ReceiptSnapshot(phase)?.ReceiptDate : phase.ActualEndDate;
+        ? ReceiptSnapshot(phase)?.ReceiptDate
+            ?? phase.AcceptedDate
+            ?? phase.ActualEndDate
+            ?? phase.ActualStartDate
+            ?? phase.PlannedEndDate
+            ?? phase.PlannedStartDate
+            ?? phase.Project?.StartDate
+            ?? ReceiptSnapshot(phase)?.ReportDate
+        : phase.ActualEndDate
+            ?? phase.AcceptedDate
+            ?? phase.ActualStartDate
+            ?? phase.PlannedEndDate
+            ?? phase.PlannedStartDate
+            ?? phase.Project?.StartDate;
     public static bool Participates(ProjectPhase phase, DateOnly date) =>
         date >= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) || AllocationDate(phase) <= date;
     public static DateOnly CostEffectiveDate(ProjectCostBreakdown c) => c.ReportDate ?? DateOnly.FromDateTime(c.RecordedAt.AddHours(7));
