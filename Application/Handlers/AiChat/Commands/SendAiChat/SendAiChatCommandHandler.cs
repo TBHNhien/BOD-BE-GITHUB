@@ -20,6 +20,7 @@ public class SendAiChatCommandHandler(
     IAiChatClient aiChatClient,
     IPolicyRepository policyRepository,
     IAiChatExchangeRepository repository,
+    IMemoryCachingService memoryCache,
     IEnumerable<IStorageService> storageServices,
     IDateTimeService dateTimeService,
     IUnitOfWork unitOfWork,
@@ -46,6 +47,10 @@ public class SendAiChatCommandHandler(
             maxAccessLevel,
             policies);
 
+        var threadCacheKey = $"ai-chat:external-thread:{currentUser.UserId.Value}";
+        var existingThreadId = await repository.GetLatestExternalThreadIdAsync(currentUser.UserId.Value, cancellationToken)
+            ?? memoryCache.GetData<string>(threadCacheKey);
+
         var recentExchanges = await repository.GetHistoryAsync(
             currentUser.UserId.Value,
             beforeId: null,
@@ -57,7 +62,14 @@ public class SendAiChatCommandHandler(
             .Select(e => new AiChatHistoryTurn(e.Question, e.Answer, e.Images.Count))
             .ToList();
 
-        var response = await aiChatClient.SendAsync(request.Message, request.Images, cancellationToken, toolCaller, history);
+        var response = await aiChatClient.SendAsync(
+            request.Message, request.Images, cancellationToken, toolCaller, history, existingThreadId);
+
+        var resolvedThreadId = !string.IsNullOrWhiteSpace(response.ExternalThreadId)
+            ? response.ExternalThreadId
+            : existingThreadId;
+        if (!string.IsNullOrWhiteSpace(resolvedThreadId))
+            memoryCache.SetData(threadCacheKey, resolvedThreadId);
         if (response.Reply is not { } reply)
         {
             var message = response.StatusCode switch
@@ -108,6 +120,7 @@ public class SendAiChatCommandHandler(
                 var entity = new AiChatExchange
                 {
                     UserId = currentUser.UserId.Value,
+                    ExternalThreadId = resolvedThreadId,
                     Question = request.Message,
                     Answer = reply,
                     CreatedAt = now,
@@ -116,6 +129,16 @@ public class SendAiChatCommandHandler(
 
                 repository.Add(entity);
                 await repository.SaveChangesAsync(ct);
+
+                if (response.GeneratedFiles is { Count: > 0 } generatedFiles)
+                {
+                    await repository.RecordGeneratedFilesAsync(
+                        currentUser.UserId.Value,
+                        generatedFiles.Select(f => (f.AttachmentId, f.FileName)).ToList(),
+                        now,
+                        ct);
+                }
+
                 return entity;
             }, cancellationToken: cancellationToken);
 

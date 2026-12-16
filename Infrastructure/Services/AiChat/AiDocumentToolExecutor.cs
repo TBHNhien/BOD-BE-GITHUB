@@ -2,12 +2,15 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Application.Interfaces.Services.AiChat;
 using Application.Interfaces.Services.Mcp;
+using Infrastructure.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.Services.AiChat;
 
 public sealed class AiDocumentToolExecutor(
     IEnumerable<IMcpDocumentSource> sources,
+    MebiCoreDbContext db,
     ILogger<AiDocumentToolExecutor> logger)
     : IAiDocumentToolExecutor
 {
@@ -18,6 +21,18 @@ public sealed class AiDocumentToolExecutor(
 
     public IReadOnlyList<AiToolDefinition> GetToolDefinitions(McpCallerPermissions caller)
     {
+        var tools = new List<AiToolDefinition>(3)
+        {
+            new(
+                Name: "get_current_user",
+                Description: "Get basic profile and role information of the currently authenticated BOD user who is chatting (fullName, nickName, userName, email, gender, roles, isSuperAdministrator, documentAccessLevel, accessibleDocumentSources). Call this when you need to address the user properly or understand their role and access scope.",
+                ParametersSchema: new
+                {
+                    type = "object",
+                    properties = new { }
+                })
+        };
+
         var allowedSourceKeys = sources
             .Where(s => s.CanAccess(caller))
             .Select(s => s.SourceKey)
@@ -25,81 +40,81 @@ public sealed class AiDocumentToolExecutor(
             .ToArray();
 
         if (allowedSourceKeys.Length == 0)
-            return [];
+            return tools;
 
-        return
-        [
-            new AiToolDefinition(
-                Name: "list_documents",
-                Description: "Search and list BOD documents that the current user is authorized to read (company library, project documents, accounting documents). Call this first to find matching documentId and source before calling get_document_file.",
-                ParametersSchema: new
+        tools.Add(new AiToolDefinition(
+            Name: "list_documents",
+            Description: "Search and list BOD documents that the current user is authorized to read (company library, project documents, accounting documents). Call this first to find matching documentId and source before calling get_document_file.",
+            ParametersSchema: new
+            {
+                type = "object",
+                properties = new
                 {
-                    type = "object",
-                    properties = new
+                    source = new
                     {
-                        source = new
-                        {
-                            type = "string",
-                            @enum = allowedSourceKeys,
-                            description = "Optional document source filter."
-                        },
-                        search = new
-                        {
-                            type = "string",
-                            description = "Optional keyword matching document title, summary, or file name."
-                        },
-                        folder = new
-                        {
-                            type = "string",
-                            description = "Optional folder/category name filter."
-                        },
-                        fileType = new
-                        {
-                            type = "string",
-                            description = "Optional file type filter (e.g., PDF, DOCX, PPTX, XLSX)."
-                        },
-                        year = new
-                        {
-                            type = "integer",
-                            description = "Optional year filter (applicable to accounting documents)."
-                        },
-                        projectId = new
-                        {
-                            type = "integer",
-                            description = "Optional project ID filter (applicable to project documents)."
-                        },
-                        limit = new
-                        {
-                            type = "integer",
-                            minimum = 1,
-                            maximum = 50,
-                            description = "Maximum number of documents to return (default 20)."
-                        }
+                        type = "string",
+                        @enum = allowedSourceKeys,
+                        description = "Optional document source filter."
+                    },
+                    search = new
+                    {
+                        type = "string",
+                        description = "Optional keyword matching document title, summary, or file name."
+                    },
+                    folder = new
+                    {
+                        type = "string",
+                        description = "Optional folder/category name filter."
+                    },
+                    fileType = new
+                    {
+                        type = "string",
+                        description = "Optional file type filter (e.g., PDF, DOCX, PPTX, XLSX)."
+                    },
+                    year = new
+                    {
+                        type = "integer",
+                        description = "Optional year filter (applicable to accounting documents)."
+                    },
+                    projectId = new
+                    {
+                        type = "integer",
+                        description = "Optional project ID filter (applicable to project documents)."
+                    },
+                    limit = new
+                    {
+                        type = "integer",
+                        minimum = 1,
+                        maximum = 50,
+                        description = "Maximum number of documents to return (default 20)."
                     }
-                }),
-            new AiToolDefinition(
-                Name: "get_document_file",
-                Description: "Read an authorized BOD document's content. Returns extracted text for Office/text files (DOCX, PPTX, XLSX, TXT, CSV, JSON, MD) or attaches the original file (PDF, PNG, JPG, WEBP) using OpenAI standard file/image_url format.",
-                ParametersSchema: new
+                }
+            }));
+
+        tools.Add(new AiToolDefinition(
+            Name: "get_document_file",
+            Description: "Read an authorized BOD document's content. Returns extracted text for Office/text files (DOCX, PPTX, XLSX, TXT, CSV, JSON, MD) or attaches the original file (PDF, PNG, JPG, WEBP) using OpenAI standard file/image_url format.",
+            ParametersSchema: new
+            {
+                type = "object",
+                required = new[] { "source", "documentId" },
+                properties = new
                 {
-                    type = "object",
-                    required = new[] { "source", "documentId" },
-                    properties = new
+                    source = new
                     {
-                        source = new
-                        {
-                            type = "string",
-                            @enum = allowedSourceKeys,
-                            description = "Document source returned by list_documents."
-                        },
-                        documentId = new
-                        {
-                            type = "integer",
-                            description = "Document ID returned by list_documents."
-                        }
+                        type = "string",
+                        @enum = allowedSourceKeys,
+                        description = "Document source returned by list_documents."
+                    },
+                    documentId = new
+                    {
+                        type = "integer",
+                        description = "Document ID returned by list_documents."
                     }
-                })
-        ];
+                }
+            }));
+
+        return tools;
     }
 
     public async Task<AiToolExecutionResult> ExecuteAsync(
@@ -111,6 +126,9 @@ public sealed class AiDocumentToolExecutor(
         var accessibleSources = sources
             .Where(s => s.CanAccess(caller))
             .ToDictionary(s => s.SourceKey, StringComparer.OrdinalIgnoreCase);
+
+        if (string.Equals(toolName, "get_current_user", StringComparison.OrdinalIgnoreCase))
+            return await ExecuteGetCurrentUserAsync(caller, accessibleSources, cancellationToken);
 
         if (accessibleSources.Count == 0)
             return ErrorResult("Access denied: user has no AI document read permissions.");
@@ -133,6 +151,45 @@ public sealed class AiDocumentToolExecutor(
             "get_document_file" => await ExecuteGetDocumentFileAsync(caller, accessibleSources, args, cancellationToken),
             _ => ErrorResult($"Unknown tool: {toolName}")
         };
+    }
+
+    private async Task<AiToolExecutionResult> ExecuteGetCurrentUserAsync(
+        McpCallerPermissions caller,
+        Dictionary<string, IMcpDocumentSource> accessibleSources,
+        CancellationToken cancellationToken)
+    {
+        var user = await db.Users.AsNoTracking()
+            .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
+            .FirstOrDefaultAsync(u => u.Id == caller.UserId, cancellationToken);
+
+        if (user is null)
+            return ErrorResult("Current user profile not found.");
+
+        var roles = user.UserRoles
+            .Where(ur => ur.Role is not null && ur.Role.IsActive)
+            .Select(ur => new
+            {
+                code = ur.Role.Code,
+                name = ur.Role.Name
+            })
+            .ToArray();
+
+        var payload = new
+        {
+            userId = user.Id,
+            fullName = user.FullName,
+            nickName = user.NickName,
+            userName = user.UserName,
+            email = user.Email,
+            gender = user.Gender.ToString(),
+            roles,
+            isSuperAdministrator = caller.IsSuperAdministrator,
+            documentAccessLevel = caller.MaxAccessLevel.ToString(),
+            accessibleDocumentSources = accessibleSources.Keys.Order(StringComparer.OrdinalIgnoreCase).ToArray()
+        };
+
+        return new AiToolExecutionResult(JsonSerializer.Serialize(payload, JsonOptions));
     }
 
     private async Task<AiToolExecutionResult> ExecuteListDocumentsAsync(

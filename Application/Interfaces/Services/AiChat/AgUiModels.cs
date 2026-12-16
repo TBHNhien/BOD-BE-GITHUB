@@ -104,7 +104,11 @@ public sealed record AgUiEvent(
         new("TOOL_CALL_RESULT", NowMs(), MessageId: messageId, ToolCallId: toolCallId, Content: content, Role: "tool");
 }
 
+public sealed record AiGeneratedFileRef(string AttachmentId, string? FileName = null);
+
 public sealed record AgUiStreamResult(
     bool Succeeded,
     string? FinalAssistantText,
-    string? ErrorMessage = null);
+    string? ErrorMessage = null,
+    string? ExternalThreadId = null,
+    IReadOnlyList<AiGeneratedFileRef>? GeneratedFiles = null);

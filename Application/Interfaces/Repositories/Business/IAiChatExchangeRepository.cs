@@ -9,4 +9,16 @@ public interface IAiChatExchangeRepository : IBaseRepository<AiChatExchange>
 
     Task<AiChatExchangeImage?> GetImageForUserAsync(
         ulong userId, ulong exchangeId, ulong imageId, CancellationToken cancellationToken);
+
+    Task<string?> GetLatestExternalThreadIdAsync(
+        ulong userId, CancellationToken cancellationToken);
+
+    Task RecordGeneratedFilesAsync(
+        ulong userId,
+        IReadOnlyCollection<(string AttachmentId, string? FileName)> files,
+        DateTime createdAt,
+        CancellationToken cancellationToken);
+
+    Task<bool> CanUserAccessGeneratedFileAsync(
+        ulong userId, string attachmentId, CancellationToken cancellationToken);
 }

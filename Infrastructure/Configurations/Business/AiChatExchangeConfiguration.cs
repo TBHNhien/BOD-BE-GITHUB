@@ -10,6 +10,7 @@ public class AiChatExchangeConfiguration : IEntityTypeConfiguration<AiChatExchan
     public void Configure(EntityTypeBuilder<AiChatExchange> builder)
     {
         builder.ToTable("ai_chat_exchanges");
+        builder.Property(x => x.ExternalThreadId).HasMaxLength(128);
         builder.Property(x => x.Question).HasMaxLength(8000).IsRequired();
         builder.Property(x => x.Answer).HasColumnType("text").IsRequired();
 

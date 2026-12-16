@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Application.Common.Configs;
 using Application.Interfaces.Services;
 using Application.Interfaces.Services.AiChat;
@@ -15,7 +16,7 @@ using SixLabors.ImageSharp.Formats;
 
 namespace Infrastructure.Services;
 
-public class AiChatClient(
+public partial class AiChatClient(
     HttpClient httpClient,
     IOptions<AiChatConfig> options,
     IAiDocumentToolExecutor toolExecutor,
@@ -25,13 +26,29 @@ public class AiChatClient(
     private const int MaxToolRounds = 5;
     private const int MaxHistoryTotalChars = 24_000;
     private const int MaxHistoryTurnChars = 4_000;
+    private const int MaxInlineFileBase64Chars = 28 * 1024 * 1024; // ~20 MiB raw file
+
+    private static readonly HashSet<string> AllowedInputFileMimeTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "text/plain",
+        "text/markdown",
+        "text/csv",
+        "application/json",
+        "application/xml",
+        "text/xml"
+    };
 
     public async Task<AiChatResult> SendAsync(
         string message,
         IReadOnlyList<AiChatImage> images,
         CancellationToken cancellationToken,
         McpCallerPermissions? toolCaller = null,
-        IReadOnlyList<AiChatHistoryTurn>? history = null)
+        IReadOnlyList<AiChatHistoryTurn>? history = null,
+        string? externalThreadId = null)
     {
         var config = options.Value;
         var apiKey = config.ApiKey?.Trim();
@@ -74,6 +91,7 @@ public class AiChatClient(
         messages.Add(new ChatUserMessage("user", content));
 
         var openAiUserId = toolCaller is not null ? $"bod-user-{toolCaller.UserId}" : null;
+        var activeExternalThreadId = string.IsNullOrWhiteSpace(externalThreadId) ? null : externalThreadId.Trim();
         var endpointUri = new Uri(baseUri, "/v1/chat/completions");
 
         try
@@ -90,9 +108,14 @@ public class AiChatClient(
 
                 using var request = new HttpRequestMessage(HttpMethod.Post, endpointUri);
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+                if (!string.IsNullOrWhiteSpace(activeExternalThreadId))
+                    request.Headers.TryAddWithoutValidation("X-Thread-Id", activeExternalThreadId);
                 request.Content = JsonContent.Create(requestBody);
 
                 using var response = await httpClient.SendAsync(request, cancellationToken);
+                if (TryExtractResponseThreadId(response) is { } returnedThreadId)
+                    activeExternalThreadId = returnedThreadId;
+
                 if (!response.IsSuccessStatusCode)
                 {
                     logger.LogWarning("AI chat returned HTTP {StatusCode} on round {Round}", (int)response.StatusCode, round);
@@ -163,7 +186,10 @@ public class AiChatClient(
 
                 var reply = replyMessage.Content;
                 if (!string.IsNullOrWhiteSpace(reply) && !reply.Contains('\0'))
-                    return new AiChatResult(reply, HttpStatusCode.OK, imageContentTypes);
+                {
+                    var generatedFiles = ExtractGeneratedFiles(reply);
+                    return new AiChatResult(reply, HttpStatusCode.OK, imageContentTypes, activeExternalThreadId, generatedFiles);
+                }
 
                 logger.LogWarning("AI chat returned no usable answer on round {Round}", round);
                 return new AiChatResult(null, HttpStatusCode.BadGateway);
@@ -190,10 +216,14 @@ public class AiChatClient(
         AgUiRunAgentInput input,
         McpCallerPermissions toolCaller,
         Func<AgUiEvent, CancellationToken, Task> emitEventAsync,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? externalThreadId = null,
+        Func<string, CancellationToken, Task>? onThreadIdReceived = null,
+        Func<IReadOnlyList<AiGeneratedFileRef>, CancellationToken, Task>? onGeneratedFilesDetected = null)
     {
-        var threadId = string.IsNullOrWhiteSpace(input.ThreadId) ? $"thread_{Guid.NewGuid():N}" : input.ThreadId.Trim();
+        var threadId = string.IsNullOrWhiteSpace(input.ThreadId) ? $"bod-user-{toolCaller.UserId}" : input.ThreadId.Trim();
         var runId = string.IsNullOrWhiteSpace(input.RunId) ? $"run_{Guid.NewGuid():N}" : input.RunId.Trim();
+        var activeExternalThreadId = string.IsNullOrWhiteSpace(externalThreadId) ? null : externalThreadId.Trim();
 
         await emitEventAsync(AgUiEvent.RunStarted(threadId, runId), cancellationToken);
 
@@ -240,6 +270,7 @@ public class AiChatClient(
         var openAiUserId = $"bod-user-{toolCaller.UserId}";
         var endpointUri = new Uri(baseUri, "/v1/chat/completions");
         var fullAssistantText = new StringBuilder();
+        var detectedFileFragments = new List<string>();
 
         try
         {
@@ -256,10 +287,20 @@ public class AiChatClient(
 
                 using var request = new HttpRequestMessage(HttpMethod.Post, endpointUri);
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+                if (!string.IsNullOrWhiteSpace(activeExternalThreadId))
+                    request.Headers.TryAddWithoutValidation("X-Thread-Id", activeExternalThreadId);
                 request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
                 request.Content = JsonContent.Create(requestBody);
 
                 using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                if (TryExtractResponseThreadId(response) is { } returnedThreadId &&
+                    !string.Equals(returnedThreadId, activeExternalThreadId, StringComparison.Ordinal))
+                {
+                    activeExternalThreadId = returnedThreadId;
+                    if (onThreadIdReceived is not null)
+                        await onThreadIdReceived(returnedThreadId, cancellationToken);
+                }
+
                 if (!response.IsSuccessStatusCode)
                 {
                     logger.LogWarning("AI chat stream returned HTTP {StatusCode} on round {Round}", (int)response.StatusCode, round);
@@ -383,8 +424,12 @@ public class AiChatClient(
 
                 if (orderedToolCalls.Count == 0 || !allowTools)
                 {
+                    var finalFiles = CollectGeneratedFiles(fullAssistantText.ToString(), detectedFileFragments);
+                    if (finalFiles.Count > 0 && onGeneratedFilesDetected is not null)
+                        await onGeneratedFilesDetected(finalFiles, cancellationToken);
+
                     await emitEventAsync(AgUiEvent.RunFinished(threadId, runId), cancellationToken);
-                    return new AgUiStreamResult(true, fullAssistantText.ToString());
+                    return new AgUiStreamResult(true, fullAssistantText.ToString(), null, activeExternalThreadId, finalFiles);
                 }
 
                 var chatToolCalls = orderedToolCalls
@@ -392,7 +437,13 @@ public class AiChatClient(
                     .ToArray();
 
                 var backendCalls = chatToolCalls.Where(c => backendToolNames.Contains(c.Function.Name)).ToList();
-                var hasFrontendCalls = chatToolCalls.Length > backendCalls.Count;
+                var frontendCalls = chatToolCalls.Where(c => !backendToolNames.Contains(c.Function.Name)).ToList();
+                var hasFrontendCalls = frontendCalls.Count > 0;
+                foreach (var feCall in frontendCalls)
+                {
+                    if (!string.IsNullOrWhiteSpace(feCall.Function.Arguments))
+                        detectedFileFragments.Add(feCall.Function.Arguments);
+                }
 
                 messages.Add(new ChatAssistantToolMessage(
                     "assistant",
@@ -422,9 +473,13 @@ public class AiChatClient(
 
                 if (hasFrontendCalls)
                 {
-                    // Hand control back to CopilotKit so the frontend can execute/render GenUI tools.
+                    // Persist any generated attachment IDs before handing control to CopilotKit.
+                    var feFiles = CollectGeneratedFiles(fullAssistantText.ToString(), detectedFileFragments);
+                    if (feFiles.Count > 0 && onGeneratedFilesDetected is not null)
+                        await onGeneratedFilesDetected(feFiles, cancellationToken);
+
                     await emitEventAsync(AgUiEvent.RunFinished(threadId, runId), cancellationToken);
-                    return new AgUiStreamResult(true, fullAssistantText.ToString());
+                    return new AgUiStreamResult(true, fullAssistantText.ToString(), null, activeExternalThreadId, feFiles);
                 }
 
                 if (attachments.Count > 0)
@@ -446,8 +501,12 @@ public class AiChatClient(
                 }
             }
 
+            var completedFiles = CollectGeneratedFiles(fullAssistantText.ToString(), detectedFileFragments);
+            if (completedFiles.Count > 0 && onGeneratedFilesDetected is not null)
+                await onGeneratedFilesDetected(completedFiles, cancellationToken);
+
             await emitEventAsync(AgUiEvent.RunFinished(threadId, runId), cancellationToken);
-            return new AgUiStreamResult(true, fullAssistantText.ToString());
+            return new AgUiStreamResult(true, fullAssistantText.ToString(), null, activeExternalThreadId, completedFiles);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -464,6 +523,66 @@ public class AiChatClient(
             logger.LogWarning(ex, "AI chat AG-UI stream failed unexpectedly");
             await emitEventAsync(AgUiEvent.RunError("AI streaming failed.", "STREAM_ERROR"), cancellationToken);
             return new AgUiStreamResult(false, null, "AI streaming failed.");
+        }
+    }
+
+    public async Task<AiGeneratedFileDownload> DownloadGeneratedFileAsync(
+        string attachmentId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(attachmentId) || !ExactAttachmentIdRegex().IsMatch(attachmentId.Trim()))
+            return new AiGeneratedFileDownload(HttpStatusCode.NotFound, ErrorMessage: "Invalid AI attachment ID.");
+
+        var config = options.Value;
+        var apiKey = config.ApiKey?.Trim();
+        if (string.IsNullOrEmpty(apiKey) || apiKey.Any(char.IsWhiteSpace) ||
+            !Uri.TryCreate(config.BaseUrl, UriKind.Absolute, out var baseUri) ||
+            baseUri.Scheme != Uri.UriSchemeHttps || baseUri.UserInfo.Length != 0)
+        {
+            logger.LogWarning("AI chat configuration is missing or invalid during file download");
+            return new AiGeneratedFileDownload(HttpStatusCode.ServiceUnavailable, ErrorMessage: "AI service is unavailable.");
+        }
+
+        var normalizedId = attachmentId.Trim();
+        var endpointUri = new Uri(baseUri, $"/v1/files/{normalizedId}/content");
+
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, endpointUri);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+
+            var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                using (response)
+                {
+                    logger.LogWarning("AI file download {AttachmentId} returned HTTP {StatusCode}", normalizedId, (int)response.StatusCode);
+                    return new AiGeneratedFileDownload(
+                        response.StatusCode == HttpStatusCode.NotFound ? HttpStatusCode.NotFound : HttpStatusCode.BadGateway,
+                        ErrorMessage: "Unable to download file from AI service.");
+                }
+            }
+
+            var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            var contentType = response.Content.Headers.ContentType?.ToString() ?? "application/octet-stream";
+            var contentDisposition = response.Content.Headers.ContentDisposition?.ToString() ?? "attachment";
+
+            return new AiGeneratedFileDownload(
+                HttpStatusCode.OK,
+                Stream: stream,
+                ContentType: contentType,
+                ContentDisposition: contentDisposition,
+                ResponseOwner: response);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning("AI file download {AttachmentId} timed out", normalizedId);
+            return new AiGeneratedFileDownload(HttpStatusCode.GatewayTimeout, ErrorMessage: "AI file download timed out.");
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "AI file download {AttachmentId} failed at HTTP transport", normalizedId);
+            return new AiGeneratedFileDownload(HttpStatusCode.BadGateway, ErrorMessage: "AI file download failed.");
         }
     }
 
@@ -659,19 +778,48 @@ public class AiChatClient(
                 {
                     parts.Add(new ChatContentPart("image_url", ImageUrl: new ChatImageUrl(urlProp.GetString()!)));
                 }
+                else if (type == "file" && item.TryGetProperty("file", out var fileProp) &&
+                         fileProp.ValueKind == JsonValueKind.Object &&
+                         fileProp.TryGetProperty("file_data", out var fileDataProp))
+                {
+                    var fileData = fileDataProp.GetString();
+                    var fileName = fileProp.TryGetProperty("filename", out var fnProp) && !string.IsNullOrWhiteSpace(fnProp.GetString())
+                        ? fnProp.GetString()!.Trim()
+                        : "attachment";
+
+                    if (!string.IsNullOrWhiteSpace(fileData) && fileData.Length <= MaxInlineFileBase64Chars)
+                    {
+                        var mime = ExtractMimeFromDataUrl(fileData);
+                        if (mime is null || AllowedInputFileMimeTypes.Contains(mime))
+                            parts.Add(new ChatContentPart("file", File: new ChatFilePart(fileName, fileData)));
+                    }
+                }
                 else if (type == "binary" &&
                          item.TryGetProperty("mimeType", out var mimeProp) &&
                          item.TryGetProperty("data", out var dataProp))
                 {
-                    var mime = mimeProp.GetString();
+                    var mime = mimeProp.GetString()?.Split(';')[0].Trim();
                     var data = dataProp.GetString();
                     if (!string.IsNullOrWhiteSpace(mime) && !string.IsNullOrWhiteSpace(data) &&
-                        mime.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                        data.Length <= MaxInlineFileBase64Chars)
                     {
                         var dataUrl = data.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
                             ? data
                             : $"data:{mime};base64,{data}";
-                        parts.Add(new ChatContentPart("image_url", ImageUrl: new ChatImageUrl(dataUrl)));
+
+                        if (mime.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                        {
+                            parts.Add(new ChatContentPart("image_url", ImageUrl: new ChatImageUrl(dataUrl)));
+                        }
+                        else if (AllowedInputFileMimeTypes.Contains(mime))
+                        {
+                            var fileName = item.TryGetProperty("filename", out var fnProp) && !string.IsNullOrWhiteSpace(fnProp.GetString())
+                                ? fnProp.GetString()!.Trim()
+                                : item.TryGetProperty("name", out var nameProp) && !string.IsNullOrWhiteSpace(nameProp.GetString())
+                                    ? nameProp.GetString()!.Trim()
+                                    : DefaultFileNameForMime(mime);
+                            parts.Add(new ChatContentPart("file", File: new ChatFilePart(fileName, dataUrl)));
+                        }
                     }
                 }
             }
@@ -681,6 +829,86 @@ public class AiChatClient(
 
         return element.Value.GetRawText();
     }
+
+    private static string? TryExtractResponseThreadId(HttpResponseMessage response)
+    {
+        if (response.Headers.TryGetValues("x-thread-id", out var values))
+        {
+            var id = values.FirstOrDefault()?.Trim();
+            if (!string.IsNullOrWhiteSpace(id))
+                return id;
+        }
+        return null;
+    }
+
+    private static string? ExtractMimeFromDataUrl(string dataUrl)
+    {
+        if (!dataUrl.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            return null;
+        var semiIdx = dataUrl.IndexOf(';');
+        if (semiIdx <= 5)
+            return null;
+        return dataUrl[5..semiIdx].Trim();
+    }
+
+    private static string DefaultFileNameForMime(string mime) => mime.ToLowerInvariant() switch
+    {
+        "application/pdf" => "attachment.pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => "attachment.docx",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation" => "attachment.pptx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" => "attachment.xlsx",
+        "text/markdown" => "attachment.md",
+        "text/csv" => "attachment.csv",
+        "application/json" => "attachment.json",
+        _ => "attachment.txt"
+    };
+
+    private static IReadOnlyList<AiGeneratedFileRef> CollectGeneratedFiles(string assistantText, IEnumerable<string> extraFragments)
+    {
+        var map = new Dictionary<string, string?>(StringComparer.Ordinal);
+        ExtractGeneratedFilesInto(assistantText, map);
+        foreach (var fragment in extraFragments)
+            ExtractGeneratedFilesInto(fragment, map);
+
+        return map.Select(kv => new AiGeneratedFileRef(kv.Key, kv.Value)).ToList();
+    }
+
+    private static IReadOnlyList<AiGeneratedFileRef> ExtractGeneratedFiles(string text)
+    {
+        var map = new Dictionary<string, string?>(StringComparer.Ordinal);
+        ExtractGeneratedFilesInto(text, map);
+        return map.Select(kv => new AiGeneratedFileRef(kv.Key, kv.Value)).ToList();
+    }
+
+    private static void ExtractGeneratedFilesInto(string? text, Dictionary<string, string?> map)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        foreach (Match m in NamedAttachmentRegex().Matches(text))
+        {
+            var id = m.Groups["id"].Value;
+            var name = m.Groups["name"].Value.Trim();
+            if (!string.IsNullOrEmpty(id))
+                map[id] = string.IsNullOrWhiteSpace(name) ? map.GetValueOrDefault(id) : name;
+        }
+
+        foreach (Match m in AnyAttachmentIdRegex().Matches(text))
+        {
+            var id = m.Value;
+            if (!map.ContainsKey(id))
+                map[id] = null;
+        }
+    }
+
+    [GeneratedRegex(@"^att_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")]
+    private static partial Regex ExactAttachmentIdRegex();
+
+    [GeneratedRegex(@"att_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")]
+    private static partial Regex AnyAttachmentIdRegex();
+
+    [GeneratedRegex(@"\[file:\s*(?<name>[^\]·]+?)\s*·\s*attachment\s+(?<id>att_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]")]
+    private static partial Regex NamedAttachmentRegex();
 
     private static string ExtractAgUiTextContent(JsonElement? element)
     {

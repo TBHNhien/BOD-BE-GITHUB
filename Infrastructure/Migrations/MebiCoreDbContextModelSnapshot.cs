@@ -215,6 +215,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("ExternalThreadId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("external_thread_id");
+
                     b.Property<string>("Question")
                         .IsRequired()
                         .HasMaxLength(8000)
@@ -285,6 +290,47 @@ namespace Infrastructure.Migrations
                         .HasDatabaseName("ix_ai_chat_exchange_images_exchange_id_sort_order");
 
                     b.ToTable("ai_chat_exchange_images", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AiChatGeneratedFile", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AttachmentId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("attachment_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_chat_generated_files");
+
+                    b.HasIndex("AttachmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ai_chat_generated_files_attachment_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_ai_chat_generated_files_user_id");
+
+                    b.ToTable("ai_chat_generated_files", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.CompanyDocument", b =>
@@ -5511,6 +5557,16 @@ namespace Infrastructure.Migrations
                         .HasConstraintName("fk_ai_chat_exchange_images_ai_chat_exchanges_exchange_id");
 
                     b.Navigation("Exchange");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AiChatGeneratedFile", b =>
+                {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_chat_generated_files_asp_net_users_user_id");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.CompanyDocument", b =>
