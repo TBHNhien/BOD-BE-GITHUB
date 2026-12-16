@@ -23,9 +23,19 @@ public sealed record SharePointLibrarySnapshot(
     List<SharePointFolderNode> Folders,
     List<SharePointFileNode> Files);
 
+public sealed record SharePointWebhookSubscriptionInfo(
+    string SubscriptionId,
+    string Resource,
+    string NotificationUrl,
+    DateTimeOffset? ExpirationDateTimeUtc,
+    bool CreatedNew,
+    bool Renewed);
+
 public interface ISharePointDocumentClient
 {
     bool IsConfigured();
+    bool IsWebhookConfigured();
     Task<SharePointLibrarySnapshot> FetchLibrarySnapshotAsync(CancellationToken cancellationToken = default);
     Task<Stream> OpenFileStreamAsync(string driveId, string itemId, CancellationToken cancellationToken = default);
+    Task<SharePointWebhookSubscriptionInfo> EnsureWebhookSubscriptionAsync(CancellationToken cancellationToken = default);
 }

@@ -29,8 +29,12 @@ public class DocumentResponse
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
-    public static DocumentResponse FromEntity(CompanyDocument document, DocumentAccessLevel effectiveFolderLevel)
+    public static DocumentResponse FromEntity(
+        CompanyDocument document,
+        DocumentAccessLevel effectiveFolderLevel,
+        DocumentFolder? folder = null)
     {
+        var resolvedFolder = folder ?? document.Folder;
         var effectiveLevel = (int)effectiveFolderLevel > (int)document.AccessLevel
             ? effectiveFolderLevel
             : document.AccessLevel;
@@ -39,8 +43,8 @@ public class DocumentResponse
         {
             Id = document.Id,
             FolderId = document.FolderId,
-            FolderCode = document.Folder?.Code ?? string.Empty,
-            FolderName = document.Folder?.Name ?? string.Empty,
+            FolderCode = resolvedFolder?.Code ?? string.Empty,
+            FolderName = resolvedFolder?.Name ?? string.Empty,
             Title = document.Title,
             Summary = document.Summary,
             Source = document.Source,

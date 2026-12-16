@@ -2171,6 +2171,9 @@
   <data name="ProjectField_CustomerPartnerId" xml:space="preserve">
     <value>Khách hàng</value>
   </data>
+  <data name="ProjectField_CustomerRepresentativeName" xml:space="preserve">
+    <value>Tên người đại diện khách hàng</value>
+  </data>
   <data name="ProjectField_CustomerResponsibilitiesText" xml:space="preserve">
     <value>Trách nhiệm khách hàng</value>
   </data>

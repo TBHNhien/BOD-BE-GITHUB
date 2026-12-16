@@ -126,7 +126,6 @@ public class UpdateDocumentCommandHandler(
                 if (document.Source == DocumentSource.MANUAL)
                 {
                     document.FolderId = targetFolder.Id;
-                    document.Folder = targetFolder;
                 }
 
                 document.Title = request.Title;
@@ -137,12 +136,13 @@ public class UpdateDocumentCommandHandler(
                 document.SortOrder = request.SortOrder;
                 document.IsActive = request.IsActive;
 
-                documentRepository.Update(document);
+                // Entity is already tracked by GetForUpdateWithFileAsync; save changes directly without re-attaching navigation graphs.
                 await documentRepository.SaveChangesAsync(ct);
 
+                var responseFolder = document.Source == DocumentSource.MANUAL ? targetFolder : document.Folder;
                 var responseFolderLevel = effectiveLevels.GetValueOrDefault(document.FolderId, targetFolderEffectiveLevel);
                 return AppResponse<DocumentResponse>.Success(
-                    DocumentResponse.FromEntity(document, responseFolderLevel),
+                    DocumentResponse.FromEntity(document, responseFolderLevel, responseFolder),
                     MessageConstants.MessageResponse.Success);
             }, cancellationToken: cancellationToken);
 

@@ -229,6 +229,10 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
             };
         }).ToList();
         var customer = p.CustomerPartner;
+        var industryLinks = p.ProjectIndustries.Where(link => link.Industry is { DeletedAt: null }).Take(2).ToArray();
+        var industry = industryLinks is [var link]
+            ? new ProjectIndustryResponse(link.IndustryId, link.Industry.Code, link.Industry.Name)
+            : null;
         var projectProgress = p.ProgressHistories.Where(h => h.ReportDate <= date).OrderByDescending(h => h.ReportDate).ThenByDescending(h => h.RecordedAt).ThenByDescending(h => h.Id).FirstOrDefault();
         return new
         {
@@ -255,9 +259,9 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
                 p.PlannedEndDate,
                 p.ActualStartDate,
                 p.ActualEndDate,
-                p.ManagerUserId,
-                managerName = p.ManagerUser?.FullName,
                 p.CustomerPartnerId,
+                p.CustomerRepresentativeName,
+                industry,
                 p.LogoFileId,
                 customerLogoFileId = customer?.LogoFileId
             },

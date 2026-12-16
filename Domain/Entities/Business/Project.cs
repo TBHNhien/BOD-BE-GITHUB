@@ -12,6 +12,7 @@ public class Project : DeletionAuditedEntity
     public string? Description { get; set; }
     public ulong? ManagerUserId { get; set; }
     public ulong? CustomerPartnerId { get; set; }
+    public string? CustomerRepresentativeName { get; set; }
     public ulong? LogoFileId { get; set; }
     public string ArchitectureType { get; set; } = string.Empty;
     public string TechnologyStack { get; set; } = string.Empty;

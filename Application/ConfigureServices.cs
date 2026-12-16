@@ -76,5 +76,60 @@ public static class ConfigureServices
             .WithCronSchedule(hrCron, x => x.WithMisfireHandlingInstructionDoNothing())
             .WithDescription("Sync departments and employees from HR System")
         );
+
+        //================= SHAREPOINT DOCUMENT SYNC =============
+        var sharePointSection = configuration.GetSection(SharePointSyncConfig.SectionName);
+        var sharePointCron = sharePointSection.GetValue<string>(nameof(SharePointSyncConfig.CronExpression));
+        if (string.IsNullOrWhiteSpace(sharePointCron))
+            sharePointCron = "0 0 8 * * ?";
+
+        var sharePointTimeZone = ResolveTimeZone(
+            sharePointSection.GetValue<string>(nameof(SharePointSyncConfig.TimeZoneId)));
+
+        cfg.ScheduleJob<SyncSharePointDocumentsJob>(trigger => trigger
+            .WithIdentity(nameof(SyncSharePointDocumentsJob))
+            .WithCronSchedule(sharePointCron, x => x
+                .InTimeZone(sharePointTimeZone)
+                .WithMisfireHandlingInstructionDoNothing())
+            .WithDescription("Daily scheduled reconciliation sync for SharePoint documents")
+        );
+
+        var webhookRenewCron = sharePointSection.GetValue<string>(nameof(SharePointSyncConfig.WebhookRenewCronExpression));
+        if (string.IsNullOrWhiteSpace(webhookRenewCron))
+            webhookRenewCron = "0 0 */12 * * ?";
+
+        cfg.ScheduleJob<RenewSharePointWebhookJob>(trigger => trigger
+            .WithIdentity(nameof(RenewSharePointWebhookJob))
+            .WithCronSchedule(webhookRenewCron, x => x
+                .InTimeZone(sharePointTimeZone)
+                .WithMisfireHandlingInstructionDoNothing())
+            .WithDescription("Ensure and renew Microsoft Graph webhook subscription for SharePoint documents")
+        );
+    }
+
+    private static TimeZoneInfo ResolveTimeZone(string? timeZoneId)
+    {
+        var candidates = new[]
+        {
+            string.IsNullOrWhiteSpace(timeZoneId) ? "Asia/Ho_Chi_Minh" : timeZoneId.Trim(),
+            "Asia/Ho_Chi_Minh",
+            "SE Asia Standard Time"
+        };
+
+        foreach (var id in candidates)
+        {
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById(id);
+            }
+            catch (TimeZoneNotFoundException)
+            {
+            }
+            catch (InvalidTimeZoneException)
+            {
+            }
+        }
+
+        return TimeZoneInfo.CreateCustomTimeZone("UTC+7", TimeSpan.FromHours(7), "UTC+7", "UTC+7");
     }
 }

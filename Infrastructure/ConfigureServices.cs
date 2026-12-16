@@ -101,6 +101,10 @@ public static class ConfigureServices
         services.AddScoped<IHrSyncService, HrSyncService>();
         services.AddScoped<ISharePointDocumentClient, SharePointDocumentClient>();
         services.AddScoped<ISharePointDocumentSyncService, SharePointDocumentSyncService>();
+        services.AddSingleton<SharePointWebhookSyncCoordinator>();
+        services.AddSingleton<ISharePointWebhookSyncCoordinator>(sp =>
+            sp.GetRequiredService<SharePointWebhookSyncCoordinator>());
+        services.AddHostedService(sp => sp.GetRequiredService<SharePointWebhookSyncCoordinator>());
         // Use SmtpEmailService via SendGrid for all environments
         services.AddTransient<IEmailService, SmtpEmailService>();
 

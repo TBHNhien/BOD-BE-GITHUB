@@ -97,7 +97,6 @@ public class CreateDocumentCommandHandler(
                     AllowAiRead = request.AllowAiRead ?? true,
                     SortOrder = request.SortOrder,
                     IsActive = request.IsActive,
-                    Folder = folder,
                     FileAttachment = uploadedFile
                 };
 
@@ -105,7 +104,7 @@ public class CreateDocumentCommandHandler(
                 await documentRepository.SaveChangesAsync(ct);
 
                 return AppResponse<DocumentResponse>.Success(
-                    DocumentResponse.FromEntity(document, folderEffectiveLevel),
+                    DocumentResponse.FromEntity(document, folderEffectiveLevel, folder),
                     MessageConstants.MessageResponse.Success,
                     HttpStatusCode.Created);
             }, cancellationToken: cancellationToken);

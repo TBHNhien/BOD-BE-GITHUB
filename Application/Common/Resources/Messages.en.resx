@@ -2171,6 +2171,9 @@
   <data name="ProjectField_CustomerPartnerId" xml:space="preserve">
     <value>Customer</value>
   </data>
+  <data name="ProjectField_CustomerRepresentativeName" xml:space="preserve">
+    <value>Customer representative name</value>
+  </data>
   <data name="ProjectField_CustomerResponsibilitiesText" xml:space="preserve">
     <value>Customer responsibilities</value>
   </data>

@@ -1,3 +1,4 @@
+using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Documents.Commands.CreateDocument;
@@ -10,6 +11,7 @@ using Application.Handlers.Documents.Queries.GetDocumentDetails;
 using Application.Handlers.Documents.Queries.GetDocuments;
 using Application.Handlers.Documents.Queries.GetDocumentSyncLogs;
 using Application.Interfaces.Paginate;
+using Application.Interfaces.Services;
 using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -45,6 +47,14 @@ public class DocumentEndpoint : IEndpoint
             .Produces<AppResponse<DocumentSyncResultDto>>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status502BadGateway);
+
+        group.MapPost("/webhook/ensure", EnsureSharePointWebhookAsync)
+            .RequireAuthorization(Permissions.Document.Sync)
+            .WithName("Document.EnsureSharePointWebhook")
+            .WithSummary("Ensure or renew the Microsoft Graph webhook subscription for SharePoint documents")
+            .Produces<AppResponse<SharePointWebhookSubscriptionInfo>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status502BadGateway);
 
         group.MapGet("/sync-logs", GetSyncLogsAsync)
@@ -147,6 +157,35 @@ public class DocumentEndpoint : IEndpoint
     {
         var response = await mediator.Send(new SyncSharePointDocumentsCommand("MANUAL"), cancellationToken);
         return response.ToResult(context);
+    }
+
+    private static async Task<IResult> EnsureSharePointWebhookAsync(
+        ISharePointDocumentClient sharePointClient,
+        ILogger<DocumentEndpoint> logger,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        if (!sharePointClient.IsWebhookConfigured())
+        {
+            return AppResponse<SharePointWebhookSubscriptionInfo>.Fail(
+                MessageConstants.Document.SharePointNotConfigured,
+                statusCode: HttpStatusCode.BadRequest).ToResult(context);
+        }
+
+        try
+        {
+            var info = await sharePointClient.EnsureWebhookSubscriptionAsync(cancellationToken);
+            return AppResponse<SharePointWebhookSubscriptionInfo>.Success(
+                info,
+                MessageConstants.MessageResponse.Success).ToResult(context);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to ensure SharePoint webhook subscription.");
+            return AppResponse<SharePointWebhookSubscriptionInfo>.Fail(
+                ex.Message,
+                statusCode: HttpStatusCode.BadGateway).ToResult(context);
+        }
     }
 
     private static async Task<IResult> GetSyncLogsAsync(
