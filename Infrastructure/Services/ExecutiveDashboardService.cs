@@ -58,6 +58,7 @@ public class ExecutiveDashboardService(
         var subscriptions = await context.SaasSubscriptions
             .AsNoTracking()
             .Where(s => s.DeletedAt == null
+                        && (s.ProductId == null || (s.Product != null && s.Product.DeletedAt == null))
                         && (s.PartnerId == null || (s.Partner != null && s.Partner.DeletedAt == null && s.Partner.Status.ToUpper() != "DRAFT"))
                         && s.StartDate <= maxSubDate
                         && (s.EndDate == null || s.EndDate >= minSubMonthStart))
@@ -1188,6 +1189,7 @@ public class ExecutiveDashboardService(
         var saasQuery = context.SaasSubscriptions
             .AsNoTracking()
             .Where(s => s.DeletedAt == null
+                        && (s.ProductId == null || (s.Product != null && s.Product.DeletedAt == null))
                         && operationalSaasStatuses.Contains(s.Status)
                         && (s.PartnerId == null || (s.Partner != null && s.Partner.DeletedAt == null && s.Partner.Status.ToUpper() != "DRAFT")));
 
@@ -1273,6 +1275,7 @@ public class ExecutiveDashboardService(
         var trendSaas = await context.SaasSubscriptions
             .AsNoTracking()
             .Where(s => s.DeletedAt == null
+                        && (s.ProductId == null || (s.Product != null && s.Product.DeletedAt == null))
                         && operationalSaasStatuses.Contains(s.Status)
                         && (s.PartnerId == null || (s.Partner != null && s.Partner.DeletedAt == null && s.Partner.Status.ToUpper() != "DRAFT"))
                         && s.StartDate <= trendYearEnd

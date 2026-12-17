@@ -323,8 +323,8 @@ public class SaasPortfolioService(
         var ytdStatus = ComputeCustomerStatus(productSubscriptions, ytdStart, period.CutoffDate);
         var prevYtdStatus = ComputeCustomerStatus(productSubscriptions, prevYtdStart, prevPeriod.CutoffDate);
 
-        // 3. Package mix (from active subscriptions of this product)
-        var packageMix = BuildPackageMix(activeAllocations.Select(x => x.Subscription).ToList());
+        // 3. Package mix (revenue-weighted for the selected period; fallback to subscription count when revenue is 0)
+        var packageMix = BuildPackageMix(productSubscriptions, product.Id, period);
 
         // 4. Customer cards + Industry mix
         var partnerIds = productSubscriptions
@@ -448,7 +448,7 @@ public class SaasPortfolioService(
             Contracts = contracts,
             Documents =
             [
-                new SaasProductDocumentCountDto { Kind = "CONTRACT", Label = "Hợp đồng", Count = confirmedContracts.Count },
+                new SaasProductDocumentCountDto { Kind = "CONTRACT", Label = "Hợp đồng", Count = 0 },
                 new SaasProductDocumentCountDto { Kind = "ADDENDUM", Label = "Phụ lục hợp đồng", Count = 0 },
                 new SaasProductDocumentCountDto { Kind = "ACCEPTANCE", Label = "Biên bản nghiệm thu", Count = 0 },
                 new SaasProductDocumentCountDto { Kind = "INVOICE", Label = "Hóa đơn GTGT", Count = 0 }
@@ -466,7 +466,13 @@ public class SaasPortfolioService(
                 .ThenInclude(p => p!.Industry)
             .Include(s => s.Product)
             .Include(s => s.SaasCategory)
-            .Where(s => s.DeletedAt == null)
+                .ThenInclude(c => c!.Product)
+            .Where(s => s.DeletedAt == null
+                        && ((s.ProductId != null && s.Product != null && s.Product.DeletedAt == null)
+                            || (s.ProductId == null
+                                && s.SaasCategory != null
+                                && s.SaasCategory.Product != null
+                                && s.SaasCategory.Product.DeletedAt == null)))
             .ToListAsync(cancellationToken);
     }
 
@@ -478,7 +484,10 @@ public class SaasPortfolioService(
             .AsSplitQuery()
             .Include(c => c.PaymentSchedules.Where(s => s.DeletedAt == null))
                 .ThenInclude(s => s.Receipts.Where(r => r.DeletedAt == null && !r.IsVoided))
-            .Where(c => c.DeletedAt == null && c.Currency.ToUpper() == currency)
+            .Where(c => c.DeletedAt == null
+                        && c.Currency.ToUpper() == currency
+                        && c.Product != null && c.Product.DeletedAt == null
+                        && c.Subscription != null && c.Subscription.DeletedAt == null)
             .ToListAsync(cancellationToken);
     }
 
@@ -978,22 +987,66 @@ public class SaasPortfolioService(
             kv => string.Join(", ", kv.Value.OrderBy(n => n)));
     }
 
-    private static List<SaasMixItemDto> BuildPackageMix(List<SaasSubscription> activeSubscriptions)
+    private static List<SaasMixItemDto> BuildPackageMix(
+        List<SaasSubscription> productSubscriptions,
+        ulong productId,
+        ResolvedPeriod period)
     {
-        if (activeSubscriptions.Count == 0)
+        var items = productSubscriptions
+            .Select(s => (
+                Subscription: s,
+                Revenue: ComputeSubscriptionPeriodRevenue(s, productId, period),
+                IsActive: IsActiveAt(s, period.CutoffDate)))
+            .Where(x => (x.Revenue ?? 0m) > 0m || x.IsActive)
+            .ToList();
+
+        if (items.Count == 0)
             return [];
 
-        var total = activeSubscriptions.Count;
-        return activeSubscriptions
-            .GroupBy(s => s.SaasCategory?.Name ?? s.PlanTier?.ToString() ?? "Chưa phân loại")
+        var groups = items
+            .GroupBy(x => x.Subscription.SaasCategory?.Name ?? x.Subscription.PlanTier?.ToString() ?? "Chưa phân loại")
+            .Select(g => (
+                Label: g.Key,
+                Amount: g.Sum(x => x.Revenue ?? 0m),
+                Count: g.Count()))
+            .ToList();
+
+        var totalAmount = groups.Sum(g => g.Amount);
+        var totalCount = groups.Sum(g => g.Count);
+
+        return groups
             .Select(g => new SaasMixItemDto
             {
-                Label = g.Key,
-                Value = Math.Round((decimal)g.Count() / total * 100m, 1)
+                Label = g.Label,
+                Value = totalAmount > 0m
+                    ? Math.Round(g.Amount / totalAmount * 100m, 1)
+                    : Math.Round((decimal)g.Count / totalCount * 100m, 1),
+                Amount = g.Amount,
+                Count = g.Count
             })
-            .OrderByDescending(x => x.Value)
+            .OrderByDescending(x => x.Amount ?? 0m)
+            .ThenByDescending(x => x.Value)
             .ThenBy(x => x.Label)
             .ToList();
+    }
+
+    private static decimal? ComputeSubscriptionPeriodRevenue(
+        SaasSubscription subscription,
+        ulong productId,
+        ResolvedPeriod period)
+    {
+        if (period.PeriodType == DashboardPeriodType.Month)
+            return ComputeProductMonthRevenue([subscription], productId, period.Year, period.Month!.Value, period.CutoffDate);
+
+        decimal? total = null;
+        for (var m = 1; m <= 12; m++)
+        {
+            var rev = ComputeProductMonthRevenue([subscription], productId, period.Year, m, period.CutoffDate);
+            if (rev.HasValue)
+                total = (total ?? 0m) + rev.Value;
+        }
+
+        return total;
     }
 
     private static List<SaasMixItemDto> BuildIndustryMix(
@@ -1006,7 +1059,7 @@ public class SaasPortfolioService(
                 : "Chưa phân loại"))
             .Where(x => x.Key != null)
             .GroupBy(x => x.Key!)
-            .Select(g => g.First().IndustryName)
+            .Select(g => g.Select(x => x.IndustryName).FirstOrDefault(n => n != "Chưa phân loại") ?? "Chưa phân loại")
             .ToList();
 
         if (customerIndustries.Count == 0)
@@ -1030,9 +1083,12 @@ public class SaasPortfolioService(
             .Select(g => new SaasMixItemDto
             {
                 Label = g.Key,
-                Value = Math.Round((decimal)g.Count() / total * 100m, 1)
+                Value = Math.Round((decimal)g.Count() / total * 100m, 1),
+                Amount = null,
+                Count = g.Count()
             })
-            .OrderByDescending(x => x.Value)
+            .OrderByDescending(x => x.Count ?? 0)
+            .ThenByDescending(x => x.Value)
             .ThenBy(x => x.Label)
             .ToList();
     }

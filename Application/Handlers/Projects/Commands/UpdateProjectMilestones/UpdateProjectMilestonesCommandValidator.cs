@@ -1,5 +1,5 @@
 using Application.Common.Constants;
-using Application.Interfaces.Services;
+using Application.Handlers.Projects.DTOs;
 using Domain.Enums;
 using FluentValidation;
 
@@ -7,7 +7,7 @@ namespace Application.Handlers.Projects.Commands.UpdateProjectMilestones;
 
 public class UpdateProjectMilestonesCommandValidator : AbstractValidator<UpdateProjectMilestonesCommand>
 {
-    public UpdateProjectMilestonesCommandValidator(IDateTimeService clock)
+    public UpdateProjectMilestonesCommandValidator()
     {
         RuleFor(x => x.ProjectId).InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.ExpectedProjectRevision).GreaterThanOrEqualTo(0);
@@ -16,18 +16,14 @@ public class UpdateProjectMilestonesCommandValidator : AbstractValidator<UpdateP
             .WithMessage(_ => MessageConstants.ProjectDossier.MilestoneTypeInvalid);
 
         RuleFor(x => x.Milestones).Cascade(CascadeMode.Stop).NotNull()
-            .Must(items => items.Length == Enum.GetValues<ProjectMilestoneType>().Length &&
-                items.All(item => item != null && Enum.IsDefined((ProjectMilestoneType)item.Type)) &&
+            .Must(items => items.All(item => item != null && Enum.IsDefined((ProjectMilestoneType)item.Type)) &&
                 items.Select(item => item.Type).Distinct().Count() == items.Length)
             .WithMessage(_ => MessageConstants.ProjectDossier.MilestonesRequired)
             .DependentRules(() =>
             {
-                RuleForEach(x => x.Milestones).ChildRules(item => item.RuleFor(x => x.ActualDate)
-                    .Must(date => date == null || date <= DateOnly.FromDateTime(clock.SeaNow))
-                    .WithMessage(_ => MessageConstants.ProjectDossier.MilestoneActualDateInFuture));
-                RuleFor(x => x.CurrentMilestone)
-                    .Must((request, type) => !request.Milestones.Any(item => item.Type == type && item.ActualDate.HasValue))
-                    .WithMessage(_ => MessageConstants.ProjectDossier.CurrentMilestoneCompleted);
+                RuleForEach(x => x.Milestones).ChildRules(item => item.RuleFor(x => x.Status)
+                        .InclusiveBetween(ProjectMilestoneResponse.NotStarted, ProjectMilestoneResponse.Completed)
+                        .WithMessage(_ => MessageConstants.ProjectDossier.MilestoneStatusInvalid));
             });
     }
 }

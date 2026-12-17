@@ -3347,6 +3347,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("project_id");
 
+                    b.Property<int?>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
                     b.Property<int>("Type")
                         .HasColumnType("integer")
                         .HasColumnName("type");
@@ -3360,6 +3364,8 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("project_milestones", null, t =>
                         {
+                            t.HasCheckConstraint("ck_project_milestones_status", "status BETWEEN 1 AND 3");
+
                             t.HasCheckConstraint("ck_project_milestones_type", "type BETWEEN 1 AND 5");
                         });
                 });

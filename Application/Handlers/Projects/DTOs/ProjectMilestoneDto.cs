@@ -8,13 +8,14 @@ namespace Application.Handlers.Projects.DTOs;
 public record ProjectMilestoneDto(
     [property: JsonRequired, JsonNumberHandling(JsonNumberHandling.Strict)] int Type,
     [property: JsonRequired] DateOnly? PlannedDate,
-    [property: JsonRequired] DateOnly? ActualDate);
+    [property: JsonRequired] DateOnly? ActualDate,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int? Status = null);
 
 public record ProjectMilestoneResponse(int Type, DateOnly? PlannedDate, DateOnly? ActualDate, int Status)
 {
-    private const int NotStarted = 1;
-    private const int InProgress = 2;
-    private const int Completed = 3;
+    internal const int NotStarted = 1;
+    internal const int InProgress = 2;
+    internal const int Completed = 3;
 
     public static ProjectMilestoneResponse[] From(Project project)
     {
@@ -22,19 +23,16 @@ public record ProjectMilestoneResponse(int Type, DateOnly? PlannedDate, DateOnly
         return Enum.GetValues<ProjectMilestoneType>().Select(type =>
         {
             var milestone = byType.GetValueOrDefault(type);
-            return From((int)type, milestone?.PlannedDate, milestone?.ActualDate, (int?)project.CurrentMilestone);
+            var status = milestone?.Status ?? LegacyStatus(type, milestone?.ActualDate, project.CurrentMilestone);
+            return new ProjectMilestoneResponse((int)type, milestone?.PlannedDate, milestone?.ActualDate, status);
         }).ToArray();
     }
 
-    public static ProjectMilestoneResponse From(int type, DateOnly? plannedDate, DateOnly? actualDate, int? currentMilestone)
+    private static int LegacyStatus(ProjectMilestoneType type, DateOnly? actualDate, ProjectMilestoneType? currentMilestone)
     {
-        var status = NotStarted;
         if (actualDate.HasValue)
-            status = Completed;
-        else if (type == currentMilestone)
-            status = InProgress;
-
-        return new ProjectMilestoneResponse(type, plannedDate, actualDate, status);
+            return Completed;
+        return type == currentMilestone ? InProgress : NotStarted;
     }
 }
 

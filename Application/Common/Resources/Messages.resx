@@ -2539,7 +2539,6 @@
     <value>Không thể xóa hồ sơ kế toán khi còn hồ sơ con.</value>
   </data>
   <data name="ProjectDossier_MilestoneTypeInvalid" xml:space="preserve"><value>Mã mốc hiện tại phải từ 1 đến 5 hoặc để trống.</value></data>
-  <data name="ProjectDossier_MilestonesRequired" xml:space="preserve"><value>Phải gửi đủ năm mốc với các mã khác nhau từ 1 đến 5.</value></data>
-  <data name="ProjectDossier_MilestoneActualDateInFuture" xml:space="preserve"><value>Ngày thực tế của mốc không được sau ngày hiện tại.</value></data>
-  <data name="ProjectDossier_CurrentMilestoneCompleted" xml:space="preserve"><value>Mốc đang thực hiện chưa được có ngày hoàn thành thực tế.</value></data>
+  <data name="ProjectDossier_MilestonesRequired" xml:space="preserve"><value>Mỗi mốc gửi lên phải có mã từ 1 đến 5 và không được trùng mã.</value></data>
+  <data name="ProjectDossier_MilestoneStatusInvalid" xml:space="preserve"><value>Trạng thái mốc phải từ 1 đến 3 hoặc để trống.</value></data>
 </root>

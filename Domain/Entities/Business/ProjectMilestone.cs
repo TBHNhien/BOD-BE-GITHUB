@@ -9,4 +9,5 @@ public class ProjectMilestone : ModificationAuditedEntity
     public ProjectMilestoneType Type { get; set; }
     public DateOnly? PlannedDate { get; set; }
     public DateOnly? ActualDate { get; set; }
+    public int? Status { get; set; }
 }

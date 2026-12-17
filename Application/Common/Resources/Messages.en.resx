@@ -2539,7 +2539,6 @@
     <value>Cannot delete an accounting document while it has child documents.</value>
   </data>
   <data name="ProjectDossier_MilestoneTypeInvalid" xml:space="preserve"><value>The current milestone code must be between 1 and 5 or null.</value></data>
-  <data name="ProjectDossier_MilestonesRequired" xml:space="preserve"><value>Send all five milestones with distinct codes from 1 to 5.</value></data>
-  <data name="ProjectDossier_MilestoneActualDateInFuture" xml:space="preserve"><value>A milestone's actual date cannot be in the future.</value></data>
-  <data name="ProjectDossier_CurrentMilestoneCompleted" xml:space="preserve"><value>The current milestone cannot already have an actual completion date.</value></data>
+  <data name="ProjectDossier_MilestonesRequired" xml:space="preserve"><value>Use distinct codes from 1 to 5 for the submitted milestones.</value></data>
+  <data name="ProjectDossier_MilestoneStatusInvalid" xml:space="preserve"><value>Milestone status must be between 1 and 3 or null.</value></data>
 </root>

@@ -10,6 +10,16 @@ public class UpdateProjectMilestonesCommand : IRequest<AppResponse<ProjectMilest
 {
     [JsonIgnore] public ulong ProjectId { get; set; }
     [JsonRequired, JsonNumberHandling(JsonNumberHandling.Strict)] public long ExpectedProjectRevision { get; init; }
-    [JsonRequired, JsonNumberHandling(JsonNumberHandling.Strict)] public int? CurrentMilestone { get; init; }
+    [JsonNumberHandling(JsonNumberHandling.Strict)]
+    public int? CurrentMilestone
+    {
+        get;
+        init
+        {
+            field = value;
+            CurrentMilestoneSpecified = true;
+        }
+    }
+    [JsonIgnore] internal bool CurrentMilestoneSpecified { get; private set; }
     [JsonRequired] public ProjectMilestoneDto[] Milestones { get; init; } = [];
 }

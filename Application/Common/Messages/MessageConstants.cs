@@ -497,8 +497,7 @@ public static class MessageConstants
         public static string ReportDateRequired => L.Get("ProjectDossier_ReportDateRequired");
         public static string MilestoneTypeInvalid => L.Get("ProjectDossier_MilestoneTypeInvalid");
         public static string MilestonesRequired => L.Get("ProjectDossier_MilestonesRequired");
-        public static string MilestoneActualDateInFuture => L.Get("ProjectDossier_MilestoneActualDateInFuture");
-        public static string CurrentMilestoneCompleted => L.Get("ProjectDossier_CurrentMilestoneCompleted");
+        public static string MilestoneStatusInvalid => L.Get("ProjectDossier_MilestoneStatusInvalid");
         public static string FinancialGroupRequired => L.Get("ProjectDossier_FinancialGroupRequired");
         public static string DocumentFileRequired => L.Get("ProjectDossier_DocumentFileRequired");
         public static string DocumentFileImmutable => L.Get("ProjectDossier_DocumentFileImmutable");

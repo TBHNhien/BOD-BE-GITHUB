@@ -145,6 +145,8 @@ public class SaasMixItemDto
 {
     public string Label { get; set; } = string.Empty;
     public decimal Value { get; set; }
+    public decimal? Amount { get; set; }
+    public int? Count { get; set; }
 }
 
 public class SaasRoadmapItemDto
