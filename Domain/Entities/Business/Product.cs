@@ -13,6 +13,11 @@ public class Product : DeletionAuditedEntity
     public string? PricingModel { get; set; }
     public ulong? OwnerUserId { get; set; }
     [Url] public string? DemoUrl { get; set; }
+    /// <summary>Initial development/investment cost of the product (VND, manually entered).</summary>
+    public decimal? InitialCost { get; set; }
+    /// <summary>Attribution date for the initial cost.</summary>
+    public DateOnly? InitialCostDate { get; set; }
+    public string? InitialCostNote { get; set; }
 
     public ApplicationUser? OwnerUser { get; set; }
     public IList<ProjectProduct> ProjectProducts { get; set; } = [];
@@ -20,4 +25,5 @@ public class Product : DeletionAuditedEntity
     public IList<ProductPartner> ProductPartners { get; set; } = [];
     public IList<SaasCategory> SaasCategories { get; set; } = [];
     public IList<SaasSubscription> SaasSubscriptions { get; set; } = [];
+    public IList<SaasContract> SaasContracts { get; set; } = [];
 }

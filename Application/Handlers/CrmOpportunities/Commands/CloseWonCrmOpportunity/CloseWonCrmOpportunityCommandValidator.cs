@@ -33,6 +33,11 @@ public class CloseWonCrmOpportunityCommandValidator : AbstractValidator<CloseWon
             .WithMessage(_ => MessageConstants.Crm.SaasEndDateBeforeStartDate);
         RuleFor(x => x.CustomerName).MaximumLength(200);
         RuleFor(x => x.TaxCode).MaximumLength(50);
+        RuleFor(x => x.Cost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true).When(x => x.Cost.HasValue);
+        RuleFor(x => x.CostNote).MaximumLength(1000)
+            .Must(n => !n!.Contains('\0'))
+            .WithMessage(_ => MessageConstants.Validation.NoNullCharacters("CostNote"))
+            .When(x => x.CostNote != null);
         RuleFor(x => x.Notes).MaximumLength(2000);
     }
 }

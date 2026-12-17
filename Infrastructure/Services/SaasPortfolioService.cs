@@ -33,8 +33,13 @@ public class SaasPortfolioService(
             .ThenBy(p => p.Id)
             .ToListAsync(cancellationToken);
 
+        var currency = string.IsNullOrWhiteSpace(query.Currency) ? "VND" : query.Currency.Trim().ToUpperInvariant();
         var subscriptions = currencyMatches
             ? await LoadSubscriptionsAsync(cancellationToken)
+            : [];
+        var contracts = await LoadContractsAsync(currency, cancellationToken);
+        var wonOpportunities = currencyMatches
+            ? await LoadWonSaasOpportunitiesAsync(cancellationToken)
             : [];
 
         // 1. Portfolio-level monthly trend (12 points T1..T12 of selected year)
@@ -46,6 +51,8 @@ public class SaasPortfolioService(
         {
             var curRev = ComputePortfolioMonthRevenue(subscriptions, period.Year, m, period.CutoffDate);
             var prevRev = ComputePortfolioMonthRevenue(subscriptions, prevPeriod.Year, m, prevPeriod.CutoffDate);
+            var (monthCost, monthCollected, monthProfit) = ComputeMonthCostAndCash(
+                products, wonOpportunities, contracts, period.Year, m, period.CutoffDate);
 
             monthlyTrend.Add(new SaasMonthlyTrendPointDto
             {
@@ -53,6 +60,9 @@ public class SaasPortfolioService(
                 Year = period.Year,
                 Month = m,
                 Revenue = curRev,
+                Cost = monthCost,
+                CollectedAmount = monthCollected,
+                Profit = monthProfit,
                 GrowthPercent = curRev.HasValue ? PercentChange(curRev, prevRev) : null
             });
 
@@ -133,6 +143,11 @@ public class SaasPortfolioService(
                 .Select(pi => pi.Industry.Name)
                 .FirstOrDefault();
 
+            var prodFinancials = ComputeFinancials(
+                [product], wonOpportunities, contracts, from: null, period.CutoffDate, currency);
+            var prodPeriodFinancials = ComputeFinancials(
+                [product], wonOpportunities, contracts, period.From, period.CutoffDate, currency);
+
             productCards.Add(new SaasPortfolioProductDto
             {
                 Id = product.Id,
@@ -150,7 +165,9 @@ public class SaasPortfolioService(
                 MrrGrowthPercent = PercentChange(prodMrr, prodPrevMrr),
                 Arr = prodArr,
                 ArrGrowthPercent = PercentChange(prodArr, prodPrevArr),
-                MonthlyRevenue = monthlyRevenues
+                MonthlyRevenue = monthlyRevenues,
+                Financials = prodFinancials,
+                PeriodFinancials = prodPeriodFinancials
             });
         }
 
@@ -173,6 +190,11 @@ public class SaasPortfolioService(
             .ThenBy(x => x.Name)
             .ToList();
 
+        var portfolioFinancials = ComputeFinancials(
+            products, wonOpportunities, contracts, from: null, period.CutoffDate, currency);
+        var portfolioPeriodFinancials = ComputeFinancials(
+            products, wonOpportunities, contracts, period.From, period.CutoffDate, currency);
+
         return new SaasPortfolioResponse
         {
             Year = period.Year,
@@ -191,7 +213,9 @@ public class SaasPortfolioService(
                 Mrr = totalMrr,
                 MrrGrowthPercent = PercentChange(totalMrr, prevTotalMrr),
                 Arr = totalArr,
-                ArrGrowthPercent = PercentChange(totalArr, prevTotalArr)
+                ArrGrowthPercent = PercentChange(totalArr, prevTotalArr),
+                Financials = portfolioFinancials,
+                PeriodFinancials = portfolioPeriodFinancials
             },
             MonthlyTrend = monthlyTrend,
             CustomerStatus = customerStatus,
@@ -221,8 +245,17 @@ public class SaasPortfolioService(
         var currencyMatches = string.IsNullOrWhiteSpace(query.Currency) ||
                               string.Equals(query.Currency.Trim(), "VND", StringComparison.OrdinalIgnoreCase);
 
+        var currency = string.IsNullOrWhiteSpace(query.Currency) ? "VND" : query.Currency.Trim().ToUpperInvariant();
         var allSubscriptions = currencyMatches
             ? await LoadSubscriptionsAsync(cancellationToken)
+            : [];
+        var productContracts = (await LoadContractsAsync(currency, cancellationToken))
+            .Where(c => c.ProductId == product.Id)
+            .ToList();
+        var productWonOpps = currencyMatches
+            ? (await LoadWonSaasOpportunitiesAsync(cancellationToken))
+                .Where(o => o.ProductId == product.Id)
+                .ToList()
             : [];
 
         var productSubscriptions = allSubscriptions
@@ -231,7 +264,7 @@ public class SaasPortfolioService(
 
         var hasAnySubscription = productSubscriptions.Count > 0;
 
-        // 1. Monthly finance (12 points T1..T12; cost/profit/cashIn/cashOut = null until real cost/cash tables exist)
+        // 1. Monthly finance (12 points T1..T12; cost from initialCost/wonOppCost, cashIn from receipts, profit = cashIn - cost)
         var monthlyFinance = new List<SaasMonthlyFinancePointDto>(12);
         decimal? yearRevenue = null;
         decimal? prevYearRevenue = null;
@@ -244,6 +277,8 @@ public class SaasPortfolioService(
             var prevRev = hasAnySubscription
                 ? ComputeProductMonthRevenue(productSubscriptions, product.Id, prevPeriod.Year, m, prevPeriod.CutoffDate)
                 : null;
+            var (monthCost, monthCashIn, monthProfit) = ComputeMonthCostAndCash(
+                [product], productWonOpps, productContracts, period.Year, m, period.CutoffDate);
 
             monthlyFinance.Add(new SaasMonthlyFinancePointDto
             {
@@ -251,9 +286,9 @@ public class SaasPortfolioService(
                 Year = period.Year,
                 Month = m,
                 Revenue = curRev,
-                Cost = null,
-                Profit = null,
-                CashIn = null,
+                Cost = monthCost,
+                Profit = monthProfit,
+                CashIn = monthCashIn,
                 CashOut = null
             });
 
@@ -318,13 +353,20 @@ public class SaasPortfolioService(
             activeAllocations.Select(x => x.Subscription).ToList(),
             product);
 
-        // 5. Contracts summary (derived from subscriptions touching this product)
-        var subsUpToCutoff = productSubscriptions.Where(s => s.StartDate <= period.CutoffDate).ToList();
+        // 5. Financials (cumulative + period) & real contracts summary
+        var productFinancials = ComputeFinancials(
+            [product], productWonOpps, productContracts, from: null, period.CutoffDate, currency);
+        var productPeriodFinancials = ComputeFinancials(
+            [product], productWonOpps, productContracts, period.From, period.CutoffDate, currency);
+
+        var confirmedContracts = productContracts
+            .Where(c => c.Status == SaasContractStatus.CONFIRMED && c.SignedAt <= period.CutoffDate)
+            .ToList();
         var contracts = new SaasProductContractsDto
         {
-            Total = subsUpToCutoff.Count,
-            Active = activeAllocations.Count,
-            ActiveValue = arr ?? 0m,
+            Total = productContracts.Count(c => c.SignedAt <= period.CutoffDate),
+            Active = confirmedContracts.Count,
+            ActiveValue = productFinancials.ContractValue,
             RevenueYtd = yearRevenue ?? 0m
         };
 
@@ -351,6 +393,9 @@ public class SaasPortfolioService(
                 Group = group,
                 Status = product.Status,
                 PricingModel = product.PricingModel,
+                InitialCost = product.InitialCost,
+                InitialCostDate = product.InitialCostDate,
+                InitialCostNote = product.InitialCostNote,
                 Version = null,
                 VersionDate = null,
                 RoadmapLabel = null
@@ -390,16 +435,20 @@ public class SaasPortfolioService(
                 Revenue = periodRevenue,
                 DirectCost = null,
                 Opex = null,
-                Profit = null,
-                MarginPercent = null,
+                Profit = productFinancials.Profit,
+                MarginPercent = productFinancials.CollectedAmount > 0m && productFinancials.Profit.HasValue
+                    ? Math.Round(productFinancials.Profit.Value / productFinancials.CollectedAmount * 100m, 1)
+                    : null,
                 DirectCostPercent = null,
                 OpexPercent = null
             },
+            Financials = productFinancials,
+            PeriodFinancials = productPeriodFinancials,
             MonthlyFinance = monthlyFinance,
             Contracts = contracts,
             Documents =
             [
-                new SaasProductDocumentCountDto { Kind = "CONTRACT", Label = "Hợp đồng", Count = 0 },
+                new SaasProductDocumentCountDto { Kind = "CONTRACT", Label = "Hợp đồng", Count = confirmedContracts.Count },
                 new SaasProductDocumentCountDto { Kind = "ADDENDUM", Label = "Phụ lục hợp đồng", Count = 0 },
                 new SaasProductDocumentCountDto { Kind = "ACCEPTANCE", Label = "Biên bản nghiệm thu", Count = 0 },
                 new SaasProductDocumentCountDto { Kind = "INVOICE", Label = "Hóa đơn GTGT", Count = 0 }
@@ -419,6 +468,201 @@ public class SaasPortfolioService(
             .Include(s => s.SaasCategory)
             .Where(s => s.DeletedAt == null)
             .ToListAsync(cancellationToken);
+    }
+
+    private async Task<List<SaasContract>> LoadContractsAsync(string currency, CancellationToken cancellationToken)
+    {
+        using var scope = context.DisableSoftDelete();
+        return await context.SaasContracts
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(c => c.PaymentSchedules.Where(s => s.DeletedAt == null))
+                .ThenInclude(s => s.Receipts.Where(r => r.DeletedAt == null && !r.IsVoided))
+            .Where(c => c.DeletedAt == null && c.Currency.ToUpper() == currency)
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task<List<WonSaasOpportunityProjection>> LoadWonSaasOpportunitiesAsync(CancellationToken cancellationToken)
+    {
+        using var scope = context.DisableSoftDelete();
+        return await context.CrmOpportunities
+            .AsNoTracking()
+            .Where(o => o.DeletedAt == null
+                        && o.Stage == CrmPipelineStage.CLOSED_WON
+                        && (o.SaasContract != null || o.SaasSubscriptionId != null || o.NeedDescription == nameof(CrmLeadNeedType.SAAS)))
+            .Select(o => new WonSaasOpportunityProjection(
+                o.Id,
+                o.SaasContract != null && o.SaasContract.DeletedAt == null
+                    ? o.SaasContract.ProductId
+                    : (o.SaasSubscription != null && o.SaasSubscription.DeletedAt == null ? o.SaasSubscription.ProductId : null),
+                o.ClosedAt,
+                o.Cost))
+            .ToListAsync(cancellationToken);
+    }
+
+    private static SaasFinancialsDto ComputeFinancials(
+        List<Product> products,
+        List<WonSaasOpportunityProjection> wonOpportunities,
+        List<SaasContract> contracts,
+        DateOnly? from,
+        DateOnly cutoffDate,
+        string currency)
+    {
+        var productIds = products.Select(p => p.Id).ToHashSet();
+        var missingCostCount = 0;
+
+        decimal knownInitialCost = 0m;
+        var hasKnownInitialCost = false;
+        foreach (var p in products)
+        {
+            if (!p.InitialCost.HasValue)
+            {
+                missingCostCount++;
+                continue;
+            }
+
+            if (p.InitialCostDate.HasValue &&
+                p.InitialCostDate.Value <= cutoffDate &&
+                (!from.HasValue || p.InitialCostDate.Value >= from.Value))
+            {
+                knownInitialCost += p.InitialCost.Value;
+                hasKnownInitialCost = true;
+            }
+        }
+
+        var scopedOpps = wonOpportunities
+            .Where(o => o.ProductId.HasValue
+                        && productIds.Contains(o.ProductId.Value)
+                        && o.ClosedAt.HasValue
+                        && o.ClosedAt.Value <= cutoffDate
+                        && (!from.HasValue || o.ClosedAt.Value >= from.Value))
+            .ToList();
+
+        decimal knownWonOppCost = 0m;
+        var hasKnownWonOppCost = false;
+        foreach (var opp in scopedOpps)
+        {
+            if (!opp.Cost.HasValue)
+            {
+                missingCostCount++;
+                continue;
+            }
+
+            knownWonOppCost += opp.Cost.Value;
+            hasKnownWonOppCost = true;
+        }
+
+        decimal? initialCost = products.Count == 0
+            ? 0m
+            : hasKnownInitialCost
+                ? knownInitialCost
+                : products.All(p => p.InitialCost.HasValue) ? 0m : null;
+
+        decimal? wonOpportunityCost = scopedOpps.Count == 0
+            ? 0m
+            : hasKnownWonOppCost
+                ? knownWonOppCost
+                : null;
+
+        var knownCostSubtotal = (initialCost ?? 0m) + (wonOpportunityCost ?? 0m);
+        var isCostComplete = missingCostCount == 0;
+        decimal? totalCost = isCostComplete ? knownCostSubtotal : null;
+
+        var confirmedProductContracts = contracts
+            .Where(c => c.Status == SaasContractStatus.CONFIRMED && productIds.Contains(c.ProductId))
+            .ToList();
+
+        var scopedContracts = confirmedProductContracts
+            .Where(c => c.SignedAt <= cutoffDate && (!from.HasValue || c.SignedAt >= from.Value))
+            .ToList();
+
+        var contractValue = scopedContracts.Sum(c => c.ContractValue);
+        var scheduledAmount = scopedContracts
+            .SelectMany(c => c.PaymentSchedules)
+            .Where(s => s.DeletedAt == null)
+            .Sum(s => s.Amount);
+        var unscheduledAmount = Math.Max(0m, contractValue - scheduledAmount);
+
+        var receiptContractPool = from.HasValue ? confirmedProductContracts : scopedContracts;
+        var collectedAmount = receiptContractPool
+            .SelectMany(c => c.PaymentSchedules)
+            .Where(s => s.DeletedAt == null)
+            .SelectMany(s => s.Receipts)
+            .Where(r => r.DeletedAt == null
+                        && !r.IsVoided
+                        && r.ReceivedDate <= cutoffDate
+                        && (!from.HasValue || r.ReceivedDate >= from.Value))
+            .Sum(r => r.Amount);
+
+        var outstandingAmount = Math.Max(0m, contractValue - collectedAmount);
+        decimal? profit = totalCost.HasValue ? collectedAmount - totalCost.Value : null;
+
+        return new SaasFinancialsDto
+        {
+            From = from,
+            CutoffDate = cutoffDate,
+            Currency = currency,
+            InitialCost = initialCost,
+            WonOpportunityCost = wonOpportunityCost,
+            TotalCost = totalCost,
+            KnownCostSubtotal = knownCostSubtotal,
+            IsCostComplete = isCostComplete,
+            MissingCostCount = missingCostCount,
+            ContractValue = contractValue,
+            CollectedAmount = collectedAmount,
+            OutstandingAmount = outstandingAmount,
+            ScheduledAmount = scheduledAmount,
+            UnscheduledAmount = unscheduledAmount,
+            Profit = profit
+        };
+    }
+
+    private static (decimal? Cost, decimal? Collected, decimal? Profit) ComputeMonthCostAndCash(
+        List<Product> products,
+        List<WonSaasOpportunityProjection> wonOpportunities,
+        List<SaasContract> contracts,
+        int year,
+        int month,
+        DateOnly cutoff)
+    {
+        var monthStart = new DateOnly(year, month, 1);
+        if (monthStart > cutoff)
+            return (null, null, null);
+
+        var monthEnd = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
+        var effectiveEnd = monthEnd > cutoff ? cutoff : monthEnd;
+        var productIds = products.Select(p => p.Id).ToHashSet();
+
+        var initialCost = products
+            .Where(p => p.InitialCost.HasValue
+                        && p.InitialCostDate.HasValue
+                        && p.InitialCostDate.Value >= monthStart
+                        && p.InitialCostDate.Value <= effectiveEnd)
+            .Sum(p => p.InitialCost!.Value);
+
+        var oppCost = wonOpportunities
+            .Where(o => o.ProductId.HasValue
+                        && productIds.Contains(o.ProductId.Value)
+                        && o.Cost.HasValue
+                        && o.ClosedAt.HasValue
+                        && o.ClosedAt.Value >= monthStart
+                        && o.ClosedAt.Value <= effectiveEnd)
+            .Sum(o => o.Cost!.Value);
+
+        var totalCost = initialCost + oppCost;
+
+        var collected = contracts
+            .Where(c => c.Status == SaasContractStatus.CONFIRMED && productIds.Contains(c.ProductId))
+            .SelectMany(c => c.PaymentSchedules)
+            .Where(s => s.DeletedAt == null)
+            .SelectMany(s => s.Receipts)
+            .Where(r => r.DeletedAt == null
+                        && !r.IsVoided
+                        && r.ReceivedDate >= monthStart
+                        && r.ReceivedDate <= effectiveEnd)
+            .Sum(r => r.Amount);
+
+        return (totalCost, collected, collected - totalCost);
     }
 
     private ResolvedPeriod ResolvePeriod(
@@ -757,9 +1001,12 @@ public class SaasPortfolioService(
         Product product)
     {
         var customerIndustries = activeSubscriptions
-            .Where(s => s.Partner?.Industry != null && s.Partner.Industry.DeletedAt == null)
-            .GroupBy(s => s.Partner!.Id)
-            .Select(g => g.First().Partner!.Industry!.Name)
+            .Select(s => (Key: GetCustomerKey(s), IndustryName: s.Partner?.Industry != null && s.Partner.Industry.DeletedAt == null
+                ? s.Partner.Industry.Name
+                : "Chưa phân loại"))
+            .Where(x => x.Key != null)
+            .GroupBy(x => x.Key!)
+            .Select(g => g.First().IndustryName)
             .ToList();
 
         if (customerIndustries.Count == 0)
@@ -820,4 +1067,10 @@ public class SaasPortfolioService(
         DateOnly From,
         DateOnly To,
         DateOnly CutoffDate);
+
+    private sealed record WonSaasOpportunityProjection(
+        ulong Id,
+        ulong? ProductId,
+        DateOnly? ClosedAt,
+        decimal? Cost);
 }

@@ -14,6 +14,7 @@ public class ProjectEntityConfiguration : IEntityTypeConfiguration<Project>
             table.HasCheckConstraint("ck_projects_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_projects_statuses", "status ~ '[^[:space:]]' AND schedule_status ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_projects_progress_percent", "progress_percent BETWEEN 0 AND 100");
+            table.HasCheckConstraint("ck_projects_current_milestone", "current_milestone BETWEEN 1 AND 5");
             table.HasCheckConstraint("ck_projects_resources", "resource_dev >= 0 AND resource_ba >= 0 AND resource_qa >= 0 AND resource_implementation >= 0 AND resource_support_ops >= 0 AND resource_pmo >= 0");
             table.HasCheckConstraint(
                 "ck_projects_resource_costs",
@@ -43,6 +44,7 @@ public class ProjectEntityConfiguration : IEntityTypeConfiguration<Project>
         builder.Property(e => e.ScheduleStatus).HasMaxLength(50).IsRequired();
         builder.Property(e => e.EstimatedManMonths).HasPrecision(12, 2);
         builder.Property(e => e.ProgressPercent).HasPrecision(5, 2);
+        builder.Property(e => e.CurrentMilestone).HasConversion<int>().Metadata.SetMaxLength(null);
         builder.Property(e => e.ResourceDevCost).HasPrecision(19, 2);
         builder.Property(e => e.ResourceBaCost).HasPrecision(19, 2);
         builder.Property(e => e.ResourceQaCost).HasPrecision(19, 2);

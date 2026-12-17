@@ -16,4 +16,7 @@ public class CreateProductCommand : IRequest<AppResponse<ProductResponse>>
     public ulong[]? PartnerIds { get; set; }
     public ProductPartnerLinkRequest[]? Partners { get; set; }
     public string? DemoUrl { get; set => field = value?.Trim(); }
+    public decimal? InitialCost { get; set; }
+    public DateOnly? InitialCostDate { get; set; }
+    public string? InitialCostNote { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
 }

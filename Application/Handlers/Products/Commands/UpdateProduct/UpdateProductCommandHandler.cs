@@ -52,6 +52,20 @@ public class UpdateProductCommandHandler(
             product.OwnerUserId = request.OwnerUserId;
             product.DemoUrl = request.DemoUrl;
 
+            var effectiveInitialCost = request.InitialCostSpecified ? request.InitialCost : product.InitialCost;
+            var effectiveInitialCostDate = request.InitialCostDateSpecified ? request.InitialCostDate : product.InitialCostDate;
+            if (effectiveInitialCost.HasValue && !effectiveInitialCostDate.HasValue)
+                return AppResponse.Fail("initialCostDate is required when initialCost is provided.");
+
+            if (request.InitialCostSpecified)
+                product.InitialCost = request.InitialCost;
+            if (request.InitialCostDateSpecified)
+                product.InitialCostDate = request.InitialCostDate;
+            else if (request.InitialCostSpecified && !request.InitialCost.HasValue)
+                product.InitialCostDate = null;
+            if (request.InitialCostNoteSpecified)
+                product.InitialCostNote = request.InitialCostNote;
+
             if (request.IndustryIds != null)
             {
                 var requestedIds = request.IndustryIds.ToHashSet();

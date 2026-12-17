@@ -1,5 +1,6 @@
 using Domain.Entities.Base;
 using Domain.Entities.System;
+using Domain.Enums;
 
 namespace Domain.Entities.Business;
 
@@ -37,6 +38,7 @@ public class Project : DeletionAuditedEntity
     public string Status { get; set; } = string.Empty;
     public string ScheduleStatus { get; set; } = string.Empty;
     public decimal? ProgressPercent { get; set; }
+    public ProjectMilestoneType? CurrentMilestone { get; set; }
     public DateOnly? StartDate { get; set; }
     public DateOnly? ActualStartDate { get; set; }
     public DateOnly? PlannedEndDate { get; set; }
@@ -49,6 +51,7 @@ public class Project : DeletionAuditedEntity
     public ProjectConfiguration? Configuration { get; set; }
     public ProjectContract? Contract { get; set; }
     public IList<ProjectPhase> Phases { get; set; } = [];
+    public IList<ProjectMilestone> Milestones { get; set; } = [];
     public IList<ProjectProgressHistory> ProgressHistories { get; set; } = [];
     public IList<ProjectFinance> Finances { get; set; } = [];
     public IList<ProjectProduct> ProjectProducts { get; set; } = [];

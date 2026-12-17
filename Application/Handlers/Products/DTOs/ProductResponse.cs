@@ -13,6 +13,9 @@ public class ProductResponse
     public string? PricingModel { get; set; }
     public ulong? OwnerUserId { get; set; }
     public string? DemoUrl { get; set; }
+    public decimal? InitialCost { get; set; }
+    public DateOnly? InitialCostDate { get; set; }
+    public string? InitialCostNote { get; set; }
     public ulong? CreatorId { get; set; }
     public DateTime? CreatedAt { get; set; }
     public ulong? LastModifierId { get; set; }

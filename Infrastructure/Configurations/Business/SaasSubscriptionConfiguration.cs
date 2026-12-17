@@ -17,7 +17,7 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
             table.HasCheckConstraint("ck_saas_subscriptions_list_price", "list_price >= 0 AND list_price <> 'NaN'::numeric");
             table.HasCheckConstraint(
                 "ck_saas_subscriptions_billing_cycle",
-                "billing_cycle IN ('MONTHLY','QUARTERLY','YEARLY')");
+                "billing_cycle IN ('MONTHLY','QUARTERLY','YEARLY','ONE_TIME')");
             table.HasCheckConstraint(
                 "ck_saas_subscriptions_status",
                 "status IN ('NEW','ACTIVE','RENEWED','INACTIVE','CANCELED')");

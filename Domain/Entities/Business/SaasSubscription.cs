@@ -28,4 +28,6 @@ public class SaasSubscription : DeletionAuditedEntity
     public SaasSubscriptionStatus Status { get; set; } = SaasSubscriptionStatus.ACTIVE;
     public DateOnly? RenewedAt { get; set; }
     public string? Notes { get; set; }
+
+    public IList<SaasContract> Contracts { get; set; } = [];
 }

@@ -140,7 +140,10 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
     }
     public async Task<object> ReadAsync(ProjectDossierQueryKind kind, ulong projectId, DateOnly? asOfDate, CancellationToken ct, int? year = null)
     {
-        var p = await Load(projectId, ct); var date = Date(asOfDate, year); var reportYear = year ?? date.Year;
+        var p = kind == ProjectDossierQueryKind.OVERVIEW
+            ? await repository.LoadOverviewAsync(projectId, ct) ?? throw new ProjectDossierException(404, MessageConstants.Project.NotFound)
+            : await Load(projectId, ct);
+        var date = Date(asOfDate, year); var reportYear = year ?? date.Year;
         var terms = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, date);
         if (kind == ProjectDossierQueryKind.TERMS) return new
         {
@@ -240,6 +243,8 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
             projectRevision = p.Revision,
             asOfDate = date,
             metadataScope = "CURRENT",
+            currentMilestone = (int?)p.CurrentMilestone,
+            milestones = ProjectMilestoneDto.From(p),
             project = new
             {
                 p.Id,

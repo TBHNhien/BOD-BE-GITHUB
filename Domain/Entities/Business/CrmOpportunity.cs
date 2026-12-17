@@ -20,6 +20,9 @@ public class CrmOpportunity : DeletionAuditedEntity
     public ulong? ProjectId { get; set; }
     public ulong? SaasSubscriptionId { get; set; }
     public string? NeedDescription { get; set; }
+    /// <summary>Confirmed implementation/integration cost for a MebiOS/SaaS opportunity (VND, manually entered).</summary>
+    public decimal? Cost { get; set; }
+    public string? CostNote { get; set; }
     public ulong? OwnerUserId { get; set; }
     public string? Notes { get; set; }
 
@@ -27,6 +30,7 @@ public class CrmOpportunity : DeletionAuditedEntity
     public Partner? Partner { get; set; }
     public Project? Project { get; set; }
     public SaasSubscription? SaasSubscription { get; set; }
+    public SaasContract? SaasContract { get; set; }
     public ApplicationUser? OwnerUser { get; set; }
     public IList<CrmOpportunityStageHistory> StageHistories { get; set; } = [];
 }

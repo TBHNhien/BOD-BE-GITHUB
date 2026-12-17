@@ -5,6 +5,7 @@ using Application.Handlers.CrmOpportunities.Commands.CloseWonCrmOpportunity;
 using Application.Handlers.CrmOpportunities.Commands.CreateCrmOpportunity;
 using Application.Handlers.CrmOpportunities.Commands.DeleteCrmOpportunity;
 using Application.Handlers.CrmOpportunities.Commands.UpdateCrmOpportunity;
+using Application.Handlers.CrmOpportunities.Commands.UpdateCrmOpportunityFinancials;
 using Application.Handlers.CrmOpportunities.Commands.UpdateCrmOpportunityStage;
 using Application.Handlers.CrmOpportunities.DTOs;
 using Application.Handlers.CrmOpportunities.Queries.GetCrmOpportunities;
@@ -86,8 +87,20 @@ public class CrmOpportunityEndpoint : IEndpoint
             .RequireAuthorization(Permissions.CrmOpportunity.Close)
             .WithName("CrmOpportunity.CloseWon")
             .WithSummary("Close an open opportunity as won and fulfill by need type (Project, Digital Transformation, or SaaS)")
+            .WithDescription("For SaaS/MebiOS opportunities, accepts optional cost and costNote, creates/updates a SaasContract, and is idempotent if re-submitted on an already CLOSED_WON SaaS opportunity.")
             .Accepts<CloseWonCrmOpportunityCommand>("application/json")
             .Produces<AppResponse<CloseWonCrmOpportunityResultDto>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPatch("/{id}/financials", UpdateWonFinancialsAsync)
+            .RequireAuthorization(Permissions.CrmOpportunity.Close)
+            .WithName("CrmOpportunity.UpdateWonFinancials")
+            .WithSummary("Update confirmed financials (finalValue, cost, costNote, closedAt) on a CLOSED_WON MebiOS/SaaS opportunity")
+            .WithDescription("Updates opportunity financials and synchronizes the linked SaasContract atomically. Rejects lowering finalValue below scheduled or collected amounts.")
+            .Accepts<UpdateCrmOpportunityFinancialsCommand>("application/json")
+            .Produces<AppResponse<CrmOpportunityDetailResponse>>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -220,6 +233,18 @@ public class CrmOpportunityEndpoint : IEndpoint
         var command = request ?? new CloseWonCrmOpportunityCommand();
         command.Id = id;
         var response = await mediator.Send(command, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> UpdateWonFinancialsAsync(
+        [FromRoute] ulong id,
+        [FromBody] UpdateCrmOpportunityFinancialsCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
         return response.ToResult(context);
     }
 

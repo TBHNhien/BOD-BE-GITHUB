@@ -125,6 +125,9 @@ public static class ConfigureServices
         services.AddScoped<IPaymentMilestoneRepository, PaymentMilestoneRepository>();
         services.AddScoped<ISaasCategoryRepository, SaasCategoryRepository>();
         services.AddScoped<ISaasSubscriptionRepository, SaasSubscriptionRepository>();
+        services.AddScoped<ISaasContractRepository, SaasContractRepository>();
+        services.AddScoped<ISaasPaymentScheduleRepository, SaasPaymentScheduleRepository>();
+        services.AddScoped<ISaasReceiptRepository, SaasReceiptRepository>();
         services.AddScoped<IPartnerRepository, PartnerRepository>();
         services.AddScoped<IIndustryRepository, IndustryRepository>();
         services.AddScoped<IHrDepartmentRepository, HrDepartmentRepository>();

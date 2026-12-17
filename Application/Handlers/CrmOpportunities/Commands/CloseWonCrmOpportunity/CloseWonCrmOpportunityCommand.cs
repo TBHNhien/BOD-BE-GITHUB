@@ -30,6 +30,31 @@ public class CloseWonCrmOpportunityCommand : IRequest<AppResponse<CloseWonCrmOpp
     public DateOnly? SaasEndDate { get; set; }
     public SaasSubscriptionStatus? SaasStatus { get; set; }
 
+    /// <summary>Confirmed implementation/integration cost for MebiOS/SaaS opportunity.</summary>
+    public decimal? Cost
+    {
+        get;
+        set
+        {
+            field = value;
+            CostSpecified = true;
+        }
+    }
+
+    [JsonIgnore] public bool CostSpecified { get; private set; }
+
+    public string? CostNote
+    {
+        get;
+        set
+        {
+            field = TrimOptional(value);
+            CostNoteSpecified = true;
+        }
+    }
+
+    [JsonIgnore] public bool CostNoteSpecified { get; private set; }
+
     // Customer & common fields
     public string? CustomerName { get; set => field = TrimOptional(value); }
     public string? TaxCode { get; set => field = TrimOptional(value); }

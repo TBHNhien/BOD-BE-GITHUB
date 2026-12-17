@@ -5,6 +5,8 @@ using Application.Handlers.SaasSubscriptions.Commands.DeleteSaasSubscription;
 using Application.Handlers.SaasSubscriptions.Commands.UpdateSaasSubscription;
 using Application.Handlers.SaasSubscriptions.DTOs;
 using Application.Handlers.SaasSubscriptions.Queries.GetSaasSubscriptions;
+using Application.Handlers.SaasSubscriptions.Queries.GetSaasSubscriptionsPaged;
+using Application.Interfaces.Paginate;
 using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -30,6 +32,14 @@ public class SaasSubscriptionEndpoint : IEndpoint
             .WithSummary("List SaaS subscriptions")
             .WithDescription("Filter by status, partnerId, productId or saasCategoryId. Newest start date first. MRR is monthly recurring revenue in VND.")
             .Produces<AppResponse<List<SaasSubscriptionResponse>>>()
+            .ProducesValidationProblem();
+
+        group.MapGet("/paged", GetSaasSubscriptionsPagedAsync)
+            .RequireAuthorization(Permissions.SaasSubscription.ReadAll)
+            .WithName("SaasSubscription.GetSaasSubscriptionsPaged")
+            .WithSummary("List paged SaaS subscriptions")
+            .WithDescription("Paged list of SaaS subscriptions with all filters from get-list (status, partnerId, productId, saasCategoryId) plus optional search, page and pageSize. Newest start date first.")
+            .Produces<AppResponse<IPaginate<SaasSubscriptionResponse>>>()
             .ProducesValidationProblem();
 
         group.MapPost("", CreateAsync)
@@ -66,6 +76,19 @@ public class SaasSubscriptionEndpoint : IEndpoint
         [FromQuery] ulong? productId = null,
         [FromQuery] ulong? saasCategoryId = null) =>
         (await mediator.Send(new GetSaasSubscriptionsQuery(status, partnerId, productId, saasCategoryId), cancellationToken)).ToResult();
+
+    private static async Task<IResult> GetSaasSubscriptionsPagedAsync(
+        IMediator mediator, CancellationToken cancellationToken,
+        [FromQuery] SaasSubscriptionStatus? status = null,
+        [FromQuery] ulong? partnerId = null,
+        [FromQuery] ulong? productId = null,
+        [FromQuery] ulong? saasCategoryId = null,
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = AppConstants.DefaultPageSize) =>
+        (await mediator.Send(
+            new GetSaasSubscriptionsPagedQuery(status, partnerId, productId, saasCategoryId, search, page, pageSize),
+            cancellationToken)).ToResult();
 
     private static async Task<IResult> CreateAsync(
         [FromBody] CreateSaasSubscriptionCommand request, IMediator mediator, CancellationToken cancellationToken) =>

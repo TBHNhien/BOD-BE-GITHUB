@@ -33,5 +33,21 @@ public class CreateProductCommandValidator : AbstractValidator<CreateProductComm
                          (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
             .WithMessage(_ => MessageConstants.Validation.InvalidDemoUrl)
             .When(x => x.DemoUrl != null);
+        RuleFor(x => x.InitialCost)
+            .GreaterThanOrEqualTo(0m)
+            .PrecisionScale(19, 2, true)
+            .When(x => x.InitialCost.HasValue);
+        RuleFor(x => x.InitialCostDate)
+            .NotNull().WithMessage("initialCostDate is required when initialCost is provided.")
+            .When(x => x.InitialCost.HasValue);
+        RuleFor(x => x.InitialCostDate)
+            .Must(date => date!.Value.Year is >= 2000 and <= 2100)
+            .WithMessage("initialCostDate year must be between 2000 and 2100.")
+            .When(x => x.InitialCostDate.HasValue);
+        RuleFor(x => x.InitialCostNote)
+            .MaximumLength(1000)
+            .Must(note => !note!.Contains('\0'))
+            .WithMessage(_ => MessageConstants.Validation.NoNullCharacters("InitialCostNote"))
+            .When(x => x.InitialCostNote != null);
     }
 }

@@ -20,6 +20,9 @@ public class CrmOpportunityListItemResponse
     public string? SaasProductName { get; set; }
     public ulong? SaasCategoryId { get; set; }
     public string? SaasCategoryName { get; set; }
+    public ulong? SaasContractId { get; set; }
+    public decimal? Cost { get; set; }
+    public string? CostNote { get; set; }
     public string? NeedDescription { get; set; }
     public string? NeedDescriptionLabel { get; set; }
     public string OpportunityType { get; set; } = string.Empty;
@@ -104,6 +107,9 @@ public class CloseWonCrmOpportunityResultDto
     public ulong? SaasCategoryId { get; set; }
     public string? SaasCategoryName { get; set; }
     public bool SaasSubscriptionCreated { get; set; }
+    public ulong? SaasContractId { get; set; }
+    public decimal? Cost { get; set; }
+    public string? CostNote { get; set; }
     public decimal FinalValue { get; set; }
     public DateOnly ClosedAt { get; set; }
 }

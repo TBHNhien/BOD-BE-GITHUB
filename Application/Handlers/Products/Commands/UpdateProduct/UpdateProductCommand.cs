@@ -43,4 +43,43 @@ public class UpdateProductCommand : IRequest<AppResponse>
     public bool PartnersSpecified { get; private set; }
 
     public string? DemoUrl { get; set => field = value?.Trim(); }
+
+    public decimal? InitialCost
+    {
+        get;
+        set
+        {
+            field = value;
+            InitialCostSpecified = true;
+        }
+    }
+
+    [JsonIgnore]
+    public bool InitialCostSpecified { get; private set; }
+
+    public DateOnly? InitialCostDate
+    {
+        get;
+        set
+        {
+            field = value;
+            InitialCostDateSpecified = true;
+        }
+    }
+
+    [JsonIgnore]
+    public bool InitialCostDateSpecified { get; private set; }
+
+    public string? InitialCostNote
+    {
+        get;
+        set
+        {
+            field = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            InitialCostNoteSpecified = true;
+        }
+    }
+
+    [JsonIgnore]
+    public bool InitialCostNoteSpecified { get; private set; }
 }

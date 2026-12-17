@@ -19,6 +19,9 @@ public class CrmOpportunityConfiguration : IEntityTypeConfiguration<CrmOpportuni
             table.HasCheckConstraint(
                 "ck_crm_opportunities_probability_range",
                 "probability BETWEEN 0 AND 100");
+            table.HasCheckConstraint(
+                "ck_crm_opportunities_cost_non_negative",
+                "cost IS NULL OR (cost >= 0 AND cost <> 'NaN'::numeric)");
         });
 
         builder.Property(e => e.Code).HasMaxLength(100).IsRequired();
@@ -31,6 +34,8 @@ public class CrmOpportunityConfiguration : IEntityTypeConfiguration<CrmOpportuni
         builder.Property(e => e.ClosedAt).HasColumnType("date");
         builder.Property(e => e.LostReason).HasMaxLength(1000);
         builder.Property(e => e.NeedDescription).HasMaxLength(50);
+        builder.Property(e => e.Cost).HasPrecision(19, 2);
+        builder.Property(e => e.CostNote).HasMaxLength(1000);
         builder.Property(e => e.Notes).HasMaxLength(4000);
 
         builder.HasIndex(e => e.Code).IsUnique();
@@ -44,9 +49,7 @@ public class CrmOpportunityConfiguration : IEntityTypeConfiguration<CrmOpportuni
         builder.HasIndex(e => e.ProjectId)
             .IsUnique()
             .HasFilter("project_id IS NOT NULL AND deleted_at IS NULL");
-        builder.HasIndex(e => e.SaasSubscriptionId)
-            .IsUnique()
-            .HasFilter("saas_subscription_id IS NOT NULL AND deleted_at IS NULL");
+        builder.HasIndex(e => e.SaasSubscriptionId);
         builder.HasIndex(e => e.NeedDescription);
 
         builder.HasOne(e => e.Lead)

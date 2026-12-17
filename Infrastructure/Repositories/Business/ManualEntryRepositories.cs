@@ -2,10 +2,12 @@ using System.Linq.Expressions;
 using Application.Common.Extensions;
 using Application.Handlers.PlannedExpenses.DTOs;
 using Application.Handlers.SaasSubscriptions.DTOs;
+using Application.Interfaces.Paginate;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
 using Domain.Enums;
 using Infrastructure.EntityFrameworkCore;
+using Infrastructure.Paginate;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories.Business;
@@ -134,6 +136,37 @@ public class SaasSubscriptionRepository(IDbContextResolver dbContextResolver)
             .ToListAsync(cancellationToken);
 
         return subscriptions.Select(s => SaasSubscriptionResponse.FromEntity(s)).ToList();
+    }
+
+    public async Task<IPaginate<SaasSubscriptionResponse>> GetPagedForReportingAsync(
+        Expression<Func<SaasSubscription, bool>> predicate, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        // Keep subscriptions whose partner, product or category was deleted later, but never a deleted subscription.
+        using var scope = GetDbContext().DisableSoftDelete();
+        var filtered = GetDbContext().SaasSubscriptions
+            .AsNoTracking()
+            .Where(predicate.AndAlso(x => x.DeletedAt == null));
+
+        var total = await filtered.CountAsync(cancellationToken);
+        var subscriptions = await filtered
+            .AsSplitQuery()
+            .Include(x => x.Partner)
+            .Include(x => x.Product)
+            .Include(x => x.SaasCategory)
+            .OrderByDescending(x => x.StartDate)
+            .ThenByDescending(x => x.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return new Paginate<SaasSubscriptionResponse>
+        {
+            Page = page,
+            Size = pageSize,
+            Total = total,
+            TotalPages = pageSize > 0 ? (int)Math.Ceiling(total / (double)pageSize) : 0,
+            Items = subscriptions.Select(s => SaasSubscriptionResponse.FromEntity(s)).ToList()
+        };
     }
 
     public async Task<Partner?> GetPartnerByIdIncludingDeletedAsync(ulong id, CancellationToken cancellationToken)

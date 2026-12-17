@@ -6,6 +6,8 @@ public interface IProjectDossierRepository
 {
     Task<List<Project>> QueryAsync(global::System.Linq.Expressions.Expression<Func<Project, bool>> predicate, CancellationToken ct);
     Task<Project?> LoadAsync(ulong projectId, bool tracked, CancellationToken ct);
+    Task<Project?> LoadOverviewAsync(ulong projectId, CancellationToken ct);
+    Task LoadMilestonesAsync(Project project, CancellationToken ct);
     Task<List<Project>> LoadCustomerProjectsAsync(ulong customerId, CancellationToken ct);
     Task<bool> UserExistsAsync(ulong userId, CancellationToken ct);
     Task<bool> SyncSalesAsync(Project project, ulong[] ids, CancellationToken ct);

@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Application.Handlers.PlannedExpenses.DTOs;
 using Application.Handlers.SaasSubscriptions.DTOs;
+using Application.Interfaces.Paginate;
 using Domain.Entities.Business;
 using Domain.Enums;
 
@@ -48,6 +49,10 @@ public interface ISaasSubscriptionRepository : IBaseRepository<SaasSubscription>
     /// <summary>Reads subscriptions with their partner, product and category (including links that were later deleted).</summary>
     Task<List<SaasSubscriptionResponse>> GetListForReportingAsync(
         Expression<Func<SaasSubscription, bool>> predicate, CancellationToken cancellationToken);
+
+    /// <summary>Reads paged subscriptions with their partner, product and category (including links that were later deleted).</summary>
+    Task<IPaginate<SaasSubscriptionResponse>> GetPagedForReportingAsync(
+        Expression<Func<SaasSubscription, bool>> predicate, int page, int pageSize, CancellationToken cancellationToken);
 
     Task<Partner?> GetPartnerByIdIncludingDeletedAsync(ulong id, CancellationToken cancellationToken);
     Task<Product?> GetProductByIdIncludingDeletedAsync(ulong id, CancellationToken cancellationToken);

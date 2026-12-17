@@ -5,7 +5,9 @@ using Application.Handlers.Projects.Commands.SaveProjectDocument;
 using Application.Handlers.Projects.Commands.DeleteProjectDocument;
 using Application.Handlers.Projects.Commands.SaveProjectFinancialDetails;
 using Application.Handlers.Projects.Commands.UpdateProjectFinance;
+using Application.Handlers.Projects.Commands.UpdateProjectMilestones;
 using Application.Handlers.Projects.Commands.UploadProjectDocuments;
+using Application.Handlers.Projects.DTOs;
 using Application.Handlers.Projects.Queries.GetProjectDocuments;
 using Application.Handlers.Projects.Queries.GetProjectFinancialDetails;
 using Application.Handlers.Projects.Queries.GetProjectDossierOverview;
@@ -23,6 +25,13 @@ public partial class ProjectEndpoint
         group.MapGet("/{id}/overview", async (ulong id, IMediator m, CancellationToken ct, DateOnly? asOfDate = null, int? year = null) =>
             (await m.Send(new GetProjectDossierOverviewQuery { ProjectId = id, AsOfDate = asOfDate, Year = year }, ct)).ToResult())
             .RequireAuthorization(Permissions.Project.Read).WithName("Project.GetOverview");
+        group.MapPut("/{id}/milestones", async (ulong id, [FromBody] UpdateProjectMilestonesCommand request, IMediator mediator, CancellationToken ct) =>
+        {
+            request.ProjectId = id;
+            return (await mediator.Send(request, ct)).ToResult();
+        }).RequireAuthorization(Permissions.Project.Update).WithName("Project.UpdateMilestones")
+            .WithSummary("Replace the project's milestone timeline")
+            .Produces<AppResponse<ProjectMilestonesResponse>>();
         group.MapGet("/{id}/contract/terms", async (ulong id, IMediator m, CancellationToken ct, DateOnly? asOfDate = null) =>
             (await m.Send(new GetProjectContractTermsQuery { ProjectId = id, AsOfDate = asOfDate }, ct)).ToResult())
             .RequireAuthorization(Permissions.Project.Read).WithName("Project.GetContractTerms");

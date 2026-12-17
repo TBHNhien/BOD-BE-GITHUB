@@ -1,3 +1,4 @@
+using System.Data;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
 using Domain.Entities.System;
@@ -19,10 +20,25 @@ public class ProjectDossierRepository(MebiCoreDbContext db) : IProjectDossierRep
         .Include(p => p.CustomerPartner).ThenInclude(c => c!.Province).Include(p => p.ManagerUser)
         .Include(p => p.CostBreakdowns).Include(p => p.ARReports)
         .Include(p => p.Documents).ThenInclude(d => d.File);
-    public async Task<Project?> LoadAsync(ulong id, bool tracked, CancellationToken ct)
+    public Task<Project?> LoadAsync(ulong id, bool tracked, CancellationToken ct) =>
+        LoadProjectAsync(tracked ? ReportingProjects.AsTracking() : ReportingProjects.AsNoTracking(), id, resolveSalesUsers: !tracked, ct);
+
+    public async Task<Project?> LoadOverviewAsync(ulong id, CancellationToken ct)
     {
-        var p = await (tracked ? ReportingProjects.AsTracking() : ReportingProjects.AsNoTracking()).FirstOrDefaultAsync(p => p.Id == id, ct);
-        if (p != null && !tracked && p.SalesAccounts.Count > 0)
+        // Keep the root revision and milestone dates in the same snapshot across the split queries.
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        var project = await LoadProjectAsync(ReportingProjects.AsNoTracking().Include(p => p.Milestones), id, resolveSalesUsers: true, ct);
+        await transaction.CommitAsync(ct);
+        return project;
+    }
+
+    public Task LoadMilestonesAsync(Project project, CancellationToken ct) =>
+        db.Entry(project).Collection(p => p.Milestones).LoadAsync(ct);
+
+    private async Task<Project?> LoadProjectAsync(IQueryable<Project> query, ulong id, bool resolveSalesUsers, CancellationToken ct)
+    {
+        var p = await query.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (p != null && resolveSalesUsers && p.SalesAccounts.Count > 0)
         {
             var ids = p.SalesAccounts.Select(s => s.UserId).ToList();
             var users = await db.Users.IgnoreQueryFilters().AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, ct);

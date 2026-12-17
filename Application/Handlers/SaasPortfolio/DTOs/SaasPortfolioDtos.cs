@@ -25,6 +25,8 @@ public class SaasPortfolioSummaryDto
     public decimal? MrrGrowthPercent { get; set; }
     public decimal? Arr { get; set; }
     public decimal? ArrGrowthPercent { get; set; }
+    public SaasFinancialsDto Financials { get; set; } = new();
+    public SaasFinancialsDto PeriodFinancials { get; set; } = new();
 }
 
 public class SaasMonthlyTrendPointDto
@@ -33,6 +35,9 @@ public class SaasMonthlyTrendPointDto
     public int Year { get; set; }
     public int Month { get; set; }
     public decimal? Revenue { get; set; }
+    public decimal? Cost { get; set; }
+    public decimal? CollectedAmount { get; set; }
+    public decimal? Profit { get; set; }
     public decimal? GrowthPercent { get; set; }
 }
 
@@ -64,6 +69,8 @@ public class SaasPortfolioProductDto
     public decimal? RevenueSharePercent { get; set; }
     public decimal? CustomerSharePercent { get; set; }
     public List<decimal?> MonthlyRevenue { get; set; } = [];
+    public SaasFinancialsDto Financials { get; set; } = new();
+    public SaasFinancialsDto PeriodFinancials { get; set; } = new();
 }
 
 public class SaasProductOverviewResponse
@@ -83,6 +90,8 @@ public class SaasProductOverviewResponse
     public SaasCustomerStatusDto CustomerStatus { get; set; } = new();
     public List<SaasCustomerCardDto> Customers { get; set; } = [];
     public SaasProductPnlDto Pnl { get; set; } = new();
+    public SaasFinancialsDto Financials { get; set; } = new();
+    public SaasFinancialsDto PeriodFinancials { get; set; } = new();
     public List<SaasMonthlyFinancePointDto> MonthlyFinance { get; set; } = [];
     public SaasProductContractsDto Contracts { get; set; } = new();
     public List<SaasProductDocumentCountDto> Documents { get; set; } = [];
@@ -97,6 +106,9 @@ public class SaasProductProfileDto
     public string? Group { get; set; }
     public string Status { get; set; } = string.Empty;
     public string? PricingModel { get; set; }
+    public decimal? InitialCost { get; set; }
+    public DateOnly? InitialCostDate { get; set; }
+    public string? InitialCostNote { get; set; }
     public string? Version { get; set; }
     public DateOnly? VersionDate { get; set; }
     public string? RoadmapLabel { get; set; }
@@ -195,4 +207,28 @@ public class SaasProductDocumentCountDto
     public string Kind { get; set; } = string.Empty;
     public string Label { get; set; } = string.Empty;
     public int Count { get; set; }
+}
+
+public class SaasFinancialsDto
+{
+    public DateOnly? From { get; set; }
+    public DateOnly CutoffDate { get; set; }
+    public string Currency { get; set; } = "VND";
+    public string TaxBasis { get; set; } = "NET_EXCLUDING_TAX";
+
+    public decimal? InitialCost { get; set; }
+    public decimal? WonOpportunityCost { get; set; }
+    public decimal? TotalCost { get; set; }
+    public decimal KnownCostSubtotal { get; set; }
+    public bool IsCostComplete { get; set; }
+    public int MissingCostCount { get; set; }
+
+    public decimal ContractValue { get; set; }
+    public decimal CollectedAmount { get; set; }
+    public decimal OutstandingAmount { get; set; }
+    public decimal ScheduledAmount { get; set; }
+    public decimal UnscheduledAmount { get; set; }
+
+    /// <summary>Lợi nhuận = CollectedAmount - TotalCost (null khi TotalCost chưa đủ nguồn nhập).</summary>
+    public decimal? Profit { get; set; }
 }

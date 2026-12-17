@@ -50,12 +50,6 @@ public class UpdateCrmOpportunityCommandHandler(
         {
             if (!await saasSubscriptionRepository.AnyAsync(s => s.Id == request.SaasSubscriptionId.Value, cancellationToken))
                 return AppResponse.Fail(MessageConstants.Crm.SaasSubscriptionNotFound, statusCode: HttpStatusCode.BadRequest);
-
-            var subAlreadyLinked = await opportunityRepository.AnyAsync(
-                o => o.Id != opportunity.Id && o.SaasSubscriptionId == request.SaasSubscriptionId.Value,
-                cancellationToken);
-            if (subAlreadyLinked)
-                return AppResponse.Fail(MessageConstants.Crm.SaasSubscriptionAlreadyLinked, statusCode: HttpStatusCode.Conflict);
         }
 
         if (request.OwnerUserId.HasValue &&

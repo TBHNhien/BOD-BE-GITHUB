@@ -24,6 +24,7 @@ public class CloseWonCrmOpportunityCommandHandler(
     IProductRepository productRepository,
     ISaasCategoryRepository saasCategoryRepository,
     ISaasSubscriptionRepository saasSubscriptionRepository,
+    ISaasContractRepository saasContractRepository,
     IUserRepository userRepository,
     ICurrentUserService currentUserService,
     IDateTimeService dateTimeService,
@@ -42,7 +43,15 @@ public class CloseWonCrmOpportunityCommandHandler(
             return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Crm.OpportunityNotFound, statusCode: HttpStatusCode.NotFound);
 
         if (!opportunity.Stage.IsOpen())
+        {
+            // Idempotent re-close for already CLOSED_WON SaaS/MebiOS opportunities (§4 & §8.4)
+            if (opportunity.Stage == CrmPipelineStage.CLOSED_WON && opportunity.SaasSubscriptionId.HasValue)
+            {
+                return await HandleIdempotentSaasCloseWonAsync(opportunity, request, cancellationToken);
+            }
+
             return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Crm.OpportunityAlreadyClosed, statusCode: HttpStatusCode.Conflict);
+        }
 
         if (request.ManagerUserId.HasValue &&
             !await userRepository.AnyAsync(u => u.Id == request.ManagerUserId.Value, cancellationToken))
@@ -87,6 +96,13 @@ public class CloseWonCrmOpportunityCommandHandler(
         var shouldFulfillProject = isProjectNeed
             || isDigitalTransformationNeed
             || (!shouldFulfillSaas && existingProjectId.HasValue);
+
+        if (!shouldFulfillSaas && (request.Cost.HasValue || !string.IsNullOrWhiteSpace(request.CostNote)))
+        {
+            return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
+                "Chi phí (cost/costNote) chỉ áp dụng cho cơ hội MebiOS/SaaS.",
+                statusCode: HttpStatusCode.BadRequest);
+        }
 
         VietnamProvince? province = null;
         if (request.ProvinceId.HasValue)
@@ -139,11 +155,15 @@ public class CloseWonCrmOpportunityCommandHandler(
                 if (linkedSubscription == null)
                     return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Crm.SaasSubscriptionNotFound, statusCode: HttpStatusCode.BadRequest);
 
-                var subLinkedElsewhere = await opportunityRepository.AnyAsync(
-                    o => o.Id != opportunity.Id && o.SaasSubscriptionId == existingSubscriptionId.Value,
-                    cancellationToken);
-                if (subLinkedElsewhere)
-                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Crm.SaasSubscriptionAlreadyLinked, statusCode: HttpStatusCode.Conflict);
+                if (linkedSubscription.ProductId is null)
+                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Product.NotFound, statusCode: HttpStatusCode.BadRequest);
+
+                if (existingPartner != null && linkedSubscription.PartnerId.HasValue && linkedSubscription.PartnerId.Value != existingPartner.Id)
+                {
+                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
+                        "Thuê bao SaaS được chọn không thuộc khách hàng của cơ hội này.",
+                        statusCode: HttpStatusCode.BadRequest);
+                }
 
                 if (linkedSubscription.SaasCategoryId.HasValue)
                 {
@@ -278,6 +298,7 @@ public class CloseWonCrmOpportunityCommandHandler(
             ulong? saasCategoryId = null;
             string? saasCategoryName = null;
             var saasSubscriptionCreated = false;
+            ulong? saasContractId = null;
 
             if (shouldFulfillProject)
             {
@@ -361,7 +382,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                     {
                         resolvedMrr = (resolvedCycle ?? saasCategory.BillingCycle).ToMonthlyAmount(categoryPrice);
                     }
-                    else if (!resolvedMrr.HasValue)
+                    else if (!resolvedMrr.HasValue && resolvedCycle != SaasBillingCycle.ONE_TIME)
                     {
                         resolvedMrr = resolvedCycle.HasValue
                             ? resolvedCycle.Value.ToMonthlyAmount(finalValue)
@@ -400,6 +421,36 @@ public class CloseWonCrmOpportunityCommandHandler(
                     saasCategoryName = saasCategory?.Name;
                     saasSubscriptionCreated = true;
                 }
+
+                // Create minimal financial contract record linked to this won opportunity and subscription (§5.2)
+                var contractNotes = request.Notes ?? opportunity.Notes;
+                if (contractNotes is { Length: > 2000 })
+                    contractNotes = contractNotes[..2000];
+
+                var contractBillingCycle = request.BillingCycle
+                    ?? linkedSubscription?.BillingCycle
+                    ?? saasCategory?.BillingCycle
+                    ?? SaasBillingCycle.MONTHLY;
+
+                var saasContract = new SaasContract
+                {
+                    OpportunityId = opportunity.Id,
+                    SubscriptionId = saasSubscriptionId!.Value,
+                    ProductId = saasProductId!.Value,
+                    PartnerId = partner.Id,
+                    ContractValue = finalValue,
+                    SignedAt = closedDate,
+                    StartDate = request.SaasStartDate ?? linkedSubscription?.StartDate ?? saasStartDate,
+                    EndDate = request.SaasEndDate ?? linkedSubscription?.EndDate,
+                    BillingCycle = contractBillingCycle,
+                    Currency = "VND",
+                    Status = SaasContractStatus.CONFIRMED,
+                    Notes = contractNotes
+                };
+
+                saasContractRepository.Add(saasContract);
+                await saasContractRepository.SaveChangesAsync(ct);
+                saasContractId = saasContract.Id;
             }
 
             var fromStage = opportunity.Stage;
@@ -407,6 +458,11 @@ public class CloseWonCrmOpportunityCommandHandler(
             opportunity.NeedDescription = effectiveNeed;
             opportunity.ProjectId = projectId;
             opportunity.SaasSubscriptionId = saasSubscriptionId;
+            if (shouldFulfillSaas)
+            {
+                opportunity.Cost = request.Cost;
+                opportunity.CostNote = request.CostNote;
+            }
             opportunity.Stage = CrmPipelineStage.CLOSED_WON;
             opportunity.ExpectedValue = finalValue;
             opportunity.Probability = 100;
@@ -455,9 +511,106 @@ public class CloseWonCrmOpportunityCommandHandler(
                 SaasCategoryId = saasCategoryId,
                 SaasCategoryName = saasCategoryName,
                 SaasSubscriptionCreated = saasSubscriptionCreated,
+                SaasContractId = saasContractId,
+                Cost = opportunity.Cost,
+                CostNote = opportunity.CostNote,
                 FinalValue = finalValue,
                 ClosedAt = closedDate
             }, MessageConstants.MessageResponse.Success);
         }, cancellationToken: cancellationToken);
     }
+
+    private Task<AppResponse<CloseWonCrmOpportunityResultDto>> HandleIdempotentSaasCloseWonAsync(
+        CrmOpportunity opportunity,
+        CloseWonCrmOpportunityCommand request,
+        CancellationToken cancellationToken) =>
+        unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var contract = await saasContractRepository.GetByOpportunityIdForUpdateAsync(opportunity.Id, ct);
+            var subscription = await saasSubscriptionRepository.FirstOrDefaultAsync(
+                predicate: s => s.Id == opportunity.SaasSubscriptionId!.Value,
+                asNoTracking: true,
+                cancellationToken: ct);
+            var partner = opportunity.PartnerId.HasValue
+                ? await partnerRepository.FirstOrDefaultAsync(
+                    predicate: p => p.Id == opportunity.PartnerId.Value,
+                    asNoTracking: true,
+                    cancellationToken: ct)
+                : null;
+            var category = subscription?.SaasCategoryId.HasValue == true
+                ? await saasCategoryRepository.FirstOrDefaultAsync(
+                    predicate: c => c.Id == subscription.SaasCategoryId.Value,
+                    asNoTracking: true,
+                    cancellationToken: ct)
+                : null;
+
+            var newFinalValue = request.FinalValue ?? opportunity.ExpectedValue;
+            var newClosedAt = request.ClosedAt ?? opportunity.ClosedAt ?? DateOnly.FromDateTime(dateTimeService.UtcNow);
+
+            if (contract != null && newFinalValue != contract.ContractValue)
+            {
+                var scheduled = await saasContractRepository.GetScheduledAmountAsync(contract.Id, null, ct);
+                if (newFinalValue < scheduled)
+                {
+                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
+                        $"Giá trị hợp đồng ({newFinalValue:N0}) không được nhỏ hơn tổng lịch thu đã lập ({scheduled:N0}).",
+                        statusCode: HttpStatusCode.Conflict);
+                }
+
+                var collected = await saasContractRepository.GetCollectedAmountAsync(contract.Id, ct);
+                if (newFinalValue < collected)
+                {
+                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
+                        $"Giá trị hợp đồng ({newFinalValue:N0}) không được nhỏ hơn tổng tiền đã thu ({collected:N0}).",
+                        statusCode: HttpStatusCode.Conflict);
+                }
+            }
+
+            if (request.FinalValue.HasValue)
+                opportunity.ExpectedValue = newFinalValue;
+            if (request.ClosedAt.HasValue)
+                opportunity.ClosedAt = newClosedAt;
+            if (request.CostSpecified)
+                opportunity.Cost = request.Cost;
+            if (request.CostNoteSpecified)
+                opportunity.CostNote = request.CostNote;
+            opportunityRepository.Update(opportunity);
+
+            if (contract != null)
+            {
+                if (request.FinalValue.HasValue)
+                    contract.ContractValue = newFinalValue;
+                if (request.ClosedAt.HasValue)
+                    contract.SignedAt = newClosedAt;
+                saasContractRepository.Update(contract);
+            }
+
+            await opportunityRepository.SaveChangesAsync(ct);
+
+            var effectiveNeed = CrmLeadNeedTypeExtensions.Normalize(opportunity.NeedDescription);
+            return AppResponse<CloseWonCrmOpportunityResultDto>.Success(new CloseWonCrmOpportunityResultDto
+            {
+                OpportunityId = opportunity.Id,
+                OpportunityCode = opportunity.Code,
+                PartnerId = partner?.Id ?? opportunity.PartnerId ?? 0,
+                PartnerCode = partner?.Code ?? string.Empty,
+                PartnerName = partner?.Name ?? string.Empty,
+                PartnerStatus = partner?.Status,
+                PartnerCreated = false,
+                PartnerActivated = false,
+                NeedDescription = effectiveNeed,
+                NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(effectiveNeed),
+                SaasSubscriptionId = opportunity.SaasSubscriptionId,
+                SaasProductId = subscription?.ProductId,
+                SaasProductName = subscription?.ProductName,
+                SaasCategoryId = subscription?.SaasCategoryId,
+                SaasCategoryName = category?.Name,
+                SaasSubscriptionCreated = false,
+                SaasContractId = contract?.Id,
+                Cost = opportunity.Cost,
+                CostNote = opportunity.CostNote,
+                FinalValue = opportunity.ExpectedValue,
+                ClosedAt = opportunity.ClosedAt ?? newClosedAt
+            }, MessageConstants.MessageResponse.Success);
+        }, cancellationToken: cancellationToken);
 }
