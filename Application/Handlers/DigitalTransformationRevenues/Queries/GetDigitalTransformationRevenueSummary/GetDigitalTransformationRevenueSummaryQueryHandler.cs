@@ -31,23 +31,21 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
 
         var periodPredicate = ProjectReportingScope.InPeriod(resolvedFrom, resolvedTo);
         var projects = await projectRepository.GetDashboardProjectsAsync(
-            periodPredicate.AndAlso(p =>
-                p.CustomerPartner != null &&
-                p.CustomerPartner.DeletedAt == null &&
-                p.CustomerPartner.IsDigitalTransformation &&
-                p.CustomerPartner.ProvinceId != null &&
-                (!request.ProvinceId.HasValue || p.CustomerPartner.ProvinceId == request.ProvinceId.Value) &&
-                (request.Currency == null || p.Currency == request.Currency)),
+            periodPredicate
+                .AndAlso(ProjectReportingScope.DashboardSegment(true))
+                .AndAlso(p =>
+                    (!request.ProvinceId.HasValue || p.CustomerPartner!.ProvinceId == request.ProvinceId.Value) &&
+                    (request.Currency == null || p.Currency == request.Currency)),
             cancellationToken);
 
         var eligibleProjects = projects
             .Where(p => p.CustomerPartner?.Province != null)
             .ToList();
 
-        var projectFinances = eligibleProjects.ToDictionary(p => p.Id, p => ProjectFinancials.Project(p, cutoff));
+        var projectFinances = eligibleProjects.ToDictionary(p => p.Id, p => ResolvePeriodFinance(p, resolvedFrom, cutoff));
 
         var items = eligibleProjects
-            .Select(p => MapProjectItem(p, cutoff, projectFinances[p.Id]))
+            .Select(p => MapProjectItem(p, cutoff, resolvedFrom, projectFinances[p.Id]))
             .OrderByDescending(x => x.Revenue)
             .ThenByDescending(x => x.ContractValue)
             .ThenBy(x => x.Name)
@@ -113,12 +111,32 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
             });
     }
 
+    internal static ProjectFinance ResolvePeriodFinance(Project p, DateOnly? fromDate, DateOnly cutoff)
+    {
+        var asOf = ProjectFinancials.Project(p, cutoff);
+        if (!fromDate.HasValue)
+            return asOf;
+
+        if (fromDate.Value > cutoff)
+        {
+            asOf.RecognizedRevenueCumulative = null;
+            asOf.ReceivedAmountCumulative = null;
+            return asOf;
+        }
+
+        var inPeriod = ProjectFinancials.ProjectForPeriod(p, fromDate.Value, cutoff);
+        asOf.RecognizedRevenueCumulative = inPeriod.RecognizedRevenueCumulative;
+        asOf.ReceivedAmountCumulative = inPeriod.ReceivedAmountCumulative;
+        return asOf;
+    }
+
     internal static DigitalTransformationProjectItemDto MapProjectItem(
         Project p,
         DateOnly cutoff,
+        DateOnly? fromDate = null,
         ProjectFinance? precomputedFinance = null)
     {
-        var finance = precomputedFinance ?? ProjectFinancials.Project(p, cutoff);
+        var finance = precomputedFinance ?? ResolvePeriodFinance(p, fromDate, cutoff);
         var contractTerms = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, cutoff);
         var progress = p.ProgressHistories
             .Where(h => h.ReportDate <= cutoff)

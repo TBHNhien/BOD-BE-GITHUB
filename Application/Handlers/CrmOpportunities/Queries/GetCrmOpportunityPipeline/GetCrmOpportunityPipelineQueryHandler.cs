@@ -17,6 +17,7 @@ public class GetCrmOpportunityPipelineQueryHandler(ICrmOpportunityRepository opp
         CancellationToken cancellationToken)
     {
         var openStages = CrmPipelineStageExtensions.OpenStages;
+        var openStagesWithLegacy = CrmPipelineStageExtensions.OpenStagesWithLegacy;
         var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<CrmOpportunity>(
             request.Q,
             x => x.Code,
@@ -61,7 +62,7 @@ public class GetCrmOpportunityPipelineQueryHandler(ICrmOpportunityRepository opp
                 UpdatedAt = x.LastModifiedAt
             },
             predicate: search.AndAlso(x =>
-                openStages.Contains(x.Stage) &&
+                openStagesWithLegacy.Contains(x.Stage) &&
                 (!request.OpportunityType.HasValue || x.OpportunityType == request.OpportunityType.Value) &&
                 (!request.OwnerUserId.HasValue || x.OwnerUserId == request.OwnerUserId.Value)),
             orderBy: q => q.OrderByDescending(x => x.ExpectedValue).ThenByDescending(x => x.Id),
@@ -74,8 +75,10 @@ public class GetCrmOpportunityPipelineQueryHandler(ICrmOpportunityRepository opp
             item.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(item.NeedDescription);
             if (Enum.TryParse<CrmPipelineStage>(item.Stage, out var parsed))
             {
-                item.StageLabel = parsed.GetDisplayLabel();
-                item.WorkflowStep = parsed.ToWorkflowStep().ToString();
+                var normalizedStage = parsed.Normalize();
+                item.Stage = normalizedStage.ToString();
+                item.StageLabel = normalizedStage.GetDisplayLabel();
+                item.WorkflowStep = normalizedStage.ToWorkflowStep().ToString();
             }
         }
 

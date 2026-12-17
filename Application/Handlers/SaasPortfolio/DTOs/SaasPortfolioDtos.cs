@@ -43,6 +43,8 @@ public class SaasMonthlyTrendPointDto
 
 public class SaasCustomerStatusDto
 {
+    public int? Total { get; set; }
+    public int? TotalActive { get; set; }
     public int? Active { get; set; }
     public int? NewCustomers { get; set; }
     public int? RenewalDue { get; set; }
@@ -164,6 +166,7 @@ public class SaasCustomerCardDto
     public string? Segment { get; set; }
     public string GroupStatus { get; set; } = "ACTIVE";
     public string? PlanName { get; set; }
+    public int? AccountCount { get; set; }
     public decimal? Mrr { get; set; }
     public decimal? Revenue { get; set; }
     public int? Projects { get; set; }

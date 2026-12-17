@@ -24,4 +24,38 @@ public static class ProjectReportingScope
         p.Phases.Any(phase => phase.UsesReceiptFinance && phase.Finances.Any(f => f.UpdateOrigin == ProjectFinanceUpdateOrigin.PHASE_RECEIPT && f.ReceiptDate >= from && f.ReceiptDate <= to)) ||
         p.CostBreakdowns.Any(f => (f.ReportDate ?? DateOnly.FromDateTime(f.RecordedAt.AddHours(7))) >= from && (f.ReportDate ?? DateOnly.FromDateTime(f.RecordedAt.AddHours(7))) <= to) ||
         (p.Contract?.ValueReports.Any(f => f.ReportDate >= from && f.ReportDate <= to) ?? false);
+
+    /// <summary>
+    /// Shared dashboard segment filter: excludes DRAFT customers and DX customers without a province.
+    /// </summary>
+    public static Expression<Func<Project, bool>> DashboardSegment(bool? isDigitalTransformation = null) =>
+        isDigitalTransformation switch
+        {
+            true => p => p.CustomerPartner != null
+                && p.CustomerPartner.DeletedAt == null
+                && p.CustomerPartner.Status.ToUpper() != "DRAFT"
+                && p.CustomerPartner.IsDigitalTransformation
+                && p.CustomerPartner.ProvinceId != null,
+            false => p => p.CustomerPartner == null
+                || (p.CustomerPartner.DeletedAt == null
+                    && p.CustomerPartner.Status.ToUpper() != "DRAFT"
+                    && !p.CustomerPartner.IsDigitalTransformation),
+            null => p => p.CustomerPartner == null
+                || (p.CustomerPartner.DeletedAt == null
+                    && p.CustomerPartner.Status.ToUpper() != "DRAFT"
+                    && (!p.CustomerPartner.IsDigitalTransformation || p.CustomerPartner.ProvinceId != null))
+        };
+
+    public static bool IsDigitalTransformation(Project p) =>
+        p.CustomerPartner != null
+        && p.CustomerPartner.DeletedAt == null
+        && !string.Equals(p.CustomerPartner.Status, "DRAFT", StringComparison.OrdinalIgnoreCase)
+        && p.CustomerPartner.IsDigitalTransformation
+        && p.CustomerPartner.ProvinceId.HasValue;
+
+    public static bool IsRegularProject(Project p) =>
+        p.CustomerPartner == null
+        || (p.CustomerPartner.DeletedAt == null
+            && !string.Equals(p.CustomerPartner.Status, "DRAFT", StringComparison.OrdinalIgnoreCase)
+            && !p.CustomerPartner.IsDigitalTransformation);
 }

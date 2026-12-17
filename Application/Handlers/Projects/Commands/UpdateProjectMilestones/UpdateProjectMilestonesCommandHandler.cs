@@ -63,10 +63,20 @@ public class UpdateProjectMilestonesCommandHandler(ProjectDossierService service
     private static ProjectMilestoneDto[] ResolveManualUpdates(Project project, UpdateProjectMilestonesCommand request)
     {
         var requested = request.Milestones.ToDictionary(item => item.Type);
-        return ProjectMilestoneResponse.From(project).Select(current =>
-            requested.TryGetValue(current.Type, out var item)
-                ? item with { Status = item.Status ?? current.Status }
-                : new ProjectMilestoneDto(current.Type, current.PlannedDate, current.ActualDate, current.Status))
-            .ToArray();
+        var currentMilestones = ProjectMilestoneResponse.From(project);
+        var completedThrough = currentMilestones
+            .Where(current => current.Status != ProjectMilestoneResponse.Completed &&
+                requested.GetValueOrDefault(current.Type)?.Status == ProjectMilestoneResponse.Completed)
+            .Select(current => current.Type).DefaultIfEmpty().Max();
+
+        return currentMilestones.Select(current =>
+        {
+            var item = requested.GetValueOrDefault(current.Type) ??
+                new ProjectMilestoneDto(current.Type, current.PlannedDate, current.ActualDate);
+            var status = current.Type < completedThrough
+                ? ProjectMilestoneResponse.Completed
+                : item.Status ?? current.Status;
+            return item with { Status = status };
+        }).ToArray();
     }
 }

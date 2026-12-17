@@ -166,15 +166,22 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
         var finance = ProjectFinancials.Project(p, date);
         var customerProjects = p.CustomerPartnerId.HasValue ? await repository.LoadCustomerProjectsAsync(p.CustomerPartnerId.Value, ct) : [];
         var customerRows = customerProjects.Where(x => ProjectReportingScope.Contains(x, new DateOnly(reportYear, 1, 1), date))
-            .Select(x => new
+            .Select(x =>
             {
-                x.Id,
-                x.Code,
-                x.Name,
-                x.Currency,
-                contractValue = x.Contract == null ? null : ProjectContractTerms.Resolve(x.Contract, date).ContractValue,
-                revenue = ProjectFinancials.Project(x, date).RecognizedRevenueCumulative,
-                ar = AR(x, date).Amount
+                var projectFinance = ProjectFinancials.Project(x, date);
+                return new
+                {
+                    x.Id,
+                    x.Code,
+                    x.Name,
+                    x.Currency,
+                    contractValue = x.Contract == null ? null : ProjectContractTerms.Resolve(x.Contract, date).ContractValue,
+                    revenue = projectFinance.RecognizedRevenueCumulative,
+                    receivedAmount = projectFinance.ReceivedAmountCumulative,
+                    cost = projectFinance.ActualCostCumulative,
+                    profit = projectFinance.ReceivedAmountCumulative - projectFinance.ActualCostCumulative,
+                    ar = AR(x, date).Amount
+                };
             }).ToList();
         var warnings = new List<string>();
         if (p.Phases.Any(ph => !ph.UsesReceiptFinance)) warnings.Add("LEGACY_PHASE_FINANCE_REQUIRES_REVIEW");
@@ -190,25 +197,28 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
             var end = new DateOnly(reportYear, month, System.DateTime.DaysInMonth(reportYear, month));
             var cutoff = end > date ? date : end;
             var future = new DateOnly(reportYear, month, 1) > date;
-            var f = future ? null : ProjectFinancials.ProjectForPeriod(p, new DateOnly(reportYear, month, 1), cutoff);
-            var cumulative = future ? null : ProjectFinancials.ProjectForPeriod(p, new DateOnly(reportYear, 1, 1), cutoff);
+            var snapshot = future ? null : cutoff == date ? finance : ProjectFinancials.Project(p, cutoff);
+            var revenue = snapshot?.RecognizedRevenueCumulative;
+            var cost = snapshot?.ActualCostCumulative;
+            var profit = revenue - cost;
             var progress = p.ProgressHistories.Where(h => h.ReportDate <= cutoff).OrderByDescending(h => h.ReportDate)
                 .ThenByDescending(h => h.RecordedAt).ThenByDescending(h => h.Id).FirstOrDefault();
             return new
             {
                 year = reportYear,
                 month,
-                isCumulative = false,
-                revenue = f?.RecognizedRevenueCumulative,
-                cost = f?.ActualCostCumulative,
-                profit = f?.RecognizedRevenueCumulative - f?.ActualCostCumulative,
-                cumulativeRevenue = cumulative?.RecognizedRevenueCumulative,
-                cumulativeCost = cumulative?.ActualCostCumulative,
-                cumulativeProfit = cumulative?.RecognizedRevenueCumulative - cumulative?.ActualCostCumulative,
-                receivedAmount = f?.ReceivedAmountCumulative,
-                paidAmount = f?.PaidCostCumulative,
+                asOfDate = future ? (DateOnly?)null : cutoff,
+                isCumulative = true,
+                revenue,
+                cost,
+                profit,
+                cumulativeRevenue = revenue,
+                cumulativeCost = cost,
+                cumulativeProfit = profit,
+                receivedAmount = snapshot?.ReceivedAmountCumulative,
+                paidAmount = snapshot?.PaidCostCumulative,
                 cashAllocationBasis = "ACCEPTED_DATE_WITH_LEGACY_MONTHS",
-                finance = f == null ? null : ProjectFinanceResponse.From(f),
+                finance = snapshot == null ? null : ProjectFinanceResponse.From(snapshot),
                 progressPercent = future ? null : progress?.ProgressPercent,
                 plannedProgressPercent = future ? null : progress?.PlannedProgressPercent,
                 progressReportDate = future ? null : progress?.ReportDate
@@ -305,14 +315,25 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
             {
                 projectCount = customerRows.Count,
                 items = customerRows,
-                byCurrency = customerRows.GroupBy(x => x.Currency).Select(g => new
+                byCurrency = customerRows.GroupBy(x => x.Currency).Select(g =>
                 {
-                    currency = g.Key,
-                    projectCount = g.Count(),
-                    contractValue = ProjectFinancials.SumComplete(g.Select(x => x.contractValue)),
-                    revenue = ProjectFinancials.SumComplete(g.Select(x => x.revenue)),
-                    accountsReceivable = ProjectFinancials.SumComplete(g.Select(x => x.ar)),
-                    knownARCount = g.Count(x => x.ar.HasValue)
+                    var receivedAmount = ProjectFinancials.SumComplete(g.Select(x => x.receivedAmount));
+                    var cost = ProjectFinancials.SumComplete(g.Select(x => x.cost));
+                    return new
+                    {
+                        currency = g.Key,
+                        projectCount = g.Count(),
+                        contractValue = ProjectFinancials.SumComplete(g.Select(x => x.contractValue)),
+                        revenue = ProjectFinancials.SumComplete(g.Select(x => x.revenue)),
+                        receivedAmount,
+                        cost,
+                        profit = receivedAmount - cost,
+                        knownReceivedAmountCount = g.Count(x => x.receivedAmount.HasValue),
+                        knownCostCount = g.Count(x => x.cost.HasValue),
+                        knownProfitCount = g.Count(x => x.profit.HasValue),
+                        accountsReceivable = ProjectFinancials.SumComplete(g.Select(x => x.ar)),
+                        knownARCount = g.Count(x => x.ar.HasValue)
+                    };
                 })
             },
             finance = ProjectFinanceResponse.From(finance),

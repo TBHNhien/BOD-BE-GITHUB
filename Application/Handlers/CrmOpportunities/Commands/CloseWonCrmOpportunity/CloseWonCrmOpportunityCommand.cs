@@ -26,6 +26,7 @@ public class CloseWonCrmOpportunityCommand : IRequest<AppResponse<CloseWonCrmOpp
     public ulong? SaasCategoryId { get; set; }
     public SaasBillingCycle? BillingCycle { get; set; }
     public decimal? Mrr { get; set; }
+    public int? AccountCount { get; set; }
     public DateOnly? SaasStartDate { get; set; }
     public DateOnly? SaasEndDate { get; set; }
     public SaasSubscriptionStatus? SaasStatus { get; set; }

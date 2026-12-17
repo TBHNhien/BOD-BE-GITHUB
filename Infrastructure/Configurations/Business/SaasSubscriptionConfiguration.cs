@@ -15,6 +15,7 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
                 "product_name ~ '[^[:space:]]' AND customer_name ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_saas_subscriptions_mrr", "mrr >= 0 AND mrr <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_saas_subscriptions_list_price", "list_price >= 0 AND list_price <> 'NaN'::numeric");
+            table.HasCheckConstraint("ck_saas_subscriptions_account_count", "account_count IS NULL OR account_count >= 1");
             table.HasCheckConstraint(
                 "ck_saas_subscriptions_billing_cycle",
                 "billing_cycle IN ('MONTHLY','QUARTERLY','YEARLY','ONE_TIME')");

@@ -26,6 +26,7 @@ public class SaasSubscriptionResponse
     public SaasBillingCycle? BillingCycle { get; set; }
     public decimal? ListPrice { get; set; }
     public decimal? Mrr { get; set; }
+    public int? AccountCount { get; set; }
     public string Currency => "VND";
     public DateOnly StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
@@ -83,6 +84,7 @@ public class SaasSubscriptionWriteRequest
     public SaasPlanTier? PlanTier { get; set; }
     public SaasBillingCycle? BillingCycle { get; set; }
     public decimal? Mrr { get; set; }
+    public int? AccountCount { get; set; }
     public DateOnly StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
     public SaasSubscriptionStatus Status { get; set; } = SaasSubscriptionStatus.ACTIVE;
@@ -99,6 +101,7 @@ public class SaasSubscriptionWriteRequest
         subscription.PlanTier = PlanTier;
         subscription.BillingCycle = BillingCycle;
         subscription.Mrr = Mrr;
+        subscription.AccountCount = AccountCount;
         subscription.StartDate = StartDate;
         subscription.EndDate = EndDate;
         subscription.Status = Status;
@@ -127,6 +130,9 @@ internal class SaasSubscriptionWriteRequestValidator : AbstractValidator<SaasSub
         RuleFor(x => x.PlanTier).IsInEnum();
         RuleFor(x => x.BillingCycle).IsInEnum();
         RuleFor(x => x.Mrr).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+        RuleFor(x => x.AccountCount).GreaterThanOrEqualTo(1)
+            .WithMessage("AccountCount must be at least 1.")
+            .When(x => x.AccountCount.HasValue);
         RuleFor(x => x.StartDate).Must(date => date.Year is >= 2000 and <= 2100)
             .WithMessage("StartDate year must be between 2000 and 2100.");
         RuleFor(x => x.EndDate)

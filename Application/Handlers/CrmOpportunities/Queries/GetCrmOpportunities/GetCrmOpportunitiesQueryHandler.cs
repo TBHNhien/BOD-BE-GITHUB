@@ -17,6 +17,10 @@ public class GetCrmOpportunitiesQueryHandler(ICrmOpportunityRepository opportuni
         GetCrmOpportunitiesQuery request,
         CancellationToken cancellationToken)
     {
+#pragma warning disable CS0618
+        var requestedStage = request.Stage?.Normalize();
+        var matchDiscoveryWithLegacy = requestedStage == CrmPipelineStage.DISCOVERY;
+#pragma warning restore CS0618
         var normalizedNeed = CrmLeadNeedTypeExtensions.Normalize(request.NeedDescription);
         var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<CrmOpportunity>(
             request.Q,
@@ -64,8 +68,12 @@ public class GetCrmOpportunitiesQueryHandler(ICrmOpportunityRepository opportuni
                 CreatedAt = x.CreatedAt,
                 UpdatedAt = x.LastModifiedAt
             },
+#pragma warning disable CS0618
             predicate: search.AndAlso(x =>
-                (!request.Stage.HasValue || x.Stage == request.Stage.Value) &&
+                (!requestedStage.HasValue || (matchDiscoveryWithLegacy
+                    ? (x.Stage == CrmPipelineStage.DISCOVERY || x.Stage == CrmPipelineStage.EVALUATION)
+                    : x.Stage == requestedStage.Value)) &&
+#pragma warning restore CS0618
                 (!request.OpportunityType.HasValue || x.OpportunityType == request.OpportunityType.Value) &&
                 (normalizedNeed == null ||
                     (x.NeedDescription != null && x.NeedDescription.ToUpper() == normalizedNeed) ||
@@ -84,8 +92,10 @@ public class GetCrmOpportunitiesQueryHandler(ICrmOpportunityRepository opportuni
             item.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(item.NeedDescription);
             if (Enum.TryParse<CrmPipelineStage>(item.Stage, out var parsed))
             {
-                item.StageLabel = parsed.GetDisplayLabel();
-                item.WorkflowStep = parsed.ToWorkflowStep().ToString();
+                var normalizedStage = parsed.Normalize();
+                item.Stage = normalizedStage.ToString();
+                item.StageLabel = normalizedStage.GetDisplayLabel();
+                item.WorkflowStep = normalizedStage.ToWorkflowStep().ToString();
             }
         }
 

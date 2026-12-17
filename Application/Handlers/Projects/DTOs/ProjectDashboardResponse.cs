@@ -113,6 +113,7 @@ public class ProjectFinancialTrendPointDto
     public string Label { get; set; } = string.Empty;
     public int Year { get; set; }
     public int Month { get; set; }
+    public DateOnly? AsOfDate { get; set; }
     public decimal? Revenue { get; set; }
     public decimal? Cost { get; set; }
     public decimal? Profit { get; set; }

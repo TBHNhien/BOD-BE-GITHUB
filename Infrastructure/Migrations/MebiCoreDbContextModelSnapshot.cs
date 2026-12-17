@@ -4377,6 +4377,10 @@ namespace Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<int?>("AccountCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("account_count");
+
                     b.Property<string>("BillingCycle")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
@@ -4498,6 +4502,8 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("saas_subscriptions", null, t =>
                         {
+                            t.HasCheckConstraint("ck_saas_subscriptions_account_count", "account_count IS NULL OR account_count >= 1");
+
                             t.HasCheckConstraint("ck_saas_subscriptions_billing_cycle", "billing_cycle IN ('MONTHLY','QUARTERLY','YEARLY','ONE_TIME')");
 
                             t.HasCheckConstraint("ck_saas_subscriptions_dates", "isfinite(start_date) AND (end_date IS NULL OR (isfinite(end_date) AND end_date >= start_date)) AND (renewed_at IS NULL OR (isfinite(renewed_at) AND renewed_at >= start_date))");

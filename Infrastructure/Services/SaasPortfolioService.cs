@@ -206,8 +206,8 @@ public class SaasPortfolioService(
             Summary = new SaasPortfolioSummaryDto
             {
                 TotalProducts = products.Count,
-                TotalCustomers = customerStatus.Active,
-                CustomerGrowthPercent = PercentChange(customerStatus.Active, prevCustomerStatus.Active),
+                TotalCustomers = customerStatus.TotalActive,
+                CustomerGrowthPercent = PercentChange(customerStatus.TotalActive, prevCustomerStatus.TotalActive),
                 TotalRevenue = totalRevenue,
                 RevenueGrowthPercent = PercentChange(totalRevenue, prevTotalRevenue),
                 Mrr = totalMrr,
@@ -218,7 +218,7 @@ public class SaasPortfolioService(
                 PeriodFinancials = portfolioPeriodFinancials
             },
             MonthlyTrend = monthlyTrend,
-            CustomerStatus = customerStatus,
+            CustomerStatus = customerStatus.Status,
             Products = productCards
         };
     }
@@ -402,13 +402,13 @@ public class SaasPortfolioService(
             },
             Kpi = new SaasProductKpiDto
             {
-                Customers = customerStatus.Active,
-                CustomerGrowthPercent = PercentChange(customerStatus.Active, prevYtdStatus.Active),
-                NewCustomersYtd = ytdStatus.NewCustomers,
-                NewCustomersGrowthPercent = PercentChange(ytdStatus.NewCustomers, prevYtdStatus.NewCustomers),
-                RenewalDue = customerStatus.RenewalDue,
-                Churned = customerStatus.Churned,
-                ChurnedDeltaPercent = PercentChange(customerStatus.Churned, prevYtdStatus.Churned),
+                Customers = customerStatus.TotalActive,
+                CustomerGrowthPercent = PercentChange(customerStatus.TotalActive, prevYtdStatus.TotalActive),
+                NewCustomersYtd = ytdStatus.TotalNew,
+                NewCustomersGrowthPercent = PercentChange(ytdStatus.TotalNew, prevYtdStatus.TotalNew),
+                RenewalDue = customerStatus.Status.RenewalDue,
+                Churned = customerStatus.Status.Churned,
+                ChurnedDeltaPercent = PercentChange(customerStatus.Status.Churned, prevYtdStatus.Status.Churned),
                 Revenue = periodRevenue,
                 RevenueGrowthPercent = PercentChange(periodRevenue, prevPeriodRevenue),
                 Mrr = mrr,
@@ -420,7 +420,7 @@ public class SaasPortfolioService(
             },
             Usage = new SaasProductUsageDto
             {
-                ActiveUsers = null,
+                ActiveUsers = SumNullableInt(activeAllocations.Select(x => x.Subscription.AccountCount)),
                 UptimePercent = null,
                 AvgLatencyMs = null,
                 NpsScore = null
@@ -428,7 +428,7 @@ public class SaasPortfolioService(
             PackageMix = packageMix,
             IndustryMix = industryMix,
             RoadmapItems = [],
-            CustomerStatus = customerStatus,
+            CustomerStatus = customerStatus.Status,
             Customers = customers,
             Pnl = new SaasProductPnlDto
             {
@@ -805,7 +805,7 @@ public class SaasPortfolioService(
             yield return (productId.Value, subscription.Mrr);
     }
 
-    private static SaasCustomerStatusDto ComputeCustomerStatus(
+    private static CustomerStatusBreakdown ComputeCustomerStatus(
         List<SaasSubscription> subscriptions,
         DateOnly periodFrom,
         DateOnly cutoff)
@@ -818,6 +818,8 @@ public class SaasPortfolioService(
             .GroupBy(x => x.Key!)
             .ToList();
 
+        var totalActive = 0;
+        var totalNew = 0;
         var active = 0;
         var newCustomers = 0;
         var renewalDue = 0;
@@ -830,14 +832,23 @@ public class SaasPortfolioService(
 
             if (activeSubs.Count > 0)
             {
-                active++;
+                totalActive++;
 
                 var earliestStart = customerSubs.Min(s => s.StartDate);
-                if (earliestStart >= periodFrom && earliestStart <= cutoff)
-                    newCustomers++;
+                var isNew = earliestStart >= periodFrom && earliestStart <= cutoff;
+                if (isNew)
+                    totalNew++;
 
-                if (activeSubs.Any(s => s.EndDate.HasValue && s.EndDate.Value >= cutoff && s.EndDate.Value <= renewalHorizon))
+                var isRenewalDue = activeSubs.Any(s =>
+                    s.EndDate.HasValue && s.EndDate.Value >= cutoff && s.EndDate.Value <= renewalHorizon);
+
+                // Mutually-exclusive bucket matching BuildCustomerCards: RENEWAL > NEW > ACTIVE
+                if (isRenewalDue)
                     renewalDue++;
+                else if (isNew)
+                    newCustomers++;
+                else
+                    active++;
             }
             else if (customerSubs.Any(s =>
                          !s.Status.IsOperational() ||
@@ -847,13 +858,18 @@ public class SaasPortfolioService(
             }
         }
 
-        return new SaasCustomerStatusDto
-        {
-            Active = active,
-            NewCustomers = newCustomers,
-            RenewalDue = renewalDue,
-            Churned = churned
-        };
+        return new CustomerStatusBreakdown(
+            totalActive,
+            totalNew,
+            new SaasCustomerStatusDto
+            {
+                Total = totalActive + churned,
+                TotalActive = totalActive,
+                Active = active,
+                NewCustomers = newCustomers,
+                RenewalDue = renewalDue,
+                Churned = churned
+            });
     }
 
     private static List<SaasCustomerCardDto> BuildCustomerCards(
@@ -927,6 +943,9 @@ public class SaasPortfolioService(
                 : customerSubs.Where(s => s.EndDate.HasValue).Select(s => s.EndDate).Max();
 
             var planName = primarySub.SaasCategory?.Name ?? primarySub.PlanTier?.ToString();
+            var customerAccountCount = isActive
+                ? SumNullableInt(activeSubs.Select(s => s.AccountCount))
+                : null;
 
             cards.Add(new SaasCustomerCardDto
             {
@@ -935,6 +954,7 @@ public class SaasPortfolioService(
                 Segment = partner?.Industry?.Name,
                 GroupStatus = groupStatus,
                 PlanName = planName,
+                AccountCount = customerAccountCount,
                 Mrr = customerMrr,
                 Revenue = customerPeriodRevenue,
                 Projects = partner != null ? projectCountsByPartner.GetValueOrDefault(partner.Id, 0) : null,
@@ -1106,6 +1126,12 @@ public class SaasPortfolioService(
         return known.Count > 0 ? known.Sum(v => v!.Value) : null;
     }
 
+    private static int? SumNullableInt(IEnumerable<int?> values)
+    {
+        var known = values.Where(v => v.HasValue).ToList();
+        return known.Count > 0 ? known.Sum(v => v!.Value) : null;
+    }
+
     private static decimal? PercentChange(decimal? current, decimal? previous) =>
         current.HasValue && previous.HasValue && previous.Value > 0m
             ? Math.Round((current.Value - previous.Value) / previous.Value * 100m, 1)
@@ -1129,4 +1155,9 @@ public class SaasPortfolioService(
         ulong? ProductId,
         DateOnly? ClosedAt,
         decimal? Cost);
+
+    private sealed record CustomerStatusBreakdown(
+        int TotalActive,
+        int TotalNew,
+        SaasCustomerStatusDto Status);
 }

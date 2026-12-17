@@ -23,6 +23,8 @@ public class SaasSubscription : DeletionAuditedEntity
     public decimal? ListPrice { get; set; }
     /// <summary>Monthly recurring revenue in VND.</summary>
     public decimal? Mrr { get; set; }
+    /// <summary>Number of user accounts/seats included in this subscription (nullable when unspecified).</summary>
+    public int? AccountCount { get; set; }
     public required DateOnly StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
     public SaasSubscriptionStatus Status { get; set; } = SaasSubscriptionStatus.ACTIVE;

@@ -2,14 +2,18 @@ using System.Linq.Expressions;
 using Application.Common.Extensions;
 using Application.Handlers.SaasCategories.DTOs;
 using Application.Interfaces.Repositories.Business;
+using Application.Interfaces.Services;
 using Domain.Entities.Business;
+using Domain.Enums;
 using Infrastructure.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Infrastructure.Repositories.Business;
 
-public class SaasCategoryRepository(IDbContextResolver dbContextResolver)
+public class SaasCategoryRepository(
+    IDbContextResolver dbContextResolver,
+    IDateTimeService dateTimeService)
     : BaseRepository<SaasCategory>(dbContextResolver), ISaasCategoryRepository
 {
     public override void Remove(SaasCategory entity)
@@ -70,7 +74,17 @@ public class SaasCategoryRepository(IDbContextResolver dbContextResolver)
             .ThenBy(x => x.Id)
             .ToListAsync(cancellationToken);
 
-        return categories.Select(SaasCategoryResponse.FromEntity).ToList();
+        var usageCounts = await GetActiveUsageCountsAsync(
+            categories.Select(c => c.Id).ToList(),
+            cancellationToken);
+
+        return categories
+            .Select(c =>
+            {
+                var (customerCount, accountCount) = usageCounts.GetValueOrDefault(c.Id);
+                return SaasCategoryResponse.FromEntity(c, customerCount, accountCount);
+            })
+            .ToList();
     }
 
     public async Task<SaasCategoryResponse?> GetDetailsForReportingAsync(ulong id, CancellationToken cancellationToken)
@@ -81,6 +95,49 @@ public class SaasCategoryRepository(IDbContextResolver dbContextResolver)
             .Include(x => x.Product)
             .FirstOrDefaultAsync(x => x.Id == id && x.DeletedAt == null, cancellationToken);
 
-        return category == null ? null : SaasCategoryResponse.FromEntity(category);
+        if (category == null)
+            return null;
+
+        var usageCounts = await GetActiveUsageCountsAsync([category.Id], cancellationToken);
+        var (customerCount, accountCount) = usageCounts.GetValueOrDefault(category.Id);
+        return SaasCategoryResponse.FromEntity(category, customerCount, accountCount);
+    }
+
+    private async Task<Dictionary<ulong, (int CustomerCount, int AccountCount)>> GetActiveUsageCountsAsync(
+        IReadOnlyCollection<ulong> categoryIds,
+        CancellationToken cancellationToken)
+    {
+        if (categoryIds.Count == 0)
+            return [];
+
+        var today = DateOnly.FromDateTime(dateTimeService.SeaNow);
+        var operationalStatuses = SaasSubscriptionStatusExtensions.OperationalStatuses;
+
+        var rows = await GetDbContext().SaasSubscriptions
+            .AsNoTracking()
+            .Where(s => s.DeletedAt == null
+                        && s.SaasCategoryId.HasValue
+                        && categoryIds.Contains(s.SaasCategoryId.Value)
+                        && operationalStatuses.Contains(s.Status)
+                        && s.StartDate <= today
+                        && (s.EndDate == null || s.EndDate >= today))
+            .Select(s => new { CategoryId = s.SaasCategoryId!.Value, s.PartnerId, s.CustomerName, s.AccountCount })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(r => r.CategoryId)
+            .ToDictionary(
+                g => g.Key,
+                g => (
+                    CustomerCount: g.Select(r => r.PartnerId.HasValue
+                            ? $"P:{r.PartnerId.Value}"
+                            : string.IsNullOrWhiteSpace(r.CustomerName)
+                                ? null
+                                : $"N:{r.CustomerName.Trim().ToLowerInvariant()}")
+                        .Where(k => k != null)
+                        .Distinct()
+                        .Count(),
+                    AccountCount: g.Sum(r => r.AccountCount ?? 0)
+                ));
     }
 }

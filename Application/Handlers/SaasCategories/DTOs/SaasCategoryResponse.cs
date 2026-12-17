@@ -19,16 +19,20 @@ public class SaasCategoryResponse
     public string Currency => "VND";
     public int SortOrder { get; set; }
     public bool IsActive { get; set; }
+    public int CustomerCount { get; set; }
+    public int AccountCount { get; set; }
     public ulong? CreatorId { get; set; }
     public DateTime? CreatedAt { get; set; }
     public ulong? LastModifierId { get; set; }
     public DateTime? LastModifiedAt { get; set; }
 
-    public static SaasCategoryResponse FromEntity(SaasCategory category)
+    public static SaasCategoryResponse FromEntity(SaasCategory category, int customerCount = 0, int accountCount = 0)
     {
         var response = category.Adapt<SaasCategoryResponse>();
         response.ProductCode = category.Product?.Code ?? string.Empty;
         response.ProductName = category.Product?.Name ?? string.Empty;
+        response.CustomerCount = customerCount;
+        response.AccountCount = accountCount;
         return response;
     }
 
@@ -37,6 +41,8 @@ public class SaasCategoryResponse
         public void Register(TypeAdapterConfig config) =>
             config.NewConfig<SaasCategory, SaasCategoryResponse>()
                 .Ignore(x => x.ProductCode)
-                .Ignore(x => x.ProductName);
+                .Ignore(x => x.ProductName)
+                .Ignore(x => x.CustomerCount)
+                .Ignore(x => x.AccountCount);
     }
 }

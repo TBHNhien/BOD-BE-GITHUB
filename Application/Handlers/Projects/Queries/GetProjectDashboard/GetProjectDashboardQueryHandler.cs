@@ -19,18 +19,18 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
         var today = DateOnly.FromDateTime(clock.SeaNow); var period = ResolvePeriod(r, today);
         var cutoff = period.ToDate.HasValue && period.ToDate < today ? period.ToDate.Value : today;
         var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<Project>(r.Q, p => p.Code, p => p.Name);
-        var predicate = search.AndAlso(ProjectReportingScope.InPeriod(period.FromDate, period.ToDate)).AndAlso(p =>
-            (r.IndustryId == null || p.ProjectIndustries.Any(x => x.IndustryId == r.IndustryId && x.Industry.DeletedAt == null)) &&
-            (r.CustomerPartnerId == null || p.CustomerPartnerId == r.CustomerPartnerId) &&
-            (r.IsDigitalTransformation == null || (r.IsDigitalTransformation.Value
-                ? p.CustomerPartner != null && p.CustomerPartner.IsDigitalTransformation
-                : p.CustomerPartner == null || !p.CustomerPartner.IsDigitalTransformation)) &&
-            (r.ProvinceId == null || (p.CustomerPartner != null && p.CustomerPartner.ProvinceId == r.ProvinceId)) &&
-            (r.ManagerUserId == null || p.ManagerUserId == r.ManagerUserId) &&
-            (r.SalesUserId == null || p.SalesAccounts.Any(x => x.UserId == r.SalesUserId)) &&
-            (r.Currency == null || p.Currency == r.Currency));
+        var predicate = search
+            .AndAlso(ProjectReportingScope.InPeriod(period.FromDate, period.ToDate))
+            .AndAlso(ProjectReportingScope.DashboardSegment(r.IsDigitalTransformation))
+            .AndAlso(p =>
+                (r.IndustryId == null || p.ProjectIndustries.Any(x => x.IndustryId == r.IndustryId && x.Industry.DeletedAt == null)) &&
+                (r.CustomerPartnerId == null || p.CustomerPartnerId == r.CustomerPartnerId) &&
+                (r.ProvinceId == null || (p.CustomerPartner != null && p.CustomerPartner.ProvinceId == r.ProvinceId)) &&
+                (r.ManagerUserId == null || p.ManagerUserId == r.ManagerUserId) &&
+                (r.SalesUserId == null || p.SalesAccounts.Any(x => x.UserId == r.SalesUserId)) &&
+                (r.Currency == null || p.Currency == r.Currency));
         var projects = await repository.GetDashboardProjectsAsync(predicate, ct);
-        var projectFinances = projects.ToDictionary(p => p.Id, p => ProjectFinancials.Project(p, cutoff));
+        var projectFinances = projects.ToDictionary(p => p.Id, p => ResolveDashboardFinance(p, period.FromDate, cutoff));
         var financial = Financial(projects, projectFinances);
         var progress = Progress(projects, cutoff);
         var result = new ProjectDashboardResponse
@@ -101,20 +101,22 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             var end = new DateOnly(month.Year, month.Month, DateTime.DaysInMonth(month.Year, month.Month));
             var date = end > cutoff ? cutoff : end; var future = month > cutoff;
             var scope = projects.Where(p => ProjectReportingScope.Contains(p, period.FromDate ?? new DateOnly(month.Year, 1, 1), date)).ToList();
-            var monthStart=new DateOnly(month.Year,month.Month,1);
-            if(period.FromDate.HasValue && period.FromDate.Value>monthStart) monthStart=period.FromDate.Value;
-            var f = future ? null : Financial(scope,
-                scope.ToDictionary(p => p.Id, p => ProjectFinancials.ProjectForPeriod(p, monthStart, date)));
+            ProjectFinance[] snapshots = future || financial.Currency == "MULTI"
+                ? []
+                : scope.Select(p => date == cutoff ? projectFinances[p.Id] : ProjectFinancials.Project(p, date)).ToArray();
+            var revenue = ProjectFinancials.SumComplete(snapshots.Select(snapshot => snapshot.RecognizedRevenueCumulative));
+            var cost = ProjectFinancials.SumComplete(snapshots.Select(snapshot => snapshot.ActualCostCumulative));
             var pr = future ? null : Progress(scope, date);
             result.FinancialTrend.Add(new()
             {
                 Label = $"T{month.Month}/{month.Year}",
                 Year = month.Year,
                 Month = month.Month,
-                IsCumulative = false,
-                Revenue = f?.TotalRecognizedRevenue,
-                Cost = f?.TotalCost,
-                Profit = f?.GrossProfit
+                AsOfDate = future ? null : date,
+                IsCumulative = true,
+                Revenue = revenue,
+                Cost = cost,
+                Profit = revenue - cost
             });
             result.OverallProgress.MonthlyPoints.Add(new()
             {
@@ -166,6 +168,25 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             }).OrderBy(x => !x.ContractValue.HasValue).ThenByDescending(x => x.ContractValue).ThenBy(x => x.Id).Take(r.FeaturedLimit).ToList()
         };
         return AppResponse<ProjectDashboardResponse>.Success(result);
+    }
+
+    private static ProjectFinance ResolveDashboardFinance(Project p, DateOnly? fromDate, DateOnly cutoff)
+    {
+        var asOf = ProjectFinancials.Project(p, cutoff);
+        if (!fromDate.HasValue)
+            return asOf;
+
+        if (fromDate.Value > cutoff)
+        {
+            asOf.RecognizedRevenueCumulative = null;
+            asOf.ReceivedAmountCumulative = null;
+            return asOf;
+        }
+
+        var inPeriod = ProjectFinancials.ProjectForPeriod(p, fromDate.Value, cutoff);
+        asOf.RecognizedRevenueCumulative = inPeriod.RecognizedRevenueCumulative;
+        asOf.ReceivedAmountCumulative = inPeriod.ReceivedAmountCumulative;
+        return asOf;
     }
 
     private static List<ProjectProvinceRevenueDto> GetProvinceRevenueBreakdown(List<Project> projects,

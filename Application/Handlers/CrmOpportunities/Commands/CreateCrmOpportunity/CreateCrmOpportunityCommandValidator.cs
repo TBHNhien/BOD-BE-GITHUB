@@ -16,7 +16,7 @@ public class CreateCrmOpportunityCommandValidator : AbstractValidator<CreateCrmO
         RuleFor(x => x.NeedDescription)
             .Must(CrmLeadNeedTypeExtensions.IsValidOrEmpty)
             .WithMessage(_ => MessageConstants.Crm.InvalidNeedDescription);
-        RuleFor(x => x.Stage).IsInEnum().Must(s => s.IsOpen())
+        RuleFor(x => x.Stage).IsInEnum().Must(s => s.IsActiveOpen())
             .WithMessage(_ => MessageConstants.Crm.OpportunityMustStartOpen);
         RuleFor(x => x.ExpectedValue).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Probability).InclusiveBetween(0, 100).When(x => x.Probability.HasValue);

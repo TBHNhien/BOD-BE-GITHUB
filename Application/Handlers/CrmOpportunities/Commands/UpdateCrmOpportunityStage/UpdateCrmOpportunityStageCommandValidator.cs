@@ -9,7 +9,12 @@ public class UpdateCrmOpportunityStageCommandValidator : AbstractValidator<Updat
     public UpdateCrmOpportunityStageCommandValidator()
     {
         RuleFor(x => x.Id).GreaterThan(0ul);
-        RuleFor(x => x.Stage).IsInEnum();
+#pragma warning disable CS0618
+        RuleFor(x => x.Stage)
+            .IsInEnum()
+            .Must(s => s != CrmPipelineStage.EVALUATION)
+            .WithMessage("Giai đoạn Đánh Giá Cơ Hội không còn được sử dụng. Vui lòng chọn giai đoạn hợp lệ.");
+#pragma warning restore CS0618
         RuleFor(x => x.Probability).InclusiveBetween(0, 100).When(x => x.Probability.HasValue);
         RuleFor(x => x.ExpectedValue).GreaterThanOrEqualTo(0).When(x => x.ExpectedValue.HasValue);
         RuleFor(x => x.ProjectId).GreaterThan(0UL).When(x => x.ProjectId.HasValue);

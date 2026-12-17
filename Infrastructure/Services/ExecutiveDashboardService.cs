@@ -33,6 +33,7 @@ public class ExecutiveDashboardService(
             .Include(p => p.Contract).ThenInclude(c => c!.ValueReports)
             .Include(p => p.ARReports).Include(p => p.CostBreakdowns).Include(p => p.ProgressHistories)
             .Where(ProjectReportingScope.InPeriod(period.FromDate, period.ToDate))
+            .Where(ProjectReportingScope.DashboardSegment())
             .Where(p => p.DeletedAt == null
                 && (string.IsNullOrEmpty(filter.Currency) || p.Currency == filter.Currency))
             .ToListAsync(cancellationToken);
@@ -47,6 +48,7 @@ public class ExecutiveDashboardService(
             .Include(p => p.Contract).ThenInclude(c => c!.ValueReports)
             .Include(p => p.ARReports).Include(p => p.CostBreakdowns).Include(p => p.ProgressHistories)
             .Where(ProjectReportingScope.InPeriod(period.CompareFromDate, period.CompareToDate))
+            .Where(ProjectReportingScope.DashboardSegment())
             .Where(p => p.DeletedAt == null
                         && (string.IsNullOrEmpty(filter.Currency) || p.Currency == filter.Currency))
             .ToListAsync(cancellationToken);
@@ -78,10 +80,6 @@ public class ExecutiveDashboardService(
         // 1. Period revenue across 5 segments (Project, SaaS, Digital Transformation, Training, Other) and financial performance
         var saasCurrencyMatches = string.IsNullOrWhiteSpace(filter.Currency)
             || string.Equals(filter.Currency.Trim(), "VND", StringComparison.OrdinalIgnoreCase);
-        var subscriptionsByProjectId = subscriptions
-            .Where(s => s.ProjectId.HasValue)
-            .GroupBy(s => s.ProjectId!.Value)
-            .ToDictionary(g => g.Key, g => g.ToList());
         var saasSegmentRevenue = saasCurrencyMatches
             ? ComputeSaasSegmentRevenue(subscriptions, period.FromDate, segmentCutoff)
             : 0m;
@@ -169,18 +167,10 @@ public class ExecutiveDashboardService(
                     if (periodRev.HasValue)
                     {
                         hasProjectRevenue = true;
-                        var netProjectRev = DeductLinkedSaasRevenue(
-                            p.Id,
-                            periodRev.Value,
-                            p.Currency,
-                            subscriptionsByProjectId,
-                            saasCurrencyMatches,
-                            period.FromDate,
-                            segmentCutoff);
-                        if (IsDigitalTransformationProject(p))
-                            dxSegmentRevenue += netProjectRev;
-                        else
-                            projectSegmentRevenue += netProjectRev;
+                        if (ProjectReportingScope.IsDigitalTransformation(p))
+                            dxSegmentRevenue += periodRev.Value;
+                        else if (ProjectReportingScope.IsRegularProject(p))
+                            projectSegmentRevenue += periodRev.Value;
                     }
                 }
 
@@ -226,15 +216,7 @@ public class ExecutiveDashboardService(
                     if (pRev.HasValue)
                     {
                         hasCompareProjectRevenue = true;
-                        var netCompareRev = DeductLinkedSaasRevenue(
-                            p.Id,
-                            pRev.Value,
-                            p.Currency,
-                            subscriptionsByProjectId,
-                            saasCurrencyMatches,
-                            period.CompareFromDate,
-                            compareCutoff);
-                        compareProjectRevenue += netCompareRev;
+                        compareProjectRevenue += pRev.Value;
                     }
                 }
 
@@ -284,7 +266,6 @@ public class ExecutiveDashboardService(
             period,
             currentFinancialProjects,
             subscriptions,
-            subscriptionsByProjectId,
             manualRevenueByMonth,
             saasCurrencyMatches);
 
@@ -684,11 +665,9 @@ public class ExecutiveDashboardService(
             .Include(p => p.Contract).ThenInclude(c => c!.ValueReports)
             .Include(p => p.ARReports).Include(p => p.CostBreakdowns).Include(p => p.ProgressHistories)
             .Where(ProjectReportingScope.InPeriod(period.FromDate, period.ToDate))
+            .Where(ProjectReportingScope.DashboardSegment(filter.IsDigitalTransformation))
             .Where(p => p.DeletedAt == null
-                && (string.IsNullOrEmpty(filter.Currency) || p.Currency == filter.Currency)
-                && (filter.IsDigitalTransformation == null || (filter.IsDigitalTransformation.Value
-                    ? p.CustomerPartner != null && p.CustomerPartner.IsDigitalTransformation
-                    : p.CustomerPartner == null || !p.CustomerPartner.IsDigitalTransformation)))
+                && (string.IsNullOrEmpty(filter.Currency) || p.Currency == filter.Currency))
             .OrderByDescending(p => p.StartDate)
             .ToListAsync(cancellationToken);
 
@@ -763,7 +742,7 @@ public class ExecutiveDashboardService(
                     ScheduleStatus = string.IsNullOrWhiteSpace(p.ScheduleStatus) ? nameof(ScheduleStatus.NOT_ASSESSED) : p.ScheduleStatus,
                     Status = string.IsNullOrWhiteSpace(p.Status) ? nameof(ProjectStatus.PLANNED) : p.Status,
                     StartDate = p.StartDate,
-                    IsDigitalTransformation = p.CustomerPartner?.IsDigitalTransformation ?? false
+                    IsDigitalTransformation = ProjectReportingScope.IsDigitalTransformation(p)
                 };
             })
             .OrderByDescending(x => x.ContractRevenue.HasValue)
@@ -885,7 +864,6 @@ public class ExecutiveDashboardService(
         ResolvedPeriod period,
         List<Project> periodFinancialProjects,
         List<SaasSubscription> subscriptions,
-        Dictionary<ulong, List<SaasSubscription>> subscriptionsByProjectId,
         Dictionary<DateOnly, (decimal Training, decimal Other)> manualRevenueByMonth,
         bool saasCurrencyMatches)
     {
@@ -972,15 +950,7 @@ public class ExecutiveDashboardService(
                     var (pRev, pCost, _) = CalculateProjectFinancials(latestFinance);
                     if (pRev.HasValue)
                     {
-                        var netMonthProjectRev = DeductLinkedSaasRevenue(
-                            p.Id,
-                            pRev.Value,
-                            p.Currency,
-                            subscriptionsByProjectId,
-                            saasCurrencyMatches,
-                            monthStart,
-                            monthCutoff);
-                        mRev = (mRev ?? 0m) + netMonthProjectRev;
+                        mRev = (mRev ?? 0m) + pRev.Value;
                     }
                     if (pCost.HasValue) mCost = (mCost ?? 0) + pCost;
                 }
@@ -1019,34 +989,6 @@ public class ExecutiveDashboardService(
         }
 
         return points;
-    }
-
-    private static bool IsDigitalTransformationProject(Project p) =>
-        p.CustomerPartner != null
-        && p.CustomerPartner.DeletedAt == null
-        && !string.Equals(p.CustomerPartner.Status, "DRAFT", StringComparison.OrdinalIgnoreCase)
-        && p.CustomerPartner.IsDigitalTransformation
-        && p.CustomerPartner.ProvinceId.HasValue;
-
-    private static decimal DeductLinkedSaasRevenue(
-        ulong projectId,
-        decimal rawProjectRevenue,
-        string projectCurrency,
-        Dictionary<ulong, List<SaasSubscription>> subscriptionsByProjectId,
-        bool saasCurrencyMatches,
-        DateOnly fromDate,
-        DateOnly cutoff)
-    {
-        if (!saasCurrencyMatches
-            || !string.Equals(projectCurrency, "VND", StringComparison.OrdinalIgnoreCase)
-            || !subscriptionsByProjectId.TryGetValue(projectId, out var linkedSubs)
-            || linkedSubs.Count == 0)
-        {
-            return rawProjectRevenue;
-        }
-
-        var linkedSaasRevenue = ComputeSaasSegmentRevenue(linkedSubs, fromDate, cutoff);
-        return Math.Max(0m, rawProjectRevenue - linkedSaasRevenue);
     }
 
     private static void NormalizeSegmentPercentages(List<ExecutiveRevenueSegmentItemDto> items, decimal totalRevenue)

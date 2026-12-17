@@ -71,8 +71,10 @@ public class GetCrmOpportunityDetailsQueryHandler(
 
         if (Enum.TryParse<CrmPipelineStage>(detail.Stage, out var parsed))
         {
-            detail.StageLabel = parsed.GetDisplayLabel();
-            detail.WorkflowStep = parsed.ToWorkflowStep().ToString();
+            var normalizedStage = parsed.Normalize();
+            detail.Stage = normalizedStage.ToString();
+            detail.StageLabel = normalizedStage.GetDisplayLabel();
+            detail.WorkflowStep = normalizedStage.ToWorkflowStep().ToString();
         }
 
         detail.StageHistories = await stageHistoryRepository.GetAllAsync(
@@ -96,6 +98,14 @@ public class GetCrmOpportunityDetailsQueryHandler(
             orderBy: q => q.OrderByDescending(h => h.ChangedAt).ThenByDescending(h => h.Id),
             asNoTracking: true,
             cancellationToken: cancellationToken);
+
+        foreach (var history in detail.StageHistories)
+        {
+            if (history.FromStage != null && Enum.TryParse<CrmPipelineStage>(history.FromStage, out var parsedFrom))
+                history.FromStage = parsedFrom.Normalize().ToString();
+            if (Enum.TryParse<CrmPipelineStage>(history.ToStage, out var parsedTo))
+                history.ToStage = parsedTo.Normalize().ToString();
+        }
 
         return AppResponse<CrmOpportunityDetailResponse>.Success(detail);
     }

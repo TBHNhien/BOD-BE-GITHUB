@@ -41,18 +41,17 @@ public class GetDigitalTransformationRevenuesQueryHandler(
 
         var periodPredicate = ProjectReportingScope.InPeriod(resolvedFrom, resolvedTo);
         var projects = await projectRepository.GetDashboardProjectsAsync(
-            search.AndAlso(periodPredicate).AndAlso(p =>
-                p.CustomerPartner != null &&
-                p.CustomerPartner.DeletedAt == null &&
-                p.CustomerPartner.IsDigitalTransformation &&
-                p.CustomerPartner.ProvinceId != null &&
-                (!request.ProvinceId.HasValue || p.CustomerPartner.ProvinceId == request.ProvinceId.Value) &&
-                (request.Currency == null || p.Currency == request.Currency)),
+            search
+                .AndAlso(periodPredicate)
+                .AndAlso(ProjectReportingScope.DashboardSegment(true))
+                .AndAlso(p =>
+                    (!request.ProvinceId.HasValue || p.CustomerPartner!.ProvinceId == request.ProvinceId.Value) &&
+                    (request.Currency == null || p.Currency == request.Currency)),
             cancellationToken);
 
         var items = projects
             .Where(p => p.CustomerPartner?.Province != null)
-            .Select(p => GetDigitalTransformationRevenueSummaryQueryHandler.MapProjectItem(p, cutoff))
+            .Select(p => GetDigitalTransformationRevenueSummaryQueryHandler.MapProjectItem(p, cutoff, resolvedFrom))
             .OrderByDescending(x => x.Revenue)
             .ThenByDescending(x => x.ContractValue)
             .ThenBy(x => x.ProvinceName)

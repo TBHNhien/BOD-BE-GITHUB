@@ -21,6 +21,9 @@ public class CloseWonCrmOpportunityCommandValidator : AbstractValidator<CloseWon
         RuleFor(x => x.BillingCycle).IsInEnum().When(x => x.BillingCycle.HasValue);
         RuleFor(x => x.SaasStatus).IsInEnum().When(x => x.SaasStatus.HasValue);
         RuleFor(x => x.Mrr).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true).When(x => x.Mrr.HasValue);
+        RuleFor(x => x.AccountCount).GreaterThanOrEqualTo(1)
+            .WithMessage("AccountCount must be at least 1.")
+            .When(x => x.AccountCount.HasValue);
         RuleFor(x => x.SaasStartDate)
             .Must(d => d!.Value.Year is >= 2000 and <= 2100)
             .When(x => x.SaasStartDate.HasValue);

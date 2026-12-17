@@ -28,7 +28,7 @@ public class CreateCrmOpportunityCommandHandler(
         CreateCrmOpportunityCommand request,
         CancellationToken cancellationToken)
     {
-        if (!request.Stage.IsOpen())
+        if (!request.Stage.IsActiveOpen())
         {
             return AppResponse<CrmOpportunityCreatedResponse>.Fail(
                 MessageConstants.Crm.OpportunityMustStartOpen,

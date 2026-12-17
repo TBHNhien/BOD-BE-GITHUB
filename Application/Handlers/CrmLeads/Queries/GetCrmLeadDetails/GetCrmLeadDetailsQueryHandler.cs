@@ -74,7 +74,11 @@ public class GetCrmLeadDetailsQueryHandler(
         foreach (var opty in opportunities)
         {
             if (Enum.TryParse<CrmPipelineStage>(opty.Stage, out var parsed))
-                opty.StageLabel = parsed.GetDisplayLabel();
+            {
+                var normalizedStage = parsed.Normalize();
+                opty.Stage = normalizedStage.ToString();
+                opty.StageLabel = normalizedStage.GetDisplayLabel();
+            }
         }
 
         detail.TotalExpectedValue = opportunities.Sum(o => o.ExpectedValue);

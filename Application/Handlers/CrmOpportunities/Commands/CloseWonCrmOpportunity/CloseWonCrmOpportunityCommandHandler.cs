@@ -368,6 +368,13 @@ public class CloseWonCrmOpportunityCommandHandler(
             {
                 if (linkedSubscription != null)
                 {
+                    if (request.AccountCount.HasValue)
+                    {
+                        var trackedSub = await saasSubscriptionRepository.GetForUpdateAsync(linkedSubscription.Id, ct);
+                        if (trackedSub != null)
+                            trackedSub.AccountCount = request.AccountCount;
+                    }
+
                     saasSubscriptionId = linkedSubscription.Id;
                     saasProductId = linkedSubscription.ProductId;
                     saasProductName = linkedSubscription.ProductName;
@@ -404,6 +411,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                         BillingCycle = resolvedCycle,
                         ListPrice = saasCategory?.Price,
                         Mrr = resolvedMrr,
+                        AccountCount = request.AccountCount,
                         StartDate = saasStartDate,
                         EndDate = request.SaasEndDate,
                         Status = resolvedSaasStatus,

@@ -98,7 +98,7 @@ public class CrmQueryService(
         var stageBreakdowns = CrmPipelineStageExtensions.OpenStages
             .Select(stage =>
             {
-                var stageOptys = openOpportunities.Where(o => o.Stage == stage).ToList();
+                var stageOptys = openOpportunities.Where(o => o.Stage.Normalize() == stage).ToList();
                 return new CrmFunnelStageDto
                 {
                     Stage = stage.ToString(),
@@ -280,11 +280,11 @@ public class CrmQueryService(
         var totalLeads = leadCountsByStatus.Values.Sum();
         var orderedLeadStatuses = new[]
         {
-            (CrmLeadStatus.NEW, "Mới tiếp nhận"),
-            (CrmLeadStatus.CONTACTED, "Đã liên hệ"),
-            (CrmLeadStatus.QUALIFIED, "Đủ điều kiện"),
-            (CrmLeadStatus.CONVERTED, "Đã chuyển đổi"),
-            (CrmLeadStatus.DISQUALIFIED, "Không phù hợp")
+            (CrmLeadStatus.NEW, "Mới Tiếp Nhận"),
+            (CrmLeadStatus.CONTACTED, "Đã Liên Hệ"),
+            (CrmLeadStatus.QUALIFIED, "Đủ Điều Kiện"),
+            (CrmLeadStatus.DISQUALIFIED, "Không Phù Hợp"),
+            (CrmLeadStatus.CONVERTED, "Đã Chuyển Đổi")
         };
 
         var leadItems = orderedLeadStatuses
@@ -313,18 +313,24 @@ public class CrmQueryService(
                 (x.Lead != null && x.Lead.IndustryId == query.IndustryId.Value));
         }
 
-        var optyStatsByStage = await optysQuery
+        var rawOptyStatsByStage = await optysQuery
             .GroupBy(x => x.Stage)
             .Select(g => new { Stage = g.Key, Count = g.Count(), TotalValue = g.Sum(x => x.ExpectedValue) })
-            .ToDictionaryAsync(x => x.Stage, cancellationToken);
+            .ToListAsync(cancellationToken);
+
+        var optyStatsByStage = rawOptyStatsByStage
+            .GroupBy(x => x.Stage.Normalize())
+            .ToDictionary(
+                g => g.Key,
+                g => new { Count = g.Sum(x => x.Count), TotalValue = g.Sum(x => x.TotalValue) });
 
         var totalOpportunities = optyStatsByStage.Values.Sum(x => x.Count);
         var totalOpportunityValue = optyStatsByStage.Values.Sum(x => x.TotalValue);
         var orderedStages = new[]
         {
             CrmPipelineStage.DISCOVERY,
-            CrmPipelineStage.EVALUATION,
             CrmPipelineStage.PROPOSAL,
+            CrmPipelineStage.QUOTATION,
             CrmPipelineStage.NEGOTIATION,
             CrmPipelineStage.CLOSED_WON,
             CrmPipelineStage.CLOSED_LOST
@@ -372,8 +378,8 @@ public class CrmQueryService(
         var totalCustomers = normalizedCustomerCounts.Values.Sum();
         var customerItems = new List<CrmStatusCountItemDto>
         {
-            BuildCustomerStatusItem("ACTIVE", "Đang hoạt động", normalizedCustomerCounts.GetValueOrDefault("ACTIVE"), totalCustomers),
-            BuildCustomerStatusItem("INACTIVE", "Ngưng hoạt động", normalizedCustomerCounts.GetValueOrDefault("INACTIVE"), totalCustomers)
+            BuildCustomerStatusItem("ACTIVE", "Đang Hoạt Động", normalizedCustomerCounts.GetValueOrDefault("ACTIVE"), totalCustomers),
+            BuildCustomerStatusItem("INACTIVE", "Ngưng Hoạt Động", normalizedCustomerCounts.GetValueOrDefault("INACTIVE"), totalCustomers)
         };
 
         var extraStatuses = normalizedCustomerCounts
@@ -503,7 +509,7 @@ public class CrmQueryService(
                 .Select(o => new { PartnerId = o.PartnerId!.Value, o.ExpectedValue, o.ClosedAt })
                 .ToListAsync(cancellationToken);
 
-        var openStages = CrmPipelineStageExtensions.OpenStages;
+        var openStages = CrmPipelineStageExtensions.OpenStagesWithLegacy;
         var openCrossSellCount = allFilteredCustomerIds.Count == 0
             ? 0
             : await dbContext.CrmOpportunities
@@ -817,7 +823,11 @@ public class CrmQueryService(
             opty.NeedDescription = CrmLeadNeedTypeExtensions.Normalize(opty.NeedDescription);
             opty.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(opty.NeedDescription);
             if (Enum.TryParse<CrmPipelineStage>(opty.Stage, out var parsed))
-                opty.StageLabel = parsed.GetDisplayLabel();
+            {
+                var normalizedStage = parsed.Normalize();
+                opty.Stage = normalizedStage.ToString();
+                opty.StageLabel = normalizedStage.GetDisplayLabel();
+            }
         }
         customer.Opportunities = opportunities;
 
