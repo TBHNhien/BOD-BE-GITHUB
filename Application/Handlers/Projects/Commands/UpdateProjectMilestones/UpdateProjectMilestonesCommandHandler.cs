@@ -42,7 +42,9 @@ public class UpdateProjectMilestonesCommandHandler(ProjectDossierService service
             return (project.Id, "SAVED", null);
         }, ct);
 
-        return AppResponse<ProjectMilestonesResponse>.Success(new(result.ProjectRevision, request.CurrentMilestone,
-            request.Milestones.OrderBy(item => item.Type).ToArray()));
+        var milestones = request.Milestones.OrderBy(item => item.Type)
+            .Select(item => ProjectMilestoneResponse.From(item.Type, item.PlannedDate, item.ActualDate, request.CurrentMilestone))
+            .ToArray();
+        return AppResponse<ProjectMilestonesResponse>.Success(new(result.ProjectRevision, request.CurrentMilestone, milestones));
     }
 }

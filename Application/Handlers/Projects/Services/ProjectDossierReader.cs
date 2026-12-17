@@ -244,7 +244,7 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
             asOfDate = date,
             metadataScope = "CURRENT",
             currentMilestone = (int?)p.CurrentMilestone,
-            milestones = ProjectMilestoneDto.From(p),
+            milestones = ProjectMilestoneResponse.From(p),
             project = new
             {
                 p.Id,
