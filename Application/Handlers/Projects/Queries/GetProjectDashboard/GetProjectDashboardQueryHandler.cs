@@ -11,7 +11,10 @@ using Domain.Enums;
 using MediatR;
 namespace Application.Handlers.Projects.Queries.GetProjectDashboard;
 
-public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDateTimeService clock)
+public class GetProjectDashboardQueryHandler(
+    IProjectRepository repository,
+    IDateTimeService clock,
+    ProjectSuggestedCostService suggestedCosts)
     : IRequestHandler<GetProjectDashboardQuery, AppResponse<ProjectDashboardResponse>>
 {
     public async Task<AppResponse<ProjectDashboardResponse>> Handle(GetProjectDashboardQuery r, CancellationToken ct)
@@ -30,7 +33,15 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
                 (r.SalesUserId == null || p.SalesAccounts.Any(x => x.UserId == r.SalesUserId)) &&
                 (r.Currency == null || p.Currency == r.Currency));
         var projects = await repository.GetDashboardProjectsAsync(predicate, ct);
-        var projectFinances = projects.ToDictionary(p => p.Id, p => ResolveDashboardFinance(p, period.FromDate, cutoff));
+        var months = Months(period, cutoff);
+        var suggestedMonths = months
+            .Where(m => m <= cutoff)
+            .Append(ProjectSuggestedCost.MonthStart(cutoff))
+            .Distinct()
+            .ToList();
+        var suggestedByMonth = await suggestedCosts.GetForMonthsAsync(suggestedMonths, ct);
+        var cutoffSuggested = suggestedByMonth.GetValueOrDefault(ProjectSuggestedCost.MonthStart(cutoff));
+        var projectFinances = projects.ToDictionary(p => p.Id, p => ResolveDashboardFinance(p, period.FromDate, cutoff, cutoffSuggested));
         var financial = Financial(projects, projectFinances);
         var progress = Progress(projects, cutoff);
         var result = new ProjectDashboardResponse
@@ -95,15 +106,15 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
             result.ScheduleHealth.DelayedPercent = result.ScheduleHealth.DelayedCount * 100m / projects.Count;
             result.ScheduleHealth.NotAssessedPercent = result.ScheduleHealth.NotAssessedCount * 100m / projects.Count;
         }
-        var months = Months(period, cutoff);
         foreach (var month in months)
         {
             var end = new DateOnly(month.Year, month.Month, DateTime.DaysInMonth(month.Year, month.Month));
             var date = end > cutoff ? cutoff : end; var future = month > cutoff;
             var scope = projects.Where(p => ProjectReportingScope.Contains(p, period.FromDate ?? new DateOnly(month.Year, 1, 1), date)).ToList();
+            var monthSuggested = future ? null : suggestedByMonth.GetValueOrDefault(ProjectSuggestedCost.MonthStart(date));
             ProjectFinance[] snapshots = future || financial.Currency == "MULTI"
                 ? []
-                : scope.Select(p => date == cutoff ? projectFinances[p.Id] : ProjectFinancials.Project(p, date)).ToArray();
+                : scope.Select(p => date == cutoff ? projectFinances[p.Id] : ProjectFinancials.Project(p, date, monthSuggested)).ToArray();
             var revenue = ProjectFinancials.SumComplete(snapshots.Select(snapshot => snapshot.RecognizedRevenueCumulative));
             var cost = ProjectFinancials.SumComplete(snapshots.Select(snapshot => snapshot.ActualCostCumulative));
             var pr = future ? null : Progress(scope, date);
@@ -170,9 +181,9 @@ public class GetProjectDashboardQueryHandler(IProjectRepository repository, IDat
         return AppResponse<ProjectDashboardResponse>.Success(result);
     }
 
-    private static ProjectFinance ResolveDashboardFinance(Project p, DateOnly? fromDate, DateOnly cutoff)
+    private static ProjectFinance ResolveDashboardFinance(Project p, DateOnly? fromDate, DateOnly cutoff, ProjectSuggestedCost? suggestedCost = null)
     {
-        var asOf = ProjectFinancials.Project(p, cutoff);
+        var asOf = ProjectFinancials.Project(p, cutoff, suggestedCost);
         if (!fromDate.HasValue)
             return asOf;
 

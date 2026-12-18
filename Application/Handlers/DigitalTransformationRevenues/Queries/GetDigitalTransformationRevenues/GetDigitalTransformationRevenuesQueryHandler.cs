@@ -14,7 +14,8 @@ namespace Application.Handlers.DigitalTransformationRevenues.Queries.GetDigitalT
 
 public class GetDigitalTransformationRevenuesQueryHandler(
     IProjectRepository projectRepository,
-    IDateTimeService dateTimeService)
+    IDateTimeService dateTimeService,
+    ProjectSuggestedCostService suggestedCosts)
     : IRequestHandler<GetDigitalTransformationRevenuesQuery, AppResponse<List<DigitalTransformationProjectItemDto>>>
 {
     public async Task<AppResponse<List<DigitalTransformationProjectItemDto>>> Handle(
@@ -49,9 +50,10 @@ public class GetDigitalTransformationRevenuesQueryHandler(
                     (request.Currency == null || p.Currency == request.Currency)),
             cancellationToken);
 
+        var suggestedCost = await suggestedCosts.GetForDateAsync(cutoff, cancellationToken);
         var items = projects
             .Where(p => p.CustomerPartner?.Province != null)
-            .Select(p => GetDigitalTransformationRevenueSummaryQueryHandler.MapProjectItem(p, cutoff, resolvedFrom))
+            .Select(p => GetDigitalTransformationRevenueSummaryQueryHandler.MapProjectItem(p, cutoff, resolvedFrom, suggestedCost: suggestedCost))
             .OrderByDescending(x => x.Revenue)
             .ThenByDescending(x => x.ContractValue)
             .ThenBy(x => x.ProvinceName)

@@ -31,6 +31,7 @@ public static class ConfigureServices
             options.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
 
+        services.AddScoped<ProjectSuggestedCostService>();
         services.AddScoped<ProjectFinanceRollup>();
         services.AddScoped<ProjectDossierService>();
         services.AddScoped<ProjectDossierReader>();

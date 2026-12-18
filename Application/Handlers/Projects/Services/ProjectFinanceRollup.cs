@@ -5,7 +5,8 @@ using Domain.Enums;
 namespace Application.Handlers.Projects.Services;
 
 public class ProjectFinanceRollup(IProjectRepository projects, IProjectDossierRepository dossier,
-    ICurrentUserService currentUser, IDateTimeService clock, ICurrentOperationService operation)
+    ICurrentUserService currentUser, IDateTimeService clock, ICurrentOperationService operation,
+    ProjectSuggestedCostService suggestedCosts)
 {
     public async Task RefreshAsync(Project project, CancellationToken ct)
     {
@@ -13,7 +14,8 @@ public class ProjectFinanceRollup(IProjectRepository projects, IProjectDossierRe
         var loaded = await dossier.LoadAsync(project.Id, false, ct);
         if (loaded == null || !loaded.Phases.Any(p => p.Finances.Count > 0) && loaded.CostBreakdowns.Count == 0) return;
         var date = DateOnly.FromDateTime(clock.SeaNow);
-        var snapshot = ProjectFinancials.Project(loaded, date);
+        var suggestedCost = await suggestedCosts.GetForDateAsync(date, ct);
+        var snapshot = ProjectFinancials.Project(loaded, date, suggestedCost);
         snapshot.RecordedAt = ToDatabaseTime(clock.UtcNow); snapshot.CreatedByUserId = currentUser.UserId!.Value;
         snapshot.ProjectRevision = project.Revision + 1; snapshot.ChangeSetId = operation.ChangeSetId;
         snapshot.UpdateOrigin = ProjectFinanceUpdateOrigin.MANUAL;

@@ -115,8 +115,12 @@ public static class ProjectFinancials
     public static ProjectCostBreakdown? LatestCost(Project p, DateOnly date) => p.CostBreakdowns
         .Where(c => CostEffectiveDate(c) <= date).OrderByDescending(CostEffectiveDate)
         .ThenByDescending(c => c.RecordedAt).ThenByDescending(c => c.ProjectRevision).ThenByDescending(c => c.Id).FirstOrDefault();
-    public static decimal? CostTotal(ProjectCostBreakdown? c) => c == null ? null : SumComplete(
-        [c.Personnel, c.InfraCloud, c.EquipmentIot, c.Outsource, c.Operations, c.Other]);
+    public static decimal? EffectiveInfraCloud(ProjectCostBreakdown? c, ProjectSuggestedCost? suggestedCost) =>
+        c?.InfraCloud ?? suggestedCost?.InfraCloudSuggested;
+    public static decimal? EffectiveOperations(ProjectCostBreakdown? c, ProjectSuggestedCost? suggestedCost) =>
+        c?.Operations ?? suggestedCost?.OperationsSuggested;
+    public static decimal? CostTotal(ProjectCostBreakdown? c, ProjectSuggestedCost? suggestedCost = null) => c == null ? null : SumComplete(
+        [c.Personnel, EffectiveInfraCloud(c, suggestedCost), c.EquipmentIot, c.Outsource, EffectiveOperations(c, suggestedCost), c.Other]);
     public static decimal? PhaseReceivable(ProjectPhase phase, DateOnly date)
     {
         // Existing net recognized revenue remains an explicit legacy source until the receipt is confirmed.
@@ -131,8 +135,9 @@ public static class ProjectFinancials
         if (to > today) to = today;
         return Aggregate(p, to, from);
     }
-    public static ProjectFinance Project(Project p, DateOnly date) => Aggregate(p, date, null);
-    private static ProjectFinance Aggregate(Project p, DateOnly date, DateOnly? from)
+    public static ProjectFinance Project(Project p, DateOnly date, ProjectSuggestedCost? suggestedCost = null) =>
+        Aggregate(p, date, null, suggestedCost);
+    private static ProjectFinance Aggregate(Project p, DateOnly date, DateOnly? from, ProjectSuggestedCost? suggestedCost = null)
     {
         var values = p.Phases
             .Select(phase => (phase, finance: Phase(phase, date))).ToList();
@@ -199,7 +204,7 @@ public static class ProjectFinancials
         output.BudgetCost = totals[nameof(ProjectPhaseFinance.BudgetCost)];
         // Project costs have one source. A total cost snapshot cannot establish a monthly cash expense.
         var cost = LatestCost(p, date);
-        output.ActualCostCumulative = from.HasValue ? null : CostTotal(cost);
+        output.ActualCostCumulative = from.HasValue ? null : CostTotal(cost, suggestedCost);
         CheckTotal(output.ActualCostCumulative);
         output.SourceDates["actualCostCumulative"] = from.HasValue ? null : cost?.ReportDate;
         output.KnownPhaseCounts.Remove("actualCostCumulative");

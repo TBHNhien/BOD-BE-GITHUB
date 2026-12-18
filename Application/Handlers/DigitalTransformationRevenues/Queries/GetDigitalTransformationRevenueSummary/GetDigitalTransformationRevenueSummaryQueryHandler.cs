@@ -12,7 +12,8 @@ namespace Application.Handlers.DigitalTransformationRevenues.Queries.GetDigitalT
 
 public class GetDigitalTransformationRevenueSummaryQueryHandler(
     IProjectRepository projectRepository,
-    IDateTimeService dateTimeService)
+    IDateTimeService dateTimeService,
+    ProjectSuggestedCostService suggestedCosts)
     : IRequestHandler<GetDigitalTransformationRevenueSummaryQuery, AppResponse<DigitalTransformationRevenueSummaryResponse>>
 {
     public async Task<AppResponse<DigitalTransformationRevenueSummaryResponse>> Handle(
@@ -42,7 +43,8 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
             .Where(p => p.CustomerPartner?.Province != null)
             .ToList();
 
-        var projectFinances = eligibleProjects.ToDictionary(p => p.Id, p => ResolvePeriodFinance(p, resolvedFrom, cutoff));
+        var suggestedCost = await suggestedCosts.GetForDateAsync(cutoff, cancellationToken);
+        var projectFinances = eligibleProjects.ToDictionary(p => p.Id, p => ResolvePeriodFinance(p, resolvedFrom, cutoff, suggestedCost));
 
         var items = eligibleProjects
             .Select(p => MapProjectItem(p, cutoff, resolvedFrom, projectFinances[p.Id]))
@@ -111,9 +113,13 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
             });
     }
 
-    internal static ProjectFinance ResolvePeriodFinance(Project p, DateOnly? fromDate, DateOnly cutoff)
+    internal static ProjectFinance ResolvePeriodFinance(
+        Project p,
+        DateOnly? fromDate,
+        DateOnly cutoff,
+        ProjectSuggestedCost? suggestedCost = null)
     {
-        var asOf = ProjectFinancials.Project(p, cutoff);
+        var asOf = ProjectFinancials.Project(p, cutoff, suggestedCost);
         if (!fromDate.HasValue)
             return asOf;
 
@@ -134,9 +140,10 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
         Project p,
         DateOnly cutoff,
         DateOnly? fromDate = null,
-        ProjectFinance? precomputedFinance = null)
+        ProjectFinance? precomputedFinance = null,
+        ProjectSuggestedCost? suggestedCost = null)
     {
-        var finance = precomputedFinance ?? ResolvePeriodFinance(p, fromDate, cutoff);
+        var finance = precomputedFinance ?? ResolvePeriodFinance(p, fromDate, cutoff, suggestedCost);
         var contractTerms = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, cutoff);
         var progress = p.ProgressHistories
             .Where(h => h.ReportDate <= cutoff)

@@ -11,7 +11,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Infrastructure.Services;
 
 public class ExecutiveDashboardService(
-    MebiCoreDbContext context
+    MebiCoreDbContext context,
+    ProjectSuggestedCostService suggestedCosts
 ) : IExecutiveDashboardService
 {
     public async Task<ExecutiveOverviewResponse> GetOverviewAsync(
@@ -24,6 +25,9 @@ public class ExecutiveDashboardService(
         var todaySea = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
         var segmentCutoff = period.ToDate > todaySea ? todaySea : period.ToDate;
         var compareCutoff = period.CompareToDate > todaySea ? todaySea : period.CompareToDate;
+        var suggestedByMonth = await suggestedCosts.GetForMonthsAsync([segmentCutoff, compareCutoff], cancellationToken);
+        var currentSuggested = suggestedByMonth.GetValueOrDefault(ProjectSuggestedCost.MonthStart(segmentCutoff));
+        var compareSuggested = suggestedByMonth.GetValueOrDefault(ProjectSuggestedCost.MonthStart(compareCutoff));
 
         // Project scope includes activity overlap and dated financial reports, including cancelled projects.
         var currentProjects = await context.Projects
@@ -174,7 +178,7 @@ public class ExecutiveDashboardService(
                     }
                 }
 
-                var pCost = GetFinanceAsOf(p, period.ToDate)?.ActualCostCumulative;
+                var pCost = GetFinanceAsOf(p, period.ToDate, currentSuggested)?.ActualCostCumulative;
                 if (pCost.HasValue) cost = (cost ?? 0m) + pCost.Value;
             }
         }
@@ -196,7 +200,7 @@ public class ExecutiveDashboardService(
         decimal? pnl = revenue - cost;
 
         var compareCurrencies = new HashSet<string>(
-            compareProjects.Select(p => GetFinanceAsOf(p, period.CompareToDate)?.Currency ?? p.Currency),
+            compareProjects.Select(p => GetFinanceAsOf(p, period.CompareToDate, compareSuggested)?.Currency ?? p.Currency),
             StringComparer.OrdinalIgnoreCase);
         if (compareSaasRevenue > 0m || compareManualSegmentRevenue > 0m)
             compareCurrencies.Add("VND");
@@ -220,7 +224,7 @@ public class ExecutiveDashboardService(
                     }
                 }
 
-                var pCost = GetFinanceAsOf(p, period.CompareToDate)?.ActualCostCumulative;
+                var pCost = GetFinanceAsOf(p, period.CompareToDate, compareSuggested)?.ActualCostCumulative;
                 if (pCost.HasValue) compareCost = (compareCost ?? 0m) + pCost.Value;
             }
         }
@@ -232,7 +236,7 @@ public class ExecutiveDashboardService(
                 : null);
         decimal? comparePnl = compareRevenue - compareCost;
 
-        var missingCount = currentFinancialProjects.Count(p => GetFinanceAsOf(p, period.ToDate) is not { RecognizedRevenueCumulative: not null, ActualCostCumulative: not null });
+        var missingCount = currentFinancialProjects.Count(p => GetFinanceAsOf(p, period.ToDate, currentSuggested) is not { RecognizedRevenueCumulative: not null, ActualCostCumulative: not null });
         var revenueGrowth = Percent(revenue - compareRevenue, compareRevenue);
         var pnlGrowth = Percent(pnl - comparePnl, comparePnl);
         var costRatio = Percent(cost, revenue);
@@ -677,9 +681,13 @@ public class ExecutiveDashboardService(
         int onTrackCount = 0;
         int notAssessedCount = 0;
 
+        var portfolioToday = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        var portfolioCutoff = period.ToDate > portfolioToday ? portfolioToday : period.ToDate;
+        var portfolioSuggested = await suggestedCosts.GetForDateAsync(portfolioCutoff, cancellationToken);
+
         foreach (var p in allPeriodProjects)
         {
-            var latestFinance = GetFinanceAsOf(p, period.ToDate);
+            var latestFinance = GetFinanceAsOf(p, period.ToDate, portfolioSuggested);
             decimal? rev = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, period.ToDate > DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) : period.ToDate).ContractValue;
 
             pipelineRevenue += rev;
@@ -716,9 +724,6 @@ public class ExecutiveDashboardService(
         if (byCurrency.Count > 1) pipelineRevenue = null;
         int highRiskCount = atRiskCount + delayedCount;
         int totalProjectCount = allPeriodProjects.Count;
-
-        var portfolioToday = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
-        var portfolioCutoff = period.ToDate > portfolioToday ? portfolioToday : period.ToDate;
 
         var projectItems = allPeriodProjects
             .Select(p =>
@@ -1033,10 +1038,10 @@ public class ExecutiveDashboardService(
                 ? null
                 : $"N:{subscription.CustomerName.Trim().ToLowerInvariant()}";
 
-    private static ProjectFinance GetFinanceAsOf(Project p, DateOnly date)
+    private static ProjectFinance GetFinanceAsOf(Project p, DateOnly date, ProjectSuggestedCost? suggestedCost = null)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
-        return ProjectFinancials.Project(p, date > today ? today : date);
+        return ProjectFinancials.Project(p, date > today ? today : date, suggestedCost);
     }
 
     private static decimal ComputeSaasSegmentRevenue(

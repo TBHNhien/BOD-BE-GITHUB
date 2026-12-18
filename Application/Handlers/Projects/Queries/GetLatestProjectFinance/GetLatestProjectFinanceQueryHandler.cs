@@ -2,12 +2,17 @@ using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Projects.DTOs;
+using Application.Handlers.Projects.Services;
 using Application.Interfaces.Repositories.Business;
+using Application.Interfaces.Services;
 using MediatR;
 
 namespace Application.Handlers.Projects.Queries.GetLatestProjectFinance;
 
-public class GetLatestProjectFinanceQueryHandler(IProjectRepository projectRepository)
+public class GetLatestProjectFinanceQueryHandler(
+    IProjectRepository projectRepository,
+    IDateTimeService clock,
+    ProjectSuggestedCostService suggestedCosts)
     : IRequestHandler<GetLatestProjectFinanceQuery, AppResponse<ProjectFinanceResponse?>>
 {
     public async Task<AppResponse<ProjectFinanceResponse?>> Handle(
@@ -17,8 +22,11 @@ public class GetLatestProjectFinanceQueryHandler(IProjectRepository projectRepos
             return AppResponse<ProjectFinanceResponse?>.Fail(
                 MessageConstants.Project.NotFound, statusCode: HttpStatusCode.NotFound);
 
+        var today = DateOnly.FromDateTime(clock.SeaNow);
+        var cutoff = request.AsOfDate is { } asOf && asOf < today ? asOf : today;
+        var suggestedCost = await suggestedCosts.GetForDateAsync(cutoff, cancellationToken);
         var snapshot = await projectRepository.GetLatestProjectFinanceAsync(
-            request.Id, cancellationToken, request.AsOfDate);
+            request.Id, cancellationToken, request.AsOfDate, suggestedCost);
         return AppResponse<ProjectFinanceResponse?>.Success(snapshot);
     }
 }

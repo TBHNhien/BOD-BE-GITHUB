@@ -7,7 +7,11 @@ using Domain.Exceptions;
 namespace Application.Handlers.Projects.Services;
 
 public enum ProjectDossierQueryKind { OVERVIEW, TERMS }
-public class ProjectDossierReader(IProjectDossierRepository repository, IProjectRepository projects, IDateTimeService clock)
+public class ProjectDossierReader(
+    IProjectDossierRepository repository,
+    IProjectRepository projects,
+    IDateTimeService clock,
+    ProjectSuggestedCostService suggestedCosts)
 {
     private DateOnly Today => DateOnly.FromDateTime(clock.SeaNow);
     private DateOnly Date(DateOnly? asOf, int? year = null)
@@ -29,7 +33,8 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
     public async Task<object> FinancialDetailsAsync(ulong projectId, DateOnly? asOf, CancellationToken ct)
     {
         var p = await Load(projectId, ct); var date = Date(asOf);
-        return new { projectId, projectRevision = p.Revision, asOfDate = date, costBreakdown = Cost(p, date), accountsReceivable = AR(p, date) };
+        var suggestedCost = await suggestedCosts.GetForDateAsync(date, ct);
+        return new { projectId, projectRevision = p.Revision, asOfDate = date, costBreakdown = Cost(p, date, suggestedCost), accountsReceivable = AR(p, date) };
     }
     public static ProjectARResponse AR(Project p, DateOnly date)
     {
@@ -181,19 +186,27 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
             items = legacyItems
         };
     }
-    public static object Cost(Project p, DateOnly date)
+    public static object Cost(Project p, DateOnly date, ProjectSuggestedCost? suggestedCost = null)
     {
         var cost = ProjectFinancials.LatestCost(p, date);
-        var items = new Dictionary<string, decimal?>
+        var entries = new (string Category, decimal? ConfiguredAmount, decimal? SuggestedAmount)[]
         {
-            ["PERSONNEL"] = cost?.Personnel,
-            ["INFRA_CLOUD"] = cost?.InfraCloud,
-            ["EQUIPMENT_IOT"] = cost?.EquipmentIot,
-            ["OUTSOURCE"] = cost?.Outsource,
-            ["OPERATIONS"] = cost?.Operations,
-            ["OTHER"] = cost?.Other
+            ("PERSONNEL", cost?.Personnel, null),
+            ("INFRA_CLOUD", cost?.InfraCloud, suggestedCost?.InfraCloudSuggested),
+            ("EQUIPMENT_IOT", cost?.EquipmentIot, null),
+            ("OUTSOURCE", cost?.Outsource, null),
+            ("OPERATIONS", cost?.Operations, suggestedCost?.OperationsSuggested),
+            ("OTHER", cost?.Other, null)
         };
-        var total = ProjectFinancials.SumComplete(items.Values); var phaseCost = ProjectFinancials.Project(p, date).ActualCostCumulative;
+        var resolved = entries.Select(x => (
+            x.Category,
+            x.ConfiguredAmount,
+            x.SuggestedAmount,
+            Amount: x.ConfiguredAmount ?? x.SuggestedAmount,
+            IsSuggested: !x.ConfiguredAmount.HasValue && x.SuggestedAmount.HasValue
+        )).ToList();
+        var total = cost == null ? null : ProjectFinancials.SumComplete(resolved.Select(x => x.Amount));
+        var phaseCost = ProjectFinancials.Project(p, date, suggestedCost).ActualCostCumulative;
         var aligned = cost != null && phaseCost.HasValue;
         var matches = total.HasValue && phaseCost.HasValue && total == phaseCost && aligned;
         return new
@@ -202,20 +215,25 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
             reportDate = cost?.ReportDate,
             recordedAt = cost?.RecordedAt,
             source = "PROJECT_COST_BREAKDOWN",
+            suggestedPeriodStart = suggestedCost?.PeriodStart,
+            activeProjectCount = suggestedCost?.ActiveProjectCount,
             projectTotalCost = phaseCost,
             phaseTotalCost = (decimal?)null,
             totalBreakdown = total,
-            knownSubtotal = items.Values.Where(x => x.HasValue).Sum(x => x!.Value),
+            knownSubtotal = resolved.Where(x => x.Amount.HasValue).Sum(x => x.Amount!.Value),
             difference = total - phaseCost,
             isComplete = total.HasValue,
             isAligned = aligned,
             isReconciled = matches,
             canRenderDonut = matches && total > 0,
-            items = items.Select(x => new
+            items = resolved.Select(x => new
             {
-                category = x.Key,
-                amount = x.Value,
-                percentage = matches && total > 0 ? x.Value / total * 100 : null
+                category = x.Category,
+                amount = x.Amount,
+                configuredAmount = x.ConfiguredAmount,
+                suggestedAmount = x.SuggestedAmount,
+                isSuggested = x.IsSuggested,
+                percentage = matches && total > 0 ? x.Amount / total * 100 : null
             })
         };
     }
@@ -244,12 +262,20 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
                 v.Reason
             })
         };
-        var finance = ProjectFinancials.Project(p, date);
+        var monthsToLoad = Enumerable.Range(1, 12)
+            .Select(m => new DateOnly(reportYear, m, 1))
+            .Where(m => m <= date)
+            .Append(ProjectSuggestedCost.MonthStart(date))
+            .Distinct()
+            .ToList();
+        var suggestedByMonth = await suggestedCosts.GetForMonthsAsync(monthsToLoad, ct);
+        var suggestedCost = suggestedByMonth.GetValueOrDefault(ProjectSuggestedCost.MonthStart(date));
+        var finance = ProjectFinancials.Project(p, date, suggestedCost);
         var customerProjects = p.CustomerPartnerId.HasValue ? await repository.LoadCustomerProjectsAsync(p.CustomerPartnerId.Value, ct) : [];
         var customerRows = customerProjects.Where(x => ProjectReportingScope.Contains(x, new DateOnly(reportYear, 1, 1), date))
             .Select(x =>
             {
-                var projectFinance = ProjectFinancials.Project(x, date);
+                var projectFinance = ProjectFinancials.Project(x, date, suggestedCost);
                 return new
                 {
                     x.Id,
@@ -278,7 +304,8 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
             var end = new DateOnly(reportYear, month, System.DateTime.DaysInMonth(reportYear, month));
             var cutoff = end > date ? date : end;
             var future = new DateOnly(reportYear, month, 1) > date;
-            var snapshot = future ? null : cutoff == date ? finance : ProjectFinancials.Project(p, cutoff);
+            var monthSuggested = future ? null : suggestedByMonth.GetValueOrDefault(ProjectSuggestedCost.MonthStart(cutoff));
+            var snapshot = future ? null : cutoff == date ? finance : ProjectFinancials.Project(p, cutoff, monthSuggested);
             var revenue = snapshot?.RecognizedRevenueCumulative;
             var cost = snapshot?.ActualCostCumulative;
             var profit = revenue - cost;
@@ -431,7 +458,7 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
             monthlyCashAllocationBasis = "ACCEPTED_DATE_WITH_LEGACY_MONTHS",
             unassignedLegacyCashPhaseCount = p.Phases.Count(ph => !ph.UsesReceiptFinance && !ProjectPhaseMonthlyCash.HasSource(ph) &&
                 ProjectFinancials.Phase(ph, date) is { } legacy && (legacy.ReceivedAmountCumulative.HasValue || legacy.PaidCostCumulative.HasValue)),
-            costBreakdown = Cost(p, date),
+            costBreakdown = Cost(p, date, suggestedCost),
             accountsReceivable = AR(p, date),
             cashCollection = ProjectFinancials.Collection(terms?.ContractValue, finance.ReceivedAmountCumulative, p.Currency, false),
             documents = p.Documents.Select(Document),

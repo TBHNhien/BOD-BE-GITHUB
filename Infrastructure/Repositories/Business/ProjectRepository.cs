@@ -92,10 +92,17 @@ public partial class ProjectRepository(IDbContextResolver dbContextResolver)
     public async Task<IPaginate<ProjectFinanceResponse>> GetProjectFinancesAsync(ulong projectId, int page, int pageSize, CancellationToken ct) =>
         new Paginate<ProjectFinanceResponse>((await GetDbContext().ProjectFinances.AsNoTracking().Where(f => f.ProjectId == projectId)
             .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id).ToListAsync(ct)).Select(ProjectFinanceResponse.From), page, pageSize, 1);
-    public async Task<ProjectFinanceResponse?> GetLatestProjectFinanceAsync(ulong projectId, CancellationToken ct, DateOnly? asOfDate = null)
+    public async Task<ProjectFinanceResponse?> GetLatestProjectFinanceAsync(
+        ulong projectId,
+        CancellationToken ct,
+        DateOnly? asOfDate = null,
+        Application.Handlers.Projects.Services.ProjectSuggestedCost? suggestedCost = null)
     {
         var p = await new ProjectDossierRepository(GetDbContext()).LoadAsync(projectId, false, ct);
-        return p == null ? null : ProjectFinanceResponse.From(Application.Handlers.Projects.Services.ProjectFinancials.Project(p, asOfDate is { } cutoff && cutoff < DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ? cutoff : DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))));
+        return p == null ? null : ProjectFinanceResponse.From(Application.Handlers.Projects.Services.ProjectFinancials.Project(
+            p,
+            asOfDate is { } cutoff && cutoff < DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ? cutoff : DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)),
+            suggestedCost));
     }
     public Task<List<ProjectProductResponse>> GetProjectProductsAsync(
         ulong projectId, CancellationToken cancellationToken) =>

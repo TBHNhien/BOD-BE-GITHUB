@@ -12,7 +12,10 @@ public partial class ProjectRepository
 {
     public Task<List<Project>> GetDashboardProjectsAsync(Expression<Func<Project, bool>> predicate, CancellationToken ct) =>
         new ProjectDossierRepository(GetDbContext()).QueryAsync(predicate, ct);
-    public async Task<IPaginate<ProjectListItemResponse>> GetProjectPageAsync(GetProjectsQuery r, CancellationToken ct)
+    public async Task<IPaginate<ProjectListItemResponse>> GetProjectPageAsync(
+        GetProjectsQuery r,
+        CancellationToken ct,
+        Application.Handlers.Projects.Services.ProjectSuggestedCost? suggestedCost = null)
     {
         var predicate = r.ToPredicate();
         if (r.HasOpportunity.HasValue)
@@ -30,7 +33,7 @@ public partial class ProjectRepository
         }
 
         var rows = (await GetDashboardProjectsAsync(predicate, ct)).Where(p => r.Status == null || p.Status == r.Status)
-            .Select(p => ProjectListItemResponse.From(p, r.CutoffDate)).ToList();
+            .Select(p => ProjectListItemResponse.From(p, r.CutoffDate, suggestedCost)).ToList();
         rows = rows.Where(x => (r.MinContractRevenue == null || x.Contract?.ContractValue >= r.MinContractRevenue) &&
             (r.MaxContractRevenue == null || x.Contract?.ContractValue <= r.MaxContractRevenue)).ToList();
         Func<ProjectListItemResponse, decimal?>? metric = r.SortBy switch

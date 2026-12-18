@@ -7,7 +7,10 @@ namespace Application.Interfaces.Repositories.Business;
 
 public interface IProjectRepository : IBaseRepository<Project>
 {
-    Task<IPaginate<ProjectListItemResponse>> GetProjectPageAsync(Application.Handlers.Projects.Queries.GetProjects.GetProjectsQuery request, CancellationToken ct);
+    Task<IPaginate<ProjectListItemResponse>> GetProjectPageAsync(
+        Application.Handlers.Projects.Queries.GetProjects.GetProjectsQuery request,
+        CancellationToken ct,
+        Application.Handlers.Projects.Services.ProjectSuggestedCost? suggestedCost = null);
     Task<bool> HasPhaseDocumentsAsync(ulong phaseId, CancellationToken cancellationToken);
     Task<bool> CodeExistsAsync(string code, CancellationToken cancellationToken = default);
     Task<bool> CodeExistsAsync(string code, ulong excludeProjectId, CancellationToken cancellationToken = default);
@@ -19,7 +22,11 @@ public interface IProjectRepository : IBaseRepository<Project>
         ulong projectId, int page, int pageSize, CancellationToken cancellationToken);
     Task<IPaginate<ProjectFinanceResponse>> GetProjectFinancesAsync(
         ulong projectId, int page, int pageSize, CancellationToken cancellationToken);
-    Task<ProjectFinanceResponse?> GetLatestProjectFinanceAsync(ulong projectId, CancellationToken cancellationToken, DateOnly? asOfDate = null);
+    Task<ProjectFinanceResponse?> GetLatestProjectFinanceAsync(
+        ulong projectId,
+        CancellationToken cancellationToken,
+        DateOnly? asOfDate = null,
+        Application.Handlers.Projects.Services.ProjectSuggestedCost? suggestedCost = null);
     Task<List<ProjectProductResponse>> GetProjectProductsAsync(ulong projectId, CancellationToken cancellationToken);
     Task<List<ProjectSaasSubscriptionResponse>> GetProjectSaasSubscriptionsAsync(
         ulong projectId, ulong? availableForCustomerId, CancellationToken cancellationToken);

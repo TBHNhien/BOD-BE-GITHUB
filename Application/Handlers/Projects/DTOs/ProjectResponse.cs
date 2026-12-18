@@ -39,7 +39,7 @@ public class ProjectResponse
     public ulong[] SalesUserIds { get; set; } = [];
     public List<ProjectIndustryResponse> Industries { get; set; } = [];
     public ProjectFinanceSummaryResponse? LatestFinance { get; set; }
-    internal static T Fill<T>(T dto, Project p, DateOnly date) where T : ProjectResponse
+    internal static T Fill<T>(T dto, Project p, DateOnly date, ProjectSuggestedCost? suggestedCost = null) where T : ProjectResponse
     {
         dto.Id = p.Id; dto.ProjectRevision = p.Revision; dto.Code = p.Code; dto.Name = p.Name; dto.Description = p.Description;
         dto.ManagerUserId = p.ManagerUserId; dto.ManagerName = p.ManagerUser?.FullName; dto.CustomerPartnerId = p.CustomerPartnerId;
@@ -61,13 +61,14 @@ public class ProjectResponse
         dto.ActualStartDate = p.ActualStartDate; dto.ActualEndDate = p.ActualEndDate; dto.CreatedAt = p.CreatedAt; dto.UpdatedAt = p.LastModifiedAt;
         dto.Currency = p.Currency; dto.ReceiptsIncludeVat = p.ReceiptsIncludeVat; dto.SalesUserIds = p.SalesAccounts.Select(x => x.UserId).ToArray();
         dto.Industries = p.ProjectIndustries.Where(x => x.Industry != null).Select(x => new ProjectIndustryResponse(x.IndustryId, x.Industry.Code, x.Industry.Name)).ToList();
-        dto.LatestFinance = ProjectFinanceResponse.From(ProjectFinancials.Project(p, date)); return dto;
+        dto.LatestFinance = ProjectFinanceResponse.From(ProjectFinancials.Project(p, date, suggestedCost)); return dto;
     }
 }
 public class ProjectListItemResponse : ProjectResponse
 {
     public decimal? DurationMonths { get; set; }
-    public static ProjectListItemResponse From(Project p, DateOnly date) => Fill(new ProjectListItemResponse(), p, date);
+    public static ProjectListItemResponse From(Project p, DateOnly date, ProjectSuggestedCost? suggestedCost = null) =>
+        Fill(new ProjectListItemResponse(), p, date, suggestedCost);
 }
 public class ProjectDetailResponse : ProjectResponse
 {
@@ -81,9 +82,9 @@ public class ProjectDetailResponse : ProjectResponse
     public List<ProjectSaasSubscriptionResponse> SaasSubscriptions { get; set; } = [];
     public List<ProjectPartnerResponse> Partners { get; set; } = [];
     public object? Resources { get; set; }
-    public static ProjectDetailResponse From(Project p, DateOnly date)
+    public static ProjectDetailResponse From(Project p, DateOnly date, ProjectSuggestedCost? suggestedCost = null)
     {
-        var d = Fill(new ProjectDetailResponse(), p, date); d.Objective = p.Objective; d.BusinessValue = p.BusinessValue;
+        var d = Fill(new ProjectDetailResponse(), p, date, suggestedCost); d.Objective = p.Objective; d.BusinessValue = p.BusinessValue;
         d.PhaseCount = p.Phases.Count(x => !x.IsGeneralFinance); d.AcceptedPhaseCount = p.Phases.Count(x => !x.IsGeneralFinance && x.Status == ProjectPhaseStatus.ACCEPTED);
         d.InProgressPhaseCount = p.Phases.Count(x => !x.IsGeneralFinance && x.Status is ProjectPhaseStatus.IN_PROGRESS or ProjectPhaseStatus.UAT or ProjectPhaseStatus.PENDING_ACCEPTANCE or ProjectPhaseStatus.PARTIALLY_ACCEPTED);
         d.Products = p.ProjectProducts.Where(x => x.Product != null).Select(x => new ProjectProductResponse(x.ProductId, x.Product.Code, x.Product.Name, x.RelationType)).ToList();

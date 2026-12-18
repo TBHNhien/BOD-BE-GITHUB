@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Application.Common.Extensions;
 using Domain.Entities.Business;
 using Domain.Enums;
 namespace Application.Handlers.Projects.Services;
@@ -58,4 +59,37 @@ public static class ProjectReportingScope
         || (p.CustomerPartner.DeletedAt == null
             && !string.Equals(p.CustomerPartner.Status, "DRAFT", StringComparison.OrdinalIgnoreCase)
             && !p.CustomerPartner.IsDigitalTransformation);
+
+    public static Expression<Func<Project, bool>> ActiveInMonth(DateOnly monthDate)
+    {
+        var firstDay = new DateOnly(monthDate.Year, monthDate.Month, 1);
+        var lastDay = new DateOnly(monthDate.Year, monthDate.Month, DateTime.DaysInMonth(monthDate.Year, monthDate.Month));
+        return DashboardSegment(null).AndAlso(p =>
+            p.Status != "CANCELLED"
+            && p.Status != "PLANNED"
+            && ((p.ActualStartDate ?? p.StartDate) == null || (p.ActualStartDate ?? p.StartDate) <= lastDay)
+            && (p.ActualEndDate == null || p.ActualEndDate >= firstDay));
+    }
+
+    public static bool IsActiveInMonth(Project p, DateOnly monthDate) =>
+        (IsRegularProject(p) || IsDigitalTransformation(p))
+        && IsActiveStatusAndPeriodInMonth(p.Status, p.ActualStartDate, p.StartDate, p.ActualEndDate, monthDate);
+
+    public static bool IsActiveStatusAndPeriodInMonth(
+        string? status,
+        DateOnly? actualStartDate,
+        DateOnly? startDate,
+        DateOnly? actualEndDate,
+        DateOnly monthDate)
+    {
+        if (string.Equals(status, "CANCELLED", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(status, "PLANNED", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var firstDay = new DateOnly(monthDate.Year, monthDate.Month, 1);
+        var lastDay = new DateOnly(monthDate.Year, monthDate.Month, DateTime.DaysInMonth(monthDate.Year, monthDate.Month));
+        var effectiveStart = actualStartDate ?? startDate;
+        return (!effectiveStart.HasValue || effectiveStart.Value <= lastDay)
+            && (!actualEndDate.HasValue || actualEndDate.Value >= firstDay);
+    }
 }
