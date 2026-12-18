@@ -22,7 +22,7 @@ public class RenewSharePointWebhookJob(
             return;
         }
 
-        if (!sharePointClient.IsWebhookConfigured())
+        if (!await sharePointClient.IsWebhookConfiguredAsync(context.CancellationToken))
         {
             logger.LogWarning("RenewSharePointWebhookJob skipped because SharePointSync webhook configuration is incomplete.");
             return;

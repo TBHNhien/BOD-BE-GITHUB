@@ -82,6 +82,7 @@ public static class ConfigureServices
         services.AddSingleton<IStorageService, ProjectPrivateStorageService>();
         services.AddSingleton<IStorageService, AccountingPrivateStorageService>();
         services.AddSingleton<IStorageService, DocumentPrivateStorageService>();
+        services.AddSingleton<IStorageService, ProductPrivateStorageService>();
         services.AddSingleton<IStorageService, AiChatPrivateStorageService>();
         services.AddSingleton<IStorageService, ExternalStorageService>();
         services.AddSingleton<IStorageService, AzureBlobStorageService>();
@@ -111,6 +112,7 @@ public static class ConfigureServices
         services.AddScoped<IUnitOfWork, EfUnitOfWork<MebiCoreDbContext>>();
         services.AddScoped<IAiChatExchangeRepository, AiChatExchangeRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IProductDocumentRepository, ProductDocumentRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IProjectDossierRepository, ProjectDossierRepository>();
         services.AddScoped<ICompanyExpenseRepository, CompanyExpenseRepository>();
@@ -120,6 +122,7 @@ public static class ConfigureServices
         services.AddScoped<IDocumentFolderRepository, DocumentFolderRepository>();
         services.AddScoped<ICompanyDocumentRepository, CompanyDocumentRepository>();
         services.AddScoped<IDocumentSyncLogRepository, DocumentSyncLogRepository>();
+        services.AddScoped<ISharePointSyncSettingRepository, SharePointSyncSettingRepository>();
         services.AddScoped<IMonthlyMetricSheetRepository, MonthlyMetricSheetRepository>();
         services.AddScoped<IPlannedExpenseRepository, PlannedExpenseRepository>();
         services.AddScoped<IPaymentMilestoneRepository, PaymentMilestoneRepository>();

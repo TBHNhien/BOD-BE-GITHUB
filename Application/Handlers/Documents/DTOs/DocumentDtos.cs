@@ -129,3 +129,21 @@ public class DocumentSyncLogResponse
         CompletedAt = log.CompletedAt
     };
 }
+
+public class SharePointConfigResponse
+{
+    public bool Enabled { get; set; }
+    public bool IsConfigured { get; set; }
+    public string Source { get; set; } = "NONE";
+    public string? SharePointUrl { get; set; }
+    public string? SiteHostname { get; set; }
+    public string? SitePath { get; set; }
+    public string? DriveName { get; set; }
+    public string? RootFolderPath { get; set; }
+    public string CronExpression { get; set; } = string.Empty;
+    public string TimeZoneId { get; set; } = string.Empty;
+    public bool WebhookEnabled { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+    public ulong? UpdatedByUserId { get; set; }
+    public DocumentSyncResultDto? SyncResult { get; set; }
+}

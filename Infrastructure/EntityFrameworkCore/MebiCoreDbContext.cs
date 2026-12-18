@@ -183,6 +183,8 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<ProjectDocumentUploadBatch> ProjectDocumentUploadBatches { get; set; }
     public DbSet<ProjectDocument> ProjectDocuments { get; set; }
     public DbSet<Product> Products { get; set; }
+    public DbSet<ProductDocument> ProductDocuments { get; set; }
+    public DbSet<ProductDocumentUploadBatch> ProductDocumentUploadBatches { get; set; }
     public DbSet<AiChatExchange> AiChatExchanges { get; set; }
     public DbSet<AiChatExchangeImage> AiChatExchangeImages { get; set; }
     public DbSet<AiChatGeneratedFile> AiChatGeneratedFiles { get; set; }
@@ -200,6 +202,7 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<DocumentFolder> DocumentFolders { get; set; }
     public DbSet<CompanyDocument> CompanyDocuments { get; set; }
     public DbSet<DocumentSyncLog> DocumentSyncLogs { get; set; }
+    public DbSet<SharePointSyncSetting> SharePointSyncSettings { get; set; }
     public DbSet<MonthlyMetricSheet> MonthlyMetricSheets { get; set; }
     public DbSet<MonthlyMetricValue> MonthlyMetricValues { get; set; }
     public DbSet<PlannedExpense> PlannedExpenses { get; set; }

@@ -27,6 +27,8 @@ public class FileService(
         if (file is null) return string.Empty;
         if (file.AccessScope == FileAccessScope.PROJECT_PRIVATE)
             return $"/api/projects/{file.OwnerProjectId}/document-files/{file.Id}/download";
+        if (file.AccessScope == FileAccessScope.PRODUCT_PRIVATE)
+            return $"/api/products/{file.OwnerProductId}/document-files/{file.Id}/download";
         if (file.AccessScope == FileAccessScope.ACCOUNTING_PRIVATE || file.AccessScope == FileAccessScope.DOCUMENT_PRIVATE)
             return string.Empty;
 
@@ -89,16 +91,20 @@ public class FileService(
             };
         }
 
-        // 2. Tạo Thumbnail (Dùng hàm chung)
-        var thumbnailPath = await TryGenerateThumbnailInternalAsync(
-            fileStream,
-            fileName,
-            contentType,
-            storageService,
-            thumbnailWidth,
-            thumbnailQuality,
-            cancellationToken
-        );
+        // 2. Tạo Thumbnail (Bỏ qua cho các kho tài liệu private vốn không dùng thumbnail)
+        string? thumbnailPath = null;
+        if (!IsPrivateDocumentStorage(storageType))
+        {
+            thumbnailPath = await TryGenerateThumbnailInternalAsync(
+                fileStream,
+                fileName,
+                contentType,
+                storageService,
+                thumbnailWidth,
+                thumbnailQuality,
+                cancellationToken
+            );
+        }
 
         // 3. Lấy kích thước file
         long fileSize = 0;
@@ -240,6 +246,13 @@ public class FileService(
 
         return null;
     }
+
+    private static bool IsPrivateDocumentStorage(StorageTypeEnum storageType) =>
+        storageType is StorageTypeEnum.ProjectPrivate
+            or StorageTypeEnum.AccountingPrivate
+            or StorageTypeEnum.DocumentPrivate
+            or StorageTypeEnum.ProductPrivate
+            or StorageTypeEnum.AiChatPrivate;
 
     private IStorageService GetStorage(StorageTypeEnum storageType)
     {

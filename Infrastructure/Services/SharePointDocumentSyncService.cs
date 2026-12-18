@@ -10,6 +10,7 @@ using Application.Interfaces.Services;
 using Domain.Entities.Business;
 using Domain.Enums;
 using Microsoft.Extensions.Logging;
+using Microsoft.Graph.Models.ODataErrors;
 
 namespace Infrastructure.Services;
 
@@ -27,7 +28,7 @@ public class SharePointDocumentSyncService(
         ulong? triggeredByUserId,
         CancellationToken cancellationToken = default)
     {
-        if (!sharePointClient.IsConfigured())
+        if (!await sharePointClient.IsConfiguredAsync(cancellationToken))
         {
             return AppResponse<DocumentSyncResultDto>.Fail(
                 MessageConstants.Document.SharePointNotConfigured,
@@ -287,8 +288,12 @@ public class SharePointDocumentSyncService(
         catch (Exception ex)
         {
             logger.LogError(ex, "SharePoint document sync failed.");
+            var errorMessage = ex is ODataError odata && !string.IsNullOrWhiteSpace(odata.Error?.Message)
+                ? $"{odata.Error.Code ?? "ODataError"}: {odata.Error.Message}"
+                : ex.Message;
+
             syncLog.Status = DocumentSyncStatus.FAILED;
-            syncLog.ErrorMessage = Truncate(ex.Message, 2000);
+            syncLog.ErrorMessage = Truncate(errorMessage, 2000);
             syncLog.CompletedAt = dateTimeService.UtcNow;
             syncLogRepository.Update(syncLog);
             await syncLogRepository.SaveChangesAsync(CancellationToken.None);

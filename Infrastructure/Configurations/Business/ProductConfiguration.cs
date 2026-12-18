@@ -30,10 +30,16 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(e => e.InitialCostDate).HasColumnType("date");
         builder.Property(e => e.InitialCostNote).HasMaxLength(1000);
         builder.HasIndex(e => e.Code).IsUnique();
+        builder.HasIndex(e => e.LogoFileId);
 
         builder.HasOne(e => e.OwnerUser)
             .WithMany()
             .HasForeignKey(e => e.OwnerUserId)
             .OnDelete(DeleteBehavior.ClientNoAction);
+
+        builder.HasOne(e => e.LogoFile)
+            .WithMany()
+            .HasForeignKey(e => e.LogoFileId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

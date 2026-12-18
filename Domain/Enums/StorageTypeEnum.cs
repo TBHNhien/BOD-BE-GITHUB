@@ -10,5 +10,6 @@ public enum StorageTypeEnum
     ProjectPrivate,
     AccountingPrivate,
     AiChatPrivate,
-    DocumentPrivate
+    DocumentPrivate,
+    ProductPrivate
 }

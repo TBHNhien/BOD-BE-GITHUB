@@ -18,7 +18,7 @@ namespace Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.16")
+                .HasAnnotation("ProductVersion", "10.0.7")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -2249,6 +2249,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("last_modifier_id");
 
+                    b.Property<long?>("LogoFileId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("logo_file_id");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -2277,6 +2281,9 @@ namespace Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_products_code");
 
+                    b.HasIndex("LogoFileId")
+                        .HasDatabaseName("ix_products_logo_file_id");
+
                     b.HasIndex("OwnerUserId")
                         .HasDatabaseName("ix_products_owner_user_id");
 
@@ -2290,6 +2297,140 @@ namespace Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_products_status", "status ~ '[^[:space:]]'");
                         });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProductDocument", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("AllowAiRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("allow_ai_read");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("display_name");
+
+                    b.Property<DateOnly?>("DocumentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("document_date");
+
+                    b.Property<long>("FileAttachmentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("file_attachment_id");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_documents");
+
+                    b.HasIndex("FileAttachmentId")
+                        .HasDatabaseName("ix_product_documents_file_attachment_id");
+
+                    b.HasIndex("ProductId", "FileAttachmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_product_documents_product_id_file_attachment_id")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.HasIndex("ProductId", "Type")
+                        .HasDatabaseName("ix_product_documents_product_id_type");
+
+                    b.ToTable("product_documents", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProductDocumentUploadBatch", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.PrimitiveCollection<long[]>("FileIds")
+                        .IsRequired()
+                        .HasColumnType("bigint[]")
+                        .HasColumnName("file_ids");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("payload_hash");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_document_upload_batches");
+
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("ix_product_document_upload_batches_created_by_user_id");
+
+                    b.HasIndex("ProductId", "OperationId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_product_document_upload_batches_product_id_operation_id");
+
+                    b.ToTable("product_document_upload_batches", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.ProductIndustry", b =>
@@ -4518,6 +4659,86 @@ namespace Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.SharePointSyncSetting", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("DriveName")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasDefaultValue("Documents")
+                        .HasColumnName("drive_name");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("RootFolderPath")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("root_folder_path");
+
+                    b.Property<string>("SharePointUrl")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("share_point_url");
+
+                    b.Property<string>("SiteHostname")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("site_hostname");
+
+                    b.Property<string>("SitePath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("site_path");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sharepoint_sync_settings");
+
+                    b.HasIndex("IsActive")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sharepoint_sync_settings_is_active")
+                        .HasFilter("is_active = true");
+
+                    b.ToTable("sharepoint_sync_settings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sharepoint_sync_settings_drive", "drive_name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_sharepoint_sync_settings_site", "site_hostname ~ '[^[:space:]]' AND site_path ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_sharepoint_sync_settings_url", "share_point_url ~ '[^[:space:]]'");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.System.ApplicationRole", b =>
                 {
                     b.Property<long>("Id")
@@ -4926,6 +5147,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("file_path");
 
+                    b.Property<long?>("OwnerProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("owner_product_id");
+
                     b.Property<long?>("OwnerProjectId")
                         .HasColumnType("bigint")
                         .HasColumnName("owner_project_id");
@@ -4950,13 +5175,17 @@ namespace Infrastructure.Migrations
                     b.HasIndex("CreatorId")
                         .HasDatabaseName("ix_file_attachments_creator_id");
 
+                    b.HasIndex("OwnerProductId", "Id")
+                        .IsUnique()
+                        .HasDatabaseName("ix_file_attachments_owner_product_id_id");
+
                     b.HasIndex("OwnerProjectId", "Id")
                         .IsUnique()
                         .HasDatabaseName("ix_file_attachments_owner_project_id_id");
 
                     b.ToTable("file_attachments", null, t =>
                         {
-                            t.HasCheckConstraint("ck_file_attachments_scope", "(access_scope = 'SHARED' AND owner_project_id IS NULL) OR (access_scope = 'PROJECT_PRIVATE' AND owner_project_id IS NOT NULL AND storage_type = 'ProjectPrivate') OR (access_scope = 'ACCOUNTING_PRIVATE' AND owner_project_id IS NULL AND storage_type = 'AccountingPrivate') OR (access_scope = 'DOCUMENT_PRIVATE' AND owner_project_id IS NULL AND storage_type = 'DocumentPrivate')");
+                            t.HasCheckConstraint("ck_file_attachments_scope", "(access_scope = 'SHARED' AND owner_project_id IS NULL AND owner_product_id IS NULL) OR (access_scope = 'PROJECT_PRIVATE' AND owner_project_id IS NOT NULL AND owner_product_id IS NULL AND storage_type = 'ProjectPrivate') OR (access_scope = 'ACCOUNTING_PRIVATE' AND owner_project_id IS NULL AND owner_product_id IS NULL AND storage_type = 'AccountingPrivate') OR (access_scope = 'DOCUMENT_PRIVATE' AND owner_project_id IS NULL AND owner_product_id IS NULL AND storage_type = 'DocumentPrivate') OR (access_scope = 'PRODUCT_PRIVATE' AND owner_product_id IS NOT NULL AND owner_project_id IS NULL AND storage_type = 'ProductPrivate')");
                         });
                 });
 
@@ -6206,13 +6435,59 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.Product", b =>
                 {
+                    b.HasOne("Domain.Entities.System.FileAttachment", "LogoFile")
+                        .WithMany()
+                        .HasForeignKey("LogoFileId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_products_file_attachments_logo_file_id");
+
                     b.HasOne("Domain.Entities.System.ApplicationUser", "OwnerUser")
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.ClientNoAction)
                         .HasConstraintName("fk_products_application_user_owner_user_id");
 
+                    b.Navigation("LogoFile");
+
                     b.Navigation("OwnerUser");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProductDocument", b =>
+                {
+                    b.HasOne("Domain.Entities.System.FileAttachment", "File")
+                        .WithMany()
+                        .HasForeignKey("FileAttachmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_documents_file_attachments_file_attachment_id");
+
+                    b.HasOne("Domain.Entities.Business.Product", "Product")
+                        .WithMany("Documents")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_documents_products_product_id");
+
+                    b.Navigation("File");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProductDocumentUploadBatch", b =>
+                {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_document_upload_batches_asp_net_users_created_by_user");
+
+                    b.HasOne("Domain.Entities.Business.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_document_upload_batches_products_product_id");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.ProductIndustry", b =>
@@ -6824,6 +7099,12 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("CreatorId")
                         .HasConstraintName("fk_file_attachments_asp_net_users_creator_id");
 
+                    b.HasOne("Domain.Entities.Business.Product", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_file_attachments_products_owner_product_id");
+
                     b.HasOne("Domain.Entities.Business.Project", null)
                         .WithMany()
                         .HasForeignKey("OwnerProjectId")
@@ -7152,6 +7433,8 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.Product", b =>
                 {
+                    b.Navigation("Documents");
+
                     b.Navigation("ProductIndustries");
 
                     b.Navigation("ProductPartners");

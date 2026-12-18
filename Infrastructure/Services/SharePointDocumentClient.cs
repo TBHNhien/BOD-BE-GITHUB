@@ -1,5 +1,6 @@
 using Application.Common.Configs;
 using Application.Handlers.Documents.Helpers;
+using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Services;
 using Azure.Identity;
 using Microsoft.AspNetCore.Http;
@@ -15,6 +16,7 @@ namespace Infrastructure.Services;
 public sealed class SharePointDocumentClient(
     IOptions<SharePointSyncConfig> options,
     IConfiguration configuration,
+    ISharePointSyncSettingRepository syncSettingRepository,
     IHttpContextAccessor httpContextAccessor,
     ILogger<SharePointDocumentClient> logger) : ISharePointDocumentClient
 {
@@ -22,12 +24,18 @@ public sealed class SharePointDocumentClient(
 
     public bool IsConfigured()
     {
-        var (tenantId, clientId, clientSecret) = ResolveCredentials();
-        return !string.IsNullOrWhiteSpace(tenantId)
-            && !string.IsNullOrWhiteSpace(clientId)
-            && !string.IsNullOrWhiteSpace(clientSecret)
+        return HasCredentials()
             && !string.IsNullOrWhiteSpace(_config.SiteHostname)
             && !string.IsNullOrWhiteSpace(_config.SitePath);
+    }
+
+    public async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default)
+    {
+        if (!HasCredentials())
+            return false;
+
+        var target = await GetEffectiveTargetAsync(cancellationToken);
+        return target != null;
     }
 
     public bool IsWebhookConfigured()
@@ -35,9 +43,88 @@ public sealed class SharePointDocumentClient(
         if (!_config.Enabled || !_config.WebhookEnabled || !IsConfigured())
             return false;
 
-        return Uri.TryCreate(_config.WebhookNotificationUrl?.Trim(), UriKind.Absolute, out var uri)
-            && string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
+        return HasValidWebhookUrl();
     }
+
+    public async Task<bool> IsWebhookConfiguredAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_config.Enabled || !_config.WebhookEnabled || !HasValidWebhookUrl())
+            return false;
+
+        return await IsConfiguredAsync(cancellationToken);
+    }
+
+    public async Task<SharePointTargetLocation?> GetEffectiveTargetAsync(CancellationToken cancellationToken = default)
+    {
+        var dbSetting = await syncSettingRepository.GetActiveAsync(asNoTracking: true, cancellationToken);
+        if (dbSetting != null
+            && !string.IsNullOrWhiteSpace(dbSetting.SiteHostname)
+            && !string.IsNullOrWhiteSpace(dbSetting.SitePath))
+        {
+            return new SharePointTargetLocation(
+                SiteHostname: dbSetting.SiteHostname.Trim(),
+                SitePath: dbSetting.SitePath.Trim(),
+                DriveName: string.IsNullOrWhiteSpace(dbSetting.DriveName) ? "Documents" : dbSetting.DriveName.Trim(),
+                RootFolderPath: string.IsNullOrWhiteSpace(dbSetting.RootFolderPath) ? null : dbSetting.RootFolderPath.Trim().Trim('/'),
+                Source: "DATABASE",
+                SharePointUrl: dbSetting.SharePointUrl.Trim(),
+                UpdatedAt: dbSetting.LastModifiedAt ?? dbSetting.CreatedAt,
+                UpdatedByUserId: dbSetting.LastModifierId ?? dbSetting.CreatorId);
+        }
+
+        if (string.IsNullOrWhiteSpace(_config.SiteHostname) || string.IsNullOrWhiteSpace(_config.SitePath))
+            return null;
+
+        var hostname = _config.SiteHostname.Trim();
+        var sitePath = _config.SitePath.Trim();
+        var driveName = string.IsNullOrWhiteSpace(_config.DriveName) ? "Documents" : _config.DriveName.Trim();
+        var rootFolder = string.IsNullOrWhiteSpace(_config.RootFolderPath) ? null : _config.RootFolderPath.Trim().Trim('/');
+
+        return new SharePointTargetLocation(
+            SiteHostname: hostname,
+            SitePath: sitePath,
+            DriveName: driveName,
+            RootFolderPath: rootFolder,
+            Source: "DEFAULT_CONFIG",
+            SharePointUrl: SharePointUrlParser.BuildDisplayUrl(hostname, sitePath, driveName, rootFolder),
+            UpdatedAt: null,
+            UpdatedByUserId: null);
+    }
+
+    public async Task<SharePointTargetValidationResult> ValidateTargetAsync(
+        string siteHostname,
+        string sitePath,
+        string driveName,
+        string? rootFolderPath,
+        CancellationToken cancellationToken = default)
+    {
+        var graphClient = CreateGraphClient();
+        var (siteId, driveId, rootItem) = await ResolveTargetAsync(
+            graphClient,
+            siteHostname,
+            sitePath,
+            driveName,
+            rootFolderPath,
+            cancellationToken);
+
+        return new SharePointTargetValidationResult(
+            SiteId: siteId,
+            DriveId: driveId,
+            RootItemId: rootItem.Id!,
+            RootFolderWebUrl: rootItem.WebUrl);
+    }
+
+    private bool HasCredentials()
+    {
+        var (tenantId, clientId, clientSecret) = ResolveCredentials();
+        return !string.IsNullOrWhiteSpace(tenantId)
+            && !string.IsNullOrWhiteSpace(clientId)
+            && !string.IsNullOrWhiteSpace(clientSecret);
+    }
+
+    private bool HasValidWebhookUrl() =>
+        Uri.TryCreate(_config.WebhookNotificationUrl?.Trim(), UriKind.Absolute, out var uri)
+        && string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
 
     private (string? TenantId, string? ClientId, string? ClientSecret) ResolveCredentials()
     {
@@ -57,125 +144,165 @@ public sealed class SharePointDocumentClient(
         return new GraphServiceClient(credential);
     }
 
-    private async Task<string> ResolveTargetDriveIdAsync(
+    private static async Task<(string SiteId, string DriveId, DriveItem RootItem)> ResolveTargetAsync(
         GraphServiceClient graphClient,
+        string siteHostname,
+        string sitePath,
+        string driveName,
+        string? rootFolderPath,
         CancellationToken cancellationToken)
     {
-        var hostname = _config.SiteHostname!.Trim().TrimEnd('/');
-        var sitePath = _config.SitePath!.Trim();
-        if (!sitePath.StartsWith('/'))
-            sitePath = "/" + sitePath;
-
-        var siteKey = $"{hostname}:{sitePath}";
-        var site = await graphClient.Sites[siteKey].GetAsync(cancellationToken: cancellationToken)
-            ?? throw new InvalidOperationException($"SharePoint site '{siteKey}' was not found.");
-
-        Drive? targetDrive = null;
-        if (!string.IsNullOrWhiteSpace(_config.DriveName))
+        try
         {
+            var hostname = siteHostname.Trim().TrimEnd('/');
+            var normalizedSitePath = sitePath.Trim();
+            if (!normalizedSitePath.StartsWith('/'))
+                normalizedSitePath = "/" + normalizedSitePath;
+
+            var siteKey = normalizedSitePath == "/" ? hostname : $"{hostname}:{normalizedSitePath}";
+            var site = await graphClient.Sites[siteKey].GetAsync(cancellationToken: cancellationToken)
+                ?? throw new InvalidOperationException($"SharePoint site '{siteKey}' was not found.");
+
+            if (string.IsNullOrWhiteSpace(site.Id))
+                throw new InvalidOperationException($"SharePoint site '{siteKey}' returned an empty site ID.");
+
+            var normalizedDriveName = string.IsNullOrWhiteSpace(driveName) ? "Documents" : driveName.Trim();
+            Drive? targetDrive = null;
+
             var drivesResponse = await graphClient.Sites[site.Id].Drives.GetAsync(cancellationToken: cancellationToken);
             targetDrive = drivesResponse?.Value?.FirstOrDefault(d =>
-                string.Equals(d.Name, _config.DriveName.Trim(), StringComparison.OrdinalIgnoreCase));
+                string.Equals(d.Name, normalizedDriveName, StringComparison.OrdinalIgnoreCase));
+
+            // Only fall back to default site drive when targeting the default "Documents" library.
+            if (targetDrive == null && string.Equals(normalizedDriveName, "Documents", StringComparison.OrdinalIgnoreCase))
+            {
+                targetDrive = await graphClient.Sites[site.Id].Drive.GetAsync(cancellationToken: cancellationToken);
+            }
+
+            if (targetDrive == null || string.IsNullOrWhiteSpace(targetDrive.Id))
+                throw new InvalidOperationException($"SharePoint drive '{normalizedDriveName}' was not found on site '{siteKey}'.");
+
+            var driveId = targetDrive.Id;
+            DriveItem? rootItem;
+            var normalizedRootFolder = rootFolderPath?.Trim().Trim('/');
+            if (!string.IsNullOrWhiteSpace(normalizedRootFolder))
+            {
+                rootItem = await graphClient.Drives[driveId].Root.ItemWithPath(normalizedRootFolder)
+                    .GetAsync(cancellationToken: cancellationToken);
+
+                if (rootItem != null && rootItem.Folder == null)
+                    throw new InvalidOperationException($"SharePoint path '{normalizedRootFolder}' is not a folder.");
+            }
+            else
+            {
+                rootItem = await graphClient.Drives[driveId].Root.GetAsync(cancellationToken: cancellationToken);
+            }
+
+            if (rootItem == null || string.IsNullOrWhiteSpace(rootItem.Id))
+                throw new InvalidOperationException("SharePoint root folder could not be resolved.");
+
+            return (site.Id, driveId, rootItem);
         }
-
-        targetDrive ??= await graphClient.Sites[site.Id].Drive.GetAsync(cancellationToken: cancellationToken);
-        if (targetDrive == null || string.IsNullOrWhiteSpace(targetDrive.Id))
-            throw new InvalidOperationException($"SharePoint drive '{_config.DriveName}' was not found on site '{siteKey}'.");
-
-        return targetDrive.Id;
+        catch (ODataError odataError)
+        {
+            throw FormatODataException("Microsoft Graph SharePoint error", odataError);
+        }
     }
 
     public async Task<SharePointLibrarySnapshot> FetchLibrarySnapshotAsync(CancellationToken cancellationToken = default)
     {
-        var graphClient = CreateGraphClient();
-        var driveId = await ResolveTargetDriveIdAsync(graphClient, cancellationToken);
-        DriveItem? rootItem;
-        var rootFolderPath = _config.RootFolderPath?.Trim().Trim('/');
-        if (!string.IsNullOrWhiteSpace(rootFolderPath))
-        {
-            rootItem = await graphClient.Drives[driveId].Root.ItemWithPath(rootFolderPath).GetAsync(cancellationToken: cancellationToken);
-        }
-        else
-        {
-            rootItem = await graphClient.Drives[driveId].Root.GetAsync(cancellationToken: cancellationToken);
-        }
+        var target = await GetEffectiveTargetAsync(cancellationToken)
+            ?? throw new InvalidOperationException("SharePointSync site target is not configured.");
 
-        if (rootItem == null || string.IsNullOrWhiteSpace(rootItem.Id))
-            throw new InvalidOperationException("SharePoint root folder could not be resolved.");
+        var graphClient = CreateGraphClient();
+        var (_, driveId, rootItem) = await ResolveTargetAsync(
+            graphClient,
+            target.SiteHostname,
+            target.SitePath,
+            target.DriveName,
+            target.RootFolderPath,
+            cancellationToken);
 
         var folders = new List<SharePointFolderNode>();
         var files = new List<SharePointFileNode>();
         var visitedFolders = new HashSet<string>(StringComparer.Ordinal);
         var queue = new Queue<(string ItemId, string? ParentExternalId)>();
-        queue.Enqueue((rootItem.Id, null));
-        visitedFolders.Add(rootItem.Id);
+        queue.Enqueue((rootItem.Id!, null));
+        visitedFolders.Add(rootItem.Id!);
 
-        while (queue.Count > 0)
+        try
         {
-            var (currentItemId, parentExternalId) = queue.Dequeue();
-
-            var page = await graphClient.Drives[driveId].Items[currentItemId].Children
-                .GetAsync(cancellationToken: cancellationToken);
-
-            while (page != null)
+            while (queue.Count > 0)
             {
-                if (page.Value != null)
+                var (currentItemId, parentExternalId) = queue.Dequeue();
+
+                var page = await graphClient.Drives[driveId].Items[currentItemId].Children
+                    .GetAsync(cancellationToken: cancellationToken);
+
+                while (page != null)
                 {
-                    foreach (var item in page.Value)
+                    if (page.Value != null)
                     {
-                        if (string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.Name))
-                            continue;
-
-                        if (item.Folder != null)
+                        foreach (var item in page.Value)
                         {
-                            if (!visitedFolders.Add(item.Id))
+                            if (string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.Name))
                                 continue;
 
-                            folders.Add(new SharePointFolderNode(
-                                ItemId: item.Id,
-                                ParentItemId: parentExternalId,
-                                Name: item.Name.Trim(),
-                                WebUrl: item.WebUrl,
-                                LastModifiedUtc: item.LastModifiedDateTime?.UtcDateTime));
-
-                            queue.Enqueue((item.Id, item.Id));
-                        }
-                        else if (item.File != null)
-                        {
-                            var name = item.Name.Trim();
-                            if (name.StartsWith("~$", StringComparison.Ordinal))
-                                continue;
-
-                            if (!DocumentFileValidation.HasSupportedExtension(name))
+                            if (item.Folder != null)
                             {
-                                logger.LogDebug("Skipping unsupported SharePoint file extension: {FileName}", name);
-                                continue;
+                                if (!visitedFolders.Add(item.Id))
+                                    continue;
+
+                                folders.Add(new SharePointFolderNode(
+                                    ItemId: item.Id,
+                                    ParentItemId: parentExternalId,
+                                    Name: item.Name.Trim(),
+                                    WebUrl: item.WebUrl,
+                                    LastModifiedUtc: item.LastModifiedDateTime?.UtcDateTime));
+
+                                queue.Enqueue((item.Id, item.Id));
                             }
+                            else if (item.File != null)
+                            {
+                                var name = item.Name.Trim();
+                                if (name.StartsWith("~$", StringComparison.Ordinal))
+                                    continue;
 
-                            var contentType = !string.IsNullOrWhiteSpace(item.File.MimeType)
-                                ? item.File.MimeType
-                                : DocumentFileValidation.GetContentType(name);
+                                if (!DocumentFileValidation.HasSupportedExtension(name))
+                                {
+                                    logger.LogDebug("Skipping unsupported SharePoint file extension: {FileName}", name);
+                                    continue;
+                                }
 
-                            files.Add(new SharePointFileNode(
-                                DriveId: driveId,
-                                ItemId: item.Id,
-                                ParentItemId: parentExternalId,
-                                Name: name,
-                                ETag: item.ETag,
-                                Size: item.Size ?? 0L,
-                                ContentType: contentType,
-                                WebUrl: item.WebUrl,
-                                LastModifiedUtc: item.LastModifiedDateTime?.UtcDateTime));
+                                var contentType = !string.IsNullOrWhiteSpace(item.File.MimeType)
+                                    ? item.File.MimeType
+                                    : DocumentFileValidation.GetContentType(name);
+
+                                files.Add(new SharePointFileNode(
+                                    DriveId: driveId,
+                                    ItemId: item.Id,
+                                    ParentItemId: parentExternalId,
+                                    Name: name,
+                                    ETag: item.ETag,
+                                    Size: item.Size ?? 0L,
+                                    ContentType: contentType,
+                                    WebUrl: item.WebUrl,
+                                    LastModifiedUtc: item.LastModifiedDateTime?.UtcDateTime));
+                            }
                         }
                     }
-                }
 
-                page = !string.IsNullOrWhiteSpace(page.OdataNextLink)
-                    ? await graphClient.Drives[driveId].Items[currentItemId].Children
-                        .WithUrl(page.OdataNextLink)
-                        .GetAsync(cancellationToken: cancellationToken)
-                    : null;
+                    page = !string.IsNullOrWhiteSpace(page.OdataNextLink)
+                        ? await graphClient.Drives[driveId].Items[currentItemId].Children
+                            .WithUrl(page.OdataNextLink)
+                            .GetAsync(cancellationToken: cancellationToken)
+                        : null;
+                }
             }
+        }
+        catch (ODataError odataError)
+        {
+            throw FormatODataException("Microsoft Graph SharePoint snapshot error", odataError);
         }
 
         return new SharePointLibrarySnapshot(driveId, folders, files);
@@ -200,11 +327,21 @@ public sealed class SharePointDocumentClient(
     public async Task<SharePointWebhookSubscriptionInfo> EnsureWebhookSubscriptionAsync(
         CancellationToken cancellationToken = default)
     {
-        if (!IsWebhookConfigured())
+        if (!await IsWebhookConfiguredAsync(cancellationToken))
             throw new InvalidOperationException("SharePoint webhook is not enabled or notification URL is invalid.");
 
+        var target = await GetEffectiveTargetAsync(cancellationToken)
+            ?? throw new InvalidOperationException("SharePointSync site target is not configured.");
+
         var graphClient = CreateGraphClient();
-        var driveId = await ResolveTargetDriveIdAsync(graphClient, cancellationToken);
+        var (_, driveId, _) = await ResolveTargetAsync(
+            graphClient,
+            target.SiteHostname,
+            target.SitePath,
+            target.DriveName,
+            target.RootFolderPath,
+            cancellationToken);
+
         var resource = $"drives/{driveId}/root";
         var notificationUrl = _config.WebhookNotificationUrl!.Trim();
         var normalizedNotificationUrl = notificationUrl.TrimEnd('/');
@@ -214,11 +351,36 @@ public sealed class SharePointDocumentClient(
         var renewBeforeHours = Math.Clamp(_config.WebhookRenewBeforeExpiryHours, 1, lifetimeHours);
         var targetExpiry = DateTimeOffset.UtcNow.AddHours(lifetimeHours);
 
-        var existing = await FindExistingSubscriptionAsync(
-            graphClient,
-            resource,
-            normalizedNotificationUrl,
-            cancellationToken);
+        var allForUrl = await ListSubscriptionsForUrlAsync(graphClient, normalizedNotificationUrl, cancellationToken);
+
+        // Clean up stale drive subscriptions for this notification URL when the target SharePoint drive has changed.
+        foreach (var stale in allForUrl)
+        {
+            var staleResource = stale.Resource?.Trim().TrimStart('/');
+            if (!string.IsNullOrWhiteSpace(stale.Id)
+                && !string.Equals(staleResource, resource, StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    await graphClient.Subscriptions[stale.Id].DeleteAsync(cancellationToken: cancellationToken);
+                    logger.LogInformation(
+                        "Deleted stale SharePoint webhook subscription {SubscriptionId} for old resource {OldResource}.",
+                        stale.Id,
+                        staleResource);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(
+                        ex,
+                        "Failed to delete stale SharePoint webhook subscription {SubscriptionId} for resource {OldResource}.",
+                        stale.Id,
+                        staleResource);
+                }
+            }
+        }
+
+        var existing = allForUrl.FirstOrDefault(sub =>
+            string.Equals(sub.Resource?.Trim().TrimStart('/'), resource, StringComparison.OrdinalIgnoreCase));
 
         if (existing != null && !string.IsNullOrWhiteSpace(existing.Id))
         {
@@ -278,11 +440,9 @@ public sealed class SharePointDocumentClient(
                 },
                 cancellationToken: cancellationToken);
         }
-        catch (ODataError odataError) when (!string.IsNullOrWhiteSpace(odataError.Error?.Message))
+        catch (ODataError odataError)
         {
-            throw new InvalidOperationException(
-                $"Microsoft Graph subscription error ({odataError.Error.Code ?? "ODataError"}): {odataError.Error.Message}",
-                odataError);
+            throw FormatODataException("Microsoft Graph subscription error", odataError);
         }
 
         if (created == null)
@@ -297,12 +457,12 @@ public sealed class SharePointDocumentClient(
             Renewed: false);
     }
 
-    private static async Task<Subscription?> FindExistingSubscriptionAsync(
+    private static async Task<List<Subscription>> ListSubscriptionsForUrlAsync(
         GraphServiceClient graphClient,
-        string expectedResource,
         string normalizedNotificationUrl,
         CancellationToken cancellationToken)
     {
+        var matches = new List<Subscription>();
         var page = await graphClient.Subscriptions.GetAsync(cancellationToken: cancellationToken);
         while (page != null)
         {
@@ -310,12 +470,10 @@ public sealed class SharePointDocumentClient(
             {
                 foreach (var sub in page.Value)
                 {
-                    var subResource = sub.Resource?.Trim().TrimStart('/');
                     var subUrl = sub.NotificationUrl?.Trim().TrimEnd('/');
-                    if (string.Equals(subResource, expectedResource, StringComparison.OrdinalIgnoreCase)
-                        && string.Equals(subUrl, normalizedNotificationUrl, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(subUrl, normalizedNotificationUrl, StringComparison.OrdinalIgnoreCase))
                     {
-                        return sub;
+                        matches.Add(sub);
                     }
                 }
             }
@@ -325,7 +483,16 @@ public sealed class SharePointDocumentClient(
                 : null;
         }
 
-        return null;
+        return matches;
+    }
+
+    private static InvalidOperationException FormatODataException(string prefix, ODataError odataError)
+    {
+        var code = odataError.Error?.Code ?? "ODataError";
+        var message = !string.IsNullOrWhiteSpace(odataError.Error?.Message)
+            ? odataError.Error.Message
+            : odataError.Message;
+        return new InvalidOperationException($"{prefix} ({code}): {message}", odataError);
     }
 
     private static string? FirstNonEmpty(string? primary, string? fallback) =>

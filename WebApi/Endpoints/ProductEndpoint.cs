@@ -21,7 +21,7 @@ using WebApi.Extensions;
 
 namespace WebApi.Endpoints;
 
-public class ProductEndpoint : IEndpoint
+public partial class ProductEndpoint : IEndpoint
 {
     public IServiceCollection AddServices(IServiceCollection service) => service;
 
@@ -126,6 +126,8 @@ public class ProductEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        MapProductDocumentRoutes(group);
 
         return endpoint;
     }

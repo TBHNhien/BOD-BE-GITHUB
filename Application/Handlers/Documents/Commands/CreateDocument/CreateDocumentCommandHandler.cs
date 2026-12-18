@@ -63,22 +63,25 @@ public class CreateDocumentCommandHandler(
         FileAttachment? uploadedFile = null;
         try
         {
-            return await unitOfWork.ExecuteInTransactionAsync(async ct =>
-            {
-                var safeFileName = Path.GetFileName(request.File.FileName);
-                var contentType = DocumentFileValidation.GetContentType(safeFileName) ?? "application/octet-stream";
-                var fileType = DocumentFileValidation.GetFileType(safeFileName);
+            var safeFileName = Path.GetFileName(request.File.FileName);
+            var contentType = DocumentFileValidation.GetContentType(safeFileName) ?? "application/octet-stream";
+            var fileType = DocumentFileValidation.GetFileType(safeFileName);
 
-                await using var stream = request.File.OpenReadStream();
+            // Upload file outside the DB transaction to avoid holding locks/connections during I/O.
+            await using (var stream = request.File.OpenReadStream())
+            {
                 uploadedFile = await fileService.UploadFileAsync(
                     stream,
                     safeFileName,
                     contentType,
                     StorageTypeEnum.DocumentPrivate,
-                    cancellationToken: ct);
-                uploadedFile.AccessScope = FileAccessScope.DOCUMENT_PRIVATE;
-                uploadedFile.OwnerProjectId = null;
+                    cancellationToken: cancellationToken);
+            }
+            uploadedFile.AccessScope = FileAccessScope.DOCUMENT_PRIVATE;
+            uploadedFile.OwnerProjectId = null;
 
+            return await unitOfWork.ExecuteInTransactionAsync(async ct =>
+            {
                 fileAttachmentRepository.Add(uploadedFile);
                 await fileAttachmentRepository.SaveChangesAsync(ct);
 
@@ -112,7 +115,10 @@ public class CreateDocumentCommandHandler(
         catch
         {
             if (uploadedFile != null)
-                await fileService.DeleteFileAsync(uploadedFile, CancellationToken.None);
+            {
+                try { await fileService.DeleteFileAsync(uploadedFile, CancellationToken.None); }
+                catch { /* Preserve original exception if storage cleanup also fails */ }
+            }
             throw;
         }
     }

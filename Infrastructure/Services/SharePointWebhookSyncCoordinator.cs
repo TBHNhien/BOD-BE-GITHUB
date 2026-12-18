@@ -164,7 +164,7 @@ public sealed class SharePointWebhookSyncCoordinator(
     {
         using var scope = scopeFactory.CreateScope();
         var client = scope.ServiceProvider.GetRequiredService<ISharePointDocumentClient>();
-        if (!client.IsWebhookConfigured())
+        if (!await client.IsWebhookConfiguredAsync(cancellationToken))
             return;
 
         var info = await client.EnsureWebhookSubscriptionAsync(cancellationToken);

@@ -1,5 +1,6 @@
 using Application.Common.Configs;
 using Application.Interfaces.Services;
+using Azure.Storage;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Domain.Enums;
@@ -71,7 +72,13 @@ public sealed class AccountingPrivateStorageService(
             var blobClient = container.GetBlobClient(blobName);
             var uploadOptions = new BlobUploadOptions
             {
-                HttpHeaders = new BlobHttpHeaders { ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType }
+                HttpHeaders = new BlobHttpHeaders { ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType },
+                TransferOptions = new StorageTransferOptions
+                {
+                    InitialTransferSize = 1 * 1024 * 1024,
+                    MaximumTransferSize = 1 * 1024 * 1024,
+                    MaximumConcurrency = 4
+                }
             };
             if (stream.CanSeek) stream.Position = 0;
             await blobClient.UploadAsync(stream, uploadOptions, cancellationToken);

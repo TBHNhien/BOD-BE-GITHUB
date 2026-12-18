@@ -1,6 +1,7 @@
 using Application.Common.Configs;
 using Application.Common.Constants;
 using Application.Interfaces.Services;
+using Azure.Storage;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Azure.Storage.Sas;
@@ -332,7 +333,13 @@ public class AzureBlobStorageService(
 
             var uploadOptions = new BlobUploadOptions
             {
-                HttpHeaders = new BlobHttpHeaders { ContentType = contentType }
+                HttpHeaders = new BlobHttpHeaders { ContentType = contentType },
+                TransferOptions = new StorageTransferOptions
+                {
+                    InitialTransferSize = 1 * 1024 * 1024,
+                    MaximumTransferSize = 1 * 1024 * 1024,
+                    MaximumConcurrency = 4
+                }
             };
 
             if (fileStream.CanSeek) fileStream.Position = 0;

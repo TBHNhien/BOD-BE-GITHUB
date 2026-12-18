@@ -8,6 +8,7 @@ public class FileAttachment : CreationAuditedEntity
 {
     public FileAccessScope AccessScope { get; set; }
     public ulong? OwnerProjectId { get; set; }
+    public ulong? OwnerProductId { get; set; }
     public string FileName { get; set; } = string.Empty;
     public string FilePath { get; set; } = string.Empty;
     public string? ThumbnailPath { get; set; }

@@ -18,12 +18,15 @@ public class Product : DeletionAuditedEntity
     /// <summary>Attribution date for the initial cost.</summary>
     public DateOnly? InitialCostDate { get; set; }
     public string? InitialCostNote { get; set; }
+    public ulong? LogoFileId { get; set; }
 
     public ApplicationUser? OwnerUser { get; set; }
+    public FileAttachment? LogoFile { get; set; }
     public IList<ProjectProduct> ProjectProducts { get; set; } = [];
     public IList<ProductIndustry> ProductIndustries { get; set; } = [];
     public IList<ProductPartner> ProductPartners { get; set; } = [];
     public IList<SaasCategory> SaasCategories { get; set; } = [];
     public IList<SaasSubscription> SaasSubscriptions { get; set; } = [];
     public IList<SaasContract> SaasContracts { get; set; } = [];
+    public IList<ProductDocument> Documents { get; set; } = [];
 }

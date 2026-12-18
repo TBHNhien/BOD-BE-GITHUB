@@ -31,10 +31,35 @@ public sealed record SharePointWebhookSubscriptionInfo(
     bool CreatedNew,
     bool Renewed);
 
+public sealed record SharePointTargetLocation(
+    string SiteHostname,
+    string SitePath,
+    string DriveName,
+    string? RootFolderPath,
+    string Source,
+    string? SharePointUrl,
+    DateTime? UpdatedAt,
+    ulong? UpdatedByUserId);
+
+public sealed record SharePointTargetValidationResult(
+    string SiteId,
+    string DriveId,
+    string RootItemId,
+    string? RootFolderWebUrl);
+
 public interface ISharePointDocumentClient
 {
     bool IsConfigured();
+    Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default);
     bool IsWebhookConfigured();
+    Task<bool> IsWebhookConfiguredAsync(CancellationToken cancellationToken = default);
+    Task<SharePointTargetLocation?> GetEffectiveTargetAsync(CancellationToken cancellationToken = default);
+    Task<SharePointTargetValidationResult> ValidateTargetAsync(
+        string siteHostname,
+        string sitePath,
+        string driveName,
+        string? rootFolderPath,
+        CancellationToken cancellationToken = default);
     Task<SharePointLibrarySnapshot> FetchLibrarySnapshotAsync(CancellationToken cancellationToken = default);
     Task<Stream> OpenFileStreamAsync(string driveId, string itemId, CancellationToken cancellationToken = default);
     Task<SharePointWebhookSubscriptionInfo> EnsureWebhookSubscriptionAsync(CancellationToken cancellationToken = default);

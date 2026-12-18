@@ -3,13 +3,16 @@ using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Documents.Commands.CreateDocument;
 using Application.Handlers.Documents.Commands.DeleteDocument;
+using Application.Handlers.Documents.Commands.ResetSharePointConfig;
 using Application.Handlers.Documents.Commands.SyncSharePointDocuments;
 using Application.Handlers.Documents.Commands.UpdateDocument;
+using Application.Handlers.Documents.Commands.UpdateSharePointConfig;
 using Application.Handlers.Documents.DTOs;
 using Application.Handlers.Documents.Queries.DownloadDocumentFile;
 using Application.Handlers.Documents.Queries.GetDocumentDetails;
 using Application.Handlers.Documents.Queries.GetDocuments;
 using Application.Handlers.Documents.Queries.GetDocumentSyncLogs;
+using Application.Handlers.Documents.Queries.GetSharePointConfig;
 using Application.Interfaces.Paginate;
 using Application.Interfaces.Services;
 using Domain.Enums;
@@ -56,6 +59,27 @@ public class DocumentEndpoint : IEndpoint
             .Produces<AppResponse<SharePointWebhookSubscriptionInfo>>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status502BadGateway);
+
+        group.MapGet("/sharepoint-config", GetSharePointConfigAsync)
+            .RequireAuthorization(Permissions.Document.Sync)
+            .WithName("Document.GetSharePointConfig")
+            .WithSummary("Get the effective SharePoint sync configuration (DB override or default config)")
+            .Produces<AppResponse<SharePointConfigResponse>>(StatusCodes.Status200OK);
+
+        group.MapPut("/sharepoint-config", UpdateSharePointConfigAsync)
+            .RequireAuthorization(Permissions.Document.Sync)
+            .WithName("Document.UpdateSharePointConfig")
+            .WithSummary("Update SharePoint sync target URL dynamically (overrides default config)")
+            .Produces<AppResponse<SharePointConfigResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status502BadGateway);
+
+        group.MapDelete("/sharepoint-config", ResetSharePointConfigAsync)
+            .RequireAuthorization(Permissions.Document.Sync)
+            .WithName("Document.ResetSharePointConfig")
+            .WithSummary("Reset SharePoint sync target back to default server configuration")
+            .Produces<AppResponse<SharePointConfigResponse>>(StatusCodes.Status200OK);
 
         group.MapGet("/sync-logs", GetSyncLogsAsync)
             .RequireAuthorization($"{Permissions.Document.Sync}|{Permissions.Document.ReadAll}")
@@ -165,7 +189,7 @@ public class DocumentEndpoint : IEndpoint
         HttpContext context,
         CancellationToken cancellationToken)
     {
-        if (!sharePointClient.IsWebhookConfigured())
+        if (!await sharePointClient.IsWebhookConfiguredAsync(cancellationToken))
         {
             return AppResponse<SharePointWebhookSubscriptionInfo>.Fail(
                 MessageConstants.Document.SharePointNotConfigured,
@@ -186,6 +210,34 @@ public class DocumentEndpoint : IEndpoint
                 ex.Message,
                 statusCode: HttpStatusCode.BadGateway).ToResult(context);
         }
+    }
+
+    private static async Task<IResult> GetSharePointConfigAsync(
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new GetSharePointConfigQuery(), cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> UpdateSharePointConfigAsync(
+        [FromBody] UpdateSharePointConfigCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> ResetSharePointConfigAsync(
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new ResetSharePointConfigCommand(), cancellationToken);
+        return response.ToResult(context);
     }
 
     private static async Task<IResult> GetSyncLogsAsync(

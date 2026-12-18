@@ -22,4 +22,11 @@ public interface IEntityLogoService
         ulong partnerId, CancellationToken cancellationToken = default);
     Task<EntityLogoStreamResult?> GetCustomerLogoStreamAsync(
         ulong partnerId, CancellationToken cancellationToken = default);
+
+    Task<AppResponse<EntityLogoUploadResult>> UploadProductLogoAsync(
+        ulong productId, IFormFile? file, CancellationToken cancellationToken = default);
+    Task<AppResponse> DeleteProductLogoAsync(
+        ulong productId, CancellationToken cancellationToken = default);
+    Task<EntityLogoStreamResult?> GetProductLogoStreamAsync(
+        ulong productId, CancellationToken cancellationToken = default);
 }

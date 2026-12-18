@@ -16,6 +16,7 @@ public class ProductResponse
     public decimal? InitialCost { get; set; }
     public DateOnly? InitialCostDate { get; set; }
     public string? InitialCostNote { get; set; }
+    public ulong? LogoFileId { get; set; }
     public ulong? CreatorId { get; set; }
     public DateTime? CreatedAt { get; set; }
     public ulong? LastModifierId { get; set; }

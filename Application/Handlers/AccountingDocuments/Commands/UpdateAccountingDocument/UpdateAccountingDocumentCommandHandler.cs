@@ -23,11 +23,49 @@ public class UpdateAccountingDocumentCommandHandler(
     public async Task<AppResponse<AccountingDocumentResponse>> Handle(
         UpdateAccountingDocumentCommand request, CancellationToken cancellationToken)
     {
+        if (request.File != null)
+        {
+            // Pre-check outside transaction so we never upload files for invalid requests.
+            var existingDocument = await documentRepository.FirstOrDefaultAsync(
+                predicate: x => x.Id == request.Id,
+                asNoTracking: true,
+                cancellationToken: cancellationToken);
+            if (existingDocument == null)
+                return AppResponse<AccountingDocumentResponse>.Fail(
+                    MessageConstants.Http.NotFound, statusCode: HttpStatusCode.NotFound);
+
+            var existingCategory = await categoryRepository.FirstOrDefaultAsync(
+                predicate: x => x.Id == request.CategoryId,
+                asNoTracking: true,
+                cancellationToken: cancellationToken);
+            if (existingCategory == null)
+                return AppResponse<AccountingDocumentResponse>.Fail(
+                    MessageConstants.Http.NotFound, statusCode: HttpStatusCode.NotFound);
+
+            if (existingDocument.CategoryId != request.CategoryId && !existingCategory.IsActive)
+                return AppResponse<AccountingDocumentResponse>.Fail(
+                    "Danh mục hồ sơ kế toán đang ngưng sử dụng.", statusCode: HttpStatusCode.BadRequest);
+        }
+
         FileAttachment? newUploadedFile = null;
         FileAttachment? oldFileToDelete = null;
 
         try
         {
+            if (request.File != null)
+            {
+                // Upload file outside the DB transaction to avoid holding locks/connections during I/O.
+                await using var stream = request.File.OpenReadStream();
+                newUploadedFile = await fileService.UploadFileAsync(
+                    stream,
+                    Path.GetFileName(request.File.FileName),
+                    AccountingDocumentFileValidation.GetContentType(request.File.FileName)!,
+                    StorageTypeEnum.AccountingPrivate,
+                    cancellationToken: cancellationToken);
+                newUploadedFile.AccessScope = FileAccessScope.ACCOUNTING_PRIVATE;
+                newUploadedFile.OwnerProjectId = null;
+            }
+
             var result = await unitOfWork.ExecuteInTransactionAsync(async ct =>
             {
                 var document = await documentRepository.GetForUpdateWithFileAsync(request.Id, ct);
@@ -48,18 +86,8 @@ public class UpdateAccountingDocumentCommandHandler(
                     return AppResponse<AccountingDocumentResponse>.Fail(
                         "Danh mục hồ sơ kế toán đang ngưng sử dụng.", statusCode: HttpStatusCode.BadRequest);
 
-                if (request.File != null)
+                if (newUploadedFile != null)
                 {
-                    await using var stream = request.File.OpenReadStream();
-                    newUploadedFile = await fileService.UploadFileAsync(
-                        stream,
-                        Path.GetFileName(request.File.FileName),
-                        AccountingDocumentFileValidation.GetContentType(request.File.FileName)!,
-                        StorageTypeEnum.AccountingPrivate,
-                        cancellationToken: ct);
-                    newUploadedFile.AccessScope = FileAccessScope.ACCOUNTING_PRIVATE;
-                    newUploadedFile.OwnerProjectId = null;
-
                     fileAttachmentRepository.Add(newUploadedFile);
                     await fileAttachmentRepository.SaveChangesAsync(ct);
 
@@ -95,13 +123,21 @@ public class UpdateAccountingDocumentCommandHandler(
                 try { await fileService.DeleteFileAsync(oldFileToDelete, CancellationToken.None); }
                 catch { /* Keep DB update succeeded even if old physical file cleanup fails */ }
             }
+            else if (!result.Result && newUploadedFile != null)
+            {
+                try { await fileService.DeleteFileAsync(newUploadedFile, CancellationToken.None); }
+                catch { /* Ignore cleanup failure after unsuccessful DB result */ }
+            }
 
             return result;
         }
         catch
         {
             if (newUploadedFile != null)
-                await fileService.DeleteFileAsync(newUploadedFile, CancellationToken.None);
+            {
+                try { await fileService.DeleteFileAsync(newUploadedFile, CancellationToken.None); }
+                catch { /* Preserve original exception if storage cleanup also fails */ }
+            }
             throw;
         }
     }

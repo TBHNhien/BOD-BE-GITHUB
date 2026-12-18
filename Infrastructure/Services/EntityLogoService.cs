@@ -41,6 +41,7 @@ public class EntityLogoService(
         ulong projectId, IFormFile? file, CancellationToken cancellationToken = default) =>
         UploadLogoCoreAsync(
             file,
+            ct => dbContext.Projects.AsNoTracking().AnyAsync(p => p.Id == projectId, ct),
             async ct =>
             {
                 var project = await dbContext.Projects
@@ -84,6 +85,7 @@ public class EntityLogoService(
         ulong partnerId, IFormFile? file, CancellationToken cancellationToken = default) =>
         UploadLogoCoreAsync(
             file,
+            ct => dbContext.Partners.AsNoTracking().AnyAsync(p => p.Id == partnerId, ct),
             async ct =>
             {
                 var partner = await dbContext.Partners
@@ -123,8 +125,53 @@ public class EntityLogoService(
         return await OpenStreamAsync(logoFile, cancellationToken);
     }
 
+    public Task<AppResponse<EntityLogoUploadResult>> UploadProductLogoAsync(
+        ulong productId, IFormFile? file, CancellationToken cancellationToken = default) =>
+        UploadLogoCoreAsync(
+            file,
+            ct => dbContext.Products.AsNoTracking().AnyAsync(p => p.Id == productId, ct),
+            async ct =>
+            {
+                var product = await dbContext.Products
+                    .Include(p => p.LogoFile)
+                    .FirstOrDefaultAsync(p => p.Id == productId, ct);
+                return product == null
+                    ? null
+                    : (product.LogoFile, (Action<ulong>)(fileId => product.LogoFileId = fileId));
+            },
+            MessageConstants.Product.NotFound,
+            cancellationToken);
+
+    public Task<AppResponse> DeleteProductLogoAsync(
+        ulong productId, CancellationToken cancellationToken = default) =>
+        DeleteLogoCoreAsync(
+            async ct =>
+            {
+                var product = await dbContext.Products
+                    .Include(p => p.LogoFile)
+                    .FirstOrDefaultAsync(p => p.Id == productId, ct);
+                return product == null
+                    ? null
+                    : (product.LogoFile, (Action)(() => product.LogoFileId = null));
+            },
+            MessageConstants.Product.NotFound,
+            cancellationToken);
+
+    public async Task<EntityLogoStreamResult?> GetProductLogoStreamAsync(
+        ulong productId, CancellationToken cancellationToken = default)
+    {
+        var logoFile = await dbContext.Products
+            .AsNoTracking()
+            .Where(p => p.Id == productId && p.LogoFileId != null)
+            .Select(p => p.LogoFile)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return await OpenStreamAsync(logoFile, cancellationToken);
+    }
+
     private async Task<AppResponse<EntityLogoUploadResult>> UploadLogoCoreAsync(
         IFormFile? file,
+        Func<CancellationToken, Task<bool>> targetExistsAsync,
         Func<CancellationToken, Task<(FileAttachment? OldLogo, Action<ulong> SetLogoId)?>> loadTargetAsync,
         string notFoundMessage,
         CancellationToken cancellationToken)
@@ -143,10 +190,29 @@ public class EntityLogoService(
             return AppResponse<EntityLogoUploadResult>.Fail(
                 "Chỉ hỗ trợ ảnh PNG, JPG, WEBP hoặc GIF.", statusCode: HttpStatusCode.BadRequest);
 
+        if (!await targetExistsAsync(cancellationToken))
+            return AppResponse<EntityLogoUploadResult>.Fail(
+                notFoundMessage, statusCode: HttpStatusCode.NotFound);
+
         FileAttachment? uploadedFile = null;
         FileAttachment? oldLogo = null;
         try
         {
+            // Upload file outside the DB transaction to avoid holding locks/connections during I/O.
+            await using (var stream = file.OpenReadStream())
+            {
+                uploadedFile = await fileService.UploadFileAsync(
+                    stream,
+                    fileName,
+                    contentType,
+                    PreferredStorageType,
+                    thumbnailWidth: 256,
+                    thumbnailQuality: 85,
+                    cancellationToken: cancellationToken);
+            }
+            uploadedFile.AccessScope = FileAccessScope.SHARED;
+            uploadedFile.OwnerProjectId = null;
+
             var response = await unitOfWork.ExecuteInTransactionAsync<AppResponse<EntityLogoUploadResult>>(async ct =>
             {
                 var target = await loadTargetAsync(ct);
@@ -155,18 +221,6 @@ public class EntityLogoService(
                         notFoundMessage, statusCode: HttpStatusCode.NotFound);
 
                 oldLogo = target.Value.OldLogo;
-
-                await using var stream = file.OpenReadStream();
-                uploadedFile = await fileService.UploadFileAsync(
-                    stream,
-                    fileName,
-                    contentType,
-                    PreferredStorageType,
-                    thumbnailWidth: 256,
-                    thumbnailQuality: 85,
-                    cancellationToken: ct);
-                uploadedFile.AccessScope = FileAccessScope.SHARED;
-                uploadedFile.OwnerProjectId = null;
 
                 fileAttachmentRepository.Add(uploadedFile);
                 await fileAttachmentRepository.SaveChangesAsync(ct);
@@ -179,6 +233,8 @@ public class EntityLogoService(
 
             if (response.Result && oldLogo != null)
                 await TryDeletePhysicalAsync(oldLogo);
+            else if (!response.Result && uploadedFile != null)
+                await TryDeletePhysicalAsync(uploadedFile);
 
             return response;
         }

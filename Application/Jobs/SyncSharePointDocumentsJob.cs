@@ -25,7 +25,7 @@ public class SyncSharePointDocumentsJob(
             return;
         }
 
-        if (!sharePointClient.IsConfigured())
+        if (!await sharePointClient.IsConfiguredAsync(context.CancellationToken))
         {
             logger.LogWarning("SyncSharePointDocumentsJob skipped because SharePointSync configuration is incomplete.");
             return;

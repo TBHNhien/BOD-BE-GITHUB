@@ -40,15 +40,48 @@ public class UploadProjectDocumentsCommandHandler(IProjectRepository projects, I
             }
             var payloadHash = Convert.ToHexString(hash.GetHashAndReset());
 
+            stage = "CHECK_PRECONDITIONS";
+            if (currentUser.UserId is not { } actor || !await dossier.UserExistsAsync(actor, cancellationToken))
+                throw new ProjectDossierException(401, MessageConstants.ProjectDossier.UpdaterNotIdentified);
+
+            var existingProject = await projects.FirstOrDefaultAsync(
+                predicate: p => p.Id == request.ProjectId,
+                asNoTracking: true,
+                cancellationToken: cancellationToken)
+                ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectNotFound);
+
+            var existingBatch = await dossier.GetUploadBatchAsync(existingProject.Id, request.OperationId, cancellationToken);
+            if (existingBatch != null)
+            {
+                if (existingBatch.CreatedByUserId != actor) throw new ProjectDossierException(403, MessageConstants.ProjectDossier.CorrectionPermissionRequired);
+                if (existingBatch.PayloadHash != payloadHash) throw new ProjectDossierException(409, MessageConstants.ProjectDossier.UploadOperationConflict);
+                var ids = existingBatch.FileIds.Select(x => checked((ulong)x)).ToArray();
+                var existing = await files.GetAllAsync(predicate: f => ids.Contains(f.Id) && f.OwnerProjectId == existingProject.Id, asNoTracking: true, cancellationToken: cancellationToken);
+                return AppResponse<ProjectDocumentUploadResponse>.Success(new(existingProject.Revision, existing.Select(f => ProjectDossierMapper.File(existingProject.Id, f)).ToList()));
+            }
+
+            stage = "WRITE_STORAGE";
+            foreach (var file in request.Files)
+            {
+                await using var stream = file.OpenReadStream();
+                var contentType = OfficeUploadValidation.GetContentType(file.FileName) ?? file.ContentType;
+                var uploadedFile = await storage.UploadFileAsync(stream, Path.GetFileName(file.FileName), contentType,
+                    StorageTypeEnum.ProjectPrivate, cancellationToken: cancellationToken);
+                uploadedFile.AccessScope = FileAccessScope.PROJECT_PRIVATE;
+                uploadedFile.OwnerProjectId = existingProject.Id;
+                uploaded.Add(uploadedFile);
+            }
+
+            var reusedExistingBatch = false;
             stage = "BEGIN_TRANSACTION";
-            return await uow.ExecuteInTransactionAsync(async ct =>
+            var response = await uow.ExecuteInTransactionAsync(async ct =>
             {
                 stage = "LOAD_PROJECT";
                 var project = await projects.GetForUpdateAsync(request.ProjectId, false, false, ct)
                     ?? throw new ProjectDossierException(404, MessageConstants.ProjectDossier.ProjectNotFound);
 
                 stage = "CHECK_ACTOR";
-                if (currentUser.UserId is not { } actor || !await dossier.UserExistsAsync(actor, ct))
+                if (!await dossier.UserExistsAsync(actor, ct))
                     throw new ProjectDossierException(401, MessageConstants.ProjectDossier.UpdaterNotIdentified);
 
                 stage = "LOAD_UPLOAD_BATCH";
@@ -59,18 +92,8 @@ public class UploadProjectDocumentsCommandHandler(IProjectRepository projects, I
                     if (batch.PayloadHash != payloadHash) throw new ProjectDossierException(409, MessageConstants.ProjectDossier.UploadOperationConflict);
                     var ids = batch.FileIds.Select(x => checked((ulong)x)).ToArray();
                     var existing = await files.GetAllAsync(predicate: f => ids.Contains(f.Id) && f.OwnerProjectId == project.Id, asNoTracking: true, cancellationToken: ct);
+                    reusedExistingBatch = true;
                     return AppResponse<ProjectDocumentUploadResponse>.Success(new(project.Revision, existing.Select(f => ProjectDossierMapper.File(project.Id, f)).ToList()));
-                }
-
-                stage = "WRITE_STORAGE";
-                foreach (var file in request.Files)
-                {
-                    await using var stream = file.OpenReadStream();
-                    var contentType = OfficeUploadValidation.GetContentType(file.FileName) ?? file.ContentType;
-                    var uploadedFile = await storage.UploadFileAsync(stream, Path.GetFileName(file.FileName), contentType,
-                        StorageTypeEnum.ProjectPrivate, cancellationToken: ct);
-                    uploadedFile.AccessScope = FileAccessScope.PROJECT_PRIVATE; uploadedFile.OwnerProjectId = project.Id;
-                    uploaded.Add(uploadedFile);
                 }
 
                 // Staging private files does not change the project dossier or its revision.
@@ -88,10 +111,15 @@ public class UploadProjectDocumentsCommandHandler(IProjectRepository projects, I
                     CreatedByUserId = actor,
                     RecordedAt = clock.UtcNow
                 });
-                var response = uploaded.Select(f => ProjectDossierMapper.File(project.Id, f)).ToList();
+                var uploadedResponse = uploaded.Select(f => ProjectDossierMapper.File(project.Id, f)).ToList();
                 stage = "COMMIT_TRANSACTION";
-                return AppResponse<ProjectDocumentUploadResponse>.Success(new(project.Revision, response), statusCode: HttpStatusCode.Created);
+                return AppResponse<ProjectDocumentUploadResponse>.Success(new(project.Revision, uploadedResponse), statusCode: HttpStatusCode.Created);
             }, cancellationToken: cancellationToken);
+
+            if (reusedExistingBatch)
+                await TryCleanupUploadedFilesAsync(uploaded);
+
+            return response;
         }
         catch (ProjectDossierException)
         {
