@@ -37,6 +37,7 @@ public class ProjectPhase : ModificationAuditedEntity
     public ulong? SituationUpdatedByUserId { get; set; }
 
     public Project Project { get; set; } = null!;
+    public IList<ProjectMilestone> Milestones { get; set; } = [];
     public IList<ProjectPhaseFinance> Finances { get; set; } = [];
     public IList<ProjectPhaseProgress> ProgressReports { get; set; } = [];
 }

@@ -2,9 +2,20 @@ using Domain.Entities.Business;
 using FluentValidation;
 namespace Application.Handlers.Projects.DTOs;
 
+public class ProjectResourceItemRequest
+{
+    public ulong ResourceRoleId { get; set; }
+    public int Quantity { get; set; }
+    public decimal? UnitCostOverride { get; set; }
+    public string? Notes { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
+}
+
 public class ProjectResourcesRequest
 {
     private readonly HashSet<string> specifiedCosts = [];
+
+    /// <summary>Dynamic role assignments referencing /api/resource-roles. Preferred over legacy flat role fields.</summary>
+    public List<ProjectResourceItemRequest>? Items { get; set; }
 
     public int? Dev { get; set; }
     public int? Ba { get; set; }
@@ -20,6 +31,8 @@ public class ProjectResourcesRequest
     public decimal? SupportOpsCost { get; set => field = TrackCost(value); }
     public decimal? PmoCost { get; set => field = TrackCost(value); }
 
+    internal bool HasSpecifiedCost(string name) => specifiedCosts.Contains(name);
+
     private decimal? TrackCost(decimal? value, [System.Runtime.CompilerServices.CallerMemberName] string name = "")
     {
         specifiedCosts.Add(name);
@@ -28,6 +41,9 @@ public class ProjectResourcesRequest
 
     internal void Apply(Project p)
     {
+        // Dynamic items are applied asynchronously via ProjectDossierService.ApplyResourcesAsync.
+        if (Items != null) return;
+
         p.ResourceDev = Dev; p.ResourceBa = Ba; p.ResourceQa = Qa;
         p.ResourceImplementation = Implementation; p.ResourceSupportOps = SupportOps; p.ResourcePmo = Pmo;
         if (specifiedCosts.Contains(nameof(DevCost))) p.ResourceDevCost = DevCost;
@@ -44,16 +60,38 @@ public class ProjectResourcesValidator : AbstractValidator<ProjectResourcesReque
 {
     public ProjectResourcesValidator()
     {
-        RuleFor(x => x.Dev).GreaterThanOrEqualTo(0); RuleFor(x => x.Ba).GreaterThanOrEqualTo(0);
-        RuleFor(x => x.Qa).GreaterThanOrEqualTo(0); RuleFor(x => x.Implementation).GreaterThanOrEqualTo(0);
-        RuleFor(x => x.SupportOps).GreaterThanOrEqualTo(0); RuleFor(x => x.Pmo).GreaterThanOrEqualTo(0);
-        RuleFor(x => x.DevCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
-        RuleFor(x => x.BaCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
-        RuleFor(x => x.QaCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
-        RuleFor(x => x.ImplementationCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
-        RuleFor(x => x.SupportOpsCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
-        RuleFor(x => x.PmoCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
-        RuleFor(x => x).Must(x => new[] { x.Dev, x.Ba, x.Qa, x.Implementation, x.SupportOps, x.Pmo }.Sum(n => (long)(n ?? 0)) <= int.MaxValue);
+        When(x => x.Items != null, () =>
+        {
+            RuleFor(x => x.Items!)
+                .Must(items => items.All(i => i != null))
+                .WithMessage("Danh sách phân bổ nhân sự không hợp lệ.")
+                .Must(items => items.Select(i => i.ResourceRoleId).Distinct().Count() == items.Count)
+                .WithMessage("Mỗi vai trò nhân sự chỉ được xuất hiện một lần trong cùng dự án.")
+                .Must(items => items.Sum(i => (long)i.Quantity) <= int.MaxValue)
+                .WithMessage("Tổng số lượng nhân sự vượt quá giới hạn cho phép.");
+
+            RuleForEach(x => x.Items!).ChildRules(item =>
+            {
+                item.RuleFor(i => i.ResourceRoleId).InclusiveBetween(1UL, (ulong)long.MaxValue);
+                item.RuleFor(i => i.Quantity).GreaterThanOrEqualTo(0);
+                item.RuleFor(i => i.UnitCostOverride).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+                item.RuleFor(i => i.Notes).MaximumLength(500);
+            });
+        });
+
+        When(x => x.Items == null, () =>
+        {
+            RuleFor(x => x.Dev).GreaterThanOrEqualTo(0); RuleFor(x => x.Ba).GreaterThanOrEqualTo(0);
+            RuleFor(x => x.Qa).GreaterThanOrEqualTo(0); RuleFor(x => x.Implementation).GreaterThanOrEqualTo(0);
+            RuleFor(x => x.SupportOps).GreaterThanOrEqualTo(0); RuleFor(x => x.Pmo).GreaterThanOrEqualTo(0);
+            RuleFor(x => x.DevCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+            RuleFor(x => x.BaCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+            RuleFor(x => x.QaCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+            RuleFor(x => x.ImplementationCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+            RuleFor(x => x.SupportOpsCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+            RuleFor(x => x.PmoCost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+            RuleFor(x => x).Must(x => new[] { x.Dev, x.Ba, x.Qa, x.Implementation, x.SupportOps, x.Pmo }.Sum(n => (long)(n ?? 0)) <= int.MaxValue);
+        });
     }
 }
 public record ProjectCostItem(string Category, decimal? Amount);

@@ -20,6 +20,7 @@ public class SeedDefaultDataCommandHandler(
     IPolicyRepository policyRepository,
     IRolePolicyRepository rolePolicyRepository,
     IOrgUnitRepository orgUnitRepository,
+    IResourceRoleRepository resourceRoleRepository,
     ILookupNormalizer normalizer,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<SeedDefaultDataCommand>
@@ -45,6 +46,8 @@ public class SeedDefaultDataCommandHandler(
         await SeedDefaultSettings(cancellationToken);
 
         await SeedDefaultOrgUnits(cancellationToken);
+
+        await SeedDefaultResourceRoles(cancellationToken);
 
         await unitOfWork.ExecuteInTransactionAsync(SeedAdminUserAsync, cancellationToken: cancellationToken);
     }
@@ -477,6 +480,29 @@ public class SeedDefaultDataCommandHandler(
             ]);
 
             await orgUnitRepository.SaveChangesAsync(token);
+        }, cancellationToken: ct);
+    }
+    #endregion
+
+    #region RESOURCE ROLES
+    private async Task SeedDefaultResourceRoles(CancellationToken ct)
+    {
+        if (await resourceRoleRepository.AnyIncludingDeletedAsync(ct))
+            return;
+
+        await unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            resourceRoleRepository.AddRange(
+            [
+                new ResourceRole { Code = "DEV", Name = "DEV", DefaultUnitCost = 0m, Currency = "VND", SortOrder = 1, IsActive = true },
+                new ResourceRole { Code = "BA", Name = "BA", DefaultUnitCost = 0m, Currency = "VND", SortOrder = 2, IsActive = true },
+                new ResourceRole { Code = "QA", Name = "QA", DefaultUnitCost = 0m, Currency = "VND", SortOrder = 3, IsActive = true },
+                new ResourceRole { Code = "IMPLEMENTATION", Name = "Triển khai", DefaultUnitCost = 0m, Currency = "VND", SortOrder = 4, IsActive = true },
+                new ResourceRole { Code = "SUPPORT_OPS", Name = "Hỗ trợ & vận hành", DefaultUnitCost = 0m, Currency = "VND", SortOrder = 5, IsActive = true },
+                new ResourceRole { Code = "PMO", Name = "PMO", DefaultUnitCost = 0m, Currency = "VND", SortOrder = 6, IsActive = true }
+            ]);
+
+            await resourceRoleRepository.SaveChangesAsync(token);
         }, cancellationToken: ct);
     }
     #endregion

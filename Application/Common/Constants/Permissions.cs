@@ -124,6 +124,15 @@ public static class Permissions
         public const string Delete = "Project.Delete";
     }
 
+    public static class ResourceRole
+    {
+        public const string Read = "ResourceRole.Read";
+        public const string ReadAll = "ResourceRole.ReadAll";
+        public const string Create = "ResourceRole.Create";
+        public const string Update = "ResourceRole.Update";
+        public const string Delete = "ResourceRole.Delete";
+    }
+
     public static class CompanyExpense
     {
         public const string Read = "CompanyExpense.Read";
@@ -337,6 +346,7 @@ public static class Permissions
                 "Setting" => ("Cấu hình hệ thống", "System settings", 50),
                 "Product" => ("Sản phẩm", "Products", 60),
                 "Project" => ("Dự án", "Projects", 70),
+                "ResourceRole" => ("Cấu hình chi phí nhân sự", "Resource roles", 75),
                 "CompanyExpense" => ("Chi phí doanh nghiệp", "Company expenses", 80),
                 "CompanyExpenseCategory" => ("Nhóm chi phí", "Expense categories", 85),
                 "AccountingDocument" => ("Hồ sơ kế toán", "Accounting documents", 195),
@@ -404,6 +414,12 @@ public static class Permissions
             Define(Project.Create, "Tạo dự án", "Create project", "Project"),
             Define(Project.Update, "Cập nhật dự án", "Update project", "Project"),
             Define(Project.Delete, "Xóa dự án", "Delete project", "Project"),
+
+            Define(ResourceRole.Read, "Xem cấu hình chi phí vai trò nhân sự", "View resource role", "ResourceRole"),
+            Define(ResourceRole.ReadAll, "Xem danh sách cấu hình chi phí vai trò nhân sự", "View resource roles", "ResourceRole"),
+            Define(ResourceRole.Create, "Tạo vai trò nhân sự", "Create resource role", "ResourceRole"),
+            Define(ResourceRole.Update, "Cập nhật vai trò và chi phí nhân sự", "Update resource role", "ResourceRole"),
+            Define(ResourceRole.Delete, "Xóa vai trò nhân sự", "Delete resource role", "ResourceRole"),
 
             Define(CompanyExpense.Read, "Xem chi tiết chi phí doanh nghiệp", "View company expense", "CompanyExpense"),
             Define(CompanyExpense.ReadAll, "Xem danh sách và tổng hợp chi phí doanh nghiệp", "View company expenses and summaries", "CompanyExpense"),

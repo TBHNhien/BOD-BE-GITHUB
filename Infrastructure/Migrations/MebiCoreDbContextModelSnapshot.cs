@@ -2548,10 +2548,6 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue("VND")
                         .HasColumnName("currency");
 
-                    b.Property<int?>("CurrentMilestone")
-                        .HasColumnType("integer")
-                        .HasColumnName("current_milestone");
-
                     b.Property<long?>("CustomerPartnerId")
                         .HasColumnType("bigint")
                         .HasColumnName("customer_partner_id");
@@ -2736,8 +2732,6 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_projects_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
 
                             t.HasCheckConstraint("ck_projects_currency", "currency ~ '^[A-Z]{3}$'");
-
-                            t.HasCheckConstraint("ck_projects_current_milestone", "current_milestone BETWEEN 1 AND 5");
 
                             t.HasCheckConstraint("ck_projects_estimated_man_months", "estimated_man_months >= 0 AND estimated_man_months <> 'NaN'::numeric");
 
@@ -3487,15 +3481,15 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("last_modifier_id");
 
+                    b.Property<long>("PhaseId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("phase_id");
+
                     b.Property<DateOnly?>("PlannedDate")
                         .HasColumnType("date")
                         .HasColumnName("planned_date");
 
-                    b.Property<long>("ProjectId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("project_id");
-
-                    b.Property<int?>("Status")
+                    b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
 
@@ -3504,17 +3498,17 @@ namespace Infrastructure.Migrations
                         .HasColumnName("type");
 
                     b.HasKey("Id")
-                        .HasName("pk_project_milestones");
+                        .HasName("pk_project_phase_milestones");
 
-                    b.HasIndex("ProjectId", "Type")
+                    b.HasIndex("PhaseId", "Type")
                         .IsUnique()
-                        .HasDatabaseName("ix_project_milestones_project_id_type");
+                        .HasDatabaseName("ix_project_phase_milestones_phase_id_type");
 
-                    b.ToTable("project_milestones", null, t =>
+                    b.ToTable("project_phase_milestones", null, t =>
                         {
-                            t.HasCheckConstraint("ck_project_milestones_status", "status BETWEEN 1 AND 3");
+                            t.HasCheckConstraint("ck_project_phase_milestones_status", "status BETWEEN 1 AND 3");
 
-                            t.HasCheckConstraint("ck_project_milestones_type", "type BETWEEN 1 AND 5");
+                            t.HasCheckConstraint("ck_project_phase_milestones_type", "type BETWEEN 1 AND 5");
                         });
                 });
 
@@ -4080,6 +4074,71 @@ namespace Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.ProjectResource", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<long>("ResourceRoleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("resource_role_id");
+
+                    b.Property<decimal?>("UnitCostOverride")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("unit_cost_override");
+
+                    b.HasKey("Id")
+                        .HasName("pk_project_resources");
+
+                    b.HasIndex("ResourceRoleId")
+                        .HasDatabaseName("ix_project_resources_resource_role_id");
+
+                    b.HasIndex("ProjectId", "ResourceRoleId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_project_resources_project_id_resource_role_id");
+
+                    b.ToTable("project_resources", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_project_resources_quantity", "quantity >= 0");
+
+                            t.HasCheckConstraint("ck_project_resources_unit_cost_override", "unit_cost_override IS NULL OR (unit_cost_override >= 0 AND unit_cost_override <> 'NaN'::numeric)");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.ProjectSalesAccount", b =>
                 {
                     b.Property<long>("ProjectId")
@@ -4101,6 +4160,98 @@ namespace Infrastructure.Migrations
                         .HasDatabaseName("ix_project_sales_accounts_user_id");
 
                     b.ToTable("project_sales_accounts", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ResourceRole", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("VND")
+                        .HasColumnName("currency");
+
+                    b.Property<decimal>("DefaultUnitCost")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("default_unit_cost");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_resource_roles");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_resource_roles_code");
+
+                    b.ToTable("resource_roles", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_resource_roles_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_resource_roles_default_unit_cost", "default_unit_cost >= 0 AND default_unit_cost <> 'NaN'::numeric");
+
+                            t.HasCheckConstraint("ck_resource_roles_sort_order", "sort_order >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.SaasCategory", b =>
@@ -6744,12 +6895,12 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.ProjectMilestone", b =>
                 {
-                    b.HasOne("Domain.Entities.Business.Project", null)
+                    b.HasOne("Domain.Entities.Business.ProjectPhase", null)
                         .WithMany("Milestones")
-                        .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .HasForeignKey("PhaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_project_milestones_projects_project_id");
+                        .HasConstraintName("fk_project_phase_milestones_project_phases_phase_id");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.ProjectPartner", b =>
@@ -6885,6 +7036,27 @@ namespace Infrastructure.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("UpdatedByUser");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectResource", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.Project", "Project")
+                        .WithMany("Resources")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_resources_projects_project_id");
+
+                    b.HasOne("Domain.Entities.Business.ResourceRole", "ResourceRole")
+                        .WithMany("ProjectResources")
+                        .HasForeignKey("ResourceRoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_resources_resource_roles_resource_role_id");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("ResourceRole");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.ProjectSalesAccount", b =>
@@ -7469,8 +7641,6 @@ namespace Infrastructure.Migrations
 
                     b.Navigation("Finances");
 
-                    b.Navigation("Milestones");
-
                     b.Navigation("Phases");
 
                     b.Navigation("ProgressHistories");
@@ -7480,6 +7650,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("ProjectPartners");
 
                     b.Navigation("ProjectProducts");
+
+                    b.Navigation("Resources");
 
                     b.Navigation("SaasSubscriptions");
 
@@ -7495,7 +7667,14 @@ namespace Infrastructure.Migrations
                 {
                     b.Navigation("Finances");
 
+                    b.Navigation("Milestones");
+
                     b.Navigation("ProgressReports");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ResourceRole", b =>
+                {
+                    b.Navigation("ProjectResources");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.SaasCategory", b =>

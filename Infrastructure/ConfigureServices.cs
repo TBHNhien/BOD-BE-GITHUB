@@ -115,6 +115,7 @@ public static class ConfigureServices
         services.AddScoped<IProductDocumentRepository, ProductDocumentRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IProjectDossierRepository, ProjectDossierRepository>();
+        services.AddScoped<IResourceRoleRepository, ResourceRoleRepository>();
         services.AddScoped<ICompanyExpenseRepository, CompanyExpenseRepository>();
         services.AddScoped<ICompanyExpenseCategoryRepository, CompanyExpenseCategoryRepository>();
         services.AddScoped<IAccountingDocumentCategoryRepository, AccountingDocumentCategoryRepository>();

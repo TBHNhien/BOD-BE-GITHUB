@@ -1,9 +1,11 @@
+using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Projects.DTOs;
 using Application.Handlers.Projects.Services;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
 using Domain.Enums;
+using Domain.Exceptions;
 using MediatR;
 
 namespace Application.Handlers.Projects.Commands.UpdateProjectMilestones;
@@ -20,22 +22,22 @@ public class UpdateProjectMilestonesCommandHandler(ProjectDossierService service
         };
         var result = await service.ExecuteAsync(mutation, async (project, token) =>
         {
-            await repository.LoadMilestonesAsync(project, token);
-            var byType = project.Milestones.ToDictionary(milestone => milestone.Type);
-            var manualStatus = request.Milestones.Any(item => item.Status.HasValue) ||
-                project.Milestones.Any(milestone => milestone.Status.HasValue);
-            var updates = manualStatus ? ResolveManualUpdates(project, request) : request.Milestones;
+            var phase = project.Phases.SingleOrDefault(phase => phase.Id == request.PhaseId && !phase.IsGeneralFinance)
+                ?? throw new ProjectDossierException(404, MessageConstants.Project.PhaseNotFound);
+            await repository.LoadMilestonesAsync(phase, token);
+            var byType = phase.Milestones.ToDictionary(milestone => milestone.Type);
+            var updates = ResolveUpdates(phase, request);
 
             foreach (var item in updates)
             {
                 var type = (ProjectMilestoneType)item.Type;
                 if (!byType.TryGetValue(type, out var milestone))
                 {
-                    if (item.Status == null && item.PlannedDate == null && item.ActualDate == null)
+                    if (item.Status == ProjectMilestoneResponse.NotStarted && item.PlannedDate == null && item.ActualDate == null)
                         continue;
 
-                    milestone = new ProjectMilestone { ProjectId = project.Id, Type = type };
-                    project.Milestones.Add(milestone);
+                    milestone = new ProjectMilestone { PhaseId = phase.Id, Type = type };
+                    phase.Milestones.Add(milestone);
                 }
 
                 milestone.PlannedDate = item.PlannedDate;
@@ -43,40 +45,42 @@ public class UpdateProjectMilestonesCommandHandler(ProjectDossierService service
                 milestone.Status = item.Status;
             }
 
-            if (manualStatus)
-            {
-                var active = updates.Where(item => item.Status == ProjectMilestoneResponse.InProgress).ToArray();
-                project.CurrentMilestone = active.Length == 1 ? (ProjectMilestoneType)active[0].Type : null;
-            }
-            else if (request.CurrentMilestoneSpecified)
-            {
-                project.CurrentMilestone = (ProjectMilestoneType?)request.CurrentMilestone;
-            }
-
-            return (project.Id, "SAVED", ((int?)project.CurrentMilestone, ProjectMilestoneResponse.From(project)));
+            return (project.Id, "SAVED", phase);
         }, ct);
 
-        var (current, milestones) = ((int?, ProjectMilestoneResponse[]))result.Details!;
-        return AppResponse<ProjectMilestonesResponse>.Success(new(result.ProjectRevision, current, milestones));
+        return AppResponse<ProjectMilestonesResponse>.Success(
+            ProjectMilestonesResponse.From((ProjectPhase)result.Details!, result.ProjectRevision));
     }
 
-    private static ProjectMilestoneDto[] ResolveManualUpdates(Project project, UpdateProjectMilestonesCommand request)
+    private static ProjectMilestoneResponse[] ResolveUpdates(ProjectPhase phase, UpdateProjectMilestonesCommand request)
     {
         var requested = request.Milestones.ToDictionary(item => item.Type);
-        var currentMilestones = ProjectMilestoneResponse.From(project);
-        var completedThrough = currentMilestones
-            .Where(current => current.Status != ProjectMilestoneResponse.Completed &&
-                requested.GetValueOrDefault(current.Type)?.Status == ProjectMilestoneResponse.Completed)
-            .Select(current => current.Type).DefaultIfEmpty().Max();
+        var currentMilestones = ProjectMilestoneResponse.From(phase);
+        var statusChanges = currentMilestones
+            .Select(current => (current.Type, PreviousStatus: current.Status, NewStatus: requested.GetValueOrDefault(current.Type)?.Status))
+            .Where(change => change.NewStatus.HasValue && change.NewStatus != change.PreviousStatus)
+            .ToArray();
+        var resetAfter = statusChanges
+            .Where(change => change.NewStatus is ProjectMilestoneResponse.NotStarted or ProjectMilestoneResponse.InProgress)
+            .Min(change => (int?)change.Type);
+
+        // A completion after the reset point must not override the earlier status change.
+        var completedThrough = statusChanges
+            .Where(change => change.NewStatus == ProjectMilestoneResponse.Completed &&
+                (!resetAfter.HasValue || change.Type < resetAfter.Value))
+            .Select(change => change.Type).DefaultIfEmpty().Max();
 
         return currentMilestones.Select(current =>
         {
             var item = requested.GetValueOrDefault(current.Type) ??
                 new ProjectMilestoneDto(current.Type, current.PlannedDate, current.ActualDate);
-            var status = current.Type < completedThrough
-                ? ProjectMilestoneResponse.Completed
-                : item.Status ?? current.Status;
-            return item with { Status = status };
+            var status = item.Status ?? current.Status;
+            if (resetAfter.HasValue && current.Type > resetAfter.Value)
+                status = ProjectMilestoneResponse.NotStarted;
+            else if (current.Type < completedThrough)
+                status = ProjectMilestoneResponse.Completed;
+
+            return new ProjectMilestoneResponse(item.Type, item.PlannedDate, item.ActualDate, status);
         }).ToArray();
     }
 }

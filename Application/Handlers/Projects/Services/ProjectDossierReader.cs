@@ -42,7 +42,22 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
     }
     public static decimal? CalculateResourcePersonnelCost(Project p)
     {
-        var roles = new (int? Count, decimal? UnitCost)[]
+        if (p.Resources.Count > 0)
+        {
+            var totals = p.Resources
+                .Select(r =>
+                {
+                    decimal? effectiveCost = r.UnitCostOverride ?? r.ResourceRole?.DefaultUnitCost;
+                    return effectiveCost.HasValue ? r.Quantity * effectiveCost.Value : (decimal?)null;
+                })
+                .Where(v => v.HasValue)
+                .Select(v => v!.Value)
+                .ToList();
+
+            return totals.Count > 0 ? totals.Sum() : null;
+        }
+
+        var legacyRoles = new (int? Count, decimal? UnitCost)[]
         {
             (p.ResourceDev, p.ResourceDevCost),
             (p.ResourceBa, p.ResourceBaCost),
@@ -52,52 +67,118 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
             (p.ResourcePmo, p.ResourcePmoCost)
         };
 
-        var totals = roles
+        var legacyTotals = legacyRoles
             .Where(r => r.Count.HasValue && r.UnitCost.HasValue)
             .Select(r => r.Count!.Value * r.UnitCost!.Value)
             .ToList();
 
-        return totals.Count > 0 ? totals.Sum() : null;
+        return legacyTotals.Count > 0 ? legacyTotals.Sum() : null;
     }
 
     public static object Resources(Project p)
     {
-        var roles = new (string Role, int? Count, decimal? UnitCost)[]
+        if (p.Resources.Count > 0)
         {
-            ("DEV", p.ResourceDev, p.ResourceDevCost),
-            ("BA", p.ResourceBa, p.ResourceBaCost),
-            ("QA", p.ResourceQa, p.ResourceQaCost),
-            ("IMPLEMENTATION", p.ResourceImplementation, p.ResourceImplementationCost),
-            ("SUPPORT_OPS", p.ResourceSupportOps, p.ResourceSupportOpsCost),
-            ("PMO", p.ResourcePmo, p.ResourcePmoCost)
+            var ordered = p.Resources
+                .OrderBy(r => r.ResourceRole?.SortOrder ?? int.MaxValue)
+                .ThenBy(r => r.ResourceRole?.Name ?? string.Empty)
+                .ThenBy(r => r.ResourceRoleId)
+                .ToList();
+
+            var total = ordered.Sum(x => x.Quantity);
+            var items = ordered.Select(r =>
+            {
+                decimal? defaultUnitCost = r.ResourceRole?.DefaultUnitCost;
+                decimal? unitCost = r.UnitCostOverride ?? defaultUnitCost;
+                decimal? roleTotalCost = unitCost.HasValue ? r.Quantity * unitCost.Value : null;
+                return new
+                {
+                    resourceRoleId = r.ResourceRoleId,
+                    role = r.ResourceRole?.Code ?? string.Empty,
+                    roleName = r.ResourceRole?.Name ?? string.Empty,
+                    count = r.Quantity,
+                    quantity = r.Quantity,
+                    percentage = total > 0 ? r.Quantity / (decimal?)total * 100 : null,
+                    defaultUnitCost,
+                    unitCostOverride = r.UnitCostOverride,
+                    unitCost,
+                    isCustomCost = r.UnitCostOverride.HasValue,
+                    totalCost = roleTotalCost,
+                    notes = r.Notes
+                };
+            }).ToList();
+
+            var knownCosts = items.Where(x => x.totalCost.HasValue).Select(x => x.totalCost!.Value).ToList();
+            decimal? totalEstimatedCost = knownCosts.Count > 0 ? knownCosts.Sum() : null;
+
+            return new
+            {
+                total = (int?)total,
+                knownTotal = (long)total,
+                isComplete = true,
+                currency = p.Currency,
+                totalEstimatedCost,
+                items
+            };
+        }
+
+        var legacyRoles = new (string Role, string Name, int? Count, decimal? UnitCost)[]
+        {
+            ("DEV", "DEV", p.ResourceDev, p.ResourceDevCost),
+            ("BA", "BA", p.ResourceBa, p.ResourceBaCost),
+            ("QA", "QA", p.ResourceQa, p.ResourceQaCost),
+            ("IMPLEMENTATION", "Triển khai", p.ResourceImplementation, p.ResourceImplementationCost),
+            ("SUPPORT_OPS", "Hỗ trợ & vận hành", p.ResourceSupportOps, p.ResourceSupportOpsCost),
+            ("PMO", "PMO", p.ResourcePmo, p.ResourcePmoCost)
         };
-        int? total = roles.All(x => x.Count.HasValue) ? roles.Sum(x => x.Count!.Value) : null;
-        var items = roles.Select(r =>
+        var hasLegacy = legacyRoles.Any(r => r.Count.HasValue || r.UnitCost.HasValue);
+        if (!hasLegacy)
+        {
+            return new
+            {
+                total = (int?)null,
+                knownTotal = 0L,
+                isComplete = false,
+                currency = p.Currency,
+                totalEstimatedCost = (decimal?)null,
+                items = Array.Empty<object>()
+            };
+        }
+
+        int? legacyTotal = legacyRoles.All(x => x.Count.HasValue) ? legacyRoles.Sum(x => x.Count!.Value) : null;
+        var legacyItems = legacyRoles.Select(r =>
         {
             decimal? roleTotalCost = r.Count.HasValue && r.UnitCost.HasValue
                 ? r.Count.Value * r.UnitCost.Value
                 : null;
             return new
             {
+                resourceRoleId = (ulong?)null,
                 role = r.Role,
+                roleName = r.Name,
                 count = r.Count,
-                percentage = total > 0 ? r.Count / (decimal?)total * 100 : null,
+                quantity = r.Count,
+                percentage = legacyTotal > 0 ? r.Count / (decimal?)legacyTotal * 100 : null,
+                defaultUnitCost = (decimal?)null,
+                unitCostOverride = r.UnitCost,
                 unitCost = r.UnitCost,
-                totalCost = roleTotalCost
+                isCustomCost = r.UnitCost.HasValue,
+                totalCost = roleTotalCost,
+                notes = (string?)null
             };
         }).ToList();
 
-        var knownCosts = items.Where(x => x.totalCost.HasValue).Select(x => x.totalCost!.Value).ToList();
-        decimal? totalEstimatedCost = knownCosts.Count > 0 ? knownCosts.Sum() : null;
+        var legacyKnownCosts = legacyItems.Where(x => x.totalCost.HasValue).Select(x => x.totalCost!.Value).ToList();
+        decimal? legacyEstimatedCost = legacyKnownCosts.Count > 0 ? legacyKnownCosts.Sum() : null;
 
         return new
         {
-            total,
-            knownTotal = roles.Where(x => x.Count.HasValue).Sum(x => (long)x.Count!.Value),
-            isComplete = total.HasValue,
+            total = legacyTotal,
+            knownTotal = legacyRoles.Where(x => x.Count.HasValue).Sum(x => (long)x.Count!.Value),
+            isComplete = legacyTotal.HasValue,
             currency = p.Currency,
-            totalEstimatedCost,
-            items
+            totalEstimatedCost = legacyEstimatedCost,
+            items = legacyItems
         };
     }
     public static object Cost(Project p, DateOnly date)
@@ -247,14 +328,18 @@ public class ProjectDossierReader(IProjectDossierRepository repository, IProject
             ? new ProjectIndustryResponse(link.IndustryId, link.Industry.Code, link.Industry.Name)
             : null;
         var projectProgress = p.ProgressHistories.Where(h => h.ReportDate <= date).OrderByDescending(h => h.ReportDate).ThenByDescending(h => h.RecordedAt).ThenByDescending(h => h.Id).FirstOrDefault();
+        var latestPhase = p.Phases.Where(phase => !phase.IsGeneralFinance)
+            .OrderByDescending(phase => phase.CreatedAt).ThenByDescending(phase => phase.Id).FirstOrDefault();
+        var timeline = latestPhase is null ? null : ProjectMilestonesResponse.From(latestPhase, p.Revision);
         return new
         {
             projectId,
             projectRevision = p.Revision,
             asOfDate = date,
             metadataScope = "CURRENT",
-            currentMilestone = (int?)p.CurrentMilestone,
-            milestones = ProjectMilestoneResponse.From(p),
+            milestonePhaseId = timeline?.PhaseId,
+            currentMilestone = timeline?.CurrentMilestone,
+            milestones = timeline?.Milestones ?? [],
             project = new
             {
                 p.Id,

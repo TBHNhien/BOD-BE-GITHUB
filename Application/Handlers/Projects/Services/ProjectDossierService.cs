@@ -13,6 +13,7 @@ using FluentValidation;
 namespace Application.Handlers.Projects.Services;
 
 public partial class ProjectDossierService(IProjectDossierRepository dossier, IProjectRepository projects,
+    IResourceRoleRepository resourceRoles,
     IUnitOfWork unitOfWork, ICurrentUserService currentUser, IDateTimeService clock,
     ICurrentOperationService operation, ProjectFinanceRollup rollup, IPolicyRepository policies)
 {
@@ -68,18 +69,174 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
             throw Invalid(MessageConstants.User.NotFound);
         if (r.Contract != null) await ApplyContractAsync(project, r.Contract, ct);
         if (r.ProgressReport != null) await ApplyProgressAsync(project, r.ProgressReport, ct);
-        if (r.Resources != null) await SyncPersonnelCostFromResourcesAsync(project, actor, ct);
+        if (r.Resources != null) await ApplyResourcesAsync(project, r.Resources, actor, ct);
     }
 
-    private async Task SyncPersonnelCostFromResourcesAsync(Project project, ulong actor, CancellationToken ct)
+    private static readonly string[] DefaultRoleCodes =
+        ["DEV", "BA", "QA", "IMPLEMENTATION", "SUPPORT_OPS", "PMO"];
+
+    public async Task<object> UpdateResourcesAsync(
+        ulong projectId, ProjectResourcesRequest request, string? reason, CancellationToken ct)
     {
-        var calculatedPersonnelCost = ProjectDossierReader.CalculateResourcePersonnelCost(project);
-        if (!calculatedPersonnelCost.HasValue)
+        await new ProjectResourcesValidator().ValidateAndThrowAsync(request, ct);
+        object? breakdown = null;
+        await ExecuteCoreAsync(projectId, reason, null, async (project, token) =>
+        {
+            var actor = await ActorAsync(token);
+            await ApplyResourcesAsync(project, request, actor, token);
+            breakdown = ProjectDossierReader.Resources(project);
+            return (project.Id, "UPDATED", breakdown);
+        }, ct);
+        return breakdown!;
+    }
+
+    public async Task ApplyResourcesAsync(Project project, ProjectResourcesRequest r, ulong actor, CancellationToken ct)
+    {
+        List<(ulong ResourceRoleId, int Quantity, decimal? UnitCostOverride, string? Notes)> normalized;
+        if (r.Items != null)
+        {
+            normalized = r.Items
+                .Select(i => (i.ResourceRoleId, i.Quantity, i.UnitCostOverride, i.Notes))
+                .ToList();
+        }
+        else
+        {
+            // Backwards-compatible path: map legacy flat role fields onto project_resources while preserving custom roles.
+            var defaultRoles = (await resourceRoles.GetByCodesAsync(DefaultRoleCodes, ct))
+                .ToDictionary(x => x.Code, StringComparer.OrdinalIgnoreCase);
+
+            var legacyEntries = new (string Code, int? Count, decimal? Cost, bool CostSpecified)[]
+            {
+                ("DEV", r.Dev, r.DevCost, r.HasSpecifiedCost(nameof(r.DevCost))),
+                ("BA", r.Ba, r.BaCost, r.HasSpecifiedCost(nameof(r.BaCost))),
+                ("QA", r.Qa, r.QaCost, r.HasSpecifiedCost(nameof(r.QaCost))),
+                ("IMPLEMENTATION", r.Implementation, r.ImplementationCost, r.HasSpecifiedCost(nameof(r.ImplementationCost))),
+                ("SUPPORT_OPS", r.SupportOps, r.SupportOpsCost, r.HasSpecifiedCost(nameof(r.SupportOpsCost))),
+                ("PMO", r.Pmo, r.PmoCost, r.HasSpecifiedCost(nameof(r.PmoCost)))
+            };
+
+            var defaultRoleIds = defaultRoles.Values.Select(x => x.Id).ToHashSet();
+            var existingByRoleId = project.Resources.ToDictionary(x => x.ResourceRoleId);
+
+            // Preserve any custom (non-default) roles already attached to the project.
+            normalized = project.Resources
+                .Where(x => !defaultRoleIds.Contains(x.ResourceRoleId))
+                .Select(x => (x.ResourceRoleId, x.Quantity, x.UnitCostOverride, x.Notes))
+                .ToList();
+
+            foreach (var entry in legacyEntries)
+            {
+                if (!defaultRoles.TryGetValue(entry.Code, out var role))
+                    continue;
+
+                existingByRoleId.TryGetValue(role.Id, out var existing);
+                decimal? unitCostOverride = entry.CostSpecified
+                    ? entry.Cost
+                    : existing?.UnitCostOverride;
+
+                if (entry.Count.HasValue || unitCostOverride.HasValue)
+                {
+                    normalized.Add((role.Id, entry.Count ?? 0, unitCostOverride, existing?.Notes));
+                }
+            }
+        }
+
+        var hadResourcesBefore = project.Resources.Count > 0;
+        var (success, error) = await dossier.SyncResourcesAsync(project, normalized, ct);
+        if (!success)
+            throw Invalid(error ?? "Dữ liệu phân bổ nhân sự không hợp lệ.");
+
+        MirrorResourcesToLegacyColumns(project);
+        await SyncPersonnelCostFromResourcesAsync(project, actor, ct, resetToZeroWhenCleared: hadResourcesBefore && project.Resources.Count == 0);
+    }
+
+    public async Task SyncProjectsForRoleDefaultCostChangeAsync(ulong roleId, CancellationToken ct)
+    {
+        var affectedProjectIds = await resourceRoles.GetAffectedProjectIdsForDefaultCostChangeAsync(roleId, ct);
+        if (affectedProjectIds.Count == 0)
             return;
+
+        var actor = await ActorAsync(ct);
+        operation.ChangeSetId ??= Guid.NewGuid();
+
+        foreach (var projectId in affectedProjectIds)
+        {
+            var root = await projects.GetForUpdateAsync(projectId, false, false, ct);
+            if (root == null) continue;
+
+            var project = await dossier.LoadAsync(root.Id, true, ct);
+            if (project == null) continue;
+
+            MirrorResourcesToLegacyColumns(project);
+            var synced = await SyncPersonnelCostFromResourcesAsync(project, actor, ct);
+            if (synced)
+                project.Revision++;
+            await dossier.SaveAsync(ct);
+        }
+    }
+
+    private static void MirrorResourcesToLegacyColumns(Project project)
+    {
+        project.ResourceDev = null; project.ResourceDevCost = null;
+        project.ResourceBa = null; project.ResourceBaCost = null;
+        project.ResourceQa = null; project.ResourceQaCost = null;
+        project.ResourceImplementation = null; project.ResourceImplementationCost = null;
+        project.ResourceSupportOps = null; project.ResourceSupportOpsCost = null;
+        project.ResourcePmo = null; project.ResourcePmoCost = null;
+
+        if (project.Resources.Count == 0)
+        {
+            project.Headcount = null;
+            return;
+        }
+
+        project.Headcount = project.Resources.Sum(x => x.Quantity);
+
+        foreach (var item in project.Resources)
+        {
+            var code = item.ResourceRole?.Code?.ToUpperInvariant();
+            var effectiveCost = item.UnitCostOverride ?? item.ResourceRole?.DefaultUnitCost;
+            switch (code)
+            {
+                case "DEV":
+                    project.ResourceDev = item.Quantity;
+                    project.ResourceDevCost = effectiveCost;
+                    break;
+                case "BA":
+                    project.ResourceBa = item.Quantity;
+                    project.ResourceBaCost = effectiveCost;
+                    break;
+                case "QA":
+                    project.ResourceQa = item.Quantity;
+                    project.ResourceQaCost = effectiveCost;
+                    break;
+                case "IMPLEMENTATION":
+                    project.ResourceImplementation = item.Quantity;
+                    project.ResourceImplementationCost = effectiveCost;
+                    break;
+                case "SUPPORT_OPS":
+                    project.ResourceSupportOps = item.Quantity;
+                    project.ResourceSupportOpsCost = effectiveCost;
+                    break;
+                case "PMO":
+                    project.ResourcePmo = item.Quantity;
+                    project.ResourcePmoCost = effectiveCost;
+                    break;
+            }
+        }
+    }
+
+    private async Task<bool> SyncPersonnelCostFromResourcesAsync(
+        Project project, ulong actor, CancellationToken ct, bool resetToZeroWhenCleared = false)
+    {
+        var calculatedPersonnelCost = ProjectDossierReader.CalculateResourcePersonnelCost(project)
+            ?? (resetToZeroWhenCleared ? 0m : (decimal?)null);
+        if (!calculatedPersonnelCost.HasValue)
+            return false;
 
         var latestCost = ProjectFinancials.LatestCost(project, Today);
         if (latestCost != null && latestCost.Personnel == calculatedPersonnelCost.Value)
-            return;
+            return false;
 
         project.CostBreakdowns.Add(new ProjectCostBreakdown
         {
@@ -100,6 +257,7 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
         });
 
         await rollup.RefreshAsync(project, ct);
+        return true;
     }
     public async Task ApplyContractAsync(Project p, ProjectContractRequest r, CancellationToken ct)
     {

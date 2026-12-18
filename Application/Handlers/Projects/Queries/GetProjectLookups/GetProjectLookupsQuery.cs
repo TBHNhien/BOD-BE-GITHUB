@@ -21,9 +21,11 @@ public record ProjectLookupsResponse(
 {
     public List<ProjectManagerOption> SalesAccounts => Managers;
     public List<ProjectProductOption> Products { get; init; } = [];
+    public List<ProjectResourceRoleOption> ResourceRoles { get; init; } = [];
     public string[] DocumentTypes => Enum.GetNames<Domain.Entities.Business.ProjectDocumentType>();
     public string ProductRelationType => "IMPLEMENTATION";
 }
 public record ProjectProductOption(ulong Id, string Code, string Name);
+public record ProjectResourceRoleOption(ulong Id, string Code, string Name, decimal DefaultUnitCost, string Currency, int SortOrder);
 
 public record ProjectManagerOption(ulong Id, string Name);

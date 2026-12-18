@@ -5,9 +5,9 @@ namespace Domain.Entities.Business;
 
 public class ProjectMilestone : ModificationAuditedEntity
 {
-    public ulong ProjectId { get; set; }
+    public ulong PhaseId { get; set; }
     public ProjectMilestoneType Type { get; set; }
     public DateOnly? PlannedDate { get; set; }
     public DateOnly? ActualDate { get; set; }
-    public int? Status { get; set; }
+    public int Status { get; set; }
 }

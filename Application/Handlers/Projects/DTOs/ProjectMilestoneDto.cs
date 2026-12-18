@@ -17,23 +17,24 @@ public record ProjectMilestoneResponse(int Type, DateOnly? PlannedDate, DateOnly
     internal const int InProgress = 2;
     internal const int Completed = 3;
 
-    public static ProjectMilestoneResponse[] From(Project project)
+    public static ProjectMilestoneResponse[] From(ProjectPhase phase)
     {
-        var byType = project.Milestones.ToDictionary(milestone => milestone.Type);
+        var byType = phase.Milestones.ToDictionary(milestone => milestone.Type);
         return Enum.GetValues<ProjectMilestoneType>().Select(type =>
         {
             var milestone = byType.GetValueOrDefault(type);
-            var status = milestone?.Status ?? LegacyStatus(type, milestone?.ActualDate, project.CurrentMilestone);
-            return new ProjectMilestoneResponse((int)type, milestone?.PlannedDate, milestone?.ActualDate, status);
+            return new ProjectMilestoneResponse((int)type, milestone?.PlannedDate, milestone?.ActualDate,
+                milestone?.Status ?? NotStarted);
         }).ToArray();
-    }
-
-    private static int LegacyStatus(ProjectMilestoneType type, DateOnly? actualDate, ProjectMilestoneType? currentMilestone)
-    {
-        if (actualDate.HasValue)
-            return Completed;
-        return type == currentMilestone ? InProgress : NotStarted;
     }
 }
 
-public record ProjectMilestonesResponse(long ProjectRevision, int? CurrentMilestone, ProjectMilestoneResponse[] Milestones);
+public record ProjectMilestonesResponse(ulong PhaseId, long ProjectRevision, int? CurrentMilestone, ProjectMilestoneResponse[] Milestones)
+{
+    public static ProjectMilestonesResponse From(ProjectPhase phase, long projectRevision)
+    {
+        var milestones = ProjectMilestoneResponse.From(phase);
+        var active = milestones.Where(milestone => milestone.Status == ProjectMilestoneResponse.InProgress).ToArray();
+        return new(phase.Id, projectRevision, active.Length == 1 ? active[0].Type : null, milestones);
+    }
+}

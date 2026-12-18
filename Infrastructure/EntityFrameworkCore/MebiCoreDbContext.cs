@@ -182,6 +182,8 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<ProjectARReport> ProjectARReports { get; set; }
     public DbSet<ProjectDocumentUploadBatch> ProjectDocumentUploadBatches { get; set; }
     public DbSet<ProjectDocument> ProjectDocuments { get; set; }
+    public DbSet<ResourceRole> ResourceRoles { get; set; }
+    public DbSet<ProjectResource> ProjectResources { get; set; }
     public DbSet<Product> Products { get; set; }
     public DbSet<ProductDocument> ProductDocuments { get; set; }
     public DbSet<ProductDocumentUploadBatch> ProductDocumentUploadBatches { get; set; }

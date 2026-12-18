@@ -10,10 +10,8 @@ public class UpdateProjectMilestonesCommandValidator : AbstractValidator<UpdateP
     public UpdateProjectMilestonesCommandValidator()
     {
         RuleFor(x => x.ProjectId).InclusiveBetween(1UL, (ulong)long.MaxValue);
+        RuleFor(x => x.PhaseId).InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.ExpectedProjectRevision).GreaterThanOrEqualTo(0);
-        RuleFor(x => x.CurrentMilestone)
-            .Must(type => type is null || Enum.IsDefined((ProjectMilestoneType)type.Value))
-            .WithMessage(_ => MessageConstants.ProjectDossier.MilestoneTypeInvalid);
 
         RuleFor(x => x.Milestones).Cascade(CascadeMode.Stop).NotNull()
             .Must(items => items.All(item => item != null && Enum.IsDefined((ProjectMilestoneType)item.Type)) &&

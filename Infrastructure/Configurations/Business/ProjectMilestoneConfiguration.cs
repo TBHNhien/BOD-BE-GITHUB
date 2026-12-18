@@ -8,15 +8,15 @@ public class ProjectMilestoneConfiguration : IEntityTypeConfiguration<ProjectMil
 {
     public void Configure(EntityTypeBuilder<ProjectMilestone> builder)
     {
-        builder.ToTable("project_milestones", table =>
+        builder.ToTable("project_phase_milestones", table =>
         {
-            table.HasCheckConstraint("ck_project_milestones_type", "type BETWEEN 1 AND 5");
-            table.HasCheckConstraint("ck_project_milestones_status", "status BETWEEN 1 AND 3");
+            table.HasCheckConstraint("ck_project_phase_milestones_type", "type BETWEEN 1 AND 5");
+            table.HasCheckConstraint("ck_project_phase_milestones_status", "status BETWEEN 1 AND 3");
         });
         builder.Property(e => e.Id).UseIdentityByDefaultColumn();
         builder.Property(e => e.Type).HasConversion<int>().Metadata.SetMaxLength(null);
-        builder.HasIndex(e => new { e.ProjectId, e.Type }).IsUnique();
-        builder.HasOne<Project>().WithMany(p => p.Milestones).HasForeignKey(e => e.ProjectId)
-            .OnDelete(DeleteBehavior.ClientNoAction);
+        builder.HasIndex(e => new { e.PhaseId, e.Type }).IsUnique();
+        builder.HasOne<ProjectPhase>().WithMany(p => p.Milestones).HasForeignKey(e => e.PhaseId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
