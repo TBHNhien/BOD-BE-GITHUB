@@ -4,6 +4,7 @@ using Domain.Enums;
 namespace Domain.Entities.Business;
 
 /// <summary>One instalment a customer owes under a contract. Feeds collected, upcoming and overdue receivables.</summary>
+// Không còn endpoint/handler dùng (BOD 17/12); giữ bảng để bảo toàn dữ liệu, xóa bảng bằng migration riêng khi sếp xác nhận.
 public class PaymentMilestone : DeletionAuditedEntity
 {
     /// <summary>Linked project, when the contract belongs to one already in the system.</summary>

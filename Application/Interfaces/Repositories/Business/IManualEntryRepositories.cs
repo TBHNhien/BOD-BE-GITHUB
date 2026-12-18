@@ -1,5 +1,4 @@
 using System.Linq.Expressions;
-using Application.Handlers.PlannedExpenses.DTOs;
 using Application.Handlers.SaasSubscriptions.DTOs;
 using Application.Interfaces.Paginate;
 using Domain.Entities.Business;
@@ -24,20 +23,6 @@ public interface IMonthlyMetricSheetRepository : IBaseRepository<MonthlyMetricSh
         MonthlyMetricSection section,
         IReadOnlyCollection<string> metricCodes,
         CancellationToken cancellationToken);
-}
-
-public interface IPlannedExpenseRepository : IBaseRepository<PlannedExpense>
-{
-    Task<PlannedExpense?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken);
-
-    /// <summary>Reads expenses with their category, including a category that was later deleted.</summary>
-    Task<List<PlannedExpenseResponse>> GetListForReportingAsync(
-        Expression<Func<PlannedExpense, bool>> predicate, CancellationToken cancellationToken);
-}
-
-public interface IPaymentMilestoneRepository : IBaseRepository<PaymentMilestone>
-{
-    Task<PaymentMilestone?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken);
 }
 
 public interface ISaasSubscriptionRepository : IBaseRepository<SaasSubscription>

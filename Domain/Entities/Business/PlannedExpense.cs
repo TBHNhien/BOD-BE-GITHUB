@@ -6,6 +6,7 @@ namespace Domain.Entities.Business;
 /// <summary>
 /// An expense the company expects to pay. Planned expenses are approved on entry: there is no approval step.
 /// <see cref="ApprovalStatus"/>, <see cref="DecidedByUserId"/> and <see cref="DecidedAt"/> are kept for older records.
+/// Không còn endpoint/handler dùng (BOD 17/12); giữ bảng để bảo toàn dữ liệu, xóa bảng bằng migration riêng khi sếp xác nhận.
 /// </summary>
 public class PlannedExpense : DeletionAuditedEntity
 {

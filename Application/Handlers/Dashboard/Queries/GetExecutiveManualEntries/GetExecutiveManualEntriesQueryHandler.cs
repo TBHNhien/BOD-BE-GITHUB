@@ -2,7 +2,6 @@ using Application.Common.Models;
 using Application.Handlers.CompanyExpenses.DTOs;
 using Application.Handlers.MonthlyMetrics;
 using Application.Handlers.MonthlyMetrics.DTOs;
-using Application.Handlers.PaymentMilestones.DTOs;
 using Application.Handlers.SaasSubscriptions.DTOs;
 using Application.Interfaces.Repositories.Business;
 using Domain.Enums;
@@ -14,8 +13,6 @@ public class GetExecutiveManualEntriesQueryHandler(
     IMonthlyMetricSheetRepository sheetRepository,
     ICompanyExpenseRepository companyExpenseRepository,
     ICompanyExpenseCategoryRepository companyExpenseCategoryRepository,
-    IPlannedExpenseRepository plannedExpenseRepository,
-    IPaymentMilestoneRepository paymentMilestoneRepository,
     ISaasSubscriptionRepository subscriptionRepository)
     : IRequestHandler<GetExecutiveManualEntriesQuery, AppResponse<ExecutiveManualEntriesResponse>>
 {
@@ -54,10 +51,6 @@ public class GetExecutiveManualEntriesQueryHandler(
         return AppResponse<ExecutiveManualEntriesResponse>.Success(new ExecutiveManualEntriesResponse
         {
             Sheets = sheets,
-            PlannedExpenses = await plannedExpenseRepository.GetListForReportingAsync(_ => true, cancellationToken),
-            PaymentMilestones = await paymentMilestoneRepository.GetAllAsync<PaymentMilestoneResponse>(
-                orderBy: q => q.OrderBy(x => x.DueDate).ThenBy(x => x.Id),
-                asNoTracking: true, cancellationToken: cancellationToken),
             Subscriptions = await subscriptionRepository.GetListForReportingAsync(_ => true, cancellationToken)
         });
     }

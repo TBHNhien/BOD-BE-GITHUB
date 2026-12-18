@@ -124,8 +124,6 @@ public static class ConfigureServices
         services.AddScoped<IDocumentSyncLogRepository, DocumentSyncLogRepository>();
         services.AddScoped<ISharePointSyncSettingRepository, SharePointSyncSettingRepository>();
         services.AddScoped<IMonthlyMetricSheetRepository, MonthlyMetricSheetRepository>();
-        services.AddScoped<IPlannedExpenseRepository, PlannedExpenseRepository>();
-        services.AddScoped<IPaymentMilestoneRepository, PaymentMilestoneRepository>();
         services.AddScoped<ISaasCategoryRepository, SaasCategoryRepository>();
         services.AddScoped<ISaasSubscriptionRepository, SaasSubscriptionRepository>();
         services.AddScoped<ISaasContractRepository, SaasContractRepository>();

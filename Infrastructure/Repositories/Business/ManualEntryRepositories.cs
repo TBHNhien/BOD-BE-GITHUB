@@ -1,6 +1,5 @@
 using System.Linq.Expressions;
 using Application.Common.Extensions;
-using Application.Handlers.PlannedExpenses.DTOs;
 using Application.Handlers.SaasSubscriptions.DTOs;
 using Application.Interfaces.Paginate;
 using Application.Interfaces.Repositories.Business;
@@ -66,35 +65,6 @@ public class MonthlyMetricSheetRepository(IDbContextResolver dbContextResolver)
                 g => g.OrderByDescending(x => x.PeriodStart).First().Value,
                 StringComparer.Ordinal);
     }
-}
-
-public class PlannedExpenseRepository(IDbContextResolver dbContextResolver)
-    : BaseRepository<PlannedExpense>(dbContextResolver), IPlannedExpenseRepository
-{
-    public Task<PlannedExpense?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken) =>
-        GetDbContext().PlannedExpenses
-            .FromSql($"SELECT * FROM planned_expenses WHERE id = {checked((long)id)} AND deleted_at IS NULL FOR UPDATE")
-            .FirstOrDefaultAsync(cancellationToken);
-
-    public async Task<List<PlannedExpenseResponse>> GetListForReportingAsync(
-        Expression<Func<PlannedExpense, bool>> predicate, CancellationToken cancellationToken)
-    {
-        // Keep expenses whose category was deleted later, but never a deleted expense.
-        using var scope = GetDbContext().DisableSoftDelete();
-        return await GetAllAsync<PlannedExpenseResponse>(
-            predicate: predicate.AndAlso(x => x.DeletedAt == null),
-            orderBy: q => q.OrderBy(x => x.DueDate).ThenBy(x => x.Id),
-            asNoTracking: true, cancellationToken: cancellationToken);
-    }
-}
-
-public class PaymentMilestoneRepository(IDbContextResolver dbContextResolver)
-    : BaseRepository<PaymentMilestone>(dbContextResolver), IPaymentMilestoneRepository
-{
-    public Task<PaymentMilestone?> GetForUpdateAsync(ulong id, CancellationToken cancellationToken) =>
-        GetDbContext().PaymentMilestones
-            .FromSql($"SELECT * FROM payment_milestones WHERE id = {checked((long)id)} AND deleted_at IS NULL FOR UPDATE")
-            .FirstOrDefaultAsync(cancellationToken);
 }
 
 public class SaasSubscriptionRepository(IDbContextResolver dbContextResolver)
