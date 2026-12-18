@@ -64,14 +64,42 @@ public class CreateCrmLeadCommandHandler(
             }
         }
 
-        var industryId = request.IndustryId ?? existingPartner?.IndustryId;
-        if (request.IndustryId.HasValue &&
-            !await industryRepository.AnyAsync(i => i.Id == request.IndustryId.Value, cancellationToken))
+        List<ulong> resolvedIndustryIds;
+        if (request.IndustryIds != null)
         {
-            return AppResponse<CrmLeadCreatedResponse>.Fail(
-                MessageConstants.Industry.NotFound,
-                statusCode: HttpStatusCode.BadRequest);
+            resolvedIndustryIds = request.IndustryIds.Distinct().ToList();
         }
+        else if (request.IndustryId.HasValue)
+        {
+            resolvedIndustryIds = [request.IndustryId.Value];
+        }
+        else if (existingPartner != null)
+        {
+            resolvedIndustryIds = await partnerRepository.GetIndustryIdsAsync(existingPartner.Id, cancellationToken);
+            if (resolvedIndustryIds.Count == 0 && existingPartner.IndustryId.HasValue)
+                resolvedIndustryIds = [existingPartner.IndustryId.Value];
+        }
+        else
+        {
+            resolvedIndustryIds = [];
+        }
+
+        if (resolvedIndustryIds.Count > 0)
+        {
+            var existingIndustryIds = await industryRepository.GetAllAsync(
+                selector: i => i.Id,
+                predicate: i => resolvedIndustryIds.Contains(i.Id),
+                asNoTracking: true,
+                cancellationToken: cancellationToken);
+            if (existingIndustryIds.Count != resolvedIndustryIds.Count)
+            {
+                return AppResponse<CrmLeadCreatedResponse>.Fail(
+                    MessageConstants.Industry.NotFound,
+                    statusCode: HttpStatusCode.BadRequest);
+            }
+        }
+
+        ulong? industryId = resolvedIndustryIds.Count > 0 ? resolvedIndustryIds[0] : null;
 
         var ownerUserId = request.OwnerUserId ?? existingPartner?.OwnerUserId ?? currentUserService.UserId;
         if (ownerUserId.HasValue &&
@@ -145,6 +173,12 @@ public class CreateCrmLeadCommandHandler(
                 partnerRepository.Add(draftPartner);
                 await partnerRepository.SaveChangesAsync(ct);
 
+                if (resolvedIndustryIds.Count > 0)
+                {
+                    await partnerRepository.SyncIndustriesAsync(draftPartner.Id, resolvedIndustryIds, ct);
+                    await partnerRepository.SaveChangesAsync(ct);
+                }
+
                 partnerId = draftPartner.Id;
                 partnerCode = draftPartner.Code;
                 partnerName = draftPartner.Name;
@@ -185,6 +219,12 @@ public class CreateCrmLeadCommandHandler(
 
             leadRepository.Add(lead);
             await leadRepository.SaveChangesAsync(ct);
+
+            if (resolvedIndustryIds.Count > 0)
+            {
+                await leadRepository.SyncIndustriesAsync(lead.Id, resolvedIndustryIds, ct);
+                await leadRepository.SaveChangesAsync(ct);
+            }
 
             if (request.CreatedAt.HasValue)
             {

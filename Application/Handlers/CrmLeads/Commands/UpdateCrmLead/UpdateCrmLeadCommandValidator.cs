@@ -22,6 +22,9 @@ public class UpdateCrmLeadCommandValidator : AbstractValidator<UpdateCrmLeadComm
             .Must(CrmLeadNeedTypeExtensions.IsValidOrEmpty)
             .WithMessage(_ => MessageConstants.Crm.InvalidNeedDescription);
         RuleFor(x => x.Priority).IsInEnum();
+        RuleForEach(x => x.IndustryIds)
+            .GreaterThan(0UL).WithMessage(_ => MessageConstants.Common.InvalidValue)
+            .When(x => x.IndustryIds != null);
         RuleFor(x => x.Status).IsInEnum();
         RuleFor(x => x.Notes).MaximumLength(4000);
     }

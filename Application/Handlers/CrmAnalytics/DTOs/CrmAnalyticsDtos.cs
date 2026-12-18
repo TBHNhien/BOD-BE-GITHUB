@@ -78,6 +78,8 @@ public class CrmCustomerPortfolioResponse
     public IPaginate<CrmCustomerPortfolioItemDto> Customers { get; set; } = null!;
 }
 
+public record CrmIndustryItemDto(ulong Id, string Code, string Name);
+
 public class CrmCustomerPortfolioItemDto
 {
     public ulong Id { get; set; }
@@ -98,6 +100,8 @@ public class CrmCustomerPortfolioItemDto
     public DateOnly? OnboardedDate { get; set; }
     public ulong? IndustryId { get; set; }
     public string? IndustryName { get; set; }
+    public List<ulong> IndustryIds { get; set; } = [];
+    public List<CrmIndustryItemDto> Industries { get; set; } = [];
     public ulong? OwnerUserId { get; set; }
     public string? OwnerName { get; set; }
     public int ProjectCount { get; set; }
@@ -128,6 +132,8 @@ public class CrmCustomer360Response
     public DateOnly? OnboardedDate { get; set; }
     public ulong? IndustryId { get; set; }
     public string? IndustryName { get; set; }
+    public List<ulong> IndustryIds { get; set; } = [];
+    public List<CrmIndustryItemDto> Industries { get; set; } = [];
     public ulong? OwnerUserId { get; set; }
     public string? OwnerName { get; set; }
     public CrmCustomerRevenueSummaryDto RevenueSummary { get; set; } = new();

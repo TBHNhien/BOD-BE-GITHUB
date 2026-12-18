@@ -195,6 +195,7 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<ProjectIndustry> ProjectIndustries { get; set; }
     public DbSet<ProductIndustry> ProductIndustries { get; set; }
     public DbSet<Partner> Partners { get; set; }
+    public DbSet<PartnerIndustry> PartnerIndustries { get; set; }
     public DbSet<ProjectPartner> ProjectPartners { get; set; }
     public DbSet<ProductPartner> ProductPartners { get; set; }
     public DbSet<CompanyExpense> CompanyExpenses { get; set; }
@@ -218,6 +219,7 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<HrEmployee> HrEmployees { get; set; }
     public DbSet<HrSyncLog> HrSyncLogs { get; set; }
     public DbSet<CrmLead> CrmLeads { get; set; }
+    public DbSet<CrmLeadIndustry> CrmLeadIndustries { get; set; }
     public DbSet<CrmOpportunity> CrmOpportunities { get; set; }
     public DbSet<CrmOpportunityStageHistory> CrmOpportunityStageHistories { get; set; }
     public DbSet<OrgUnit> OrgUnits { get; set; }

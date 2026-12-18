@@ -77,6 +77,10 @@ public class ConvertCrmLeadToCustomerCommandHandler(
             var closedDate = request.ClosedAt ?? DateOnly.FromDateTime(now);
             var partnerCreated = false;
 
+            var leadIndustryIds = await leadRepository.GetIndustryIdsAsync(lead.Id, ct);
+            if (leadIndustryIds.Count == 0 && lead.IndustryId.HasValue)
+                leadIndustryIds = [lead.IndustryId.Value];
+
             if (partner == null)
             {
                 var customerName = string.IsNullOrWhiteSpace(request.CustomerName)
@@ -112,12 +116,17 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                     Status = "ACTIVE",
                     IsCustomer = true,
                     OnboardedDate = closedDate,
-                    IndustryId = lead.IndustryId,
+                    IndustryId = leadIndustryIds.Count > 0 ? leadIndustryIds[0] : lead.IndustryId,
                     OwnerUserId = ownerUserId
                 };
 
                 partnerRepository.Add(partner);
                 await partnerRepository.SaveChangesAsync(ct);
+                if (leadIndustryIds.Count > 0)
+                {
+                    await partnerRepository.SyncIndustriesAsync(partner.Id, leadIndustryIds, ct);
+                    await partnerRepository.SaveChangesAsync(ct);
+                }
                 partnerCreated = true;
             }
             else
@@ -127,7 +136,7 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                     partner.Status = "ACTIVE";
                 partner.OnboardedDate ??= closedDate;
                 partner.OwnerUserId ??= ownerUserId;
-                partner.IndustryId ??= lead.IndustryId;
+                partner.IndustryId ??= leadIndustryIds.Count > 0 ? leadIndustryIds[0] : lead.IndustryId;
                 if (!string.IsNullOrWhiteSpace(request.TaxCode))
                     partner.TaxCode = request.TaxCode.Trim();
                 if (!string.IsNullOrWhiteSpace(request.Address))
@@ -137,6 +146,12 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                     partner.PartnerType = "BOTH";
 
                 partnerRepository.Update(partner);
+                if (leadIndustryIds.Count > 0)
+                {
+                    var existingPartnerIndustries = await partnerRepository.GetIndustryIdsAsync(partner.Id, ct);
+                    if (existingPartnerIndustries.Count == 0)
+                        await partnerRepository.SyncIndustriesAsync(partner.Id, leadIndustryIds, ct);
+                }
             }
 
             var needLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(lead.NeedDescription);

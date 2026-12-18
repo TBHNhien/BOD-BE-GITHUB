@@ -63,4 +63,53 @@ public class PartnerRepository(IDbContextResolver dbContextResolver)
             // Serialize updates and deletes, including against the lock used by Project–Partner sync.
             .FromSql($"SELECT * FROM partners WHERE id = {checked((long)id)} AND deleted_at IS NULL FOR UPDATE")
             .FirstOrDefaultAsync(cancellationToken);
+
+    public Task<List<ulong>> GetIndustryIdsAsync(ulong partnerId, CancellationToken cancellationToken = default) =>
+        GetDbContext().PartnerIndustries.AsNoTracking()
+            .Where(x => x.PartnerId == partnerId && x.Industry.DeletedAt == null)
+            .OrderBy(x => x.IndustryId)
+            .Select(x => x.IndustryId)
+            .ToListAsync(cancellationToken);
+
+    public async Task SyncIndustriesAsync(ulong partnerId, IReadOnlyCollection<ulong> industryIds, CancellationToken cancellationToken = default)
+    {
+        var db = GetDbContext();
+        var wanted = industryIds.Distinct().ToHashSet();
+        var existing = await db.PartnerIndustries
+            .Where(x => x.PartnerId == partnerId)
+            .ToListAsync(cancellationToken);
+
+        var toRemove = existing.Where(x => !wanted.Contains(x.IndustryId)).ToList();
+        if (toRemove.Count > 0)
+            db.PartnerIndustries.RemoveRange(toRemove);
+
+        var existingIds = existing.Select(x => x.IndustryId).ToHashSet();
+        foreach (var industryId in wanted.Except(existingIds))
+        {
+            db.PartnerIndustries.Add(new PartnerIndustry
+            {
+                PartnerId = partnerId,
+                IndustryId = industryId
+            });
+        }
+    }
+
+    public async Task<Dictionary<ulong, List<(ulong Id, string Code, string Name)>>> GetIndustriesByPartnerIdsAsync(
+        IReadOnlyCollection<ulong> partnerIds, CancellationToken cancellationToken = default)
+    {
+        if (partnerIds.Count == 0)
+            return [];
+
+        var rows = await GetDbContext().PartnerIndustries.AsNoTracking()
+            .Where(x => partnerIds.Contains(x.PartnerId) && x.Industry.DeletedAt == null)
+            .OrderBy(x => x.Industry.Name).ThenBy(x => x.IndustryId)
+            .Select(x => new { x.PartnerId, x.IndustryId, x.Industry.Code, x.Industry.Name })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(x => x.PartnerId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(x => (x.IndustryId, x.Code, x.Name)).ToList());
+    }
 }

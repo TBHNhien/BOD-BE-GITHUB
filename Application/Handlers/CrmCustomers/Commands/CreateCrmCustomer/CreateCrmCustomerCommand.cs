@@ -20,5 +20,6 @@ public class CreateCrmCustomerCommand : IRequest<AppResponse<CrmCustomerCreatedR
     public ulong? ProvinceId { get; set; }
     public DateOnly? OnboardedDate { get; set; }
     public ulong? IndustryId { get; set; }
+    public List<ulong>? IndustryIds { get; set; }
     public ulong? OwnerUserId { get; set; }
 }

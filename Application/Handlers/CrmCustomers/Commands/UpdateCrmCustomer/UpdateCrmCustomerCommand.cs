@@ -23,5 +23,6 @@ public class UpdateCrmCustomerCommand : IRequest<AppResponse>
     public ulong? ProvinceId { get; set; }
     public DateOnly? OnboardedDate { get; set; }
     public ulong? IndustryId { get; set; }
+    public List<ulong>? IndustryIds { get; set; }
     public ulong? OwnerUserId { get; set; }
 }

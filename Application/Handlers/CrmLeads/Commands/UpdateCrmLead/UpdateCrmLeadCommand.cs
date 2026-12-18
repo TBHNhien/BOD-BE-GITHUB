@@ -16,6 +16,7 @@ public class UpdateCrmLeadCommand : IRequest<AppResponse>
     public CrmLeadSource Source { get; set; } = CrmLeadSource.MANUAL;
     public string? NeedDescription { get; set => field = TrimOptional(value); }
     public ulong? IndustryId { get; set; }
+    public List<ulong>? IndustryIds { get; set; }
     public CrmLeadPriority Priority { get; set; } = CrmLeadPriority.MEDIUM;
     public CrmLeadStatus Status { get; set; } = CrmLeadStatus.NEW;
     public ulong? OwnerUserId { get; set; }

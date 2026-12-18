@@ -46,13 +46,26 @@ public class CreateCrmCustomerCommandHandler(
                 statusCode: HttpStatusCode.BadRequest);
         }
 
-        if (request.IndustryId.HasValue &&
-            !await industryRepository.AnyAsync(x => x.Id == request.IndustryId.Value, cancellationToken))
+        var resolvedIndustryIds = request.IndustryIds != null
+            ? request.IndustryIds.Distinct().ToList()
+            : (request.IndustryId.HasValue ? [request.IndustryId.Value] : new List<ulong>());
+
+        if (resolvedIndustryIds.Count > 0)
         {
-            return AppResponse<CrmCustomerCreatedResponse>.Fail(
-                MessageConstants.Industry.NotFound,
-                statusCode: HttpStatusCode.BadRequest);
+            var existingIndustryIds = await industryRepository.GetAllAsync(
+                selector: x => x.Id,
+                predicate: x => resolvedIndustryIds.Contains(x.Id),
+                asNoTracking: true,
+                cancellationToken: cancellationToken);
+            if (existingIndustryIds.Count != resolvedIndustryIds.Count)
+            {
+                return AppResponse<CrmCustomerCreatedResponse>.Fail(
+                    MessageConstants.Industry.NotFound,
+                    statusCode: HttpStatusCode.BadRequest);
+            }
         }
+
+        ulong? primaryIndustryId = resolvedIndustryIds.Count > 0 ? resolvedIndustryIds[0] : null;
 
         var ownerUserId = request.OwnerUserId ?? currentUserService.UserId;
         if (request.OwnerUserId.HasValue &&
@@ -96,12 +109,18 @@ public class CreateCrmCustomerCommandHandler(
                 IsDigitalTransformation = request.IsDigitalTransformation,
                 ProvinceId = request.ProvinceId,
                 OnboardedDate = onboardedDate,
-                IndustryId = request.IndustryId,
+                IndustryId = primaryIndustryId,
                 OwnerUserId = ownerUserId
             };
 
             partnerRepository.Add(customer);
             await partnerRepository.SaveChangesAsync(ct);
+
+            if (resolvedIndustryIds.Count > 0)
+            {
+                await partnerRepository.SyncIndustriesAsync(customer.Id, resolvedIndustryIds, ct);
+                await partnerRepository.SaveChangesAsync(ct);
+            }
 
             return AppResponse<CrmCustomerCreatedResponse>.Success(
                 new CrmCustomerCreatedResponse { Id = customer.Id, Code = customer.Code },

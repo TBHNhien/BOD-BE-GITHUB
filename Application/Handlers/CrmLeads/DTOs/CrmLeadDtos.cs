@@ -1,3 +1,4 @@
+using Application.Handlers.CrmAnalytics.DTOs;
 using Domain.Enums;
 
 namespace Application.Handlers.CrmLeads.DTOs;
@@ -16,6 +17,8 @@ public class CrmLeadListItemResponse
     public string? NeedDescriptionLabel { get; set; }
     public ulong? IndustryId { get; set; }
     public string? IndustryName { get; set; }
+    public List<ulong> IndustryIds { get; set; } = [];
+    public List<CrmIndustryItemDto> Industries { get; set; } = [];
     public string Priority { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public ulong? OwnerUserId { get; set; }

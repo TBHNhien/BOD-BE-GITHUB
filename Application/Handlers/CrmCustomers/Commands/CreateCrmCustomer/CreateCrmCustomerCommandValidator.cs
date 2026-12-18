@@ -70,6 +70,10 @@ public class CreateCrmCustomerCommandValidator : AbstractValidator<CreateCrmCust
             .GreaterThan(0UL).WithMessage(_ => MessageConstants.Common.InvalidValue)
             .When(x => x.IndustryId.HasValue);
 
+        RuleForEach(x => x.IndustryIds)
+            .GreaterThan(0UL).WithMessage(_ => MessageConstants.Common.InvalidValue)
+            .When(x => x.IndustryIds != null);
+
         RuleFor(x => x.OwnerUserId)
             .GreaterThan(0UL).WithMessage(_ => MessageConstants.Common.InvalidValue)
             .When(x => x.OwnerUserId.HasValue);

@@ -47,12 +47,22 @@ public class UpdateCrmCustomerCommandHandler(
                 return AppResponse.Fail(MessageConstants.Partner.DigitalTransformationProvinceRequired, statusCode: HttpStatusCode.BadRequest);
             }
 
-            if (request.IndustryId.HasValue &&
-                request.IndustryId != customer.IndustryId &&
-                !await industryRepository.AnyAsync(x => x.Id == request.IndustryId.Value, ct))
+            var resolvedIndustryIds = request.IndustryIds != null
+                ? request.IndustryIds.Distinct().ToList()
+                : (request.IndustryId.HasValue ? [request.IndustryId.Value] : new List<ulong>());
+
+            if (resolvedIndustryIds.Count > 0)
             {
-                return AppResponse.Fail(MessageConstants.Industry.NotFound, statusCode: HttpStatusCode.BadRequest);
+                var existingIndustryIds = await industryRepository.GetAllAsync(
+                    selector: x => x.Id,
+                    predicate: x => resolvedIndustryIds.Contains(x.Id),
+                    asNoTracking: true,
+                    cancellationToken: ct);
+                if (existingIndustryIds.Count != resolvedIndustryIds.Count)
+                    return AppResponse.Fail(MessageConstants.Industry.NotFound, statusCode: HttpStatusCode.BadRequest);
             }
+
+            ulong? primaryIndustryId = resolvedIndustryIds.Count > 0 ? resolvedIndustryIds[0] : null;
 
             if (request.OwnerUserId.HasValue &&
                 request.OwnerUserId != customer.OwnerUserId &&
@@ -76,8 +86,10 @@ public class UpdateCrmCustomerCommandHandler(
             customer.IsDigitalTransformation = request.IsDigitalTransformation;
             customer.ProvinceId = request.ProvinceId;
             customer.OnboardedDate = request.OnboardedDate;
-            customer.IndustryId = request.IndustryId;
+            customer.IndustryId = primaryIndustryId;
             customer.OwnerUserId = request.OwnerUserId;
+
+            await partnerRepository.SyncIndustriesAsync(customer.Id, resolvedIndustryIds, ct);
 
             return AppResponse.Success("Cập nhật khách hàng CRM thành công.");
         }, cancellationToken: cancellationToken);

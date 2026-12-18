@@ -32,6 +32,9 @@ public class CreateCrmLeadCommandValidator : AbstractValidator<CreateCrmLeadComm
             .Must(CrmLeadNeedTypeExtensions.IsValidOrEmpty)
             .WithMessage(_ => MessageConstants.Crm.InvalidNeedDescription);
         RuleFor(x => x.Priority).IsInEnum();
+        RuleForEach(x => x.IndustryIds)
+            .GreaterThan(0UL).WithMessage(_ => MessageConstants.Common.InvalidValue)
+            .When(x => x.IndustryIds != null);
         RuleFor(x => x.CreatedAt)
             .Must(d => d!.Value.Year is >= 2000 and <= 2100)
             .WithMessage(_ => MessageConstants.Crm.DateOutOfRange)

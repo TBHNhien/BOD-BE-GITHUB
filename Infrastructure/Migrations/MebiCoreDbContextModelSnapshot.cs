@@ -811,6 +811,25 @@ namespace Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.CrmLeadIndustry", b =>
+                {
+                    b.Property<long>("CrmLeadId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("crm_lead_id");
+
+                    b.Property<long>("IndustryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("industry_id");
+
+                    b.HasKey("CrmLeadId", "IndustryId")
+                        .HasName("pk_crm_lead_industries");
+
+                    b.HasIndex("IndustryId")
+                        .HasDatabaseName("ix_crm_lead_industries_industry_id");
+
+                    b.ToTable("crm_lead_industries", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.CrmOpportunity", b =>
                 {
                     b.Property<long>("Id")
@@ -1996,6 +2015,25 @@ namespace Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_partners_type_status", "partner_type ~ '[^[:space:]]' AND status ~ '[^[:space:]]'");
                         });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.PartnerIndustry", b =>
+                {
+                    b.Property<long>("PartnerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("partner_id");
+
+                    b.Property<long>("IndustryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("industry_id");
+
+                    b.HasKey("PartnerId", "IndustryId")
+                        .HasName("pk_partner_industries");
+
+                    b.HasIndex("IndustryId")
+                        .HasDatabaseName("ix_partner_industries_industry_id");
+
+                    b.ToTable("partner_industries", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.PaymentMilestone", b =>
@@ -6426,6 +6464,27 @@ namespace Infrastructure.Migrations
                     b.Navigation("Partner");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.CrmLeadIndustry", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.CrmLead", "CrmLead")
+                        .WithMany("LeadIndustries")
+                        .HasForeignKey("CrmLeadId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_crm_lead_industries_crm_leads_crm_lead_id");
+
+                    b.HasOne("Domain.Entities.Business.Industry", "Industry")
+                        .WithMany("CrmLeadIndustries")
+                        .HasForeignKey("IndustryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_crm_lead_industries_industries_industry_id");
+
+                    b.Navigation("CrmLead");
+
+                    b.Navigation("Industry");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.CrmOpportunity", b =>
                 {
                     b.HasOne("Domain.Entities.Business.CrmLead", "Lead")
@@ -6566,6 +6625,27 @@ namespace Infrastructure.Migrations
                     b.Navigation("OwnerUser");
 
                     b.Navigation("Province");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.PartnerIndustry", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.Industry", "Industry")
+                        .WithMany("PartnerIndustries")
+                        .HasForeignKey("IndustryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_partner_industries_industries_industry_id");
+
+                    b.HasOne("Domain.Entities.Business.Partner", "Partner")
+                        .WithMany("PartnerIndustries")
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_partner_industries_partners_partner_id");
+
+                    b.Navigation("Industry");
+
+                    b.Navigation("Partner");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.PaymentMilestone", b =>
@@ -7558,6 +7638,8 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.CrmLead", b =>
                 {
+                    b.Navigation("LeadIndustries");
+
                     b.Navigation("Opportunities");
                 });
 
@@ -7582,6 +7664,10 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.Industry", b =>
                 {
+                    b.Navigation("CrmLeadIndustries");
+
+                    b.Navigation("PartnerIndustries");
+
                     b.Navigation("ProductIndustries");
 
                     b.Navigation("ProjectIndustries");
@@ -7602,6 +7688,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("Leads");
 
                     b.Navigation("Opportunities");
+
+                    b.Navigation("PartnerIndustries");
 
                     b.Navigation("ProductPartners");
 

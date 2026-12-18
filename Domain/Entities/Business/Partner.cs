@@ -32,6 +32,7 @@ public class Partner : DeletionAuditedEntity
     public FileAttachment? LogoFile { get; set; }
     public IList<ProjectPartner> ProjectPartners { get; set; } = [];
     public IList<ProductPartner> ProductPartners { get; set; } = [];
+    public IList<PartnerIndustry> PartnerIndustries { get; set; } = [];
     public IList<SaasSubscription> SaasSubscriptions { get; set; } = [];
     public IList<CrmLead> Leads { get; set; } = [];
     public IList<CrmOpportunity> Opportunities { get; set; } = [];

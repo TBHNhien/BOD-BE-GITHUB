@@ -1,6 +1,7 @@
 using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
+using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Handlers.CrmLeads.DTOs;
 using Application.Interfaces.Repositories.Business;
 using Domain.Enums;
@@ -56,6 +57,19 @@ public class GetCrmLeadDetailsQueryHandler(
             return AppResponse<CrmLeadDetailResponse>.Fail(MessageConstants.Crm.LeadNotFound, statusCode: HttpStatusCode.NotFound);
 
         detail.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(detail.NeedDescription);
+
+        var industriesByLead = await leadRepository.GetIndustriesByLeadIdsAsync([detail.Id], cancellationToken);
+        if (industriesByLead.TryGetValue(detail.Id, out var leadIndustries) && leadIndustries.Count > 0)
+        {
+            detail.Industries = leadIndustries.Select(i => new CrmIndustryItemDto(i.Id, i.Code, i.Name)).ToList();
+            detail.IndustryIds = leadIndustries.Select(i => i.Id).ToList();
+        }
+        else if (detail.IndustryId.HasValue)
+        {
+            detail.IndustryIds = [detail.IndustryId.Value];
+            if (!string.IsNullOrEmpty(detail.IndustryName))
+                detail.Industries = [new CrmIndustryItemDto(detail.IndustryId.Value, string.Empty, detail.IndustryName)];
+        }
 
         var opportunities = await opportunityRepository.GetAllAsync(
             selector: o => new CrmLeadOpportunitySummaryDto

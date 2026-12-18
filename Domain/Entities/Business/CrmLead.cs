@@ -26,5 +26,6 @@ public class CrmLead : DeletionAuditedEntity
     public Industry? Industry { get; set; }
     public ApplicationUser? OwnerUser { get; set; }
     public Partner? Partner { get; set; }
+    public IList<CrmLeadIndustry> LeadIndustries { get; set; } = [];
     public IList<CrmOpportunity> Opportunities { get; set; } = [];
 }

@@ -444,7 +444,9 @@ public class CrmQueryService(
         if (query.ProvinceId.HasValue)
             baseQuery = baseQuery.Where(p => p.ProvinceId == query.ProvinceId.Value);
         if (query.IndustryId.HasValue)
-            baseQuery = baseQuery.Where(p => p.IndustryId == query.IndustryId.Value);
+            baseQuery = baseQuery.Where(p =>
+                p.IndustryId == query.IndustryId.Value ||
+                p.PartnerIndustries.Any(pi => pi.IndustryId == query.IndustryId.Value));
         if (query.OwnerUserId.HasValue)
             baseQuery = baseQuery.Where(p => p.OwnerUserId == query.OwnerUserId.Value);
         if (!string.IsNullOrWhiteSpace(query.Status))
@@ -612,8 +614,31 @@ public class CrmQueryService(
                 .GroupBy(o => o.PartnerId)
                 .ToDictionary(g => g.Key, g => g.Sum(x => x.ExpectedValue));
 
+            var partnerIndustriesByPartner = (await dbContext.PartnerIndustries
+                .AsNoTracking()
+                .Where(pi => pageIds.Contains(pi.PartnerId) && pi.Industry.DeletedAt == null)
+                .OrderBy(pi => pi.Industry.Name).ThenBy(pi => pi.IndustryId)
+                .Select(pi => new { pi.PartnerId, pi.IndustryId, pi.Industry.Code, pi.Industry.Name })
+                .ToListAsync(cancellationToken))
+                .GroupBy(x => x.PartnerId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(x => new CrmIndustryItemDto(x.IndustryId, x.Code, x.Name)).ToList());
+
             foreach (var item in pagedPartners)
             {
+                if (partnerIndustriesByPartner.TryGetValue(item.Id, out var indList) && indList.Count > 0)
+                {
+                    item.Industries = indList;
+                    item.IndustryIds = indList.Select(i => i.Id).ToList();
+                }
+                else if (item.IndustryId.HasValue)
+                {
+                    item.IndustryIds = [item.IndustryId.Value];
+                    if (!string.IsNullOrEmpty(item.IndustryName))
+                        item.Industries = [new CrmIndustryItemDto(item.IndustryId.Value, string.Empty, item.IndustryName)];
+                }
+
                 projectsByPartner.TryGetValue(item.Id, out var projIds);
                 projIds ??= [];
                 item.ProjectCount = projIds.Count;
@@ -684,6 +709,25 @@ public class CrmQueryService(
 
         if (customer == null)
             return null;
+
+        var customerIndustries = await dbContext.PartnerIndustries
+            .AsNoTracking()
+            .Where(pi => pi.PartnerId == customerId && pi.Industry.DeletedAt == null)
+            .OrderBy(pi => pi.Industry.Name).ThenBy(pi => pi.IndustryId)
+            .Select(pi => new CrmIndustryItemDto(pi.IndustryId, pi.Industry.Code, pi.Industry.Name))
+            .ToListAsync(cancellationToken);
+
+        if (customerIndustries.Count > 0)
+        {
+            customer.Industries = customerIndustries;
+            customer.IndustryIds = customerIndustries.Select(i => i.Id).ToList();
+        }
+        else if (customer.IndustryId.HasValue)
+        {
+            customer.IndustryIds = [customer.IndustryId.Value];
+            if (!string.IsNullOrEmpty(customer.IndustryName))
+                customer.Industries = [new CrmIndustryItemDto(customer.IndustryId.Value, string.Empty, customer.IndustryName)];
+        }
 
         var primaryProjects = await dbContext.Projects
             .AsNoTracking()

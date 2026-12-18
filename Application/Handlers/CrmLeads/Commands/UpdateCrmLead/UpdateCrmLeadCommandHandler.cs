@@ -47,11 +47,38 @@ public class UpdateCrmLeadCommandHandler(
                 return AppResponse.Fail(MessageConstants.Crm.CustomerInvalid, statusCode: HttpStatusCode.BadRequest);
         }
 
-        if (request.IndustryId.HasValue &&
-            !await industryRepository.AnyAsync(i => i.Id == request.IndustryId.Value, cancellationToken))
+        List<ulong> resolvedIndustryIds;
+        if (request.IndustryIds != null)
         {
-            return AppResponse.Fail(MessageConstants.Industry.NotFound, statusCode: HttpStatusCode.BadRequest);
+            resolvedIndustryIds = request.IndustryIds.Distinct().ToList();
         }
+        else if (request.IndustryId.HasValue)
+        {
+            resolvedIndustryIds = [request.IndustryId.Value];
+        }
+        else if (partner != null)
+        {
+            resolvedIndustryIds = await partnerRepository.GetIndustryIdsAsync(partner.Id, cancellationToken);
+            if (resolvedIndustryIds.Count == 0 && partner.IndustryId.HasValue)
+                resolvedIndustryIds = [partner.IndustryId.Value];
+        }
+        else
+        {
+            resolvedIndustryIds = [];
+        }
+
+        if (resolvedIndustryIds.Count > 0)
+        {
+            var existingIndustryIds = await industryRepository.GetAllAsync(
+                selector: i => i.Id,
+                predicate: i => resolvedIndustryIds.Contains(i.Id),
+                asNoTracking: true,
+                cancellationToken: cancellationToken);
+            if (existingIndustryIds.Count != resolvedIndustryIds.Count)
+                return AppResponse.Fail(MessageConstants.Industry.NotFound, statusCode: HttpStatusCode.BadRequest);
+        }
+
+        ulong? primaryIndustryId = resolvedIndustryIds.Count > 0 ? resolvedIndustryIds[0] : null;
 
         if (request.OwnerUserId.HasValue &&
             !await userRepository.AnyAsync(u => u.Id == request.OwnerUserId.Value, cancellationToken))
@@ -77,7 +104,7 @@ public class UpdateCrmLeadCommandHandler(
             lead.Phone = request.Phone ?? partner?.Phone;
             lead.Source = request.Source;
             lead.NeedDescription = normalizedNeed ?? string.Empty;
-            lead.IndustryId = request.IndustryId ?? partner?.IndustryId;
+            lead.IndustryId = primaryIndustryId;
             lead.Priority = request.Priority;
             lead.Status = request.Status;
             lead.OwnerUserId = request.OwnerUserId;
@@ -85,6 +112,7 @@ public class UpdateCrmLeadCommandHandler(
             lead.Notes = request.Notes;
 
             leadRepository.Update(lead);
+            await leadRepository.SyncIndustriesAsync(lead.Id, resolvedIndustryIds, ct);
 
             // Keep an exclusive DRAFT customer in sync with Lead edits.
             if (partner != null && string.Equals(partner.Status, "DRAFT", StringComparison.OrdinalIgnoreCase))
@@ -104,6 +132,7 @@ public class UpdateCrmLeadCommandHandler(
                     partner.IndustryId = lead.IndustryId;
                     partner.OwnerUserId = lead.OwnerUserId;
                     partnerRepository.Update(partner);
+                    await partnerRepository.SyncIndustriesAsync(partner.Id, resolvedIndustryIds, ct);
                 }
             }
 

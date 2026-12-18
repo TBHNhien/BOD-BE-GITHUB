@@ -11,4 +11,6 @@ public class Industry : DeletionAuditedEntity
 
     public IList<ProjectIndustry> ProjectIndustries { get; set; } = [];
     public IList<ProductIndustry> ProductIndustries { get; set; } = [];
+    public IList<PartnerIndustry> PartnerIndustries { get; set; } = [];
+    public IList<CrmLeadIndustry> CrmLeadIndustries { get; set; } = [];
 }

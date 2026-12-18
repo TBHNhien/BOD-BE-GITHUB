@@ -1,6 +1,7 @@
 using Application.Common.Extensions;
 using Application.Common.Helpers;
 using Application.Common.Models;
+using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Handlers.CrmLeads.DTOs;
 using Application.Interfaces.Paginate;
 using Application.Interfaces.Repositories.Business;
@@ -70,7 +71,8 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
                 (!request.Status.HasValue || x.Status == request.Status.Value) &&
                 (!request.Source.HasValue || x.Source == request.Source.Value) &&
                 (needFilter == null || x.NeedDescription == needFilter) &&
-                (!request.IndustryId.HasValue || x.IndustryId == request.IndustryId.Value) &&
+                (!request.IndustryId.HasValue || x.IndustryId == request.IndustryId.Value ||
+                 x.LeadIndustries.Any(li => li.IndustryId == request.IndustryId.Value)) &&
                 (!request.OwnerUserId.HasValue || x.OwnerUserId == request.OwnerUserId.Value) &&
                 (!request.PartnerId.HasValue || x.PartnerId == request.PartnerId.Value)),
             orderBy: q => OrderLeads(q, request.SortBy, request.SortDir),
@@ -78,8 +80,24 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
             size: request.PageSize,
             cancellationToken: cancellationToken);
 
+        var leadIds = leads.Items.Select(x => x.Id).ToList();
+        var industriesByLead = await leadRepository.GetIndustriesByLeadIdsAsync(leadIds, cancellationToken);
+
         foreach (var item in leads.Items)
+        {
             item.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(item.NeedDescription);
+            if (industriesByLead.TryGetValue(item.Id, out var list) && list.Count > 0)
+            {
+                item.Industries = list.Select(i => new CrmIndustryItemDto(i.Id, i.Code, i.Name)).ToList();
+                item.IndustryIds = list.Select(i => i.Id).ToList();
+            }
+            else if (item.IndustryId.HasValue)
+            {
+                item.IndustryIds = [item.IndustryId.Value];
+                if (!string.IsNullOrEmpty(item.IndustryName))
+                    item.Industries = [new CrmIndustryItemDto(item.IndustryId.Value, string.Empty, item.IndustryName)];
+            }
+        }
 
         return AppResponse<IPaginate<CrmLeadListItemResponse>>.Success(leads);
     }

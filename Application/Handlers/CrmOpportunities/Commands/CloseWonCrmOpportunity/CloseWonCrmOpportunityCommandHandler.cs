@@ -237,6 +237,12 @@ public class CloseWonCrmOpportunityCommandHandler(
                         statusCode: HttpStatusCode.Conflict);
                 }
 
+                var sourceLeadIndustryIds = sourceLead != null
+                    ? await leadRepository.GetIndustryIdsAsync(sourceLead.Id, ct)
+                    : [];
+                if (sourceLeadIndustryIds.Count == 0 && sourceLead?.IndustryId is { } fallbackLeadIndustryId)
+                    sourceLeadIndustryIds = [fallbackLeadIndustryId];
+
                 partner = new Partner
                 {
                     Code = partnerCode,
@@ -250,17 +256,28 @@ public class CloseWonCrmOpportunityCommandHandler(
                     IsDigitalTransformation = isNewDtPartner,
                     ProvinceId = province?.Id,
                     OnboardedDate = closedDate,
-                    IndustryId = sourceLead?.IndustryId,
+                    IndustryId = sourceLeadIndustryIds.Count > 0 ? sourceLeadIndustryIds[0] : sourceLead?.IndustryId,
                     OwnerUserId = opportunity.OwnerUserId ?? currentUserService.UserId,
                     Status = "ACTIVE"
                 };
 
                 partnerRepository.Add(partner);
                 await partnerRepository.SaveChangesAsync(ct);
+                if (sourceLeadIndustryIds.Count > 0)
+                {
+                    await partnerRepository.SyncIndustriesAsync(partner.Id, sourceLeadIndustryIds, ct);
+                    await partnerRepository.SaveChangesAsync(ct);
+                }
                 partnerCreated = true;
             }
             else
             {
+                var sourceLeadIndustryIds = sourceLead != null
+                    ? await leadRepository.GetIndustryIdsAsync(sourceLead.Id, ct)
+                    : [];
+                if (sourceLeadIndustryIds.Count == 0 && sourceLead?.IndustryId is { } fallbackLeadIndustryId)
+                    sourceLeadIndustryIds = [fallbackLeadIndustryId];
+
                 partner.IsCustomer = true;
                 if (string.Equals(partner.Status, "DRAFT", StringComparison.OrdinalIgnoreCase))
                 {
@@ -269,7 +286,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                 }
                 partner.OnboardedDate ??= closedDate;
                 partner.OwnerUserId ??= opportunity.OwnerUserId ?? currentUserService.UserId;
-                partner.IndustryId ??= sourceLead?.IndustryId;
+                partner.IndustryId ??= sourceLeadIndustryIds.Count > 0 ? sourceLeadIndustryIds[0] : sourceLead?.IndustryId;
                 if (!string.IsNullOrWhiteSpace(request.TaxCode))
                     partner.TaxCode = request.TaxCode;
 
@@ -285,6 +302,12 @@ public class CloseWonCrmOpportunityCommandHandler(
                 }
 
                 partnerRepository.Update(partner);
+                if (sourceLeadIndustryIds.Count > 0)
+                {
+                    var existingPartnerIndustries = await partnerRepository.GetIndustryIdsAsync(partner.Id, ct);
+                    if (existingPartnerIndustries.Count == 0)
+                        await partnerRepository.SyncIndustriesAsync(partner.Id, sourceLeadIndustryIds, ct);
+                }
             }
 
             ulong? projectId = null;
