@@ -58,6 +58,7 @@ public class DeleteCrmOpportunityCommandHandler(
                     if (!hasOtherOpportunities)
                     {
                         lead.Status = CrmLeadStatus.QUALIFIED;
+                        lead.ConvertedAt = null;
                         leadRepository.Update(lead);
                     }
                 }

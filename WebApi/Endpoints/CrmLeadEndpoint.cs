@@ -5,6 +5,7 @@ using Application.Handlers.CrmLeads.Commands.ConvertCrmLeadToCustomer;
 using Application.Handlers.CrmLeads.Commands.CreateCrmLead;
 using Application.Handlers.CrmLeads.Commands.DeleteCrmLead;
 using Application.Handlers.CrmLeads.Commands.UpdateCrmLead;
+using Application.Handlers.CrmLeads.Commands.UpdateCrmLeadDates;
 using Application.Handlers.CrmLeads.DTOs;
 using Application.Handlers.CrmLeads.Queries.GetCrmLeadDetails;
 using Application.Handlers.CrmLeads.Queries.GetCrmLeads;
@@ -62,6 +63,16 @@ public class CrmLeadEndpoint : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPatch("/{id}/dates", UpdateLeadDatesAsync)
+            .RequireAuthorization($"{Permissions.CrmLead.Update}|{Permissions.CrmLead.Convert}")
+            .WithName("CrmLead.UpdateDates")
+            .WithSummary("Update CRM lead dates (createdAt, convertedAt)")
+            .WithDescription("Partially updates lead createdAt and/or convertedAt (including CONVERTED leads). Updating convertedAt also synchronizes the primary linked opportunity createdAt and initial stage history.")
+            .Accepts<UpdateCrmLeadDatesCommand>("application/json")
+            .Produces<AppResponse<CrmLeadDetailResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapDelete("/{id}", DeleteLeadAsync)
             .RequireAuthorization(Permissions.CrmLead.Delete)
@@ -155,6 +166,18 @@ public class CrmLeadEndpoint : IEndpoint
     private static async Task<IResult> UpdateLeadAsync(
         [FromRoute] ulong id,
         [FromBody] UpdateCrmLeadCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> UpdateLeadDatesAsync(
+        [FromRoute] ulong id,
+        [FromBody] UpdateCrmLeadDatesCommand request,
         IMediator mediator,
         HttpContext context,
         CancellationToken cancellationToken)

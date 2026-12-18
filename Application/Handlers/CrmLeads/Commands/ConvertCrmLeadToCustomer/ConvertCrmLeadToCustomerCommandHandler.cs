@@ -198,6 +198,7 @@ public class ConvertCrmLeadToCustomerCommandHandler(
             });
 
             lead.Status = CrmLeadStatus.CONVERTED;
+            lead.ConvertedAt = now;
             lead.PartnerId = partner.Id;
             leadRepository.Update(lead);
 
@@ -217,7 +218,8 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                 PartnerCreated = partnerCreated,
                 ProjectId = opportunity.ProjectId,
                 FinalValue = request.FinalValue,
-                ClosedAt = closedDate
+                ClosedAt = closedDate,
+                ConvertedAt = now
             }, "Chuyển đổi Lead thành Khách hàng thành công.");
         }, cancellationToken: cancellationToken);
 

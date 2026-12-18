@@ -3,6 +3,7 @@ using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Handlers.CrmLeads.DTOs;
+using Application.Handlers.CrmOpportunities.Commands.UpdateCrmOpportunityDates;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Repositories.System;
@@ -184,6 +185,13 @@ public class CreateCrmLeadCommandHandler(
 
             leadRepository.Add(lead);
             await leadRepository.SaveChangesAsync(ct);
+
+            if (request.CreatedAt.HasValue)
+            {
+                lead.CreatedAt = UpdateCrmOpportunityDatesCommandHandler.NormalizeToUtc(request.CreatedAt.Value);
+                leadRepository.Update(lead);
+                await leadRepository.SaveChangesAsync(ct);
+            }
 
             return AppResponse<CrmLeadCreatedResponse>.Success(
                 new CrmLeadCreatedResponse

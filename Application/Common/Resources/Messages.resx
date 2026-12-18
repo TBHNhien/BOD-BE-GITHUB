@@ -2516,6 +2516,19 @@
   <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>Cơ hội nhu cầu SaaS không thể liên kết với Dự án (projectId).</value></data>
   <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>Ngày kết thúc thuê bao SaaS (saasEndDate) phải lớn hơn hoặc bằng ngày bắt đầu.</value></data>
   <data name="Crm_OpportunityLinkedProjectCannotDelete" xml:space="preserve"><value>Không thể xóa Opportunity đã chốt thắng đang gắn với dự án.</value></data>
+  <data name="Crm_OpportunityDatesRequired" xml:space="preserve"><value>Vui lòng cung cấp ít nhất một trường ngày cần cập nhật (createdAt, expectedCloseDate hoặc closedAt).</value></data>
+  <data name="Crm_OpportunityClosedAtRequiresClosedStage" xml:space="preserve"><value>Chỉ được chỉnh sửa ngày chốt (closedAt) khi Opportunity đã đóng (CLOSED_WON hoặc CLOSED_LOST).</value></data>
+  <data name="Crm_OpportunityClosedAtRequired" xml:space="preserve"><value>Ngày chốt (closedAt) không được để trống trên Opportunity đã đóng.</value></data>
+  <data name="Crm_OpportunityCreatedAtRequired" xml:space="preserve"><value>Ngày tạo/chuyển đổi cơ hội (createdAt) không được để trống.</value></data>
+  <data name="Crm_OpportunityClosedAtBeforeCreatedAt" xml:space="preserve"><value>Ngày chốt (closedAt) không được nhỏ hơn ngày tạo/chuyển đổi cơ hội (createdAt).</value></data>
+  <data name="Crm_LeadCreatedAtRequired" xml:space="preserve"><value>Ngày tạo tiềm năng (createdAt) là bắt buộc.</value></data>
+  <data name="Crm_LeadDatesRequired" xml:space="preserve"><value>Vui lòng cung cấp ít nhất một trường ngày cần cập nhật (createdAt hoặc convertedAt).</value></data>
+  <data name="Crm_LeadConvertedAtRequiresConvertedStatus" xml:space="preserve"><value>Chỉ được chỉnh sửa ngày chuyển đổi (convertedAt) khi Lead đã chuyển sang Opportunity (CONVERTED).</value></data>
+  <data name="Crm_LeadConvertedAtRequired" xml:space="preserve"><value>Ngày chuyển đổi (convertedAt) không được để trống trên Lead đã chuyển đổi.</value></data>
+  <data name="Crm_LeadConvertedAtBeforeCreatedAt" xml:space="preserve"><value>Ngày chuyển đổi (convertedAt) không được nhỏ hơn ngày tạo tiềm năng (createdAt).</value></data>
+  <data name="Crm_LeadConvertedAtAfterClosedAt" xml:space="preserve"><value>Ngày chuyển đổi (convertedAt) không được lớn hơn ngày chốt (closedAt) của Opportunity liên kết.</value></data>
+  <data name="Crm_LeadCreatedAtAfterOpportunity" xml:space="preserve"><value>Ngày tạo tiềm năng (createdAt) không được lớn hơn ngày tạo/chuyển đổi của Opportunity liên kết.</value></data>
+  <data name="Crm_DateOutOfRange" xml:space="preserve"><value>Ngày không hợp lệ (năm phải nằm trong khoảng 2000 đến 2100).</value></data>
   <data name="Document_FolderNotFound" xml:space="preserve"><value>Không tìm thấy thư mục tài liệu.</value></data>
   <data name="Document_FolderInactive" xml:space="preserve"><value>Thư mục tài liệu đang ngưng sử dụng.</value></data>
   <data name="Document_FolderCodeConflict" xml:space="preserve"><value>Không thể sinh mã thư mục tài liệu duy nhất.</value></data>

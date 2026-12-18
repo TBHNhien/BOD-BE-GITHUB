@@ -25,6 +25,7 @@ public class CrmLeadListItemResponse
     public string? PartnerName { get; set; }
     public string? PartnerStatus { get; set; }
     public decimal TotalExpectedValue { get; set; }
+    public DateTime? ConvertedAt { get; set; }
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 }
@@ -38,6 +39,8 @@ public class CrmLeadOpportunitySummaryDto
     public string StageLabel { get; set; } = string.Empty;
     public decimal ExpectedValue { get; set; }
     public int Probability { get; set; }
+    public DateTime? CreatedAt { get; set; }
+    public DateOnly? ClosedAt { get; set; }
 }
 
 public class CrmLeadDetailResponse : CrmLeadListItemResponse
@@ -72,6 +75,7 @@ public class ConvertCrmLeadResultDto
     public string? PartnerName { get; set; }
     public string? PartnerStatus { get; set; }
     public bool PartnerActivated { get; set; }
+    public DateTime? ConvertedAt { get; set; }
 }
 
 public class ConvertCrmLeadToCustomerResultDto
@@ -89,4 +93,5 @@ public class ConvertCrmLeadToCustomerResultDto
     public ulong? ProjectId { get; set; }
     public decimal FinalValue { get; set; }
     public DateOnly ClosedAt { get; set; }
+    public DateTime? ConvertedAt { get; set; }
 }

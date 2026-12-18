@@ -44,6 +44,7 @@ public class GetCrmLeadDetailsQueryHandler(
                 PartnerName = x.Partner != null ? x.Partner.Name : null,
                 PartnerStatus = x.Partner != null ? x.Partner.Status : null,
                 Notes = x.Notes,
+                ConvertedAt = x.ConvertedAt,
                 CreatedAt = x.CreatedAt,
                 UpdatedAt = x.LastModifiedAt
             },
@@ -64,7 +65,9 @@ public class GetCrmLeadDetailsQueryHandler(
                 Name = o.Name,
                 Stage = o.Stage.ToString(),
                 ExpectedValue = o.ExpectedValue,
-                Probability = o.Probability
+                Probability = o.Probability,
+                CreatedAt = o.CreatedAt,
+                ClosedAt = o.ClosedAt
             },
             predicate: o => o.LeadId == detail.Id,
             orderBy: q => q.OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id),
@@ -82,6 +85,11 @@ public class GetCrmLeadDetailsQueryHandler(
         }
 
         detail.TotalExpectedValue = opportunities.Sum(o => o.ExpectedValue);
+        detail.ConvertedAt ??= opportunities
+            .Where(o => o.CreatedAt.HasValue)
+            .OrderBy(o => o.CreatedAt)
+            .Select(o => o.CreatedAt)
+            .FirstOrDefault();
         detail.Opportunities = opportunities;
         return AppResponse<CrmLeadDetailResponse>.Success(detail);
     }

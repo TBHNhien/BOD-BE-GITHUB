@@ -5,6 +5,7 @@ using Application.Handlers.CrmOpportunities.Commands.CloseWonCrmOpportunity;
 using Application.Handlers.CrmOpportunities.Commands.CreateCrmOpportunity;
 using Application.Handlers.CrmOpportunities.Commands.DeleteCrmOpportunity;
 using Application.Handlers.CrmOpportunities.Commands.UpdateCrmOpportunity;
+using Application.Handlers.CrmOpportunities.Commands.UpdateCrmOpportunityDates;
 using Application.Handlers.CrmOpportunities.Commands.UpdateCrmOpportunityFinancials;
 using Application.Handlers.CrmOpportunities.Commands.UpdateCrmOpportunityStage;
 using Application.Handlers.CrmOpportunities.DTOs;
@@ -93,6 +94,16 @@ public class CrmOpportunityEndpoint : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPatch("/{id}/dates", UpdateDatesAsync)
+            .RequireAuthorization($"{Permissions.CrmOpportunity.Update}|{Permissions.CrmOpportunity.Close}")
+            .WithName("CrmOpportunity.UpdateDates")
+            .WithSummary("Update opportunity dates (createdAt, expectedCloseDate, closedAt)")
+            .WithDescription("Partially updates opportunity dates for any stage (open, CLOSED_WON, or CLOSED_LOST). Updates stage history timestamps and syncs SaasContract.SignedAt when closedAt changes on a won SaaS opportunity.")
+            .Accepts<UpdateCrmOpportunityDatesCommand>("application/json")
+            .Produces<AppResponse<CrmOpportunityDetailResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPatch("/{id}/financials", UpdateWonFinancialsAsync)
             .RequireAuthorization(Permissions.CrmOpportunity.Close)
@@ -233,6 +244,18 @@ public class CrmOpportunityEndpoint : IEndpoint
         var command = request ?? new CloseWonCrmOpportunityCommand();
         command.Id = id;
         var response = await mediator.Send(command, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> UpdateDatesAsync(
+        [FromRoute] ulong id,
+        [FromBody] UpdateCrmOpportunityDatesCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        request.Id = id;
+        var response = await mediator.Send(request, cancellationToken);
         return response.ToResult(context);
     }
 

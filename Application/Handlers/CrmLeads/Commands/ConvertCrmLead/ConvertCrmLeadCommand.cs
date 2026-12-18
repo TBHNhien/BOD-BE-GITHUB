@@ -15,6 +15,8 @@ public class ConvertCrmLeadCommand : IRequest<AppResponse<ConvertCrmLeadResultDt
     public decimal ExpectedValue { get; set; }
     public int? Probability { get; set; }
     public DateOnly? ExpectedCloseDate { get; set; }
+    /// <summary>Optional custom conversion timestamp (defaults to current time when omitted).</summary>
+    public DateTime? ConvertedAt { get; set; }
     public ulong? OwnerUserId { get; set; }
     public string? Notes { get; set => field = TrimOptional(value); }
 

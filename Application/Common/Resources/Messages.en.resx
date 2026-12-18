@@ -2495,6 +2495,19 @@
   <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>A SaaS opportunity cannot be linked to a project.</value></data>
   <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>SaaS subscription end date must be on or after the start date.</value></data>
   <data name="Crm_OpportunityLinkedProjectCannotDelete" xml:space="preserve"><value>Cannot delete a closed-won opportunity that is linked to a project.</value></data>
+  <data name="Crm_OpportunityDatesRequired" xml:space="preserve"><value>Please provide at least one date field to update (createdAt, expectedCloseDate, or closedAt).</value></data>
+  <data name="Crm_OpportunityClosedAtRequiresClosedStage" xml:space="preserve"><value>Closed date (closedAt) can only be updated when the opportunity is closed (CLOSED_WON or CLOSED_LOST).</value></data>
+  <data name="Crm_OpportunityClosedAtRequired" xml:space="preserve"><value>Closed date (closedAt) cannot be empty on a closed opportunity.</value></data>
+  <data name="Crm_OpportunityCreatedAtRequired" xml:space="preserve"><value>Opportunity creation/conversion date (createdAt) cannot be empty.</value></data>
+  <data name="Crm_OpportunityClosedAtBeforeCreatedAt" xml:space="preserve"><value>Closed date (closedAt) cannot be earlier than the opportunity creation/conversion date (createdAt).</value></data>
+  <data name="Crm_LeadCreatedAtRequired" xml:space="preserve"><value>Lead creation date (createdAt) is required.</value></data>
+  <data name="Crm_LeadDatesRequired" xml:space="preserve"><value>Please provide at least one date field to update (createdAt or convertedAt).</value></data>
+  <data name="Crm_LeadConvertedAtRequiresConvertedStatus" xml:space="preserve"><value>Converted date (convertedAt) can only be updated when the lead has been converted (CONVERTED).</value></data>
+  <data name="Crm_LeadConvertedAtRequired" xml:space="preserve"><value>Converted date (convertedAt) cannot be empty on a converted lead.</value></data>
+  <data name="Crm_LeadConvertedAtBeforeCreatedAt" xml:space="preserve"><value>Converted date (convertedAt) cannot be earlier than the lead creation date (createdAt).</value></data>
+  <data name="Crm_LeadConvertedAtAfterClosedAt" xml:space="preserve"><value>Converted date (convertedAt) cannot be later than the closed date (closedAt) of the linked opportunity.</value></data>
+  <data name="Crm_LeadCreatedAtAfterOpportunity" xml:space="preserve"><value>Lead creation date (createdAt) cannot be later than the linked opportunity creation/conversion date.</value></data>
+  <data name="Crm_DateOutOfRange" xml:space="preserve"><value>Date is out of valid range (year must be between 2000 and 2100).</value></data>
   <data name="Document_FolderNotFound" xml:space="preserve"><value>Document folder not found.</value></data>
   <data name="Document_FolderInactive" xml:space="preserve"><value>The selected document folder is inactive.</value></data>
   <data name="Document_FolderCodeConflict" xml:space="preserve"><value>Unable to generate a unique document folder code.</value></data>

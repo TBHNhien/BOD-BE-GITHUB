@@ -1088,7 +1088,8 @@ public class ExecutiveDashboardService(
             .Where(p => p.DeletedAt == null && p.Status != nameof(ProjectStatus.CANCELLED));
 
         if (period != null)
-            projectsQuery = projectsQuery.Where(p => p.StartDate == null || p.StartDate <= period.ToDate);
+            // Ngày bắt đầu hiệu lực = StartDate, thiếu thì lấy ngày ký hợp đồng chính; không có cả hai thì không tính.
+            projectsQuery = projectsQuery.Where(p => (p.StartDate ?? p.Contract!.SignedDate) <= period.ToDate);
 
         var projectInfo = await projectsQuery
             .Select(p => new
@@ -1174,11 +1175,11 @@ public class ExecutiveDashboardService(
             .AsNoTracking()
             .Where(p => p.DeletedAt == null
                         && p.Status != nameof(ProjectStatus.CANCELLED)
-                        && (p.StartDate == null || p.StartDate <= trendYearEnd))
+                        && (p.StartDate ?? p.Contract!.SignedDate) <= trendYearEnd)
             .Select(p => new
             {
                 p.Id,
-                p.StartDate,
+                StartDate = p.StartDate ?? p.Contract!.SignedDate,
                 p.CustomerPartnerId,
                 IsDraftCustomer = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null && p.CustomerPartner.Status.ToUpper() == "DRAFT",
                 IsDigitalTransformation = p.CustomerPartner != null && p.CustomerPartner.DeletedAt == null && p.CustomerPartner.Status.ToUpper() != "DRAFT" && p.CustomerPartner.IsDigitalTransformation,
@@ -1236,7 +1237,7 @@ public class ExecutiveDashboardService(
 
             foreach (var p in trendProjects)
             {
-                if (p.StartDate.HasValue && p.StartDate.Value > monthEnd)
+                if (!p.StartDate.HasValue || p.StartDate.Value > monthEnd)
                     continue;
 
                 if (p.IsDigitalTransformation)

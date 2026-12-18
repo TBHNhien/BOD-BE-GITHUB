@@ -750,6 +750,19 @@ public static class MessageConstants
         public static string SaasCannotLinkProject => L.Get("Crm_SaasCannotLinkProject");
         public static string SaasEndDateBeforeStartDate => L.Get("Crm_SaasEndDateBeforeStartDate");
         public static string OpportunityLinkedProjectCannotDelete => L.Get("Crm_OpportunityLinkedProjectCannotDelete");
+        public static string OpportunityDatesRequired => L.Get("Crm_OpportunityDatesRequired");
+        public static string OpportunityClosedAtRequiresClosedStage => L.Get("Crm_OpportunityClosedAtRequiresClosedStage");
+        public static string OpportunityClosedAtRequired => L.Get("Crm_OpportunityClosedAtRequired");
+        public static string OpportunityCreatedAtRequired => L.Get("Crm_OpportunityCreatedAtRequired");
+        public static string OpportunityClosedAtBeforeCreatedAt => L.Get("Crm_OpportunityClosedAtBeforeCreatedAt");
+        public static string LeadCreatedAtRequired => L.Get("Crm_LeadCreatedAtRequired");
+        public static string LeadDatesRequired => L.Get("Crm_LeadDatesRequired");
+        public static string LeadConvertedAtRequiresConvertedStatus => L.Get("Crm_LeadConvertedAtRequiresConvertedStatus");
+        public static string LeadConvertedAtRequired => L.Get("Crm_LeadConvertedAtRequired");
+        public static string LeadConvertedAtBeforeCreatedAt => L.Get("Crm_LeadConvertedAtBeforeCreatedAt");
+        public static string LeadConvertedAtAfterClosedAt => L.Get("Crm_LeadConvertedAtAfterClosedAt");
+        public static string LeadCreatedAtAfterOpportunity => L.Get("Crm_LeadCreatedAtAfterOpportunity");
+        public static string DateOutOfRange => L.Get("Crm_DateOutOfRange");
     }
 
     public static class AccountingDocument

@@ -19,6 +19,8 @@ public class CreateCrmLeadCommand : IRequest<AppResponse<CrmLeadCreatedResponse>
     public ulong? OwnerUserId { get; set; }
     public ulong? PartnerId { get; set; }
     public ulong? ProvinceId { get; set; }
+    /// <summary>Optional custom creation timestamp (defaults to current time when omitted).</summary>
+    public DateTime? CreatedAt { get; set; }
     public string? Notes { get; set => field = TrimOptional(value); }
     public bool AllowDuplicate { get; set; }
 

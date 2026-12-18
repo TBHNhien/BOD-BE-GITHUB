@@ -845,6 +845,11 @@ public class CrmQueryService(
                 NeedDescription = l.NeedDescription,
                 Priority = l.Priority.ToString(),
                 Status = l.Status.ToString(),
+                ConvertedAt = l.ConvertedAt ?? l.Opportunities
+                    .Where(o => o.DeletedAt == null)
+                    .OrderBy(o => o.CreatedAt)
+                    .Select(o => o.CreatedAt)
+                    .FirstOrDefault(),
                 CreatedAt = l.CreatedAt
             })
             .ToListAsync(cancellationToken);

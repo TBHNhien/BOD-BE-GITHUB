@@ -29,6 +29,7 @@ public class CrmLeadConfiguration : IEntityTypeConfiguration<CrmLead>
 
         builder.HasIndex(e => e.Code).IsUnique();
         builder.HasIndex(e => e.Status);
+        builder.HasIndex(e => e.ConvertedAt);
         builder.HasIndex(e => e.Priority);
         builder.HasIndex(e => e.Source);
         builder.HasIndex(e => e.IndustryId);

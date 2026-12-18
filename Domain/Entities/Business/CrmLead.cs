@@ -18,6 +18,7 @@ public class CrmLead : DeletionAuditedEntity
     public ulong? IndustryId { get; set; }
     public CrmLeadPriority Priority { get; set; } = CrmLeadPriority.MEDIUM;
     public CrmLeadStatus Status { get; set; } = CrmLeadStatus.NEW;
+    public DateTime? ConvertedAt { get; set; }
     public ulong? OwnerUserId { get; set; }
     public ulong? PartnerId { get; set; }
     public string? Notes { get; set; }

@@ -3,6 +3,7 @@ using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Handlers.CrmLeads.DTOs;
+using Application.Handlers.CrmOpportunities.Commands.UpdateCrmOpportunityDates;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Repositories.System;
@@ -111,6 +112,16 @@ public class ConvertCrmLeadCommandHandler(
             opportunityRepository.Add(opportunity);
             await opportunityRepository.SaveChangesAsync(ct);
 
+            var effectiveConvertedAt = request.ConvertedAt.HasValue
+                ? UpdateCrmOpportunityDatesCommandHandler.NormalizeToUtc(request.ConvertedAt.Value)
+                : dateTimeService.UtcNow;
+
+            if (request.ConvertedAt.HasValue)
+            {
+                opportunity.CreatedAt = effectiveConvertedAt;
+                opportunityRepository.Update(opportunity);
+            }
+
             stageHistoryRepository.Add(new CrmOpportunityStageHistory
             {
                 OpportunityId = opportunity.Id,
@@ -119,11 +130,12 @@ public class ConvertCrmLeadCommandHandler(
                 ExpectedValue = opportunity.ExpectedValue,
                 Probability = opportunity.Probability,
                 ChangedByUserId = currentUserService.UserId,
-                ChangedAt = dateTimeService.UtcNow,
+                ChangedAt = effectiveConvertedAt,
                 Notes = $"Chuyển đổi từ Lead {lead.Code}"
             });
 
             lead.Status = CrmLeadStatus.CONVERTED;
+            lead.ConvertedAt = effectiveConvertedAt;
             lead.PartnerId = partner.Id;
             leadRepository.Update(lead);
 
@@ -142,7 +154,8 @@ public class ConvertCrmLeadCommandHandler(
                 PartnerCode = partner.Code,
                 PartnerName = partner.Name,
                 PartnerStatus = partner.Status,
-                PartnerActivated = partnerActivated
+                PartnerActivated = partnerActivated,
+                ConvertedAt = effectiveConvertedAt
             }, MessageConstants.MessageResponse.Success);
         }, cancellationToken: cancellationToken);
     }

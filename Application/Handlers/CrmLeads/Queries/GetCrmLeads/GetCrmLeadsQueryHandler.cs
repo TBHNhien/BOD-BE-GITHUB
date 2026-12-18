@@ -57,6 +57,11 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
                 TotalExpectedValue = x.Opportunities
                     .Where(o => o.DeletedAt == null)
                     .Sum(o => (decimal?)o.ExpectedValue) ?? 0m,
+                ConvertedAt = x.ConvertedAt ?? x.Opportunities
+                    .Where(o => o.DeletedAt == null)
+                    .OrderBy(o => o.CreatedAt)
+                    .Select(o => o.CreatedAt)
+                    .FirstOrDefault(),
                 CreatedAt = x.CreatedAt,
                 UpdatedAt = x.LastModifiedAt
             },
@@ -96,6 +101,8 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
             ("code", _) => query.OrderByDescending(x => x.Code),
             ("priority", "asc") => query.OrderBy(x => x.Priority),
             ("priority", _) => query.OrderByDescending(x => x.Priority),
+            ("convertedat", "asc") => query.OrderBy(x => x.ConvertedAt == null).ThenBy(x => x.ConvertedAt),
+            ("convertedat", _) => query.OrderBy(x => x.ConvertedAt == null).ThenByDescending(x => x.ConvertedAt),
             ("createdat", "asc") => query.OrderBy(x => x.CreatedAt == null).ThenBy(x => x.CreatedAt),
             ("createdat", _) => query.OrderBy(x => x.CreatedAt == null).ThenByDescending(x => x.CreatedAt),
             (_, "asc") => query.OrderBy(x => x.LastModifiedAt == null).ThenBy(x => x.LastModifiedAt),

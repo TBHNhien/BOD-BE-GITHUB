@@ -25,8 +25,15 @@ public class UpdateCrmOpportunityCommandHandler(
         if (opportunity == null)
             return AppResponse.Fail(MessageConstants.Crm.OpportunityNotFound, statusCode: HttpStatusCode.NotFound);
 
+        // Cơ hội đã chốt: chỉ cho đổi Tên + Ghi chú (BOD 18/12); giá trị, khách hàng, dự án… đã gắn hợp đồng/doanh thu nên giữ nguyên, bỏ qua phần FE gửi kèm.
         if (!opportunity.Stage.IsOpen())
-            return AppResponse.Fail(MessageConstants.Crm.OpportunityAlreadyClosed, statusCode: HttpStatusCode.Conflict);
+        {
+            opportunity.Name = request.Name;
+            opportunity.Notes = request.Notes;
+            opportunityRepository.Update(opportunity);
+            await opportunityRepository.SaveChangesAsync(cancellationToken);
+            return AppResponse.Success(MessageConstants.MessageResponse.Success);
+        }
 
         if (request.PartnerId.HasValue &&
             !await partnerRepository.AnyAsync(p => p.Id == request.PartnerId.Value, cancellationToken))
