@@ -64,10 +64,11 @@ public class UpdateProjectMilestonesCommandHandler(ProjectDossierService service
             .Where(change => change.NewStatus is ProjectMilestoneResponse.NotStarted or ProjectMilestoneResponse.InProgress)
             .Min(change => (int?)change.Type);
 
-        // A completion after the reset point must not override the earlier status change.
-        var completedThrough = statusChanges
-            .Where(change => change.NewStatus == ProjectMilestoneResponse.Completed &&
-                (!resetAfter.HasValue || change.Type < resetAfter.Value))
+        // Any transition to Completed or InProgress marks all earlier milestones Completed,
+        // unless it occurs after an earlier rollback point.
+        var completedBefore = statusChanges
+            .Where(change => change.NewStatus is ProjectMilestoneResponse.Completed or ProjectMilestoneResponse.InProgress &&
+                (!resetAfter.HasValue || change.Type <= resetAfter.Value))
             .Select(change => change.Type).DefaultIfEmpty().Max();
 
         return currentMilestones.Select(current =>
@@ -77,7 +78,7 @@ public class UpdateProjectMilestonesCommandHandler(ProjectDossierService service
             var status = item.Status ?? current.Status;
             if (resetAfter.HasValue && current.Type > resetAfter.Value)
                 status = ProjectMilestoneResponse.NotStarted;
-            else if (current.Type < completedThrough)
+            else if (current.Type < completedBefore)
                 status = ProjectMilestoneResponse.Completed;
 
             return new ProjectMilestoneResponse(item.Type, item.PlannedDate, item.ActualDate, status);
