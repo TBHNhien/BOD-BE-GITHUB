@@ -129,10 +129,15 @@ public class UpdateSharePointConfigCommandHandler(
         }
 
         DocumentSyncResultDto? syncResult = null;
+        string? syncSkippedReason = null;
         if (request.SyncImmediately)
         {
             var syncResponse = await syncService.SyncAsync("MANUAL", currentUserService.UserId, cancellationToken);
             syncResult = syncResponse.Data;
+            if (syncResult is null)
+            {
+                syncSkippedReason = syncResponse.Message;
+            }
         }
 
         var effective = await sharePointClient.GetEffectiveTargetAsync(cancellationToken);
@@ -154,7 +159,8 @@ public class UpdateSharePointConfigCommandHandler(
                 WebhookEnabled = config.WebhookEnabled,
                 UpdatedAt = effective?.UpdatedAt,
                 UpdatedByUserId = effective?.UpdatedByUserId,
-                SyncResult = syncResult
+                SyncResult = syncResult,
+                SyncSkippedReason = syncSkippedReason
             },
             MessageConstants.MessageResponse.Success);
     }

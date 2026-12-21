@@ -146,4 +146,6 @@ public class SharePointConfigResponse
     public DateTime? UpdatedAt { get; set; }
     public ulong? UpdatedByUserId { get; set; }
     public DocumentSyncResultDto? SyncResult { get; set; }
+    /// <summary>Lý do đồng bộ không chạy khi SyncImmediately = true (đang có lượt khác chạy, chưa cấu hình đủ…).</summary>
+    public string? SyncSkippedReason { get; set; }
 }
