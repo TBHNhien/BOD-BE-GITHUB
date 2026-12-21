@@ -11,12 +11,26 @@ public interface IAiDocumentToolExecutor
         string toolName,
         string? argumentsJson,
         CancellationToken cancellationToken);
+
+    /// <summary>Text for the approval card shown before a tool marked <see cref="AiToolDefinition.RequiresApproval"/> runs.</summary>
+    AiApprovalPrompt DescribeApproval(string toolName, string? argumentsJson);
 }
 
+/// <param name="RequiresApproval">When true the chat never runs the tool directly: it asks the user first (HITL).</param>
 public sealed record AiToolDefinition(
     string Name,
     string Description,
-    object ParametersSchema);
+    object ParametersSchema,
+    bool RequiresApproval = false);
+
+/// <summary>Arguments of the <c>ui_confirm</c> card that stands in for a tool call waiting for approval.</summary>
+public sealed record AiApprovalPrompt(
+    string Title,
+    string Message,
+    string Details,
+    string Risk,
+    string ConfirmLabel,
+    string RejectLabel);
 
 public sealed record AiToolExecutionResult(
     string ContentJson,

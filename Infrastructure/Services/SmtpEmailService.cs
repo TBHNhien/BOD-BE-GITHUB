@@ -54,8 +54,10 @@ public class SmtpEmailService(
                 message.CC.Add(cc);
             }
 
-            // Mime attachments not fully mapped here for simplicity, but System.Net.Mail supports it if needed.
-            // foreach(var attachment in emailData.Attachments) { ... }
+            foreach (var attachment in emailData.Attachments)
+            {
+                message.Attachments.Add(new Attachment(new MemoryStream(attachment.Content), attachment.FileName, attachment.ContentType));
+            }
 
             using var client = new SmtpClient(_mailConfig.Host, _mailConfig.Port)
             {

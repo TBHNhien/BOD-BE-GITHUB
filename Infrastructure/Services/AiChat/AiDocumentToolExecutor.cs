@@ -11,6 +11,7 @@ namespace Infrastructure.Services.AiChat;
 public sealed class AiDocumentToolExecutor(
     IEnumerable<IMcpDocumentSource> sources,
     MebiCoreDbContext db,
+    AiBusinessToolExecutor businessTools,
     ILogger<AiDocumentToolExecutor> logger)
     : IAiDocumentToolExecutor
 {
@@ -40,7 +41,7 @@ public sealed class AiDocumentToolExecutor(
             .ToArray();
 
         if (allowedSourceKeys.Length == 0)
-            return tools;
+            return [.. tools, .. businessTools.GetToolDefinitions(caller)];
 
         tools.Add(new AiToolDefinition(
             Name: "list_documents",
@@ -114,8 +115,12 @@ public sealed class AiDocumentToolExecutor(
                 }
             }));
 
+        tools.AddRange(businessTools.GetToolDefinitions(caller));
         return tools;
     }
+
+    public AiApprovalPrompt DescribeApproval(string toolName, string? argumentsJson) =>
+        businessTools.DescribeApproval(toolName, argumentsJson);
 
     public async Task<AiToolExecutionResult> ExecuteAsync(
         McpCallerPermissions caller,
@@ -129,6 +134,9 @@ public sealed class AiDocumentToolExecutor(
 
         if (string.Equals(toolName, "get_current_user", StringComparison.OrdinalIgnoreCase))
             return await ExecuteGetCurrentUserAsync(caller, accessibleSources, cancellationToken);
+
+        if (businessTools.Handles(toolName))
+            return await businessTools.ExecuteAsync(caller, toolName, argumentsJson, cancellationToken);
 
         if (accessibleSources.Count == 0)
             return ErrorResult("Access denied: user has no AI document read permissions.");
@@ -314,7 +322,7 @@ public sealed class AiDocumentToolExecutor(
     private static AiToolExecutionResult ErrorResult(string error) =>
         new(JsonSerializer.Serialize(new { error }, JsonOptions));
 
-    private static string? GetString(JsonObject obj, string key)
+    internal static string? GetString(JsonObject obj, string key)
     {
         if (!obj.TryGetPropertyValue(key, out var node) || node is null)
             return null;
@@ -322,7 +330,7 @@ public sealed class AiDocumentToolExecutor(
         catch { return null; }
     }
 
-    private static int? GetInt(JsonObject obj, string key)
+    internal static int? GetInt(JsonObject obj, string key)
     {
         if (!obj.TryGetPropertyValue(key, out var node) || node is null)
             return null;
@@ -334,7 +342,7 @@ public sealed class AiDocumentToolExecutor(
         return null;
     }
 
-    private static ulong? GetUlong(JsonObject obj, string key)
+    internal static ulong? GetUlong(JsonObject obj, string key)
     {
         if (!obj.TryGetPropertyValue(key, out var node) || node is null)
             return null;

@@ -1,0 +1,592 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Mail;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Application.Common.Configs;
+using Application.Common.Constants;
+using Application.Common.Models;
+using Application.Handlers.Dashboard.DTOs;
+using Application.Interfaces.Repositories.Business;
+using Application.Interfaces.Services;
+using Application.Interfaces.Services.AiChat;
+using Application.Interfaces.Services.Mcp;
+using Domain.Enums;
+using Infrastructure.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Infrastructure.Services.AiChat;
+
+/// <summary>
+/// BOD business tools for the AI assistant: revenue by period, user lookup and approved email sending.
+/// Each tool re-checks the caller's policies; <c>send_email</c> only runs after the user approves it in chat.
+/// </summary>
+public sealed partial class AiBusinessToolExecutor(
+    MebiCoreDbContext db,
+    IExecutiveDashboardService dashboardService,
+    IDateTimeService dateTimeService,
+    IEmailService emailService,
+    IAiChatExchangeRepository exchangeRepository,
+    IEnumerable<IMcpDocumentSource> documentSources,
+    IServiceProvider serviceProvider,
+    IOptions<AiChatConfig> options,
+    ILogger<AiBusinessToolExecutor> logger)
+{
+    public const string GetRevenueTool = "get_revenue";
+    public const string SearchUsersTool = "search_users";
+    public const string SendEmailTool = "send_email";
+
+    private const int MaxRevenuePeriods = 24;
+    private const int MaxRecipients = 10;
+    private const int MaxAttachments = 5;
+    private const long MaxAttachmentBytes = 10 * 1024 * 1024;
+    private const long MaxTotalAttachmentBytes = 20 * 1024 * 1024;
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private static readonly string[] Granularities = ["week", "month", "quarter", "year"];
+
+    public bool Handles(string toolName) =>
+        toolName is GetRevenueTool or SearchUsersTool or SendEmailTool;
+
+    public IEnumerable<AiToolDefinition> GetToolDefinitions(McpCallerPermissions caller)
+    {
+        if (caller.Has(Permissions.Dashboard.ExecutiveRead))
+        {
+            yield return new AiToolDefinition(
+                GetRevenueTool,
+                "Get BOD company revenue split into periods (week, month, quarter or year), with the breakdown by segment (PROJECT, SAAS, DIGITAL_TRANSFORMATION, TRAINING, OTHER). Same figures as the Executive dashboard. Amounts are in full currency units (VND), not millions. Show the result with ui_chart and ui_stats.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        granularity = new { type = "string", @enum = Granularities, description = "Period size. Default month." },
+                        from = new { type = "string", format = "date", description = "Optional first day (YYYY-MM-DD). Default: enough periods back to show a trend (8 weeks, 6 months, 4 quarters or 3 years)." },
+                        to = new { type = "string", format = "date", description = "Optional last day (YYYY-MM-DD). Default today." },
+                        currency = new { type = "string", description = "Optional ISO currency filter, e.g. VND." }
+                    }
+                });
+        }
+
+        if (caller.Has(Permissions.User.ReadAll))
+        {
+            yield return new AiToolDefinition(
+                SearchUsersTool,
+                "Search BOD users (colleagues) by name, nickname, username or email. Returns profile, roles, manager and HR info (employee code, department, job title, join date). Use it when the user asks about another person.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        query = new { type = "string", description = "Part of the name, nickname, username or email. Omit to list users." },
+                        limit = new { type = "integer", minimum = 1, maximum = 20, description = "Maximum users to return (default 10)." }
+                    }
+                });
+        }
+
+        yield return new AiToolDefinition(
+            SendEmailTool,
+            "Send a real email on behalf of the current user. Call it directly with the final content: the system automatically shows the user an approval card and only sends after they approve. Never ask for approval in text, and never say an email was sent unless the result has sent=true. Attach files you generated (attachmentId att_...) or BOD documents (source + documentId from list_documents).",
+            new
+            {
+                type = "object",
+                required = new[] { "to", "subject", "body" },
+                properties = new
+                {
+                    to = new { type = "array", items = new { type = "string", format = "email" }, minItems = 1, maxItems = MaxRecipients },
+                    cc = new { type = "array", items = new { type = "string", format = "email" }, maxItems = MaxRecipients },
+                    subject = new { type = "string", maxLength = 200 },
+                    body = new { type = "string", description = "Email body as plain text or simple HTML." },
+                    attachments = new
+                    {
+                        type = "array",
+                        maxItems = MaxAttachments,
+                        items = new
+                        {
+                            type = "object",
+                            properties = new
+                            {
+                                attachmentId = new { type = "string", description = "A file you generated: att_<uuid>." },
+                                source = new { type = "string", description = "BOD document source from list_documents." },
+                                documentId = new { type = "integer", description = "BOD document id from list_documents." }
+                            }
+                        }
+                    }
+                }
+            },
+            RequiresApproval: true);
+    }
+
+    public AiApprovalPrompt DescribeApproval(string toolName, string? argumentsJson)
+    {
+        var english = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
+        var args = ParseArgs(argumentsJson) ?? new JsonObject();
+
+        if (toolName != SendEmailTool)
+        {
+            return english
+                ? new AiApprovalPrompt("Approve this action?", $"The assistant wants to run {toolName}.", argumentsJson ?? "{}", "high", "Approve", "Reject")
+                : new AiApprovalPrompt("Duyệt thao tác này?", $"Trợ lý muốn thực hiện {toolName}.", argumentsJson ?? "{}", "high", "Duyệt", "Từ chối");
+        }
+
+        var to = string.Join(", ", GetStringArray(args, "to"));
+        var cc = string.Join(", ", GetStringArray(args, "cc"));
+        var subject = AiDocumentToolExecutor.GetString(args, "subject") ?? string.Empty;
+        var body = HtmlToText(AiDocumentToolExecutor.GetString(args, "body") ?? string.Empty);
+        if (body.Length > 1200) body = body[..1200] + "…";
+        var attachments = DescribeAttachments(args);
+
+        var lines = new List<string> { $"{(english ? "To" : "Đến")}: {to}" };
+        if (cc.Length > 0) lines.Add($"Cc: {cc}");
+        lines.Add($"{(english ? "Subject" : "Tiêu đề")}: {subject}");
+        if (attachments.Count > 0) lines.Add($"{(english ? "Attachments" : "Tệp đính kèm")}: {string.Join(", ", attachments)}");
+        lines.Add(string.Empty);
+        lines.Add(body);
+
+        return english
+            ? new AiApprovalPrompt("Send this email?", "The assistant will send this email from the BOD system after you approve.", string.Join('\n', lines), "high", "Send email", "Don't send")
+            : new AiApprovalPrompt("Gửi email này?", "Trợ lý sẽ gửi email này từ hệ thống BOD sau khi bạn duyệt.", string.Join('\n', lines), "high", "Gửi email", "Không gửi");
+    }
+
+    public async Task<AiToolExecutionResult> ExecuteAsync(
+        McpCallerPermissions caller,
+        string toolName,
+        string? argumentsJson,
+        CancellationToken cancellationToken)
+    {
+        var args = ParseArgs(argumentsJson);
+        if (args is null)
+            return Error("Invalid tool arguments JSON.");
+
+        return toolName switch
+        {
+            GetRevenueTool => caller.Has(Permissions.Dashboard.ExecutiveRead)
+                ? await GetRevenueAsync(args, cancellationToken)
+                : Error("Access denied: requires Dashboard.ExecutiveRead."),
+            SearchUsersTool => caller.Has(Permissions.User.ReadAll)
+                ? await SearchUsersAsync(args, cancellationToken)
+                : Error("Access denied: requires User.ReadAll."),
+            SendEmailTool => await SendEmailAsync(caller, args, cancellationToken),
+            _ => Error($"Unknown tool: {toolName}")
+        };
+    }
+
+    private async Task<AiToolExecutionResult> GetRevenueAsync(JsonObject args, CancellationToken cancellationToken)
+    {
+        var granularity = (AiDocumentToolExecutor.GetString(args, "granularity") ?? "month").ToLowerInvariant();
+        if (!Granularities.Contains(granularity))
+            return Error("granularity must be one of week, month, quarter, year.");
+
+        var today = DateOnly.FromDateTime(dateTimeService.SeaNow);
+        if (!TryParseDate(args, "from", out var from) || !TryParseDate(args, "to", out var to))
+            return Error("from and to must be dates in YYYY-MM-DD format.");
+
+        var end = to ?? today;
+        if (end > today) end = today;
+        var defaultCount = granularity switch { "week" => 8, "month" => 6, "quarter" => 4, _ => 3 };
+        var start = PeriodStart(from ?? StepBack(PeriodStart(end, granularity), granularity, defaultCount - 1), granularity);
+        if (start > end)
+            return Error("from must be on or before to.");
+
+        var currency = AiDocumentToolExecutor.GetString(args, "currency")?.ToUpperInvariant();
+        var periods = new List<object>();
+        decimal total = 0m;
+        var resolvedCurrency = currency ?? "VND";
+
+        for (var cursor = start; cursor <= end; cursor = NextPeriodStart(cursor, granularity))
+        {
+            if (periods.Count == MaxRevenuePeriods)
+                return Error($"Too many periods (more than {MaxRevenuePeriods}). Use a larger granularity or a shorter range.");
+
+            var periodEnd = NextPeriodStart(cursor, granularity).AddDays(-1);
+            if (periodEnd > end) periodEnd = end;
+
+            var overview = await dashboardService.GetOverviewAsync(new ExecutiveDashboardFilterRequest
+            {
+                PeriodType = DashboardPeriodType.Custom,
+                FromDate = cursor,
+                ToDate = periodEnd,
+                Currency = currency
+            }, cancellationToken);
+
+            var revenue = overview.RevenueBySegment;
+            resolvedCurrency = revenue.Currency;
+            total += revenue.TotalRevenue;
+            periods.Add(new
+            {
+                label = PeriodLabel(cursor, granularity),
+                from = cursor,
+                to = periodEnd,
+                revenue = revenue.TotalRevenue,
+                segments = revenue.Items.Select(i => new { key = i.Key, revenue = i.Revenue, percentage = i.Percentage }),
+                financialDataComplete = overview.FinancialPerformance.IsComplete
+            });
+        }
+
+        return Ok(new
+        {
+            granularity,
+            from = start,
+            to = end,
+            currency = resolvedCurrency,
+            totalRevenue = total,
+            periods,
+            note = "Revenue recognized in each period, all segments, same basis as the Executive dashboard. Amounts in full currency units."
+        });
+    }
+
+    private async Task<AiToolExecutionResult> SearchUsersAsync(JsonObject args, CancellationToken cancellationToken)
+    {
+        var term = AiDocumentToolExecutor.GetString(args, "query");
+        var limit = Math.Clamp(AiDocumentToolExecutor.GetInt(args, "limit") ?? 10, 1, 20);
+
+        var query = db.Users.AsNoTracking().Where(u => u.DeletedAt == null);
+        if (!string.IsNullOrWhiteSpace(term))
+        {
+            var pattern = $"%{term.Replace("%", "\\%").Replace("_", "\\_")}%";
+            query = query.Where(u =>
+                (u.FirstName != null && EF.Functions.ILike(u.FirstName, pattern)) ||
+                (u.LastName != null && EF.Functions.ILike(u.LastName, pattern)) ||
+                (u.LastName != null && u.FirstName != null && EF.Functions.ILike(u.LastName + " " + u.FirstName, pattern)) ||
+                (u.NickName != null && EF.Functions.ILike(u.NickName, pattern)) ||
+                (u.UserName != null && EF.Functions.ILike(u.UserName, pattern)) ||
+                (u.Email != null && EF.Functions.ILike(u.Email, pattern)));
+        }
+
+        var users = await query
+            .OrderBy(u => u.FirstName).ThenBy(u => u.LastName)
+            .Take(limit)
+            .Select(u => new
+            {
+                u.Id,
+                u.FirstName,
+                u.LastName,
+                u.UserName,
+                u.NickName,
+                u.Email,
+                u.PhoneNumber,
+                u.IsActive,
+                u.Status,
+                u.LastLogin,
+                Manager = u.Manager == null ? null : new { u.Manager.LastName, u.Manager.FirstName, u.Manager.Email },
+                Roles = u.UserRoles.Where(r => r.Role.IsActive).Select(r => r.Role.Name).ToList()
+            })
+            .ToListAsync(cancellationToken);
+
+        var emails = users
+            .Where(u => !string.IsNullOrWhiteSpace(u.Email))
+            .Select(u => u.Email!.ToLower())
+            .ToList();
+        var employees = emails.Count == 0
+            ? []
+            : await db.HrEmployees.AsNoTracking()
+                .Where(e => e.Email != null && emails.Contains(e.Email.ToLower()) && !e.IsDeletedAtSource)
+                .Select(e => new { e.Email, e.EmployeeCode, e.DepartmentName, e.JobTitle, e.Status, e.JoinDate, e.ResignDate, e.Phone })
+                .ToListAsync(cancellationToken);
+        var employeeByEmail = employees
+            .GroupBy(e => e.Email!.ToLowerInvariant())
+            .ToDictionary(g => g.Key, g => g.First());
+
+        return Ok(new
+        {
+            totalReturned = users.Count,
+            users = users.Select(u =>
+            {
+                var employee = u.Email is null ? null : employeeByEmail.GetValueOrDefault(u.Email.ToLowerInvariant());
+                return new
+                {
+                    userId = u.Id,
+                    fullName = $"{u.LastName} {u.FirstName}".Trim() is { Length: > 0 } name ? name : u.UserName,
+                    u.NickName,
+                    u.UserName,
+                    u.Email,
+                    phone = u.PhoneNumber ?? employee?.Phone,
+                    u.IsActive,
+                    status = u.Status.ToString(),
+                    u.LastLogin,
+                    roles = u.Roles,
+                    manager = u.Manager == null ? null : new { fullName = $"{u.Manager.LastName} {u.Manager.FirstName}".Trim(), email = u.Manager.Email },
+                    hr = employee == null ? null : new
+                    {
+                        employee.EmployeeCode,
+                        department = employee.DepartmentName,
+                        employee.JobTitle,
+                        status = employee.Status.ToString(),
+                        employee.JoinDate,
+                        employee.ResignDate
+                    }
+                };
+            })
+        });
+    }
+
+    private async Task<AiToolExecutionResult> SendEmailAsync(
+        McpCallerPermissions caller,
+        JsonObject args,
+        CancellationToken cancellationToken)
+    {
+        var to = GetStringArray(args, "to");
+        var cc = GetStringArray(args, "cc");
+        var subject = AiDocumentToolExecutor.GetString(args, "subject");
+        var body = AiDocumentToolExecutor.GetString(args, "body");
+
+        if (to.Count is 0 or > MaxRecipients || cc.Count > MaxRecipients)
+            return Error($"Provide 1 to {MaxRecipients} 'to' recipients and at most {MaxRecipients} 'cc'.");
+        var invalid = to.Concat(cc).Where(e => !MailAddress.TryCreate(e, out _)).ToList();
+        if (invalid.Count > 0)
+            return Error($"Invalid email address: {string.Join(", ", invalid)}.");
+        if (string.IsNullOrWhiteSpace(subject) || subject.Length > 200)
+            return Error("subject is required (at most 200 characters).");
+        if (string.IsNullOrWhiteSpace(body))
+            return Error("body is required.");
+
+        var allowlist = options.Value.EmailRecipientAllowlist;
+        if (allowlist.Count > 0)
+        {
+            var blocked = to.Concat(cc).Where(e => !IsAllowedRecipient(e, allowlist)).ToList();
+            if (blocked.Count > 0)
+            {
+                logger.LogWarning("AI send_email blocked by recipient allowlist for user {UserId}", caller.UserId);
+                return Ok(new
+                {
+                    sent = false,
+                    error = "Recipient not allowed by the AiChat:EmailRecipientAllowlist setting on this server. Nothing was sent.",
+                    blocked
+                });
+            }
+        }
+
+        var (attachments, attachmentError) = await LoadAttachmentsAsync(caller, args, cancellationToken);
+        if (attachmentError is not null)
+            return Error(attachmentError);
+
+        var sent = await emailService.SendEmailAsync(new EmailData
+        {
+            ToEmails = to,
+            CcEmails = cc,
+            Subject = subject.Trim(),
+            BodyHtml = LooksLikeHtml(body) ? body : PlainTextToHtml(body),
+            Attachments = attachments
+        }, cancellationToken);
+
+        logger.LogInformation("AI send_email for user {UserId}: sent={Sent}, recipients={Count}", caller.UserId, sent, to.Count + cc.Count);
+        return Ok(new
+        {
+            sent,
+            to,
+            cc,
+            subject,
+            attachments = attachments.Select(a => a.FileName),
+            error = sent ? null : "The mail server did not accept the email."
+        });
+    }
+
+    private async Task<(List<EmailAttachment> Attachments, string? Error)> LoadAttachmentsAsync(
+        McpCallerPermissions caller,
+        JsonObject args,
+        CancellationToken cancellationToken)
+    {
+        var result = new List<EmailAttachment>();
+        if (!args.TryGetPropertyValue("attachments", out var node) || node is not JsonArray items)
+            return (result, null);
+        if (items.Count > MaxAttachments)
+            return (result, $"At most {MaxAttachments} attachments.");
+
+        long total = 0;
+        var accessibleSources = documentSources.Where(s => s.CanAccess(caller))
+            .ToDictionary(s => s.SourceKey, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var item in items.OfType<JsonObject>())
+        {
+            var attachmentId = AiDocumentToolExecutor.GetString(item, "attachmentId");
+            EmailAttachment? attachment;
+            if (!string.IsNullOrWhiteSpace(attachmentId))
+            {
+                if (!caller.IsSuperAdministrator &&
+                    !await exchangeRepository.CanUserAccessGeneratedFileAsync(caller.UserId, attachmentId, cancellationToken))
+                    return (result, $"Attachment {attachmentId} not found or not yours.");
+
+                var download = await serviceProvider.GetRequiredService<IAiChatClient>()
+                    .DownloadGeneratedFileAsync(attachmentId, cancellationToken);
+                using var owner = download.ResponseOwner;
+                if (download.StatusCode != HttpStatusCode.OK || download.Stream is null)
+                    return (result, $"Attachment {attachmentId} could not be downloaded.");
+
+                var bytes = await ReadLimitedAsync(download.Stream, cancellationToken);
+                if (bytes is null)
+                    return (result, $"Attachment {attachmentId} is larger than 10 MB.");
+                attachment = new EmailAttachment
+                {
+                    FileName = FileNameFromDisposition(download.ContentDisposition) ?? $"{attachmentId}.bin",
+                    ContentType = download.ContentType ?? "application/octet-stream",
+                    Content = bytes
+                };
+            }
+            else
+            {
+                var sourceKey = AiDocumentToolExecutor.GetString(item, "source");
+                var documentId = AiDocumentToolExecutor.GetUlong(item, "documentId");
+                if (sourceKey is null || documentId is null or 0 || !accessibleSources.TryGetValue(sourceKey, out var source))
+                    return (result, "Each attachment needs attachmentId, or an accessible source and documentId.");
+
+                var metadata = await source.GetFileMetadataAsync(caller, documentId.Value, cancellationToken);
+                var file = metadata is null ? null : await source.OpenFileStreamAsync(documentId.Value, cancellationToken);
+                if (file is null)
+                    return (result, $"Document {sourceKey}:{documentId} not found or not accessible.");
+
+                await using var stream = file.Stream;
+                var bytes = await ReadLimitedAsync(stream, cancellationToken);
+                if (bytes is null)
+                    return (result, $"Document {sourceKey}:{documentId} is larger than 10 MB.");
+                attachment = new EmailAttachment { FileName = file.FileName, ContentType = file.ContentType, Content = bytes };
+            }
+
+            total += attachment.Content.Length;
+            if (total > MaxTotalAttachmentBytes)
+                return (result, "Attachments exceed 20 MB in total.");
+            result.Add(attachment);
+        }
+
+        return (result, null);
+    }
+
+    private static async Task<byte[]?> ReadLimitedAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        using var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
+        {
+            buffer.Write(chunk, 0, read);
+            if (buffer.Length > MaxAttachmentBytes)
+                return null;
+        }
+        return buffer.ToArray();
+    }
+
+    private static bool IsAllowedRecipient(string email, IReadOnlyCollection<string> allowlist) =>
+        allowlist.Any(entry => entry.StartsWith('@')
+            ? email.EndsWith(entry, StringComparison.OrdinalIgnoreCase)
+            : string.Equals(email, entry, StringComparison.OrdinalIgnoreCase));
+
+    private static List<string> DescribeAttachments(JsonObject args)
+    {
+        if (!args.TryGetPropertyValue("attachments", out var node) || node is not JsonArray items)
+            return [];
+        return items.OfType<JsonObject>()
+            .Select(i => AiDocumentToolExecutor.GetString(i, "attachmentId")
+                         ?? $"{AiDocumentToolExecutor.GetString(i, "source")}:{AiDocumentToolExecutor.GetUlong(i, "documentId")}")
+            .ToList();
+    }
+
+    private static string? FileNameFromDisposition(string? disposition)
+    {
+        if (string.IsNullOrWhiteSpace(disposition))
+            return null;
+        return System.Net.Http.Headers.ContentDispositionHeaderValue.TryParse(disposition, out var parsed)
+            ? (parsed.FileNameStar ?? parsed.FileName)?.Trim('"')
+            : null;
+    }
+
+    private static bool LooksLikeHtml(string text) => HtmlTagRegex().IsMatch(text);
+
+    private static string PlainTextToHtml(string text) =>
+        $"<div style=\"font-family:Arial,sans-serif;font-size:14px;line-height:1.5\">{WebUtility.HtmlEncode(text.Trim()).Replace("\r\n", "\n").Replace("\n", "<br>")}</div>";
+
+    private static string HtmlToText(string html) =>
+        LooksLikeHtml(html)
+            ? WebUtility.HtmlDecode(HtmlTagRegex().Replace(BreakTagRegex().Replace(html, "\n"), string.Empty)).Trim()
+            : html.Trim();
+
+    private static DateOnly PeriodStart(DateOnly date, string granularity) => granularity switch
+    {
+        "week" => date.AddDays(-(((int)date.DayOfWeek + 6) % 7)),
+        "month" => new DateOnly(date.Year, date.Month, 1),
+        "quarter" => new DateOnly(date.Year, (date.Month - 1) / 3 * 3 + 1, 1),
+        _ => new DateOnly(date.Year, 1, 1)
+    };
+
+    private static DateOnly NextPeriodStart(DateOnly start, string granularity) => granularity switch
+    {
+        "week" => start.AddDays(7),
+        "month" => start.AddMonths(1),
+        "quarter" => start.AddMonths(3),
+        _ => start.AddYears(1)
+    };
+
+    private static DateOnly StepBack(DateOnly start, string granularity, int count) => granularity switch
+    {
+        "week" => start.AddDays(-7 * count),
+        "month" => start.AddMonths(-count),
+        "quarter" => start.AddMonths(-3 * count),
+        _ => start.AddYears(-count)
+    };
+
+    private static string PeriodLabel(DateOnly start, string granularity)
+    {
+        var dateTime = start.ToDateTime(TimeOnly.MinValue);
+        return granularity switch
+        {
+            "week" => $"W{ISOWeek.GetWeekOfYear(dateTime):00}/{ISOWeek.GetYear(dateTime)}",
+            "month" => $"{start.Month:00}/{start.Year}",
+            "quarter" => $"Q{(start.Month - 1) / 3 + 1}/{start.Year}",
+            _ => start.Year.ToString(CultureInfo.InvariantCulture)
+        };
+    }
+
+    private static bool TryParseDate(JsonObject args, string key, out DateOnly? value)
+    {
+        value = null;
+        var raw = AiDocumentToolExecutor.GetString(args, key);
+        if (string.IsNullOrWhiteSpace(raw))
+            return true;
+        if (!DateOnly.TryParseExact(raw, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+            return false;
+        value = parsed;
+        return true;
+    }
+
+    private static List<string> GetStringArray(JsonObject args, string key)
+    {
+        if (!args.TryGetPropertyValue(key, out var node) || node is null)
+            return [];
+        if (node is JsonValue single && single.TryGetValue<string>(out var one))
+            return one.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        if (node is not JsonArray array)
+            return [];
+        return array
+            .Select(n => n is JsonValue v && v.TryGetValue<string>(out var s) ? s.Trim() : null)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Select(s => s!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static JsonObject? ParseArgs(string? argumentsJson)
+    {
+        if (string.IsNullOrWhiteSpace(argumentsJson))
+            return new JsonObject();
+        try
+        {
+            return JsonNode.Parse(argumentsJson) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static AiToolExecutionResult Ok(object payload) => new(JsonSerializer.Serialize(payload, JsonOptions));
+
+    private static AiToolExecutionResult Error(string error) => Ok(new { error });
+
+    [GeneratedRegex("<[a-zA-Z/][^>]*>")]
+    private static partial Regex HtmlTagRegex();
+
+    [GeneratedRegex("<br\\s*/?>|</p>|</div>|</li>", RegexOptions.IgnoreCase)]
+    private static partial Regex BreakTagRegex();
+}

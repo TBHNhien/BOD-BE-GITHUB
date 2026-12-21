@@ -29,7 +29,7 @@ namespace Application.Common.Resources {
         private static global::System.Globalization.CultureInfo resourceCulture;
         
         [global::System.Diagnostics.CodeAnalysis.SuppressMessageAttribute("Microsoft.Performance", "CA1811:AvoidUncalledPrivateCode")]
-        internal Messages() {
+        public Messages() {
         }
         
         /// <summary>
@@ -57,6 +57,15 @@ namespace Application.Common.Resources {
             }
             set {
                 resourceCulture = value;
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể xóa hồ sơ kế toán khi còn hồ sơ con..
+        /// </summary>
+        public static string AccountingDocument_HasChildren {
+            get {
+                return ResourceManager.GetString("AccountingDocument_HasChildren", resourceCulture);
             }
         }
         
@@ -156,6 +165,168 @@ namespace Application.Common.Resources {
         public static string Address_ErrorGetWards {
             get {
                 return ResourceManager.GetString("Address_ErrorGetWards", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dịch vụ AI chưa trả được câu trả lời hợp lệ..
+        /// </summary>
+        public static string AiChat_Failed {
+            get {
+                return ResourceManager.GetString("AiChat_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần gửi từ 1 đến 5 tệp ảnh trong trường image..
+        /// </summary>
+        public static string AiChat_ImageRequired {
+            get {
+                return ResourceManager.GetString("AiChat_ImageRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mỗi ảnh được phép tối đa 5 MiB và 16 triệu pixel..
+        /// </summary>
+        public static string AiChat_ImageTooLarge {
+            get {
+                return ResourceManager.GetString("AiChat_ImageTooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ảnh không hợp lệ. Vui lòng chọn ảnh JPEG, PNG hoặc WebP..
+        /// </summary>
+        public static string AiChat_InvalidImage {
+            get {
+                return ResourceManager.GetString("AiChat_InvalidImage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dịch vụ AI đang giới hạn số lượt gọi. Vui lòng thử lại sau..
+        /// </summary>
+        public static string AiChat_RateLimited {
+            get {
+                return ResourceManager.GetString("AiChat_RateLimited", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dịch vụ AI phản hồi quá thời gian chờ..
+        /// </summary>
+        public static string AiChat_Timeout {
+            get {
+                return ResourceManager.GetString("AiChat_Timeout", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chat AI hiện chưa được cấu hình..
+        /// </summary>
+        public static string AiChat_Unavailable {
+            get {
+                return ResourceManager.GetString("AiChat_Unavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Đã xóa {0} nhật ký kiểm toán..
+        /// </summary>
+        public static string AuditLog_DeletedLogs {
+            get {
+                return ResourceManager.GetString("AuditLog_DeletedLogs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chưa cấu hình xác thực Azure AD..
+        /// </summary>
+        public static string Auth_AzureAdNotConfigured {
+            get {
+                return ResourceManager.GetString("Auth_AzureAdNotConfigured", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy người dùng..
+        /// </summary>
+        public static string Auth_CannotFindUser {
+            get {
+                return ResourceManager.GetString("Auth_CannotFindUser", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tài khoản nhân viên đã nghỉ việc không được phép đăng nhập..
+        /// </summary>
+        public static string Auth_EmployeeResigned {
+            get {
+                return ResourceManager.GetString("Auth_EmployeeResigned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể kết nối với máy chủ xác thực..
+        /// </summary>
+        public static string Auth_IdentityServerUnavailable {
+            get {
+                return ResourceManager.GetString("Auth_IdentityServerUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Token làm mới không hợp lệ hoặc đã hết hạn..
+        /// </summary>
+        public static string Auth_InvalidRefreshToken {
+            get {
+                return ResourceManager.GetString("Auth_InvalidRefreshToken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Token xác thực không hợp lệ..
+        /// </summary>
+        public static string Auth_InvalidToken {
+            get {
+                return ResourceManager.GetString("Auth_InvalidToken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể đăng xuất. Vui lòng thử lại..
+        /// </summary>
+        public static string Auth_LogoutFailed {
+            get {
+                return ResourceManager.GetString("Auth_LogoutFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Token xác thực hợp lệ..
+        /// </summary>
+        public static string Auth_TokenIsValid {
+            get {
+                return ResourceManager.GetString("Auth_TokenIsValid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loại cấp quyền không được hỗ trợ..
+        /// </summary>
+        public static string Auth_UnsupportedGrantType {
+            get {
+                return ResourceManager.GetString("Auth_UnsupportedGrantType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tài khoản đã bị vô hiệu hóa..
+        /// </summary>
+        public static string Auth_UserDisabled {
+            get {
+                return ResourceManager.GetString("Auth_UserDisabled", resourceCulture);
             }
         }
         
@@ -264,6 +435,42 @@ namespace Application.Common.Resources {
         public static string Cart_UpdatedSuccessfully {
             get {
                 return ResourceManager.GetString("Cart_UpdatedSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị không hợp lệ..
+        /// </summary>
+        public static string Common_InvalidValue {
+            get {
+                return ResourceManager.GetString("Common_InvalidValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mỗi tệp Base64 được phép có dung lượng tối đa {0} KB..
+        /// </summary>
+        public static string Common_MaximumAllowedEachBase64FileSizeIs {
+            get {
+                return ResourceManager.GetString("Common_MaximumAllowedEachBase64FileSizeIs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chỉ được gửi một tệp..
+        /// </summary>
+        public static string Common_OneFileIsAllowed {
+            get {
+                return ResourceManager.GetString("Common_OneFileIsAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chỉ chấp nhận các phần mở rộng sau: {0}..
+        /// </summary>
+        public static string Common_OnlyExtensionsAreAllowed {
+            get {
+                return ResourceManager.GetString("Common_OnlyExtensionsAreAllowed", resourceCulture);
             }
         }
         
@@ -408,6 +615,402 @@ namespace Application.Common.Resources {
         public static string Contact_UpdateContactSuccessfully {
             get {
                 return ResourceManager.GetString("Contact_UpdateContactSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Email không đúng định dạng, vui lòng kiểm tra lại.
+        /// </summary>
+        public static string Credentials_EmailInvalid {
+            get {
+                return ResourceManager.GetString("Credentials_EmailInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mật khẩu không được chứa khoảng trắng.
+        /// </summary>
+        public static string Credentials_PasswordNoWhitespace {
+            get {
+                return ResourceManager.GetString("Credentials_PasswordNoWhitespace", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mật khẩu không được để trống.
+        /// </summary>
+        public static string Credentials_PasswordRequired {
+            get {
+                return ResourceManager.GetString("Credentials_PasswordRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mật khẩu phải chứa ít nhất 1 chữ số.
+        /// </summary>
+        public static string Credentials_PasswordRequireDigit {
+            get {
+                return ResourceManager.GetString("Credentials_PasswordRequireDigit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mật khẩu phải chứa ít nhất 1 ký tự thường.
+        /// </summary>
+        public static string Credentials_PasswordRequireLower {
+            get {
+                return ResourceManager.GetString("Credentials_PasswordRequireLower", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt.
+        /// </summary>
+        public static string Credentials_PasswordRequireSpecial {
+            get {
+                return ResourceManager.GetString("Credentials_PasswordRequireSpecial", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mật khẩu phải chứa ít nhất 1 ký tự in hoa.
+        /// </summary>
+        public static string Credentials_PasswordRequireUpper {
+            get {
+                return ResourceManager.GetString("Credentials_PasswordRequireUpper", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mật khẩu không được vượt quá 32 ký tự.
+        /// </summary>
+        public static string Credentials_PasswordTooLong {
+            get {
+                return ResourceManager.GetString("Credentials_PasswordTooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mật khẩu phải có ít nhất 8 ký tự.
+        /// </summary>
+        public static string Credentials_PasswordTooShort {
+            get {
+                return ResourceManager.GetString("Credentials_PasswordTooShort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tên đăng nhập không được để trống.
+        /// </summary>
+        public static string Credentials_UsernameRequired {
+            get {
+                return ResourceManager.GetString("Credentials_UsernameRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Vui lòng nhập tên doanh nghiệp/khách hàng khi không chọn khách hàng có sẵn..
+        /// </summary>
+        public static string Crm_CompanyNameRequired {
+            get {
+                return ResourceManager.GetString("Crm_CompanyNameRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Khách hàng (PartnerId) không tồn tại hoặc chưa được kích hoạt là khách hàng..
+        /// </summary>
+        public static string Crm_CustomerInvalid {
+            get {
+                return ResourceManager.GetString("Crm_CustomerInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bắt buộc phải chọn Khách hàng (PartnerId)..
+        /// </summary>
+        public static string Crm_CustomerRequired {
+            get {
+                return ResourceManager.GetString("Crm_CustomerRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày không hợp lệ (năm phải nằm trong khoảng 2000 đến 2100)..
+        /// </summary>
+        public static string Crm_DateOutOfRange {
+            get {
+                return ResourceManager.GetString("Crm_DateOutOfRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nhu cầu (needDescription) chỉ chấp nhận: PROJECT, SAAS, DIGITAL_TRANSFORMATION, OTHER hoặc để trống..
+        /// </summary>
+        public static string Crm_InvalidNeedDescription {
+            get {
+                return ResourceManager.GetString("Crm_InvalidNeedDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lead đã chuyển đổi thành Opportunity, không thể thực hiện thao tác này..
+        /// </summary>
+        public static string Crm_LeadAlreadyConverted {
+            get {
+                return ResourceManager.GetString("Crm_LeadAlreadyConverted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể sinh mã Lead duy nhất..
+        /// </summary>
+        public static string Crm_LeadCodeConflict {
+            get {
+                return ResourceManager.GetString("Crm_LeadCodeConflict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày chuyển đổi (convertedAt) không được lớn hơn ngày chốt (closedAt) của Opportunity liên kết..
+        /// </summary>
+        public static string Crm_LeadConvertedAtAfterClosedAt {
+            get {
+                return ResourceManager.GetString("Crm_LeadConvertedAtAfterClosedAt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày chuyển đổi (convertedAt) không được nhỏ hơn ngày tạo tiềm năng (createdAt)..
+        /// </summary>
+        public static string Crm_LeadConvertedAtBeforeCreatedAt {
+            get {
+                return ResourceManager.GetString("Crm_LeadConvertedAtBeforeCreatedAt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày chuyển đổi (convertedAt) không được để trống trên Lead đã chuyển đổi..
+        /// </summary>
+        public static string Crm_LeadConvertedAtRequired {
+            get {
+                return ResourceManager.GetString("Crm_LeadConvertedAtRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chỉ được chỉnh sửa ngày chuyển đổi (convertedAt) khi Lead đã chuyển sang Opportunity (CONVERTED)..
+        /// </summary>
+        public static string Crm_LeadConvertedAtRequiresConvertedStatus {
+            get {
+                return ResourceManager.GetString("Crm_LeadConvertedAtRequiresConvertedStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày tạo tiềm năng (createdAt) không được lớn hơn ngày tạo/chuyển đổi của Opportunity liên kết..
+        /// </summary>
+        public static string Crm_LeadCreatedAtAfterOpportunity {
+            get {
+                return ResourceManager.GetString("Crm_LeadCreatedAtAfterOpportunity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày tạo tiềm năng (createdAt) là bắt buộc..
+        /// </summary>
+        public static string Crm_LeadCreatedAtRequired {
+            get {
+                return ResourceManager.GetString("Crm_LeadCreatedAtRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Vui lòng cung cấp ít nhất một trường ngày cần cập nhật (createdAt hoặc convertedAt)..
+        /// </summary>
+        public static string Crm_LeadDatesRequired {
+            get {
+                return ResourceManager.GetString("Crm_LeadDatesRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể chuyển đổi Lead đã bị loại (DISQUALIFIED)..
+        /// </summary>
+        public static string Crm_LeadDisqualifiedCannotConvert {
+            get {
+                return ResourceManager.GetString("Crm_LeadDisqualifiedCannotConvert", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy Lead..
+        /// </summary>
+        public static string Crm_LeadNotFound {
+            get {
+                return ResourceManager.GetString("Crm_LeadNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sử dụng endpoint /convert để chuyển Lead sang Opportunity..
+        /// </summary>
+        public static string Crm_LeadUseConvertEndpoint {
+            get {
+                return ResourceManager.GetString("Crm_LeadUseConvertEndpoint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opportunity đã đóng trước đó..
+        /// </summary>
+        public static string Crm_OpportunityAlreadyClosed {
+            get {
+                return ResourceManager.GetString("Crm_OpportunityAlreadyClosed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày chốt (closedAt) không được nhỏ hơn ngày tạo/chuyển đổi cơ hội (createdAt)..
+        /// </summary>
+        public static string Crm_OpportunityClosedAtBeforeCreatedAt {
+            get {
+                return ResourceManager.GetString("Crm_OpportunityClosedAtBeforeCreatedAt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày chốt (closedAt) không được để trống trên Opportunity đã đóng..
+        /// </summary>
+        public static string Crm_OpportunityClosedAtRequired {
+            get {
+                return ResourceManager.GetString("Crm_OpportunityClosedAtRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chỉ được chỉnh sửa ngày chốt (closedAt) khi Opportunity đã đóng (CLOSED_WON hoặc CLOSED_LOST)..
+        /// </summary>
+        public static string Crm_OpportunityClosedAtRequiresClosedStage {
+            get {
+                return ResourceManager.GetString("Crm_OpportunityClosedAtRequiresClosedStage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể sinh mã Opportunity duy nhất..
+        /// </summary>
+        public static string Crm_OpportunityCodeConflict {
+            get {
+                return ResourceManager.GetString("Crm_OpportunityCodeConflict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày tạo/chuyển đổi cơ hội (createdAt) không được để trống..
+        /// </summary>
+        public static string Crm_OpportunityCreatedAtRequired {
+            get {
+                return ResourceManager.GetString("Crm_OpportunityCreatedAtRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Vui lòng cung cấp ít nhất một trường ngày cần cập nhật (createdAt, expectedCloseDate hoặc closedAt)..
+        /// </summary>
+        public static string Crm_OpportunityDatesRequired {
+            get {
+                return ResourceManager.GetString("Crm_OpportunityDatesRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể xóa Opportunity đã chốt thắng đang gắn với dự án..
+        /// </summary>
+        public static string Crm_OpportunityLinkedProjectCannotDelete {
+            get {
+                return ResourceManager.GetString("Crm_OpportunityLinkedProjectCannotDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cơ hội mới phải bắt đầu ở 1 trong 4 giai đoạn mở (DISCOVERY, EVALUATION, PROPOSAL, NEGOTIATION)..
+        /// </summary>
+        public static string Crm_OpportunityMustStartOpen {
+            get {
+                return ResourceManager.GetString("Crm_OpportunityMustStartOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy Opportunity..
+        /// </summary>
+        public static string Crm_OpportunityNotFound {
+            get {
+                return ResourceManager.GetString("Crm_OpportunityNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dự án này đã được gắn với một Opportunity khác..
+        /// </summary>
+        public static string Crm_ProjectAlreadyLinked {
+            get {
+                return ResourceManager.GetString("Crm_ProjectAlreadyLinked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cơ hội nhu cầu SaaS không thể liên kết với Dự án (projectId)..
+        /// </summary>
+        public static string Crm_SaasCannotLinkProject {
+            get {
+                return ResourceManager.GetString("Crm_SaasCannotLinkProject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Gói dịch vụ SaaS (saasCategoryId) không thuộc sản phẩm SaaS đã chọn..
+        /// </summary>
+        public static string Crm_SaasCategoryProductMismatch {
+            get {
+                return ResourceManager.GetString("Crm_SaasCategoryProductMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày kết thúc thuê bao SaaS (saasEndDate) phải lớn hơn hoặc bằng ngày bắt đầu..
+        /// </summary>
+        public static string Crm_SaasEndDateBeforeStartDate {
+            get {
+                return ResourceManager.GetString("Crm_SaasEndDateBeforeStartDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Vui lòng chọn sản phẩm SaaS (productId) hoặc thuê bao SaaS có sẵn (saasSubscriptionId) khi chốt thắng cơ hội SaaS..
+        /// </summary>
+        public static string Crm_SaasProductRequiredOnCloseWon {
+            get {
+                return ResourceManager.GetString("Crm_SaasProductRequiredOnCloseWon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thuê bao SaaS này đã được gắn với một Opportunity khác..
+        /// </summary>
+        public static string Crm_SaasSubscriptionAlreadyLinked {
+            get {
+                return ResourceManager.GetString("Crm_SaasSubscriptionAlreadyLinked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy thuê bao SaaS được chọn..
+        /// </summary>
+        public static string Crm_SaasSubscriptionNotFound {
+            get {
+                return ResourceManager.GetString("Crm_SaasSubscriptionNotFound", resourceCulture);
             }
         }
         
@@ -1105,6 +1708,249 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Không thể lọc đồng thời from/to cùng với year/quarter..
+        /// </summary>
+        public static string DigitalTransformation_ConflictingPeriodFilters {
+            get {
+                return ResourceManager.GetString("DigitalTransformation_ConflictingPeriodFilters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày bắt đầu (from) không được lớn hơn ngày kết thúc (to)..
+        /// </summary>
+        public static string DigitalTransformation_FromAfterTo {
+            get {
+                return ResourceManager.GetString("DigitalTransformation_FromAfterTo", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ID tỉnh không hợp lệ..
+        /// </summary>
+        public static string DigitalTransformation_InvalidProvinceId {
+            get {
+                return ResourceManager.GetString("DigitalTransformation_InvalidProvinceId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quý phải nằm trong khoảng 1 đến 4..
+        /// </summary>
+        public static string DigitalTransformation_InvalidQuarter {
+            get {
+                return ResourceManager.GetString("DigitalTransformation_InvalidQuarter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Năm phải nằm trong khoảng 2000 đến 2100..
+        /// </summary>
+        public static string DigitalTransformation_InvalidYear {
+            get {
+                return ResourceManager.GetString("DigitalTransformation_InvalidYear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Khi lọc theo quý (quarter) bắt buộc phải truyền năm (year)..
+        /// </summary>
+        public static string DigitalTransformation_YearRequiredForQuarter {
+            get {
+                return ResourceManager.GetString("DigitalTransformation_YearRequiredForQuarter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bạn không có quyền truy cập tài liệu này..
+        /// </summary>
+        public static string Document_AccessDenied {
+            get {
+                return ResourceManager.GetString("Document_AccessDenied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bạn không thể gán cấp truy cập cao hơn quyền hiện tại của mình..
+        /// </summary>
+        public static string Document_AccessLevelExceedsUser {
+            get {
+                return ResourceManager.GetString("Document_AccessLevelExceedsUser", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nội dung tệp không hợp lệ, bị hỏng hoặc chứa macro không được phép..
+        /// </summary>
+        public static string Document_FileInvalidContent {
+            get {
+                return ResourceManager.GetString("Document_FileInvalidContent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Định dạng tệp không được hỗ trợ. Chấp nhận: PDF, PPTX, PPT, DOCX, DOC, XLSX, XLS, PNG, JPG, TXT, MD..
+        /// </summary>
+        public static string Document_FileInvalidType {
+            get {
+                return ResourceManager.GetString("Document_FileInvalidType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Vui lòng chọn tệp tài liệu để tải lên..
+        /// </summary>
+        public static string Document_FileRequired {
+            get {
+                return ResourceManager.GetString("Document_FileRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Kích thước tệp vượt quá giới hạn cho phép (tối đa 20 MB)..
+        /// </summary>
+        public static string Document_FileTooLarge {
+            get {
+                return ResourceManager.GetString("Document_FileTooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bạn không có quyền truy cập thư mục tài liệu này..
+        /// </summary>
+        public static string Document_FolderAccessDenied {
+            get {
+                return ResourceManager.GetString("Document_FolderAccessDenied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể sinh mã thư mục tài liệu duy nhất..
+        /// </summary>
+        public static string Document_FolderCodeConflict {
+            get {
+                return ResourceManager.GetString("Document_FolderCodeConflict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể chọn chính thư mục này hoặc thư mục con của nó làm thư mục cha..
+        /// </summary>
+        public static string Document_FolderCycleDetected {
+            get {
+                return ResourceManager.GetString("Document_FolderCycleDetected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể xóa thư mục khi vẫn còn thư mục con..
+        /// </summary>
+        public static string Document_FolderHasChildren {
+            get {
+                return ResourceManager.GetString("Document_FolderHasChildren", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể xóa thư mục khi vẫn còn tài liệu bên trong..
+        /// </summary>
+        public static string Document_FolderHasDocuments {
+            get {
+                return ResourceManager.GetString("Document_FolderHasDocuments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thư mục tài liệu đang ngưng sử dụng..
+        /// </summary>
+        public static string Document_FolderInactive {
+            get {
+                return ResourceManager.GetString("Document_FolderInactive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy thư mục tài liệu..
+        /// </summary>
+        public static string Document_FolderNotFound {
+            get {
+                return ResourceManager.GetString("Document_FolderNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thư mục cha không tồn tại hoặc bạn không có quyền truy cập..
+        /// </summary>
+        public static string Document_FolderParentInvalid {
+            get {
+                return ResourceManager.GetString("Document_FolderParentInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy tài liệu..
+        /// </summary>
+        public static string Document_NotFound {
+            get {
+                return ResourceManager.GetString("Document_NotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể tải tệp thay thế trực tiếp cho tài liệu đồng bộ từ SharePoint. Vui lòng cập nhật tệp trên SharePoint và đồng bộ lại..
+        /// </summary>
+        public static string Document_SharePointFileReplaceNotAllowed {
+            get {
+                return ResourceManager.GetString("Document_SharePointFileReplaceNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chưa cấu hình đầy đủ thông tin kết nối SharePoint (SharePointSync)..
+        /// </summary>
+        public static string Document_SharePointNotConfigured {
+            get {
+                return ResourceManager.GetString("Document_SharePointNotConfigured", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Đồng bộ tài liệu từ SharePoint thất bại. Vui lòng kiểm tra cấu hình và quyền truy cập Graph API..
+        /// </summary>
+        public static string Document_SharePointSyncFailed {
+            get {
+                return ResourceManager.GetString("Document_SharePointSyncFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Đang có một tiến trình đồng bộ SharePoint chạy. Vui lòng thử lại sau..
+        /// </summary>
+        public static string Document_SharePointSyncRunning {
+            get {
+                return ResourceManager.GetString("Document_SharePointSyncRunning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Số tài khoản không hợp lệ..
+        /// </summary>
+        public static string Employee_BankAccountNumberInvalid {
+            get {
+                return ResourceManager.GetString("Employee_BankAccountNumberInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loại tiền tệ không hợp lệ..
+        /// </summary>
+        public static string Employee_BankCurrencyInvalid {
+            get {
+                return ResourceManager.GetString("Employee_BankCurrencyInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Ngân hàng không hợp lệ..
         /// </summary>
         public static string Employee_BankNotFound {
@@ -1240,11 +2086,245 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Phần mở rộng của tệp {0} không hợp lệ. Các phần mở rộng được hỗ trợ: {1}..
+        /// </summary>
+        public static string FileAttachment_InvalidExtension {
+            get {
+                return ResourceManager.GetString("FileAttachment_InvalidExtension", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loại MIME của tệp {0} không được hỗ trợ..
+        /// </summary>
+        public static string FileAttachment_InvalidMimeType {
+            get {
+                return ResourceManager.GetString("FileAttachment_InvalidMimeType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loại MIME của tệp {0} không khớp với phần mở rộng..
+        /// </summary>
+        public static string FileAttachment_MimeTypeMismatch {
+            get {
+                return ResourceManager.GetString("FileAttachment_MimeTypeMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Đã xử lý {0} tệp..
+        /// </summary>
+        public static string FileAttachment_ProcessedFiles {
+            get {
+                return ResourceManager.GetString("FileAttachment_ProcessedFiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tệp SVG {0} không đáp ứng yêu cầu an toàn..
+        /// </summary>
+        public static string FileAttachment_UnsafeSvg {
+            get {
+                return ResourceManager.GetString("FileAttachment_UnsafeSvg", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Id tệp đính kèm không hợp lệ..
         /// </summary>
         public static string FileAttachmentMessages_InvalidId {
             get {
                 return ResourceManager.GetString("FileAttachmentMessages_InvalidId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bạn cần đăng nhập để tiếp tục..
+        /// </summary>
+        public static string Http_AuthenticationRequired {
+            get {
+                return ResourceManager.GetString("Http_AuthenticationRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yêu cầu không hợp lệ.
+        /// </summary>
+        public static string Http_BadRequest {
+            get {
+                return ResourceManager.GetString("Http_BadRequest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Xung đột dữ liệu.
+        /// </summary>
+        public static string Http_Conflict {
+            get {
+                return ResourceManager.GetString("Http_Conflict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nội dung yêu cầu quá lớn.
+        /// </summary>
+        public static string Http_ContentTooLarge {
+            get {
+                return ResourceManager.GetString("Http_ContentTooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dữ liệu đã tồn tại..
+        /// </summary>
+        public static string Http_DuplicateData {
+            get {
+                return ResourceManager.GetString("Http_DuplicateData", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Đã xảy ra lỗi.
+        /// </summary>
+        public static string Http_Error {
+            get {
+                return ResourceManager.GetString("Http_Error", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Truy cập bị từ chối.
+        /// </summary>
+        public static string Http_Forbidden {
+            get {
+                return ResourceManager.GetString("Http_Forbidden", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lỗi máy chủ.
+        /// </summary>
+        public static string Http_InternalServerError {
+            get {
+                return ResourceManager.GetString("Http_InternalServerError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phương thức HTTP không được hỗ trợ.
+        /// </summary>
+        public static string Http_MethodNotAllowed {
+            get {
+                return ResourceManager.GetString("Http_MethodNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy tài nguyên.
+        /// </summary>
+        public static string Http_NotFound {
+            get {
+                return ResourceManager.GetString("Http_NotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bạn không có quyền truy cập tài nguyên này..
+        /// </summary>
+        public static string Http_PermissionRequired {
+            get {
+                return ResourceManager.GetString("Http_PermissionRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể xử lý yêu cầu..
+        /// </summary>
+        public static string Http_RequestFailed {
+            get {
+                return ResourceManager.GetString("Http_RequestFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quá nhiều yêu cầu.
+        /// </summary>
+        public static string Http_TooManyRequests {
+            get {
+                return ResourceManager.GetString("Http_TooManyRequests", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chưa xác thực.
+        /// </summary>
+        public static string Http_Unauthorized {
+            get {
+                return ResourceManager.GetString("Http_Unauthorized", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể xử lý nội dung yêu cầu.
+        /// </summary>
+        public static string Http_UnprocessableEntity {
+            get {
+                return ResourceManager.GetString("Http_UnprocessableEntity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Định dạng nội dung không được hỗ trợ.
+        /// </summary>
+        public static string Http_UnsupportedMediaType {
+            get {
+                return ResourceManager.GetString("Http_UnsupportedMediaType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mã lĩnh vực đã tồn tại..
+        /// </summary>
+        public static string Industry_AlreadyExists {
+            get {
+                return ResourceManager.GetString("Industry_AlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tạo lĩnh vực thành công..
+        /// </summary>
+        public static string Industry_CreatedSuccessfully {
+            get {
+                return ResourceManager.GetString("Industry_CreatedSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Xóa lĩnh vực thành công..
+        /// </summary>
+        public static string Industry_DeletedSuccessfully {
+            get {
+                return ResourceManager.GetString("Industry_DeletedSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy lĩnh vực..
+        /// </summary>
+        public static string Industry_NotFound {
+            get {
+                return ResourceManager.GetString("Industry_NotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cập nhật lĩnh vực thành công..
+        /// </summary>
+        public static string Industry_UpdatedSuccessfully {
+            get {
+                return ResourceManager.GetString("Industry_UpdatedSuccessfully", resourceCulture);
             }
         }
         
@@ -1618,11 +2698,47 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Đã xóa {0} thông báo..
+        /// </summary>
+        public static string Notification_DeleteAllSuccess {
+            get {
+                return ResourceManager.GetString("Notification_DeleteAllSuccess", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Xóa thông báo thất bại..
+        /// </summary>
+        public static string Notification_DeleteFail {
+            get {
+                return ResourceManager.GetString("Notification_DeleteFail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Xóa thông báo thành công..
+        /// </summary>
+        public static string Notification_DeleteSuccess {
+            get {
+                return ResourceManager.GetString("Notification_DeleteSuccess", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Thất Bại..
         /// </summary>
         public static string Notification_Fail {
             get {
                 return ResourceManager.GetString("Notification_Fail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Con trỏ phân trang không hợp lệ..
+        /// </summary>
+        public static string Notification_InvalidCursor {
+            get {
+                return ResourceManager.GetString("Notification_InvalidCursor", resourceCulture);
             }
         }
         
@@ -1645,6 +2761,15 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Không có thông báo nào để xóa..
+        /// </summary>
+        public static string Notification_NothingToDelete {
+            get {
+                return ResourceManager.GetString("Notification_NothingToDelete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Thông báo này không phải của bạn..
         /// </summary>
         public static string Notification_NotYou {
@@ -1659,6 +2784,15 @@ namespace Application.Common.Resources {
         public static string Notification_Success {
             get {
                 return ResourceManager.GetString("Notification_Success", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hệ thống.
+        /// </summary>
+        public static string Notification_SystemCreatorName {
+            get {
+                return ResourceManager.GetString("Notification_SystemCreatorName", resourceCulture);
             }
         }
         
@@ -1942,6 +3076,24 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Cập nhật trạng thái đơn hàng thành công..
+        /// </summary>
+        public static string Order_StatusUpdatedSuccessfully {
+            get {
+                return ResourceManager.GetString("Order_StatusUpdatedSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cửa hàng hiện đã đóng cửa. Vui lòng đặt hàng trong giờ hoạt động..
+        /// </summary>
+        public static string Order_StoreCurrentlyClosed {
+            get {
+                return ResourceManager.GetString("Order_StoreCurrentlyClosed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Tải thông tin theo dõi đơn hàng thành công..
         /// </summary>
         public static string Order_TrackingLoaded {
@@ -1960,6 +3112,123 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Mã đối tác đã tồn tại..
+        /// </summary>
+        public static string Partner_AlreadyExists {
+            get {
+                return ResourceManager.GetString("Partner_AlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tạo đối tác thành công..
+        /// </summary>
+        public static string Partner_CreatedSuccessfully {
+            get {
+                return ResourceManager.GetString("Partner_CreatedSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Xóa đối tác thành công..
+        /// </summary>
+        public static string Partner_DeletedSuccessfully {
+            get {
+                return ResourceManager.GetString("Partner_DeletedSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Khách hàng Chuyển đổi số bắt buộc phải chọn Tỉnh/Thành phố..
+        /// </summary>
+        public static string Partner_DigitalTransformationProvinceRequired {
+            get {
+                return ResourceManager.GetString("Partner_DigitalTransformationProvinceRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy đối tác..
+        /// </summary>
+        public static string Partner_NotFound {
+            get {
+                return ResourceManager.GetString("Partner_NotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Đối tác đang là khách hàng chính của một dự án chưa xóa..
+        /// </summary>
+        public static string Partner_PrimaryCustomerInUse {
+            get {
+                return ResourceManager.GetString("Partner_PrimaryCustomerInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tỉnh/Thành phố không tồn tại..
+        /// </summary>
+        public static string Partner_ProvinceNotFound {
+            get {
+                return ResourceManager.GetString("Partner_ProvinceNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cập nhật đối tác thành công..
+        /// </summary>
+        public static string Partner_UpdatedSuccessfully {
+            get {
+                return ResourceManager.GetString("Partner_UpdatedSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phiên thanh toán này đã hoàn tất..
+        /// </summary>
+        public static string Payment_AlreadyCompleted {
+            get {
+                return ResourceManager.GetString("Payment_AlreadyCompleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hủy phiên thanh toán thành công..
+        /// </summary>
+        public static string Payment_CancelledSuccessfully {
+            get {
+                return ResourceManager.GetString("Payment_CancelledSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phiên thanh toán hiện tại không thể hủy..
+        /// </summary>
+        public static string Payment_CannotCancel {
+            get {
+                return ResourceManager.GetString("Payment_CannotCancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể hủy link thanh toán..
+        /// </summary>
+        public static string Payment_FailedToCancelLink {
+            get {
+                return ResourceManager.GetString("Payment_FailedToCancelLink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể tạo link thanh toán..
+        /// </summary>
+        public static string Payment_FailedToCreateLink {
+            get {
+                return ResourceManager.GetString("Payment_FailedToCreateLink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Phương thức thanh toán không hợp lệ..
         /// </summary>
         public static string Payment_InvalidMethod {
@@ -1969,11 +3238,65 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Chữ ký webhook PayOS không hợp lệ..
+        /// </summary>
+        public static string Payment_InvalidWebhookSignature {
+            get {
+                return ResourceManager.GetString("Payment_InvalidWebhookSignature", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy phiên thanh toán..
+        /// </summary>
+        public static string Payment_NotFound {
+            get {
+                return ResourceManager.GetString("Payment_NotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thiếu paymentPublicToken..
+        /// </summary>
+        public static string Payment_PublicTokenRequired {
+            get {
+                return ResourceManager.GetString("Payment_PublicTokenRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tải kết quả thanh toán thành công..
+        /// </summary>
+        public static string Payment_ResultLoaded {
+            get {
+                return ResourceManager.GetString("Payment_ResultLoaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Webhook thanh toán đã được xử lý trước đó..
+        /// </summary>
+        public static string Payment_WebhookAlreadyProcessed {
+            get {
+                return ResourceManager.GetString("Payment_WebhookAlreadyProcessed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Dữ liệu webhook không khớp với phiên thanh toán..
         /// </summary>
         public static string Payment_WebhookDataMismatch {
             get {
                 return ResourceManager.GetString("Payment_WebhookDataMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Đã xử lý webhook thanh toán..
+        /// </summary>
+        public static string Payment_WebhookProcessed {
+            get {
+                return ResourceManager.GetString("Payment_WebhookProcessed", resourceCulture);
             }
         }
         
@@ -2059,11 +3382,29 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Sản phẩm {0} đã ngừng kinh doanh..
+        /// </summary>
+        public static string Product_Discontinued {
+            get {
+                return ResourceManager.GetString("Product_Discontinued", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Bánh Mì Theo Lựa Chọn không được có option Chả bò..
         /// </summary>
         public static string Product_HaveNoChaBoOptionWithCustomizableBase {
             get {
                 return ResourceManager.GetString("Product_HaveNoChaBoOptionWithCustomizableBase", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Một hoặc nhiều lĩnh vực không tồn tại..
+        /// </summary>
+        public static string Product_IndustryNotFound {
+            get {
+                return ResourceManager.GetString("Product_IndustryNotFound", resourceCulture);
             }
         }
         
@@ -2086,11 +3427,29 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Sản phẩm {0} hiện đang tạm hết.
+        /// </summary>
+        public static string Product_OutOfStock {
+            get {
+                return ResourceManager.GetString("Product_OutOfStock", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Slug sản phẩm đã tồn tại..
         /// </summary>
         public static string Product_SlugAlreadyExists {
             get {
                 return ResourceManager.GetString("Product_SlugAlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sản phẩm {0} hiện không thể đặt hàng..
+        /// </summary>
+        public static string Product_Unavailable {
+            get {
+                return ResourceManager.GetString("Product_Unavailable", resourceCulture);
             }
         }
         
@@ -2167,6 +3526,2922 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Cần hợp đồng chính hợp lệ để nghiệm thu dự án..
+        /// </summary>
+        public static string Project_AcceptanceContractRequired {
+            get {
+                return ResourceManager.GetString("Project_AcceptanceContractRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần ít nhất một giai đoạn chưa hủy và tất cả giai đoạn chưa hủy phải đã nghiệm thu..
+        /// </summary>
+        public static string Project_AcceptancePhasesRequired {
+            get {
+                return ResourceManager.GetString("Project_AcceptancePhasesRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dự án đã nghiệm thu. Cần mở lại dự án trước khi thay đổi thành phần hoặc trạng thái giai đoạn..
+        /// </summary>
+        public static string Project_AcceptedProjectPhaseLocked {
+            get {
+                return ResourceManager.GetString("Project_AcceptedProjectPhaseLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tổng phân bổ các giai đoạn vượt giá trị hợp đồng..
+        /// </summary>
+        public static string Project_AllocationExceedsContract {
+            get {
+                return ResourceManager.GetString("Project_AllocationExceedsContract", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Để nghiệm thu dự án, cần xác định đầy đủ phân bổ giai đoạn và tổng phân bổ phải khớp giá trị hợp đồng..
+        /// </summary>
+        public static string Project_AllocationIncomplete {
+            get {
+                return ResourceManager.GetString("Project_AllocationIncomplete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mã dự án đã tồn tại..
+        /// </summary>
+        public static string Project_AlreadyExists {
+            get {
+                return ResourceManager.GetString("Project_AlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Đối với giai đoạn đã hủy, chỉ gửi giá trị phân bổ và ghi chú giải thích. Có thể kèm thời điểm ghi..
+        /// </summary>
+        public static string Project_CancelledPhaseAllocationOnly {
+            get {
+                return ResourceManager.GetString("Project_CancelledPhaseAllocationOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giai đoạn đã hủy cần có snapshot tài chính trước khi điều chỉnh phân bổ..
+        /// </summary>
+        public static string Project_CancelledPhaseFinanceNotFound {
+            get {
+                return ResourceManager.GetString("Project_CancelledPhaseFinanceNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể đổi tiền tệ sau khi đã phát sinh tài chính..
+        /// </summary>
+        public static string Project_ContractCurrencyLocked {
+            get {
+                return ResourceManager.GetString("Project_ContractCurrencyLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể đưa hợp đồng đã ký về bản nháp..
+        /// </summary>
+        public static string Project_ContractDraftConflict {
+            get {
+                return ResourceManager.GetString("Project_ContractDraftConflict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần hợp đồng chính trước khi ghi tài chính giai đoạn..
+        /// </summary>
+        public static string Project_ContractRequired {
+            get {
+                return ResourceManager.GetString("Project_ContractRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần ngày ký cho hợp đồng đã qua giai đoạn bản nháp..
+        /// </summary>
+        public static string Project_ContractSignedDateRequired {
+            get {
+                return ResourceManager.GetString("Project_ContractSignedDateRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Khách hàng chính phải là đối tác đang tồn tại và được đánh dấu là khách hàng..
+        /// </summary>
+        public static string Project_CustomerInvalid {
+            get {
+                return ResourceManager.GetString("Project_CustomerInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể đổi khách hàng chính sau khi đã ký hợp đồng hoặc phát sinh tài chính..
+        /// </summary>
+        public static string Project_CustomerLocked {
+            get {
+                return ResourceManager.GetString("Project_CustomerLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần chọn khách hàng chính cho dự án..
+        /// </summary>
+        public static string Project_CustomerRequired {
+            get {
+                return ResourceManager.GetString("Project_CustomerRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Danh sách thuê bao SaaS không được chứa ID trùng lặp..
+        /// </summary>
+        public static string Project_DuplicateSaasSubscriptionIds {
+            get {
+                return ResourceManager.GetString("Project_DuplicateSaasSubscriptionIds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần nhập cả ngày và số tiền dự kiến thu, hoặc để trống cả hai..
+        /// </summary>
+        public static string Project_ExpectedPaymentPairRequired {
+            get {
+                return ResourceManager.GetString("Project_ExpectedPaymentPairRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Một hoặc nhiều lĩnh vực không tồn tại..
+        /// </summary>
+        public static string Project_IndustryNotFound {
+            get {
+                return ResourceManager.GetString("Project_IndustryNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tài chính dự án được ghi qua tài chính giai đoạn sau khi tạo dự án..
+        /// </summary>
+        public static string Project_InitialFinanceRetired {
+            get {
+                return ResourceManager.GetString("Project_InitialFinanceRetired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Liên kết sản phẩm cũ chỉ dùng để tra cứu. Hãy cập nhật danh sách thuê bao SaaS của dự án..
+        /// </summary>
+        public static string Project_LegacyProductLinksReadOnly {
+            get {
+                return ResourceManager.GetString("Project_LegacyProductLinksReadOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy dự án..
+        /// </summary>
+        public static string Project_NotFound {
+            get {
+                return ResourceManager.GetString("Project_NotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Một hoặc nhiều đối tác không tồn tại..
+        /// </summary>
+        public static string Project_PartnerNotFound {
+            get {
+                return ResourceManager.GetString("Project_PartnerNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mã hoặc thứ tự giai đoạn đã được sử dụng trong dự án..
+        /// </summary>
+        public static string Project_PhaseConflict {
+            get {
+                return ResourceManager.GetString("Project_PhaseConflict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chỉ có thể xóa giai đoạn chưa triển khai và chưa có dữ liệu tài chính..
+        /// </summary>
+        public static string Project_PhaseDeleteConflict {
+            get {
+                return ResourceManager.GetString("Project_PhaseDeleteConflict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thời điểm ghi không được ở tương lai hoặc trước snapshot tài chính mới nhất của dự án hoặc giai đoạn..
+        /// </summary>
+        public static string Project_PhaseFinanceRecordedAt {
+            get {
+                return ResourceManager.GetString("Project_PhaseFinanceRecordedAt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giai đoạn mới phải ở trạng thái PLANNED..
+        /// </summary>
+        public static string Project_PhaseInitialStatus {
+            get {
+                return ResourceManager.GetString("Project_PhaseInitialStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy giai đoạn thuộc dự án này..
+        /// </summary>
+        public static string Project_PhaseNotFound {
+            get {
+                return ResourceManager.GetString("Project_PhaseNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tiến độ phải giữ nguyên khi tạm dừng, hủy hoặc chỉnh sửa giai đoạn đã hủy..
+        /// </summary>
+        public static string Project_PhaseProgressLocked {
+            get {
+                return ResourceManager.GetString("Project_PhaseProgressLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể chuyển giai đoạn sang trạng thái đã chọn..
+        /// </summary>
+        public static string Project_PhaseStatusTransition {
+            get {
+                return ResourceManager.GetString("Project_PhaseStatusTransition", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần khách hàng hợp lệ, hợp đồng đã ký hoặc có hiệu lực và ít nhất một giai đoạn chưa hủy để triển khai..
+        /// </summary>
+        public static string Project_ProjectActivationRequirements {
+            get {
+                return ResourceManager.GetString("Project_ProjectActivationRequirements", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tổng giá trị của một chỉ tiêu tài chính vượt giới hạn lưu trữ..
+        /// </summary>
+        public static string Project_RollupPrecisionExceeded {
+            get {
+                return ResourceManager.GetString("Project_RollupPrecisionExceeded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Một hoặc nhiều thuê bao SaaS được chọn đã gắn với dự án khác..
+        /// </summary>
+        public static string Project_SaasSubscriptionAssignedElsewhere {
+            get {
+                return ResourceManager.GetString("Project_SaasSubscriptionAssignedElsewhere", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thuê bao SaaS được chọn phải được đăng ký cho khách hàng chính của dự án..
+        /// </summary>
+        public static string Project_SaasSubscriptionCustomerMismatch {
+            get {
+                return ResourceManager.GetString("Project_SaasSubscriptionCustomerMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Một hoặc nhiều thuê bao SaaS được chọn không tồn tại hoặc đã bị xóa..
+        /// </summary>
+        public static string Project_SaasSubscriptionNotFound {
+            get {
+                return ResourceManager.GetString("Project_SaasSubscriptionNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hãy gỡ liên kết giữa dự án và thuê bao SaaS trước khi đổi khách hàng..
+        /// </summary>
+        public static string Project_UnlinkSaasSubscriptionsBeforeCustomerChange {
+            get {
+                return ResourceManager.GetString("Project_UnlinkSaasSubscriptionsBeforeCustomerChange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày nghiệm thu phải từ ngày hoàn thành thực tế trở đi..
+        /// </summary>
+        public static string ProjectDossier_AcceptanceBeforeCompletion {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptanceBeforeCompletion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to BBNT cần tên, kết quả và ít nhất một giai đoạn..
+        /// </summary>
+        public static string ProjectDossier_AcceptanceContentRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptanceContentRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày nghiệm thu bắt buộc, không ở tương lai và không sau ngày ký..
+        /// </summary>
+        public static string ProjectDossier_AcceptanceDateInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptanceDateInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File chưa được gắn vào BBNT..
+        /// </summary>
+        public static string ProjectDossier_AcceptanceFileNotAttached {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptanceFileNotAttached", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy BBNT trong dự án..
+        /// </summary>
+        public static string ProjectDossier_AcceptanceNotFound {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptanceNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to BBNT không đang chờ ký..
+        /// </summary>
+        public static string ProjectDossier_AcceptanceNotPendingSignature {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptanceNotPendingSignature", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thao tác BBNT không hợp lệ..
+        /// </summary>
+        public static string ProjectDossier_AcceptanceOperationInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptanceOperationInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to BBNT không thể tạo thêm bản thay thế..
+        /// </summary>
+        public static string ProjectDossier_AcceptanceReplacementNotAllowed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptanceReplacementNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần hợp đồng đã ký trước khi xác nhận BBNT..
+        /// </summary>
+        public static string ProjectDossier_AcceptanceSignedContractRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptanceSignedContractRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to BBNT phải viện dẫn phiên bản SoW đã xác nhận và thuộc giai đoạn tương ứng..
+        /// </summary>
+        public static string ProjectDossier_AcceptanceSowInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptanceSowInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nghiệm thu có giá trị cần số tiền; nghiệm thu kỹ thuật không nhập số tiền..
+        /// </summary>
+        public static string ProjectDossier_AcceptanceValueKindMismatch {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptanceValueKindMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chỉ hủy BBNT được công nhận và chưa có bản thay thế đã ký..
+        /// </summary>
+        public static string ProjectDossier_AcceptanceVoidNotAllowed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptanceVoidNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị nghiệm thu sau thao tác vượt phân bổ giai đoạn. Cần điều chỉnh phân bổ trước..
+        /// </summary>
+        public static string ProjectDossier_AcceptedAllocationInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptedAllocationInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dự án đã nghiệm thu phải giữ phân bổ đầy đủ và khớp hợp đồng..
+        /// </summary>
+        public static string ProjectDossier_AcceptedProjectAllocationInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptedProjectAllocationInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị nghiệm thu lũy kế vượt phân bổ giai đoạn..
+        /// </summary>
+        public static string ProjectDossier_AcceptedValueExceedsAllocation {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptedValueExceedsAllocation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị nghiệm thu.
+        /// </summary>
+        public static string ProjectDossier_AcceptedValueLabel {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AcceptedValueLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần nội dung thay đổi..
+        /// </summary>
+        public static string ProjectDossier_AddendumChangeSummaryRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumChangeSummaryRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần chọn ít nhất một nhóm thay đổi..
+        /// </summary>
+        public static string ProjectDossier_AddendumChangeTypeRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumChangeTypeRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần ngày hiệu lực của phụ lục..
+        /// </summary>
+        public static string ProjectDossier_AddendumEffectiveDateRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumEffectiveDateRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần thời hạn hợp đồng mới..
+        /// </summary>
+        public static string ProjectDossier_AddendumExpiryDateRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumExpiryDateRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File chưa được gắn vào phụ lục..
+        /// </summary>
+        public static string ProjectDossier_AddendumFileNotAttached {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumFileNotAttached", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phụ lục đang là căn cứ của SoW hoặc BBNT. Cần điều chỉnh hồ sơ phụ thuộc trước..
+        /// </summary>
+        public static string ProjectDossier_AddendumHasDependents {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumHasDependents", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phụ lục chưa tới ngày hiệu lực; giá trị hiện hành hôm nay chưa thay đổi..
+        /// </summary>
+        public static string ProjectDossier_AddendumNotEffectiveWarning {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumNotEffectiveWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy phụ lục trong dự án..
+        /// </summary>
+        public static string ProjectDossier_AddendumNotFound {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thao tác phụ lục không hợp lệ..
+        /// </summary>
+        public static string ProjectDossier_AddendumOperationInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumOperationInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần điều khoản thanh toán mới..
+        /// </summary>
+        public static string ProjectDossier_AddendumPaymentTermsRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumPaymentTermsRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần chọn giai đoạn bị ảnh hưởng..
+        /// </summary>
+        public static string ProjectDossier_AddendumPhasesRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumPhasesRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phụ lục không thể tạo thêm bản thay thế..
+        /// </summary>
+        public static string ProjectDossier_AddendumReplacementNotAllowed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumReplacementNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần hợp đồng đã ký hoặc đang hiệu lực trước khi xác nhận phụ lục..
+        /// </summary>
+        public static string ProjectDossier_AddendumSignedContractRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumSignedContractRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chỉ nhập chênh lệch thuế khi phụ lục có thay đổi thuế..
+        /// </summary>
+        public static string ProjectDossier_AddendumTaxDeltaNotAllowed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumTaxDeltaNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phụ lục không thay đổi giá trị phải có chênh lệch bằng 0..
+        /// </summary>
+        public static string ProjectDossier_AddendumValueDeltaMustBeZero {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumValueDeltaMustBeZero", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chỉ hủy phụ lục đang được công nhận và chưa có bản thay thế đã ký..
+        /// </summary>
+        public static string ProjectDossier_AddendumVoidNotAllowed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AddendumVoidNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị hợp đồng sau điều chỉnh.
+        /// </summary>
+        public static string ProjectDossier_AdjustedContractValueLabel {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AdjustedContractValueLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tiền thuế sau điều chỉnh.
+        /// </summary>
+        public static string ProjectDossier_AdjustedTaxAmountLabel {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AdjustedTaxAmountLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị phân bổ.
+        /// </summary>
+        public static string ProjectDossier_AllocatedValueLabel {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AllocatedValueLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phân bổ không được thấp hơn giá trị đã nghiệm thu của giai đoạn..
+        /// </summary>
+        public static string ProjectDossier_AllocationBelowAcceptedValue {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AllocationBelowAcceptedValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tổng phân bổ vượt giá trị hợp đồng..
+        /// </summary>
+        public static string ProjectDossier_AllocationExceedsContract {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AllocationExceedsContract", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tổng phân bổ vượt giá trị hợp đồng hiện hành..
+        /// </summary>
+        public static string ProjectDossier_AllocationExceedsCurrentContract {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AllocationExceedsCurrentContract", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phân bổ giai đoạn chưa đầy đủ hoặc chưa khớp hợp đồng hiện hành..
+        /// </summary>
+        public static string ProjectDossier_AllocationIncompleteWarning {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AllocationIncompleteWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phân bổ.
+        /// </summary>
+        public static string ProjectDossier_AllocationLabel {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AllocationLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phân bổ thấp hơn giá trị đã nghiệm thu..
+        /// </summary>
+        public static string ProjectDossier_AllocationLessThanAccepted {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AllocationLessThanAccepted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bảng phân bổ phải chứa đúng mỗi giai đoạn đang theo dõi một lần, gồm giai đoạn hủy còn lịch sử..
+        /// </summary>
+        public static string ProjectDossier_AllocationPhaseSetInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AllocationPhaseSetInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bảng phân bổ chưa đủ các giai đoạn đang theo dõi..
+        /// </summary>
+        public static string ProjectDossier_AllocationPhasesIncomplete {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AllocationPhasesIncomplete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tất cả thời gian.
+        /// </summary>
+        public static string ProjectDossier_AllTime {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AllTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} không hợp lệ; tối đa 17 chữ số nguyên, hai chữ số thập phân..
+        /// </summary>
+        public static string ProjectDossier_AmountInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_AmountInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phụ lục làm căn cứ chưa được ký..
+        /// </summary>
+        public static string ProjectDossier_BasisAddendumUnsigned {
+            get {
+                return ResourceManager.GetString("ProjectDossier_BasisAddendumUnsigned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Có giai đoạn vượt ngân sách..
+        /// </summary>
+        public static string ProjectDossier_BudgetExceededWarning {
+            get {
+                return ResourceManager.GetString("ProjectDossier_BudgetExceededWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không xác nhận phạm vi thực hiện mới vào giai đoạn đã hủy..
+        /// </summary>
+        public static string ProjectDossier_CancelledPhaseScopeNotAllowed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_CancelledPhaseScopeNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mỗi tháng cần ít nhất thực thu hoặc thực chi; nhập 0 nếu không phát sinh..
+        /// </summary>
+        public static string ProjectDossier_CashMonthAmountRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_CashMonthAmountRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mỗi tháng chỉ có một dòng thu/chi trong giai đoạn..
+        /// </summary>
+        public static string ProjectDossier_CashMonthDuplicate {
+            get {
+                return ResourceManager.GetString("ProjectDossier_CashMonthDuplicate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tháng thu/chi phải đúng định dạng yyyy-MM..
+        /// </summary>
+        public static string ProjectDossier_CashMonthInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_CashMonthInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tháng thu/chi phải nằm trong khoảng bắt đầu/kết thúc thực tế của giai đoạn và không sau tháng hiện tại..
+        /// </summary>
+        public static string ProjectDossier_CashMonthOutsidePhase {
+            get {
+                return ResourceManager.GetString("ProjectDossier_CashMonthOutsidePhase", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần ngày bắt đầu thực tế để xác định khoảng tháng thu/chi..
+        /// </summary>
+        public static string ProjectDossier_CashMonthStartRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_CashMonthStartRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thực thu/thực chi được tổng hợp từ monthlyCash; không nhập đồng thời số tổng..
+        /// </summary>
+        public static string ProjectDossier_CashMonthTotalsReadOnly {
+            get {
+                return ResourceManager.GetString("ProjectDossier_CashMonthTotalsReadOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần quyền điều chỉnh hồ sơ để thay đổi trạng thái dự án đã đóng..
+        /// </summary>
+        public static string ProjectDossier_ClosedProjectCorrectionPermission {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ClosedProjectCorrectionPermission", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần lý do mở lại hoặc điều chỉnh dự án đã đóng..
+        /// </summary>
+        public static string ProjectDossier_ClosedProjectReasonRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ClosedProjectReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần phương thức và ngày xác nhận hợp lệ..
+        /// </summary>
+        public static string ProjectDossier_ConfirmationDetailsInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ConfirmationDetailsInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không gỡ file của hợp đồng đã xác nhận..
+        /// </summary>
+        public static string ProjectDossier_ConfirmedContractFileRemovalNotAllowed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ConfirmedContractFileRemovalNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không xóa hồ sơ SoW đã từng xác nhận..
+        /// </summary>
+        public static string ProjectDossier_ConfirmedSowDeletionNotAllowed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ConfirmedSowDeletionNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không đổi số SoW đã có phiên bản xác nhận..
+        /// </summary>
+        public static string ProjectDossier_ConfirmedSowNumberLocked {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ConfirmedSowNumberLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hợp đồng đã được ký..
+        /// </summary>
+        public static string ProjectDossier_ContractAlreadySigned {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractAlreadySigned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị hợp đồng sau điều chỉnh thấp hơn tổng giá trị đã nghiệm thu..
+        /// </summary>
+        public static string ProjectDossier_ContractBelowAcceptedValue {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractBelowAcceptedValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thứ tự các ngày hợp đồng không hợp lệ..
+        /// </summary>
+        public static string ProjectDossier_ContractDateOrderInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractDateOrderInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hợp đồng đã xác nhận được điều chỉnh qua nghiệp vụ riêng. Dùng /contract/sign để ghi nhận ký..
+        /// </summary>
+        public static string ProjectDossier_ContractDedicatedActionsRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractDedicatedActionsRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không dùng thao tác này để chuyển hợp đồng nháp..
+        /// </summary>
+        public static string ProjectDossier_ContractDraftTransitionNotAllowed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractDraftTransitionNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hợp đồng đang hiệu lực cần ngày hiệu lực đã đến..
+        /// </summary>
+        public static string ProjectDossier_ContractEffectiveDateNotReached {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractEffectiveDateNotReached", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File chưa được gắn vào hợp đồng..
+        /// </summary>
+        public static string ProjectDossier_ContractFileNotAttached {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractFileNotAttached", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chưa có hợp đồng..
+        /// </summary>
+        public static string ProjectDossier_ContractMissingWarning {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractMissingWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần tên hợp đồng..
+        /// </summary>
+        public static string ProjectDossier_ContractNameRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractNameRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần số hợp đồng..
+        /// </summary>
+        public static string ProjectDossier_ContractNumberRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractNumberRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Người phụ trách hợp đồng không tồn tại..
+        /// </summary>
+        public static string ProjectDossier_ContractOwnerNotFound {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractOwnerNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hợp đồng chưa bổ sung bản ký..
+        /// </summary>
+        public static string ProjectDossier_ContractSignedCopyMissingWarning {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractSignedCopyMissingWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị hợp đồng không được để trống..
+        /// </summary>
+        public static string ProjectDossier_ContractValueRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ContractValueRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không có quyền thực hiện phần điều chỉnh này..
+        /// </summary>
+        public static string ProjectDossier_CorrectionPermissionRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_CorrectionPermissionRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần nhập lý do cho thao tác điều chỉnh..
+        /// </summary>
+        public static string ProjectDossier_CorrectionReasonRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_CorrectionReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to BBNT hoàn tất chưa viện dẫn đủ các SoW hiện hành của giai đoạn..
+        /// </summary>
+        public static string ProjectDossier_CurrentSowCoverageRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_CurrentSowCoverageRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phiên bản hiện hành đã thay đổi..
+        /// </summary>
+        public static string ProjectDossier_CurrentSowVersionChanged {
+            get {
+                return ResourceManager.GetString("ProjectDossier_CurrentSowVersionChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chỉ hủy xác nhận phiên bản đang áp dụng..
+        /// </summary>
+        public static string ProjectDossier_CurrentSowVersionRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_CurrentSowVersionRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hồ sơ không ở trạng thái có thể ký..
+        /// </summary>
+        public static string ProjectDossier_DocumentCannotBeSigned {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DocumentCannotBeSigned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Có hồ sơ chưa bổ sung bản ký/bằng chứng xác nhận..
+        /// </summary>
+        public static string ProjectDossier_DocumentEvidenceMissingWarning {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DocumentEvidenceMissingWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tạo tài liệu mới để liên kết một tệp khác..
+        /// </summary>
+        public static string ProjectDossier_DocumentFileImmutable {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DocumentFileImmutable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần chọn tệp tài liệu..
+        /// </summary>
+        public static string ProjectDossier_DocumentFileRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DocumentFileRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loại hồ sơ không hợp lệ..
+        /// </summary>
+        public static string ProjectDossier_DocumentKindInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DocumentKindInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy hồ sơ trong dự án..
+        /// </summary>
+        public static string ProjectDossier_DocumentNotFound {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DocumentNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hồ sơ không đang chờ ký..
+        /// </summary>
+        public static string ProjectDossier_DocumentNotPendingSignature {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DocumentNotPendingSignature", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần nhập số hồ sơ trước khi xác nhận..
+        /// </summary>
+        public static string ProjectDossier_DocumentNumberRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DocumentNumberRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Số hồ sơ đã được sử dụng trong dự án, kể cả hồ sơ đã hủy hoặc xóa..
+        /// </summary>
+        public static string ProjectDossier_DocumentNumberUsed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DocumentNumberUsed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chỉ BBNT được liên kết giai đoạn thực thuộc cùng dự án..
+        /// </summary>
+        public static string ProjectDossier_DocumentPhaseInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DocumentPhaseInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần chọn loại tài liệu..
+        /// </summary>
+        public static string ProjectDossier_DocumentTypeRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DocumentTypeRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chỉ được sửa hoặc xóa hồ sơ nháp..
+        /// </summary>
+        public static string ProjectDossier_DraftDocumentRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DraftDocumentRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chỉ được sửa hoặc xóa phiên bản nháp..
+        /// </summary>
+        public static string ProjectDossier_DraftSowVersionRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DraftSowVersionRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mỗi giai đoạn chỉ xuất hiện một lần..
+        /// </summary>
+        public static string ProjectDossier_DuplicatePhase {
+            get {
+                return ResourceManager.GetString("ProjectDossier_DuplicatePhase", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần bản ký/bằng chứng xác nhận hoặc lý do chưa bổ sung file..
+        /// </summary>
+        public static string ProjectDossier_EvidenceRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_EvidenceRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Có mốc dự kiến thu đã qua; cần cập nhật tình hình thu..
+        /// </summary>
+        public static string ProjectDossier_ExpectedPaymentOverdueWarning {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ExpectedPaymentOverdueWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày và số tiền dự kiến thu phải cùng có giá trị hoặc cùng để trống..
+        /// </summary>
+        public static string ProjectDossier_ExpectedPaymentPairRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ExpectedPaymentPairRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File đã được gắn vào hồ sơ..
+        /// </summary>
+        public static string ProjectDossier_FileAlreadyAttached {
+            get {
+                return ResourceManager.GetString("ProjectDossier_FileAlreadyAttached", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy nội dung file..
+        /// </summary>
+        public static string ProjectDossier_FileContentNotFound {
+            get {
+                return ResourceManager.GetString("ProjectDossier_FileContentNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần BBNT đã ký, đang được công nhận và xác nhận hoàn tất giai đoạn..
+        /// </summary>
+        public static string ProjectDossier_FinalAcceptanceRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_FinalAcceptanceRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Có giai đoạn chưa cập nhật số liệu trong 14 ngày..
+        /// </summary>
+        public static string ProjectDossier_FinanceStaleWarning {
+            get {
+                return ResourceManager.GetString("ProjectDossier_FinanceStaleWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần gửi ít nhất một trường số liệu cập nhật..
+        /// </summary>
+        public static string ProjectDossier_FinanceUpdateFieldRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_FinanceUpdateFieldRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần nhập ít nhất một nhóm dữ liệu tài chính..
+        /// </summary>
+        public static string ProjectDossier_FinancialGroupRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_FinancialGroupRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tổng tài chính dự án vượt giới hạn lưu trữ..
+        /// </summary>
+        public static string ProjectDossier_FinancialTotalTooLarge {
+            get {
+                return ResourceManager.GetString("ProjectDossier_FinancialTotalTooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mỗi dự án chỉ có một dòng tài chính chung..
+        /// </summary>
+        public static string ProjectDossier_GeneralFinanceAlreadyExists {
+            get {
+                return ResourceManager.GetString("ProjectDossier_GeneralFinanceAlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể đổi loại dòng tài chính chung sau khi đã có báo cáo tài chính..
+        /// </summary>
+        public static string ProjectDossier_GeneralFinanceFlagLocked {
+            get {
+                return ResourceManager.GetString("ProjectDossier_GeneralFinanceFlagLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dòng tài chính chung không nhập tiến độ..
+        /// </summary>
+        public static string ProjectDossier_GeneralFinanceNoProgress {
+            get {
+                return ResourceManager.GetString("ProjectDossier_GeneralFinanceNoProgress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hồ sơ đã khóa chỉ được bổ sung bản ký, bằng chứng hoặc tài liệu hỗ trợ..
+        /// </summary>
+        public static string ProjectDossier_LockedDocumentFileRoleInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_LockedDocumentFileRoleInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dự án chưa có hợp đồng chính..
+        /// </summary>
+        public static string ProjectDossier_MainContractRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_MainContractRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mỗi mốc gửi lên phải có mã từ 1 đến 5 và không được trùng mã..
+        /// </summary>
+        public static string ProjectDossier_MilestonesRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_MilestonesRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trạng thái mốc phải từ 1 đến 3 hoặc để trống..
+        /// </summary>
+        public static string ProjectDossier_MilestoneStatusInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_MilestoneStatusInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mã mốc hiện tại phải từ 1 đến 5 hoặc để trống..
+        /// </summary>
+        public static string ProjectDossier_MilestoneTypeInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_MilestoneTypeInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần phân bổ giá trị cho giai đoạn trước khi xác nhận nghiệm thu có giá trị..
+        /// </summary>
+        public static string ProjectDossier_MonetaryAcceptanceAllocationRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_MonetaryAcceptanceAllocationRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tháng {0:D2}/{1}.
+        /// </summary>
+        public static string ProjectDossier_MonthDisplay {
+            get {
+                return ResourceManager.GetString("ProjectDossier_MonthDisplay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Có việc xử lý tiếp theo đã quá hạn..
+        /// </summary>
+        public static string ProjectDossier_NextActionOverdueWarning {
+            get {
+                return ResourceManager.GetString("ProjectDossier_NextActionOverdueWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nội dung file Office không hợp lệ..
+        /// </summary>
+        public static string ProjectDossier_OfficeFileInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_OfficeFileInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to BBNT gốc không còn được công nhận hoặc đã bị thay thế..
+        /// </summary>
+        public static string ProjectDossier_OriginalAcceptanceUnavailable {
+            get {
+                return ResourceManager.GetString("ProjectDossier_OriginalAcceptanceUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phụ lục gốc đã bị thay thế hoặc không còn được công nhận..
+        /// </summary>
+        public static string ProjectDossier_OriginalAddendumUnavailable {
+            get {
+                return ResourceManager.GetString("ProjectDossier_OriginalAddendumUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần diễn giải hình thức xác nhận khác..
+        /// </summary>
+        public static string ProjectDossier_OtherConfirmationDescriptionRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_OtherConfirmationDescriptionRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Người phụ trách không tồn tại..
+        /// </summary>
+        public static string ProjectDossier_OwnerNotFound {
+            get {
+                return ResourceManager.GetString("ProjectDossier_OwnerNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày nghiệm thu lấy từ BBNT hoàn tất, không sửa trực tiếp..
+        /// </summary>
+        public static string ProjectDossier_PhaseAcceptanceDateReadOnly {
+            get {
+                return ResourceManager.GetString("ProjectDossier_PhaseAcceptanceDateReadOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giai đoạn phải đang chờ nghiệm thu, tiến độ 100% và có ngày bắt đầu thực tế..
+        /// </summary>
+        public static string ProjectDossier_PhaseAcceptanceStateInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_PhaseAcceptanceStateInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần nội dung nghiệm thu của từng giai đoạn..
+        /// </summary>
+        public static string ProjectDossier_PhaseAcceptedContentRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_PhaseAcceptedContentRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giai đoạn chưa nghiệm thu hoàn tất..
+        /// </summary>
+        public static string ProjectDossier_PhaseNotAccepted {
+            get {
+                return ResourceManager.GetString("ProjectDossier_PhaseNotAccepted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy giai đoạn trong dự án..
+        /// </summary>
+        public static string ProjectDossier_PhaseNotFound {
+            get {
+                return ResourceManager.GetString("ProjectDossier_PhaseNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Có giai đoạn quá hạn kế hoạch..
+        /// </summary>
+        public static string ProjectDossier_PhaseOverdueWarning {
+            get {
+                return ResourceManager.GetString("ProjectDossier_PhaseOverdueWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Người phụ trách giai đoạn không tồn tại..
+        /// </summary>
+        public static string ProjectDossier_PhaseOwnerNotFound {
+            get {
+                return ResourceManager.GetString("ProjectDossier_PhaseOwnerNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần chọn phiên bản SoW làm căn cứ cho từng giai đoạn..
+        /// </summary>
+        public static string ProjectDossier_PhaseSowRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_PhaseSowRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giai đoạn phải có ngày bắt đầu thực tế không sau ngày nghiệm thu..
+        /// </summary>
+        public static string ProjectDossier_PhaseStartBeforeAcceptanceRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_PhaseStartBeforeAcceptanceRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File riêng tư không thuộc dự án..
+        /// </summary>
+        public static string ProjectDossier_PrivateFileProjectMismatch {
+            get {
+                return ResourceManager.GetString("ProjectDossier_PrivateFileProjectMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dự án đã thay đổi; cần tải lại..
+        /// </summary>
+        public static string ProjectDossier_ProjectChangedReload {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ProjectChangedReload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy file trong dự án..
+        /// </summary>
+        public static string ProjectDossier_ProjectFileNotFound {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ProjectFileNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dự án chưa đóng hoặc hủy..
+        /// </summary>
+        public static string ProjectDossier_ProjectNotClosed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ProjectNotClosed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy dự án..
+        /// </summary>
+        public static string ProjectDossier_ProjectNotFound {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ProjectNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dự án đã được cập nhật. Hãy tải lại dữ liệu trước khi lưu..
+        /// </summary>
+        public static string ProjectDossier_ProjectUpdatedReload {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ProjectUpdatedReload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quý {0}/{1}.
+        /// </summary>
+        public static string ProjectDossier_QuarterDisplay {
+            get {
+                return ResourceManager.GetString("ProjectDossier_QuarterDisplay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần gửi bảng phân bổ mới vì tổng phân bổ vượt giá trị hợp đồng sau điều chỉnh..
+        /// </summary>
+        public static string ProjectDossier_ReallocationRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ReallocationRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thay đổi ảnh hưởng giai đoạn đã nghiệm thu. Cần xác nhận mở lại các giai đoạn đó..
+        /// </summary>
+        public static string ProjectDossier_ReopenAffectedPhasesRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ReopenAffectedPhasesRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần mở lại dự án trước khi thay đổi báo cáo tiến độ..
+        /// </summary>
+        public static string ProjectDossier_ReopenForProgressRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ReopenForProgressRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần mở lại dự án trước khi thay đổi phạm vi hoặc kế hoạch..
+        /// </summary>
+        public static string ProjectDossier_ReopenForScopeRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ReopenForScopeRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần mở lại giai đoạn trước khi ghi nhận thêm nghiệm thu..
+        /// </summary>
+        public static string ProjectDossier_ReopenPhaseForAcceptanceRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ReopenPhaseForAcceptanceRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bản sửa lỗi phải giữ ngày hiệu lực của phụ lục được thay thế..
+        /// </summary>
+        public static string ProjectDossier_ReplacementEffectiveDateMustMatch {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ReplacementEffectiveDateMustMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày báo cáo là bắt buộc và không được sau ngày hiện tại..
+        /// </summary>
+        public static string ProjectDossier_ReportDateRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_ReportDateRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dự án đã thay đổi. Hãy tải lại dữ liệu trước khi lưu..
+        /// </summary>
+        public static string ProjectDossier_RevisionMismatch {
+            get {
+                return ResourceManager.GetString("ProjectDossier_RevisionMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày ký bắt buộc và không được ở tương lai..
+        /// </summary>
+        public static string ProjectDossier_SignedDateInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SignedDateInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SoW cần tên, phạm vi, kết quả bàn giao, tiêu chí nghiệm thu và giai đoạn thực hiện..
+        /// </summary>
+        public static string ProjectDossier_SowContentRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowContentRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày kết thúc SoW phải từ ngày bắt đầu trở đi..
+        /// </summary>
+        public static string ProjectDossier_SowDateOrderInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowDateOrderInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SoW đã có phiên bản nháp hoặc chờ xác nhận..
+        /// </summary>
+        public static string ProjectDossier_SowDraftAlreadyExists {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowDraftAlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không thể hủy nháp này..
+        /// </summary>
+        public static string ProjectDossier_SowDraftCancellationNotAllowed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowDraftCancellationNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy SoW trong dự án..
+        /// </summary>
+        public static string ProjectDossier_SowNotFound {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SoW chưa liên kết với giai đoạn được nghiệm thu..
+        /// </summary>
+        public static string ProjectDossier_SowNotLinkedToPhase {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowNotLinkedToPhase", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thao tác SoW không hợp lệ..
+        /// </summary>
+        public static string ProjectDossier_SowOperationInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowOperationInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thiếu SoW..
+        /// </summary>
+        public static string ProjectDossier_SowRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cần hợp đồng đã ký trước khi xác nhận SoW..
+        /// </summary>
+        public static string ProjectDossier_SowSignedContractRequired {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowSignedContractRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phiên bản không ở trạng thái có thể xác nhận..
+        /// </summary>
+        public static string ProjectDossier_SowVersionCannotBeConfirmed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowVersionCannotBeConfirmed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File chưa được gắn vào phiên bản..
+        /// </summary>
+        public static string ProjectDossier_SowVersionFileNotAttached {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowVersionFileNotAttached", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phiên bản đang là căn cứ BBNT; cần điều chỉnh BBNT trước..
+        /// </summary>
+        public static string ProjectDossier_SowVersionHasAcceptance {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowVersionHasAcceptance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy phiên bản SoW trong hồ sơ và dự án..
+        /// </summary>
+        public static string ProjectDossier_SowVersionNotFound {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowVersionNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phiên bản không đang chờ xác nhận..
+        /// </summary>
+        public static string ProjectDossier_SowVersionNotPendingConfirmation {
+            get {
+                return ResourceManager.GetString("ProjectDossier_SowVersionNotPendingConfirmation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chưa phân loại.
+        /// </summary>
+        public static string ProjectDossier_Uncategorized {
+            get {
+                return ResourceManager.GetString("ProjectDossier_Uncategorized", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không xác định người cập nhật..
+        /// </summary>
+        public static string ProjectDossier_UpdaterNotIdentified {
+            get {
+                return ResourceManager.GetString("ProjectDossier_UpdaterNotIdentified", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không xác định được người cập nhật..
+        /// </summary>
+        public static string ProjectDossier_UpdatingUserNotIdentified {
+            get {
+                return ResourceManager.GetString("ProjectDossier_UpdatingUserNotIdentified", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File không hợp lệ; tối đa 20 MB mỗi file..
+        /// </summary>
+        public static string ProjectDossier_UploadFileInvalid {
+            get {
+                return ResourceManager.GetString("ProjectDossier_UploadFileInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mã thao tác tải lên đã được sử dụng cho nội dung khác..
+        /// </summary>
+        public static string ProjectDossier_UploadOperationConflict {
+            get {
+                return ResourceManager.GetString("ProjectDossier_UploadOperationConflict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dùng nghiệp vụ nghiệm thu giai đoạn theo BBNT đã ký..
+        /// </summary>
+        public static string ProjectDossier_UsePhaseAcceptanceAction {
+            get {
+                return ResourceManager.GetString("ProjectDossier_UsePhaseAcceptanceAction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phạm vi toàn dự án không đi kèm danh sách giai đoạn chọn riêng..
+        /// </summary>
+        public static string ProjectDossier_WholeProjectPhasesNotAllowed {
+            get {
+                return ResourceManager.GetString("ProjectDossier_WholeProjectPhasesNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Năm {0}.
+        /// </summary>
+        public static string ProjectDossier_YearDisplay {
+            get {
+                return ResourceManager.GetString("ProjectDossier_YearDisplay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tiêu chí nghiệm thu.
+        /// </summary>
+        public static string ProjectField_AcceptanceCriteriaText {
+            get {
+                return ResourceManager.GetString("ProjectField_AcceptanceCriteriaText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Biên bản nghiệm thu.
+        /// </summary>
+        public static string ProjectField_AcceptanceId {
+            get {
+                return ResourceManager.GetString("ProjectField_AcceptanceId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nội dung nghiệm thu.
+        /// </summary>
+        public static string ProjectField_AcceptedContent {
+            get {
+                return ResourceManager.GetString("ProjectField_AcceptedContent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày nghiệm thu giai đoạn.
+        /// </summary>
+        public static string ProjectField_AcceptedDate {
+            get {
+                return ResourceManager.GetString("ProjectField_AcceptedDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị nghiệm thu.
+        /// </summary>
+        public static string ProjectField_AcceptedValue {
+            get {
+                return ResourceManager.GetString("ProjectField_AcceptedValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chi phí thực tế lũy kế.
+        /// </summary>
+        public static string ProjectField_ActualCostCumulative {
+            get {
+                return ResourceManager.GetString("ProjectField_ActualCostCumulative", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày kết thúc thực tế.
+        /// </summary>
+        public static string ProjectField_ActualEndDate {
+            get {
+                return ResourceManager.GetString("ProjectField_ActualEndDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày bắt đầu thực tế.
+        /// </summary>
+        public static string ProjectField_ActualStartDate {
+            get {
+                return ResourceManager.GetString("ProjectField_ActualStartDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thông tin bổ sung.
+        /// </summary>
+        public static string ProjectField_AdditionalFields {
+            get {
+                return ResourceManager.GetString("ProjectField_AdditionalFields", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phạm vi ảnh hưởng.
+        /// </summary>
+        public static string ProjectField_AffectedScope {
+            get {
+                return ResourceManager.GetString("ProjectField_AffectedScope", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị phân bổ.
+        /// </summary>
+        public static string ProjectField_AllocatedValue {
+            get {
+                return ResourceManager.GetString("ProjectField_AllocatedValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bảng phân bổ.
+        /// </summary>
+        public static string ProjectField_Allocations {
+            get {
+                return ResourceManager.GetString("ProjectField_Allocations", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Kiến trúc hệ thống.
+        /// </summary>
+        public static string ProjectField_ArchitectureType {
+            get {
+                return ResourceManager.GetString("ProjectField_ArchitectureType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phụ lục căn cứ.
+        /// </summary>
+        public static string ProjectField_BasisAddendumId {
+            get {
+                return ResourceManager.GetString("ProjectField_BasisAddendumId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phụ lục căn cứ.
+        /// </summary>
+        public static string ProjectField_BasisAddendumIds {
+            get {
+                return ResourceManager.GetString("ProjectField_BasisAddendumIds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Vướng mắc.
+        /// </summary>
+        public static string ProjectField_Blockers {
+            get {
+                return ResourceManager.GetString("ProjectField_Blockers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tóm tắt vướng mắc.
+        /// </summary>
+        public static string ProjectField_BlockerSummary {
+            get {
+                return ResourceManager.GetString("ProjectField_BlockerSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngân sách chi phí.
+        /// </summary>
+        public static string ProjectField_BudgetCost {
+            get {
+                return ResourceManager.GetString("ProjectField_BudgetCost", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị kinh doanh.
+        /// </summary>
+        public static string ProjectField_BusinessValue {
+            get {
+                return ResourceManager.GetString("ProjectField_BusinessValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chú thích file.
+        /// </summary>
+        public static string ProjectField_Caption {
+            get {
+                return ResourceManager.GetString("ProjectField_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nội dung thay đổi.
+        /// </summary>
+        public static string ProjectField_ChangeSummary {
+            get {
+                return ResourceManager.GetString("ProjectField_ChangeSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mã.
+        /// </summary>
+        public static string ProjectField_Code {
+            get {
+                return ResourceManager.GetString("ProjectField_Code", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cấu hình.
+        /// </summary>
+        public static string ProjectField_Configuration {
+            get {
+                return ResourceManager.GetString("ProjectField_Configuration", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày xác nhận.
+        /// </summary>
+        public static string ProjectField_ConfirmationDate {
+            get {
+                return ResourceManager.GetString("ProjectField_ConfirmationDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Diễn giải xác nhận.
+        /// </summary>
+        public static string ProjectField_ConfirmationDescription {
+            get {
+                return ResourceManager.GetString("ProjectField_ConfirmationDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phương thức xác nhận.
+        /// </summary>
+        public static string ProjectField_ConfirmationMethod {
+            get {
+                return ResourceManager.GetString("ProjectField_ConfirmationMethod", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Số hợp đồng.
+        /// </summary>
+        public static string ProjectField_ContractNumber {
+            get {
+                return ResourceManager.GetString("ProjectField_ContractNumber", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị hợp đồng.
+        /// </summary>
+        public static string ProjectField_ContractValue {
+            get {
+                return ResourceManager.GetString("ProjectField_ContractValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loại tiền.
+        /// </summary>
+        public static string ProjectField_Currency {
+            get {
+                return ResourceManager.GetString("ProjectField_Currency", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Khách hàng.
+        /// </summary>
+        public static string ProjectField_CustomerPartnerId {
+            get {
+                return ResourceManager.GetString("ProjectField_CustomerPartnerId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tên người đại diện khách hàng.
+        /// </summary>
+        public static string ProjectField_CustomerRepresentativeName {
+            get {
+                return ResourceManager.GetString("ProjectField_CustomerRepresentativeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trách nhiệm khách hàng.
+        /// </summary>
+        public static string ProjectField_CustomerResponsibilitiesText {
+            get {
+                return ResourceManager.GetString("ProjectField_CustomerResponsibilitiesText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Người ký bên khách hàng.
+        /// </summary>
+        public static string ProjectField_CustomerSignerName {
+            get {
+                return ResourceManager.GetString("ProjectField_CustomerSignerName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chức danh người ký bên khách hàng.
+        /// </summary>
+        public static string ProjectField_CustomerSignerTitle {
+            get {
+                return ResourceManager.GetString("ProjectField_CustomerSignerTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Số ngày cảnh báo chậm.
+        /// </summary>
+        public static string ProjectField_DelayWarningDays {
+            get {
+                return ResourceManager.GetString("ProjectField_DelayWarningDays", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Kết quả bàn giao.
+        /// </summary>
+        public static string ProjectField_DeliverablesText {
+            get {
+                return ResourceManager.GetString("ProjectField_DeliverablesText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mô tả.
+        /// </summary>
+        public static string ProjectField_Description {
+            get {
+                return ResourceManager.GetString("ProjectField_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hồ sơ.
+        /// </summary>
+        public static string ProjectField_DocumentId {
+            get {
+                return ResourceManager.GetString("ProjectField_DocumentId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày hiệu lực.
+        /// </summary>
+        public static string ProjectField_EffectiveDate {
+            get {
+                return ResourceManager.GetString("ProjectField_EffectiveDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Số tháng công dự kiến.
+        /// </summary>
+        public static string ProjectField_EstimatedManMonths {
+            get {
+                return ResourceManager.GetString("ProjectField_EstimatedManMonths", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chi phí còn lại dự kiến.
+        /// </summary>
+        public static string ProjectField_EstimatedRemainingCost {
+            get {
+                return ResourceManager.GetString("ProjectField_EstimatedRemainingCost", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Số tiền dự kiến thu.
+        /// </summary>
+        public static string ProjectField_ExpectedPaymentAmount {
+            get {
+                return ResourceManager.GetString("ProjectField_ExpectedPaymentAmount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Điều kiện dự kiến thu.
+        /// </summary>
+        public static string ProjectField_ExpectedPaymentCondition {
+            get {
+                return ResourceManager.GetString("ProjectField_ExpectedPaymentCondition", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày dự kiến thu.
+        /// </summary>
+        public static string ProjectField_ExpectedPaymentDate {
+            get {
+                return ResourceManager.GetString("ProjectField_ExpectedPaymentDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phiên bản dữ liệu dự án.
+        /// </summary>
+        public static string ProjectField_ExpectedProjectRevision {
+            get {
+                return ResourceManager.GetString("ProjectField_ExpectedProjectRevision", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày hết hạn.
+        /// </summary>
+        public static string ProjectField_ExpiryDate {
+            get {
+                return ResourceManager.GetString("ProjectField_ExpiryDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Số dự án nổi bật.
+        /// </summary>
+        public static string ProjectField_FeaturedLimit {
+            get {
+                return ResourceManager.GetString("ProjectField_FeaturedLimit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nhóm dự án nổi bật.
+        /// </summary>
+        public static string ProjectField_FeaturedTab {
+            get {
+                return ResourceManager.GetString("ProjectField_FeaturedTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File.
+        /// </summary>
+        public static string ProjectField_FileId {
+            get {
+                return ResourceManager.GetString("ProjectField_FileId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Vai trò file.
+        /// </summary>
+        public static string ProjectField_FileRole {
+            get {
+                return ResourceManager.GetString("ProjectField_FileRole", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Danh sách file.
+        /// </summary>
+        public static string ProjectField_Files {
+            get {
+                return ResourceManager.GetString("ProjectField_Files", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Từ ngày.
+        /// </summary>
+        public static string ProjectField_FromDate {
+            get {
+                return ResourceManager.GetString("ProjectField_FromDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Số nhân sự.
+        /// </summary>
+        public static string ProjectField_Headcount {
+            get {
+                return ResourceManager.GetString("ProjectField_Headcount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mã định danh.
+        /// </summary>
+        public static string ProjectField_Id {
+            get {
+                return ResourceManager.GetString("ProjectField_Id", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lĩnh vực.
+        /// </summary>
+        public static string ProjectField_IndustryId {
+            get {
+                return ResourceManager.GetString("ProjectField_IndustryId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Danh sách lĩnh vực.
+        /// </summary>
+        public static string ProjectField_IndustryIds {
+            get {
+                return ResourceManager.GetString("ProjectField_IndustryIds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Danh sách phân bổ.
+        /// </summary>
+        public static string ProjectField_Items {
+            get {
+                return ResourceManager.GetString("ProjectField_Items", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loại hồ sơ.
+        /// </summary>
+        public static string ProjectField_Kind {
+            get {
+                return ResourceManager.GetString("ProjectField_Kind", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Người quản lý.
+        /// </summary>
+        public static string ProjectField_ManagerUserId {
+            get {
+                return ResourceManager.GetString("ProjectField_ManagerUserId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Doanh thu hợp đồng tối đa.
+        /// </summary>
+        public static string ProjectField_MaxContractRevenue {
+            get {
+                return ResourceManager.GetString("ProjectField_MaxContractRevenue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị hợp đồng tối đa.
+        /// </summary>
+        public static string ProjectField_MaxContractValue {
+            get {
+                return ResourceManager.GetString("ProjectField_MaxContractValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Doanh thu hợp đồng tối thiểu.
+        /// </summary>
+        public static string ProjectField_MinContractRevenue {
+            get {
+                return ResourceManager.GetString("ProjectField_MinContractRevenue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị hợp đồng tối thiểu.
+        /// </summary>
+        public static string ProjectField_MinContractValue {
+            get {
+                return ResourceManager.GetString("ProjectField_MinContractValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lý do thiếu bản ký hoặc bằng chứng.
+        /// </summary>
+        public static string ProjectField_MissingSignedCopyReason {
+            get {
+                return ResourceManager.GetString("ProjectField_MissingSignedCopyReason", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tháng.
+        /// </summary>
+        public static string ProjectField_Month {
+            get {
+                return ResourceManager.GetString("ProjectField_Month", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tên.
+        /// </summary>
+        public static string ProjectField_Name {
+            get {
+                return ResourceManager.GetString("ProjectField_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày hết hạn mới.
+        /// </summary>
+        public static string ProjectField_NewExpiryDate {
+            get {
+                return ResourceManager.GetString("ProjectField_NewExpiryDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Điều khoản thanh toán mới.
+        /// </summary>
+        public static string ProjectField_NewPaymentTerms {
+            get {
+                return ResourceManager.GetString("ProjectField_NewPaymentTerms", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Việc xử lý tiếp theo.
+        /// </summary>
+        public static string ProjectField_NextAction {
+            get {
+                return ResourceManager.GetString("ProjectField_NextAction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hạn xử lý tiếp theo.
+        /// </summary>
+        public static string ProjectField_NextActionDueDate {
+            get {
+                return ResourceManager.GetString("ProjectField_NextActionDueDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ghi chú.
+        /// </summary>
+        public static string ProjectField_Notes {
+            get {
+                return ResourceManager.GetString("ProjectField_Notes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Số hồ sơ.
+        /// </summary>
+        public static string ProjectField_Number {
+            get {
+                return ResourceManager.GetString("ProjectField_Number", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mục tiêu.
+        /// </summary>
+        public static string ProjectField_Objective {
+            get {
+                return ResourceManager.GetString("ProjectField_Objective", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tồn tại chưa xử lý.
+        /// </summary>
+        public static string ProjectField_OpenIssues {
+            get {
+                return ResourceManager.GetString("ProjectField_OpenIssues", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thao tác.
+        /// </summary>
+        public static string ProjectField_Operation {
+            get {
+                return ResourceManager.GetString("ProjectField_Operation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Người ký bên mình.
+        /// </summary>
+        public static string ProjectField_OurSignerName {
+            get {
+                return ResourceManager.GetString("ProjectField_OurSignerName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chức danh người ký bên mình.
+        /// </summary>
+        public static string ProjectField_OurSignerTitle {
+            get {
+                return ResourceManager.GetString("ProjectField_OurSignerTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nội dung ngoài phạm vi.
+        /// </summary>
+        public static string ProjectField_OutOfScopeText {
+            get {
+                return ResourceManager.GetString("ProjectField_OutOfScopeText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Người phụ trách.
+        /// </summary>
+        public static string ProjectField_OwnerUserId {
+            get {
+                return ResourceManager.GetString("ProjectField_OwnerUserId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trang.
+        /// </summary>
+        public static string ProjectField_Page {
+            get {
+                return ResourceManager.GetString("ProjectField_Page", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Số dòng mỗi trang.
+        /// </summary>
+        public static string ProjectField_PageSize {
+            get {
+                return ResourceManager.GetString("ProjectField_PageSize", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chi phí đã chi lũy kế.
+        /// </summary>
+        public static string ProjectField_PaidCostCumulative {
+            get {
+                return ResourceManager.GetString("ProjectField_PaidCostCumulative", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Đối tác.
+        /// </summary>
+        public static string ProjectField_PartnerId {
+            get {
+                return ResourceManager.GetString("ProjectField_PartnerId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Điều khoản thanh toán.
+        /// </summary>
+        public static string ProjectField_PaymentTerms {
+            get {
+                return ResourceManager.GetString("ProjectField_PaymentTerms", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giai đoạn.
+        /// </summary>
+        public static string ProjectField_PhaseId {
+            get {
+                return ResourceManager.GetString("ProjectField_PhaseId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Danh sách giai đoạn.
+        /// </summary>
+        public static string ProjectField_Phases {
+            get {
+                return ResourceManager.GetString("ProjectField_Phases", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày nghiệm thu dự kiến.
+        /// </summary>
+        public static string ProjectField_PlannedAcceptanceDate {
+            get {
+                return ResourceManager.GetString("ProjectField_PlannedAcceptanceDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày kết thúc dự kiến.
+        /// </summary>
+        public static string ProjectField_PlannedEndDate {
+            get {
+                return ResourceManager.GetString("ProjectField_PlannedEndDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày bắt đầu dự kiến.
+        /// </summary>
+        public static string ProjectField_PlannedStartDate {
+            get {
+                return ResourceManager.GetString("ProjectField_PlannedStartDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sản phẩm.
+        /// </summary>
+        public static string ProjectField_ProductId {
+            get {
+                return ResourceManager.GetString("ProjectField_ProductId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cách tính tiến độ.
+        /// </summary>
+        public static string ProjectField_ProgressMethod {
+            get {
+                return ResourceManager.GetString("ProjectField_ProgressMethod", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tiến độ.
+        /// </summary>
+        public static string ProjectField_ProgressPercent {
+            get {
+                return ResourceManager.GetString("ProjectField_ProgressPercent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dự án.
+        /// </summary>
+        public static string ProjectField_ProjectId {
+            get {
+                return ResourceManager.GetString("ProjectField_ProjectId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Từ khóa tìm kiếm.
+        /// </summary>
+        public static string ProjectField_Q {
+            get {
+                return ResourceManager.GetString("ProjectField_Q", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quý.
+        /// </summary>
+        public static string ProjectField_Quarter {
+            get {
+                return ResourceManager.GetString("ProjectField_Quarter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lý do điều chỉnh.
+        /// </summary>
+        public static string ProjectField_Reason {
+            get {
+                return ResourceManager.GetString("ProjectField_Reason", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tiền thu lũy kế.
+        /// </summary>
+        public static string ProjectField_ReceivedAmountCumulative {
+            get {
+                return ResourceManager.GetString("ProjectField_ReceivedAmountCumulative", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Doanh thu ghi nhận lũy kế.
+        /// </summary>
+        public static string ProjectField_RecognizedRevenueCumulative {
+            get {
+                return ResourceManager.GetString("ProjectField_RecognizedRevenueCumulative", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loại liên kết.
+        /// </summary>
+        public static string ProjectField_RelationType {
+            get {
+                return ResourceManager.GetString("ProjectField_RelationType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tồn tại còn lại.
+        /// </summary>
+        public static string ProjectField_RemainingIssues {
+            get {
+                return ResourceManager.GetString("ProjectField_RemainingIssues", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giai đoạn cần mở lại.
+        /// </summary>
+        public static string ProjectField_ReopenPhaseIds {
+            get {
+                return ResourceManager.GetString("ProjectField_ReopenPhaseIds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Giá trị lũy kế đối chiếu.
+        /// </summary>
+        public static string ProjectField_ReportedCumulativeAmount {
+            get {
+                return ResourceManager.GetString("ProjectField_ReportedCumulativeAmount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Kết quả nghiệm thu.
+        /// </summary>
+        public static string ProjectField_ResultSummary {
+            get {
+                return ResourceManager.GetString("ProjectField_ResultSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tình trạng lịch trình.
+        /// </summary>
+        public static string ProjectField_ScheduleStatus {
+            get {
+                return ResourceManager.GetString("ProjectField_ScheduleStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phạm vi công việc.
+        /// </summary>
+        public static string ProjectField_ScopeText {
+            get {
+                return ResourceManager.GetString("ProjectField_ScopeText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thứ tự.
+        /// </summary>
+        public static string ProjectField_Sequence {
+            get {
+                return ResourceManager.GetString("ProjectField_Sequence", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày ký.
+        /// </summary>
+        public static string ProjectField_SignedDate {
+            get {
+                return ResourceManager.GetString("ProjectField_SignedDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trường sắp xếp.
+        /// </summary>
+        public static string ProjectField_SortBy {
+            get {
+                return ResourceManager.GetString("ProjectField_SortBy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chiều sắp xếp.
+        /// </summary>
+        public static string ProjectField_SortDir {
+            get {
+                return ResourceManager.GetString("ProjectField_SortDir", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phiên bản phạm vi công việc.
+        /// </summary>
+        public static string ProjectField_SowVersionIds {
+            get {
+                return ResourceManager.GetString("ProjectField_SowVersionIds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ngày bắt đầu.
+        /// </summary>
+        public static string ProjectField_StartDate {
+            get {
+                return ResourceManager.GetString("ProjectField_StartDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trạng thái.
+        /// </summary>
+        public static string ProjectField_Status {
+            get {
+                return ResourceManager.GetString("ProjectField_Status", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tóm tắt.
+        /// </summary>
+        public static string ProjectField_Summary {
+            get {
+                return ResourceManager.GetString("ProjectField_Summary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tiền thuế.
+        /// </summary>
+        public static string ProjectField_TaxAmount {
+            get {
+                return ResourceManager.GetString("ProjectField_TaxAmount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chênh lệch tiền thuế.
+        /// </summary>
+        public static string ProjectField_TaxDelta {
+            get {
+                return ResourceManager.GetString("ProjectField_TaxDelta", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Công nghệ sử dụng.
+        /// </summary>
+        public static string ProjectField_TechnologyStack {
+            get {
+                return ResourceManager.GetString("ProjectField_TechnologyStack", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Đến ngày.
+        /// </summary>
+        public static string ProjectField_ToDate {
+            get {
+                return ResourceManager.GetString("ProjectField_ToDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chênh lệch giá trị.
+        /// </summary>
+        public static string ProjectField_ValueDelta {
+            get {
+                return ResourceManager.GetString("ProjectField_ValueDelta", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loại giá trị nghiệm thu.
+        /// </summary>
+        public static string ProjectField_ValueKind {
+            get {
+                return ResourceManager.GetString("ProjectField_ValueKind", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phiên bản hồ sơ.
+        /// </summary>
+        public static string ProjectField_VersionId {
+            get {
+                return ResourceManager.GetString("ProjectField_VersionId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Năm.
+        /// </summary>
+        public static string ProjectField_Year {
+            get {
+                return ResourceManager.GetString("ProjectField_Year", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chưa có giá trị hợp đồng dự án để đối chiếu..
+        /// </summary>
+        public static string ProjectPhase_ContractValueUnknown {
+            get {
+                return ResourceManager.GetString("ProjectPhase_ContractValueUnknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tổng giá trị hợp đồng các giai đoạn vượt giá trị hợp đồng dự án. Bạn vẫn có thể lưu..
+        /// </summary>
+        public static string ProjectPhase_ValueExceeded {
+            get {
+                return ResourceManager.GetString("ProjectPhase_ValueExceeded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Một số giai đoạn chưa có giá trị hợp đồng; tổng đối chiếu chưa đầy đủ..
+        /// </summary>
+        public static string ProjectPhase_ValueIncomplete {
+            get {
+                return ResourceManager.GetString("ProjectPhase_ValueIncomplete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Không tìm thấy đánh giá khách hàng này.
         /// </summary>
         public static string Rating_NotFoundRating {
@@ -2203,6 +6478,15 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Không thể chỉnh sửa vai trò Quản trị viên hệ thống..
+        /// </summary>
+        public static string Role_CannotUpdateSuperAdministrator {
+            get {
+                return ResourceManager.GetString("Role_CannotUpdateSuperAdministrator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Không tìm thấy vai trò hệ thống..
         /// </summary>
         public static string Role_NotFound {
@@ -2212,11 +6496,38 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Danh mục SaaS không tồn tại hoặc đã ngưng hoạt động..
+        /// </summary>
+        public static string SaasCategory_NotFoundOrInactive {
+            get {
+                return ResourceManager.GetString("SaasCategory_NotFoundOrInactive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Địa chỉ cửa hàng đã tồn tại..
+        /// </summary>
+        public static string Store_AddressAlreadyExists {
+            get {
+                return ResourceManager.GetString("Store_AddressAlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Địa chỉ không được vượt quá độ dài cho phép..
         /// </summary>
         public static string Store_AddressMaxLength {
             get {
                 return ResourceManager.GetString("Store_AddressMaxLength", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Địa chỉ cửa hàng không được để trống..
+        /// </summary>
+        public static string Store_AddressRequired {
+            get {
+                return ResourceManager.GetString("Store_AddressRequired", resourceCulture);
             }
         }
         
@@ -2347,7 +6658,16 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Tên cửa hàng không được vượt quá độ dài cho phép..
+        ///   Looks up a localized string similar to Tên cửa hàng đã tồn tại..
+        /// </summary>
+        public static string Store_NameAlreadyExists {
+            get {
+                return ResourceManager.GetString("Store_NameAlreadyExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tên cửa hàng không được vượt quá 100 ký tự..
         /// </summary>
         public static string Store_NameMaxLength {
             get {
@@ -2379,6 +6699,15 @@ namespace Application.Common.Resources {
         public static string Store_OpenTimeRequired {
             get {
                 return ResourceManager.GetString("Store_OpenTimeRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Số điện thoại cửa hàng không được để trống..
+        /// </summary>
+        public static string Store_PhoneNumberRequired {
+            get {
+                return ResourceManager.GetString("Store_PhoneNumberRequired", resourceCulture);
             }
         }
         
@@ -2419,7 +6748,7 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Phải có từ đâu đến đâu đó.
+        ///   Looks up a localized string similar to Cần cung cấp cả From và To..
         /// </summary>
         public static string StoreOverview_DateRangeRequired {
             get {
@@ -2428,7 +6757,7 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Ngày đi phải nhỏ hơn đến.
+        ///   Looks up a localized string similar to From phải nhỏ hơn To..
         /// </summary>
         public static string StoreOverview_InvalidDateRange {
             get {
@@ -2878,6 +7207,15 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Không thể đổi mật khẩu. Vui lòng thử lại..
+        /// </summary>
+        public static string User_ChangePasswordFailed {
+            get {
+                return ResourceManager.GetString("User_ChangePasswordFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Thay đổi mật khẩu thành công..
         /// </summary>
         public static string User_ChangePasswordSuccessFully {
@@ -2973,6 +7311,24 @@ namespace Application.Common.Resources {
         public static string User_FirstNameRequired {
             get {
                 return ResourceManager.GetString("User_FirstNameRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Họ và tên vượt quá độ dài cho phép..
+        /// </summary>
+        public static string User_FullNameLength {
+            get {
+                return ResourceManager.GetString("User_FullNameLength", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Họ và tên không được để trống..
+        /// </summary>
+        public static string User_FullNameRequired {
+            get {
+                return ResourceManager.GetString("User_FullNameRequired", resourceCulture);
             }
         }
         
@@ -3324,6 +7680,132 @@ namespace Application.Common.Resources {
         public static string UserGroup_UpdatedSuccessfully {
             get {
                 return ResourceManager.GetString("UserGroup_UpdatedSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to IndustryIds không được chứa ID trùng lặp..
+        /// </summary>
+        public static string Validation_DuplicateIndustryIds {
+            get {
+                return ResourceManager.GetString("Validation_DuplicateIndustryIds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Items không được chứa cặp PartnerId và RelationType trùng lặp..
+        /// </summary>
+        public static string Validation_DuplicatePartnerLinks {
+            get {
+                return ResourceManager.GetString("Validation_DuplicatePartnerLinks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Items không được chứa cặp ProductId và RelationType trùng lặp..
+        /// </summary>
+        public static string Validation_DuplicateProductLinks {
+            get {
+                return ResourceManager.GetString("Validation_DuplicateProductLinks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Dữ liệu gửi lên có lỗi..
+        /// </summary>
+        public static string Validation_Failed {
+            get {
+                return ResourceManager.GetString("Validation_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Danh sách tệp không được để trống..
+        /// </summary>
+        public static string Validation_FilesRequired {
+            get {
+                return ResourceManager.GetString("Validation_FilesRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Phải nhập ghi chú giải trình khi điều chỉnh giảm chi phí thực tế lũy kế so với bản chụp trước..
+        /// </summary>
+        public static string Validation_FinanceAdjustmentNotesRequired {
+            get {
+                return ResourceManager.GetString("Validation_FinanceAdjustmentNotesRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mã tiền tệ phải gồm 3 chữ cái in hoa (ví dụ: USD, VND)..
+        /// </summary>
+        public static string Validation_InvalidCurrencyCode {
+            get {
+                return ResourceManager.GetString("Validation_InvalidCurrencyCode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to DemoUrl phải là URL HTTP hoặc HTTPS tuyệt đối..
+        /// </summary>
+        public static string Validation_InvalidDemoUrl {
+            get {
+                return ResourceManager.GetString("Validation_InvalidDemoUrl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SortBy phải là name, code, createdAt hoặc updatedAt..
+        /// </summary>
+        public static string Validation_InvalidPartnerSortBy {
+            get {
+                return ResourceManager.GetString("Validation_InvalidPartnerSortBy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SortBy phải là updatedAt, code, name, progressPercent, startDate, plannedAcceptanceDate, contractValue, contractRevenue, plannedPnL hoặc budgetUsagePercent..
+        /// </summary>
+        public static string Validation_InvalidProjectSortBy {
+            get {
+                return ResourceManager.GetString("Validation_InvalidProjectSortBy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SortDir phải là asc hoặc desc..
+        /// </summary>
+        public static string Validation_InvalidSortDirection {
+            get {
+                return ResourceManager.GetString("Validation_InvalidSortDirection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} không được chứa ký tự null..
+        /// </summary>
+        public static string Validation_NoNullCharacters {
+            get {
+                return ResourceManager.GetString("Validation_NoNullCharacters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trang yêu cầu vượt quá phạm vi phân trang được hỗ trợ..
+        /// </summary>
+        public static string Validation_PageOutOfRange {
+            get {
+                return ResourceManager.GetString("Validation_PageOutOfRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mỗi dự án chỉ được gắn tối đa một lĩnh vực..
+        /// </summary>
+        public static string Validation_ProjectSingleIndustry {
+            get {
+                return ResourceManager.GetString("Validation_ProjectSingleIndustry", resourceCulture);
             }
         }
         

@@ -88,6 +88,7 @@ public static class ConfigureServices
         services.AddSingleton<IStorageService, AzureBlobStorageService>();
         services.AddSingleton<IFileService, FileService>();
         services.AddSingleton<IMcpTokenService, McpTokenService>();
+        services.AddScoped<AiBusinessToolExecutor>();
         services.AddScoped<IAiDocumentToolExecutor, AiDocumentToolExecutor>();
         services.AddScoped<IMcpDocumentSource, CompanyMcpDocumentSource>();
         services.AddScoped<IMcpDocumentSource, ProjectMcpDocumentSource>();

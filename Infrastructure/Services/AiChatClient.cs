@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Application.Common.Configs;
@@ -20,10 +21,13 @@ public partial class AiChatClient(
     HttpClient httpClient,
     IOptions<AiChatConfig> options,
     IAiDocumentToolExecutor toolExecutor,
+    IMemoryCachingService cache,
     ILogger<AiChatClient> logger)
     : IAiChatClient
 {
-    private const int MaxToolRounds = 5;
+    private const int MaxToolRounds = 8;
+    private const string ConfirmToolName = "ui_confirm";
+    private const string ApprovalExecutingMarker = "__executing__";
     private const int MaxHistoryTotalChars = 24_000;
     private const int MaxHistoryTurnChars = 4_000;
     private const int MaxInlineFileBase64Chars = 28 * 1024 * 1024; // ~20 MiB raw file
@@ -83,6 +87,7 @@ public partial class AiChatClient(
 
         var openAiTools = toolCaller is not null
             ? toolExecutor.GetToolDefinitions(toolCaller)
+                .Where(t => !t.RequiresApproval) // this REST path has no approval card
                 .Select(t => new ChatTool("function", new ChatToolFunction(t.Name, t.Description, t.ParametersSchema)))
                 .ToArray()
             : [];
@@ -243,6 +248,10 @@ public partial class AiChatClient(
         var backendToolNames = backendToolDefs
             .Select(t => t.Name)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var approvalToolNames = backendToolDefs
+            .Where(t => t.RequiresApproval)
+            .Select(t => t.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var combinedTools = new List<ChatTool>(backendToolDefs.Count + input.Tools.Count);
         foreach (var def in backendToolDefs)
@@ -260,7 +269,8 @@ public partial class AiChatClient(
             combinedTools.Add(new ChatTool("function", new ChatToolFunction(feTool.Name.Trim(), feTool.Description ?? string.Empty, parameters)));
         }
 
-        var messages = BuildAgUiUpstreamMessages(input);
+        var approvalRewrites = await ResolveApprovalsAsync(input, toolCaller, cancellationToken);
+        var messages = BuildAgUiUpstreamMessages(input, approvalRewrites);
         if (messages.Count == 0)
         {
             await emitEventAsync(AgUiEvent.RunError("At least one message is required.", "BAD_REQUEST"), cancellationToken);
@@ -378,24 +388,21 @@ public partial class AiChatClient(
                             if (!string.IsNullOrEmpty(tcDelta.Function?.Name))
                                 acc.Name += tcDelta.Function.Name;
 
-                            if (!acc.Started && !string.IsNullOrWhiteSpace(acc.Name))
-                            {
-                                acc.Started = true;
-                                await emitEventAsync(AgUiEvent.ToolCallStart(acc.Id, acc.Name, activeTextMessageId), cancellationToken);
-                                if (acc.PendingArgs.Length > 0)
-                                {
-                                    await emitEventAsync(AgUiEvent.ToolCallArgs(acc.Id, acc.PendingArgs.ToString()), cancellationToken);
-                                    acc.PendingArgs.Clear();
-                                }
-                            }
-
+                            // Start the call once its arguments begin, when its name is complete. A call that needs
+                            // approval is never streamed: a ui_confirm card stands in for it after the round.
                             if (!string.IsNullOrEmpty(tcDelta.Function?.Arguments))
                             {
                                 acc.Arguments.Append(tcDelta.Function.Arguments);
                                 if (acc.Started)
+                                {
                                     await emitEventAsync(AgUiEvent.ToolCallArgs(acc.Id, tcDelta.Function.Arguments), cancellationToken);
-                                else
-                                    acc.PendingArgs.Append(tcDelta.Function.Arguments);
+                                }
+                                else if (!string.IsNullOrWhiteSpace(acc.Name) && !approvalToolNames.Contains(acc.Name))
+                                {
+                                    acc.Started = true;
+                                    await emitEventAsync(AgUiEvent.ToolCallStart(acc.Id, acc.Name, activeTextMessageId), cancellationToken);
+                                    await emitEventAsync(AgUiEvent.ToolCallArgs(acc.Id, acc.Arguments.ToString()), cancellationToken);
+                                }
                             }
                         }
                     }
@@ -412,12 +419,14 @@ public partial class AiChatClient(
 
                 foreach (var acc in orderedToolCalls)
                 {
+                    if (approvalToolNames.Contains(acc.Name))
+                        continue;
                     if (!acc.Started)
                     {
                         acc.Started = true;
                         await emitEventAsync(AgUiEvent.ToolCallStart(acc.Id, acc.Name, activeTextMessageId), cancellationToken);
-                        if (acc.PendingArgs.Length > 0)
-                            await emitEventAsync(AgUiEvent.ToolCallArgs(acc.Id, acc.PendingArgs.ToString()), cancellationToken);
+                        if (acc.Arguments.Length > 0)
+                            await emitEventAsync(AgUiEvent.ToolCallArgs(acc.Id, acc.Arguments.ToString()), cancellationToken);
                     }
                     await emitEventAsync(AgUiEvent.ToolCallEnd(acc.Id), cancellationToken);
                 }
@@ -436,9 +445,15 @@ public partial class AiChatClient(
                     .Select(a => new ChatToolCall(a.Id, "function", new ChatToolCallFunction(a.Name, a.Arguments.ToString())))
                     .ToArray();
 
-                var backendCalls = chatToolCalls.Where(c => backendToolNames.Contains(c.Function.Name)).ToList();
+                var approvalCalls = chatToolCalls.Where(c => approvalToolNames.Contains(c.Function.Name)).ToList();
+                var backendCalls = chatToolCalls
+                    .Where(c => backendToolNames.Contains(c.Function.Name) && !approvalToolNames.Contains(c.Function.Name))
+                    .ToList();
                 var frontendCalls = chatToolCalls.Where(c => !backendToolNames.Contains(c.Function.Name)).ToList();
-                var hasFrontendCalls = frontendCalls.Count > 0;
+                // As on the Diwus gateway: render-only GenUI components are acknowledged here and the run goes on;
+                // interactive ones (ui_confirm, ui_form, selectable lists…), other frontend tools and approvals end the run.
+                var renderOnlyCalls = frontendCalls.Where(IsRenderOnlyGenUiCall).ToList();
+                var hasFrontendCalls = frontendCalls.Count > renderOnlyCalls.Count || approvalCalls.Count > 0;
                 foreach (var feCall in frontendCalls)
                 {
                     if (!string.IsNullOrWhiteSpace(feCall.Function.Arguments))
@@ -469,6 +484,35 @@ public partial class AiChatClient(
 
                     if (toolResult.FileAttachment is not null)
                         attachments.Add(toolResult.FileAttachment);
+                }
+
+                foreach (var uiCall in renderOnlyCalls)
+                {
+                    var ack = IsJsonObject(uiCall.Function.Arguments)
+                        ? "{\"displayed\":true}"
+                        : "{\"error\":\"Invalid arguments JSON. Call the component again with valid JSON.\"}";
+                    messages.Add(new ChatToolResultMessage("tool", uiCall.Id, ack));
+                    await emitEventAsync(AgUiEvent.ToolCallResult($"tool_{Guid.NewGuid():N}", uiCall.Id, ack), cancellationToken);
+                }
+
+                foreach (var approvalCall in approvalCalls)
+                {
+                    cache.SetData(
+                        ApprovalCacheKey(approvalCall.Id),
+                        new PendingToolApproval(toolCaller.UserId, approvalCall.Function.Name, approvalCall.Function.Arguments, null));
+                    var prompt = toolExecutor.DescribeApproval(approvalCall.Function.Name, approvalCall.Function.Arguments);
+                    var promptJson = JsonSerializer.Serialize(new Dictionary<string, string>
+                    {
+                        ["title"] = prompt.Title,
+                        ["message"] = prompt.Message,
+                        ["details"] = prompt.Details,
+                        ["risk"] = prompt.Risk,
+                        ["confirm_label"] = prompt.ConfirmLabel,
+                        ["reject_label"] = prompt.RejectLabel
+                    });
+                    await emitEventAsync(AgUiEvent.ToolCallStart(approvalCall.Id, ConfirmToolName, activeTextMessageId), cancellationToken);
+                    await emitEventAsync(AgUiEvent.ToolCallArgs(approvalCall.Id, promptJson), cancellationToken);
+                    await emitEventAsync(AgUiEvent.ToolCallEnd(approvalCall.Id), cancellationToken);
                 }
 
                 if (hasFrontendCalls)
@@ -691,9 +735,20 @@ public partial class AiChatClient(
 
     private static readonly JsonSerializerOptions StreamJsonOptions = new(JsonSerializerDefaults.Web);
 
-    private static List<object> BuildAgUiUpstreamMessages(AgUiRunAgentInput input)
+    private const string BodChatGuidance = """
+        You are chatting inside the Mebisoft BOD Dashboard with a board member. Answer in the user's language.
+        - Revenue questions: call get_revenue with the asked granularity (week, month, quarter, year) and range, then show it with ui_chart (bar or line, one label per period) and ui_stats for the totals. Amounts are full VND; format them in billions or millions when you write them.
+        - People: call search_users. Documents (company library synced from SharePoint, project and accounting files): list_documents, then get_document_file. The signed-in user: get_current_user.
+        - Show structured results with the ui_* components (ui_table, ui_list, ui_card, ui_stats, ui_chart, ui_timeline, ui_steps, ui_compare, ui_markdown…) instead of long text. Use ui_form to collect missing details and ui_confirm for a decision.
+        - send_email sends a real email. Call it directly with the final content; the system shows the user an approval card and only sends after approval. Never ask for approval in text and never claim an email was sent unless the tool result says sent=true.
+        - Your plain-text reply supports only **bold** and "- " bullets: never write markdown tables or headings there; put tables in ui_table and long formatted text in ui_markdown.
+        """;
+
+    private static List<object> BuildAgUiUpstreamMessages(
+        AgUiRunAgentInput input,
+        IReadOnlyDictionary<string, ApprovalRewrite> approvalRewrites)
     {
-        var messages = new List<object>();
+        var messages = new List<object> { new ChatUserMessage("system", BodChatGuidance) };
 
         if (input.Context is { Count: > 0 })
         {
@@ -710,32 +765,51 @@ public partial class AiChatClient(
                 messages.Add(new ChatUserMessage("system", sb.ToString()));
         }
 
-        var sourceMessages = input.Messages.Count > 40
+        var sourceMessages = (input.Messages.Count > 40
             ? input.Messages.Skip(input.Messages.Count - 40)
-            : input.Messages;
+            : input.Messages).ToList();
+
+        var answeredCallIds = sourceMessages
+            .Where(m => string.Equals(m.Role?.Trim(), "tool", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(m.ToolCallId))
+            .Select(m => m.ToolCallId!)
+            .ToHashSet(StringComparer.Ordinal);
+        var openedCallIds = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var msg in sourceMessages)
         {
             var role = string.IsNullOrWhiteSpace(msg.Role) ? "user" : msg.Role.Trim().ToLowerInvariant();
             if (role == "tool")
             {
-                if (string.IsNullOrWhiteSpace(msg.ToolCallId))
+                // A result whose call fell outside the window would be rejected upstream.
+                if (string.IsNullOrWhiteSpace(msg.ToolCallId) || !openedCallIds.Contains(msg.ToolCallId))
                     continue;
-                messages.Add(new ChatToolResultMessage("tool", msg.ToolCallId, ExtractAgUiTextContent(msg.Content)));
+                var toolContent = approvalRewrites.TryGetValue(msg.ToolCallId, out var rewrite) && rewrite.ResultJson is not null
+                    ? rewrite.ResultJson
+                    : ExtractAgUiTextContent(msg.Content);
+                messages.Add(new ChatToolResultMessage("tool", msg.ToolCallId, toolContent));
                 continue;
             }
 
             if (role == "assistant" && msg.ToolCalls is { Count: > 0 })
             {
+                // A ui_confirm that stood in for an approval goes back upstream as the original tool call.
                 var calls = msg.ToolCalls
                     .Where(tc => !string.IsNullOrWhiteSpace(tc.Id) && !string.IsNullOrWhiteSpace(tc.Function?.Name))
-                    .Select(tc => new ChatToolCall(tc.Id, "function", new ChatToolCallFunction(tc.Function.Name, tc.Function.Arguments ?? "{}")))
+                    .Select(tc => approvalRewrites.TryGetValue(tc.Id, out var rewrite)
+                        ? new ChatToolCall(tc.Id, "function", new ChatToolCallFunction(rewrite.ToolName, rewrite.Arguments))
+                        : new ChatToolCall(tc.Id, "function", new ChatToolCallFunction(tc.Function.Name, tc.Function.Arguments ?? "{}")))
                     .ToArray();
 
                 var text = ExtractAgUiTextContent(msg.Content);
                 if (calls.Length > 0)
                 {
                     messages.Add(new ChatAssistantToolMessage("assistant", string.IsNullOrEmpty(text) ? null : text, calls));
+                    foreach (var call in calls)
+                    {
+                        openedCallIds.Add(call.Id);
+                        if (!answeredCallIds.Contains(call.Id))
+                            messages.Add(new ChatToolResultMessage("tool", call.Id, "{\"skipped\":true,\"note\":\"The user did not answer this and moved on.\"}"));
+                    }
                     continue;
                 }
             }
@@ -747,6 +821,150 @@ public partial class AiChatClient(
 
         return messages;
     }
+
+    private static string ApprovalCacheKey(string toolCallId) => $"ai-chat:approval:{toolCallId}";
+
+    /// <summary>
+    /// Finds ui_confirm cards that stood in for a tool needing approval. An approved call runs here, once:
+    /// its result is cached so a later run that replays the same history reuses it instead of sending again.
+    /// </summary>
+    private async Task<Dictionary<string, ApprovalRewrite>> ResolveApprovalsAsync(
+        AgUiRunAgentInput input,
+        McpCallerPermissions caller,
+        CancellationToken cancellationToken)
+    {
+        var rewrites = new Dictionary<string, ApprovalRewrite>(StringComparer.Ordinal);
+        var answers = input.Messages
+            .Where(m => string.Equals(m.Role?.Trim(), "tool", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(m.ToolCallId))
+            .GroupBy(m => m.ToolCallId!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => ExtractAgUiTextContent(g.Last().Content), StringComparer.Ordinal);
+
+        var confirmCalls = input.Messages
+            .Where(m => m.ToolCalls is { Count: > 0 })
+            .SelectMany(m => m.ToolCalls!)
+            .Where(tc => tc.Function?.Name == ConfirmToolName && !string.IsNullOrWhiteSpace(tc.Id));
+
+        foreach (var call in confirmCalls)
+        {
+            var key = ApprovalCacheKey(call.Id);
+            var pending = cache.GetData<PendingToolApproval>(key);
+            if (pending is null || pending.UserId != caller.UserId)
+                continue;
+
+            var result = pending.ResultJson;
+            if (result is null && answers.TryGetValue(call.Id, out var answer))
+            {
+                var (approved, comment) = ParseApprovalDecision(answer);
+                if (approved)
+                {
+                    cache.SetData(key, pending with { ResultJson = ApprovalExecutingMarker });
+                    AiToolExecutionResult execution;
+                    try
+                    {
+                        execution = await toolExecutor.ExecuteAsync(caller, pending.ToolName, pending.Arguments, cancellationToken);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        logger.LogWarning(ex, "Approved AI tool {ToolName} failed for user {UserId}", pending.ToolName, caller.UserId);
+                        execution = new AiToolExecutionResult("{\"error\":\"The tool failed on the server.\"}");
+                    }
+                    logger.LogInformation("User {UserId} approved AI tool {ToolName}", caller.UserId, pending.ToolName);
+                    result = JsonSerializer.Serialize(new { approvedByUser = true, comment, result = ParseJsonOrString(execution.ContentJson) }, StreamJsonOptions);
+                }
+                else
+                {
+                    result = JsonSerializer.Serialize(new
+                    {
+                        approvedByUser = false,
+                        comment,
+                        note = "The user declined, so nothing was done. Do not call it again unless the user asks."
+                    }, StreamJsonOptions);
+                }
+                cache.SetData(key, pending with { ResultJson = result });
+            }
+            else if (result == ApprovalExecutingMarker)
+            {
+                result = "{\"status\":\"in_progress\",\"note\":\"This action is still running.\"}";
+            }
+
+            rewrites[call.Id] = new ApprovalRewrite(pending.ToolName, pending.Arguments, result);
+        }
+
+        return rewrites;
+    }
+
+    private static (bool Approved, string? Comment) ParseApprovalDecision(string answer)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(answer);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return (false, null);
+            var approved = root.TryGetProperty("approved", out var approvedProp) && approvedProp.ValueKind == JsonValueKind.True;
+            var comment = root.TryGetProperty("comment", out var commentProp) && commentProp.ValueKind == JsonValueKind.String
+                ? commentProp.GetString()?.Trim()
+                : null;
+            return (approved, string.IsNullOrEmpty(comment) ? null : comment);
+        }
+        catch (JsonException)
+        {
+            return (false, null);
+        }
+    }
+
+    private static JsonNode? ParseJsonOrString(string json)
+    {
+        try
+        {
+            return JsonNode.Parse(json);
+        }
+        catch (JsonException)
+        {
+            return JsonValue.Create(json);
+        }
+    }
+
+    private static bool IsJsonObject(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return true;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.ValueKind == JsonValueKind.Object;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The Diwus GenUI interactivity rule (architecture §8.2): which ui_* calls only display and never wait for the user.</summary>
+    private static bool IsRenderOnlyGenUiCall(ChatToolCall call)
+    {
+        var name = call.Function.Name;
+        if (!name.StartsWith("ui_", StringComparison.Ordinal) || name is "ui_confirm" or "ui_form")
+            return false;
+        if (!IsJsonObject(call.Function.Arguments))
+            return true;
+
+        using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(call.Function.Arguments) ? "{}" : call.Function.Arguments);
+        var root = doc.RootElement;
+        var hasActions = root.TryGetProperty("actions", out var actions) && actions.ValueKind == JsonValueKind.Array && actions.GetArrayLength() > 0;
+        var select = root.TryGetProperty("select", out var selectProp) && selectProp.ValueKind == JsonValueKind.String ? selectProp.GetString() : null;
+        return name switch
+        {
+            "ui_table" or "ui_card" or "ui_product_card" => !hasActions,
+            "ui_list" => select is null or "none",
+            "ui_compare" => select != "single",
+            _ => true
+        };
+    }
+
+    private sealed record PendingToolApproval(ulong UserId, string ToolName, string Arguments, string? ResultJson);
+
+    private sealed record ApprovalRewrite(string ToolName, string Arguments, string? ResultJson);
 
     private static object? ConvertAgUiContent(JsonElement? element)
     {
@@ -925,7 +1143,6 @@ public partial class AiChatClient(
         public string Name { get; set; } = string.Empty;
         public bool Started { get; set; }
         public StringBuilder Arguments { get; } = new();
-        public StringBuilder PendingArgs { get; } = new();
     }
 
     private sealed record ChatRequest(
