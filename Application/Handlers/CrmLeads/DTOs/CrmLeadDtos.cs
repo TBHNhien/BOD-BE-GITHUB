@@ -29,6 +29,8 @@ public class CrmLeadListItemResponse
     public string? PartnerStatus { get; set; }
     public decimal TotalExpectedValue { get; set; }
     public DateTime? ConvertedAt { get; set; }
+    /// <summary>Stage của Opty đại diện cho Lead: ưu tiên CLOSED_WON, rồi Opty đang mở mới nhất, cuối cùng CLOSED_LOST. Null khi chưa có Opty.</summary>
+    public string? ConvertedOpportunityStage { get; set; }
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 }

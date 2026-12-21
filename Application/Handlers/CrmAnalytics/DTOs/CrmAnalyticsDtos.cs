@@ -204,6 +204,7 @@ public class CrmCustomerLeadDto
     public string Priority { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public DateTime? ConvertedAt { get; set; }
+    public string? ConvertedOpportunityStage { get; set; }
     public DateTime? CreatedAt { get; set; }
 }
 

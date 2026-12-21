@@ -63,6 +63,13 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
                     .OrderBy(o => o.CreatedAt)
                     .Select(o => o.CreatedAt)
                     .FirstOrDefault(),
+                ConvertedOpportunityStage = x.Opportunities
+                    .Where(o => o.DeletedAt == null)
+                    .OrderBy(o => o.Stage == CrmPipelineStage.CLOSED_WON ? 0
+                        : o.Stage == CrmPipelineStage.CLOSED_LOST ? 2 : 1)
+                    .ThenByDescending(o => o.CreatedAt)
+                    .Select(o => o.Stage.ToString())
+                    .FirstOrDefault(),
                 CreatedAt = x.CreatedAt,
                 UpdatedAt = x.LastModifiedAt
             },

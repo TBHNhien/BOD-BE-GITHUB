@@ -104,6 +104,13 @@ public class GetCrmLeadDetailsQueryHandler(
             .OrderBy(o => o.CreatedAt)
             .Select(o => o.CreatedAt)
             .FirstOrDefault();
+        // Same rule as the lead list: CLOSED_WON first, then the newest open opportunity, CLOSED_LOST last.
+        detail.ConvertedOpportunityStage = opportunities
+            .OrderBy(o => o.Stage == nameof(CrmPipelineStage.CLOSED_WON) ? 0
+                : o.Stage == nameof(CrmPipelineStage.CLOSED_LOST) ? 2 : 1)
+            .ThenByDescending(o => o.CreatedAt)
+            .Select(o => o.Stage)
+            .FirstOrDefault();
         detail.Opportunities = opportunities;
         return AppResponse<CrmLeadDetailResponse>.Success(detail);
     }
