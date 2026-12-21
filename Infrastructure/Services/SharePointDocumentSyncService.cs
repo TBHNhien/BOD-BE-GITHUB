@@ -317,13 +317,21 @@ public class SharePointDocumentSyncService(
                 }
 
                 // Soft-delete SharePoint documents removed from SharePoint
-                foreach (var staleDoc in existingDocs.Where(d => !seenDocExtIds.Contains(d.ExternalItemId!)))
+                var staleDocs = existingDocs
+                    .Where(d => !seenDocExtIds.Contains(d.ExternalItemId!))
+                    .ToList();
+
+                foreach (var staleDoc in staleDocs)
                 {
                     documentRepository.Remove(staleDoc);
                     syncLog.DocumentsDeleted++;
                 }
 
                 await documentRepository.SaveChangesAsync(ct);
+
+                // Detach soft-deleted documents so EF Core does not treat them as active dependents
+                // when soft-deleting their parent SharePoint folders with DeleteBehavior.Restrict.
+                documentRepository.DetachRange(staleDocs);
 
                 // Soft-delete SharePoint folders removed from SharePoint (deepest first; skip if manual items still inside)
                 var existingFolderById = existingFolders.ToDictionary(f => f.Id);
@@ -332,23 +340,19 @@ public class SharePointDocumentSyncService(
                     .OrderByDescending(f => GetFolderDepth(f, existingFolderById))
                     .ToList();
 
-                var deletedFolderIds = new HashSet<ulong>();
                 foreach (var staleFolder in staleFolders)
                 {
                     var hasDocs = await documentRepository.AnyAsync(d => d.FolderId == staleFolder.Id, ct);
-                    var hasChildren = deletedFolderIds.Count == 0
-                        ? await folderRepository.AnyAsync(c => c.ParentId == staleFolder.Id, ct)
-                        : await folderRepository.AnyAsync(c => c.ParentId == staleFolder.Id && !deletedFolderIds.Contains(c.Id), ct);
+                    var hasChildren = await folderRepository.AnyAsync(c => c.ParentId == staleFolder.Id, ct);
 
                     if (!hasDocs && !hasChildren)
                     {
                         folderRepository.Remove(staleFolder);
-                        deletedFolderIds.Add(staleFolder.Id);
+                        await folderRepository.SaveChangesAsync(ct);
+                        folderRepository.Detach(staleFolder);
                         syncLog.FoldersDeleted++;
                     }
                 }
-
-                await folderRepository.SaveChangesAsync(ct);
             }, cancellationToken: syncToken);
 
             syncToken.ThrowIfCancellationRequested();

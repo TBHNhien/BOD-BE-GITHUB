@@ -37,6 +37,12 @@ public class DocumentFolderRepository(IDbContextResolver dbContextResolver)
             .ToListAsync(cancellationToken);
     }
 
+    public void Detach(DocumentFolder entity)
+    {
+        var dbContext = GetDbContext();
+        dbContext.Entry(entity).State = EntityState.Detached;
+    }
+
     public Task<bool> HasChildFoldersAsync(ulong folderId, CancellationToken cancellationToken = default)
     {
         var dbContext = GetDbContext();

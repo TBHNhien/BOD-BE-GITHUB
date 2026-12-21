@@ -13,6 +13,7 @@ using Application.Interfaces.Services;
 using Application.Interfaces.Services.AiChat;
 using Application.Interfaces.Services.Mcp;
 using Domain.Entities.Business;
+using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using WebApi.Extensions;
@@ -173,6 +174,7 @@ public class AiChatEndpoint : IEndpoint
         IPolicyRepository policyRepository,
         IAiChatClient aiChatClient,
         IAiChatExchangeRepository exchangeRepository,
+        IEnumerable<IStorageService> storageServices,
         IMemoryCachingService memoryCache,
         IDateTimeService dateTimeService,
         ILogger<AiChatEndpoint> logger,
@@ -252,23 +254,61 @@ public class AiChatEndpoint : IEndpoint
 
         if (result.Succeeded && !string.IsNullOrWhiteSpace(result.FinalAssistantText))
         {
-            var lastQuestion = ExtractLastUserQuestion(input);
-            if (!string.IsNullOrWhiteSpace(lastQuestion))
+            var (lastQuestion, lastImages) = ExtractLastUserTurn(input);
+            if (!string.IsNullOrWhiteSpace(lastQuestion) || lastImages.Count > 0)
             {
+                var now = dateTimeService.UtcNow;
+                var storage = storageServices.Single(s => s.StorageType == StorageTypeEnum.AiChatPrivate);
+                var uploadedPaths = new List<string>(lastImages.Count);
+                var exchangeImages = new List<AiChatExchangeImage>(lastImages.Count);
+
                 try
                 {
+                    for (var i = 0; i < lastImages.Count; i++)
+                    {
+                        var img = lastImages[i];
+                        var fileName = NormalizeImageFileName(img.FileName, img.ContentType, i + 1);
+                        await using var ms = new MemoryStream(img.Bytes, writable: false);
+                        var filePath = await storage.UploadFileAsync(ms, fileName, img.ContentType, CancellationToken.None);
+                        uploadedPaths.Add(filePath);
+
+                        exchangeImages.Add(new AiChatExchangeImage
+                        {
+                            SortOrder = i,
+                            FileName = fileName,
+                            FilePath = filePath,
+                            ContentType = img.ContentType,
+                            Size = img.Bytes.LongLength,
+                            CreatedAt = now
+                        });
+                    }
+
+                    var question = lastQuestion ?? string.Empty;
                     exchangeRepository.Add(new AiChatExchange
                     {
                         UserId = userId,
                         ExternalThreadId = resolvedThreadId,
-                        Question = lastQuestion.Length <= 8000 ? lastQuestion : lastQuestion[..8000],
+                        Question = question.Length <= 8000 ? question : question[..8000],
                         Answer = result.FinalAssistantText,
-                        CreatedAt = dateTimeService.UtcNow
+                        CreatedAt = now,
+                        Images = exchangeImages
                     });
                     await exchangeRepository.SaveChangesAsync(CancellationToken.None);
                 }
                 catch (Exception ex)
                 {
+                    foreach (var path in uploadedPaths)
+                    {
+                        try
+                        {
+                            await storage.DeleteFileAsync(path, CancellationToken.None);
+                        }
+                        catch (Exception cleanupEx)
+                        {
+                            logger.LogWarning(cleanupEx, "Failed to cleanup AG-UI chat image {FilePath}", path);
+                        }
+                    }
+
                     logger.LogWarning(ex, "Failed to persist AG-UI chat exchange for user {UserId}", userId);
                 }
             }
@@ -314,38 +354,137 @@ public class AiChatEndpoint : IEndpoint
         return Results.Stream(download.Stream, download.ContentType ?? "application/octet-stream");
     }
 
-    private static string? ExtractLastUserQuestion(AgUiRunAgentInput input)
+    private sealed record InlineAgUiImage(byte[] Bytes, string ContentType, string? FileName);
+
+    private static (string? Question, List<InlineAgUiImage> Images) ExtractLastUserTurn(AgUiRunAgentInput input)
     {
+        var images = new List<InlineAgUiImage>();
         if (input.Messages.Count == 0)
-            return null;
+            return (null, images);
 
         var last = input.Messages[^1];
         if (!string.Equals(last.Role, "user", StringComparison.OrdinalIgnoreCase))
-            return null;
+            return (null, images);
 
         if (last.Content is null || last.Content.Value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
-            return null;
+            return (null, images);
 
         if (last.Content.Value.ValueKind == JsonValueKind.String)
-            return last.Content.Value.GetString()?.Trim();
+            return (last.Content.Value.GetString()?.Trim(), images);
 
         if (last.Content.Value.ValueKind == JsonValueKind.Array)
         {
             var texts = new List<string>();
             foreach (var part in last.Content.Value.EnumerateArray())
             {
-                if (part.ValueKind == JsonValueKind.Object &&
-                    part.TryGetProperty("type", out var typeProp) &&
-                    typeProp.GetString() == "text" &&
+                if (part.ValueKind != JsonValueKind.Object)
+                    continue;
+
+                var type = part.TryGetProperty("type", out var typeProp) ? typeProp.GetString() : null;
+                if (type == "text" &&
                     part.TryGetProperty("text", out var textProp) &&
                     !string.IsNullOrWhiteSpace(textProp.GetString()))
                 {
                     texts.Add(textProp.GetString()!.Trim());
                 }
+                else if (images.Count < AiChatImage.MaxCount && type == "image_url" &&
+                         part.TryGetProperty("image_url", out var imgProp) &&
+                         imgProp.ValueKind == JsonValueKind.Object &&
+                         imgProp.TryGetProperty("url", out var urlProp) &&
+                         TryDecodeBase64Image(urlProp.GetString(), null, out var bytes, out var mime))
+                {
+                    images.Add(new InlineAgUiImage(bytes, mime, null));
+                }
+                else if (images.Count < AiChatImage.MaxCount && type == "binary" &&
+                         part.TryGetProperty("mimeType", out var mimeProp) &&
+                         part.TryGetProperty("data", out var dataProp) &&
+                         TryDecodeBase64Image(dataProp.GetString(), mimeProp.GetString(), out var binBytes, out var binMime))
+                {
+                    var fileName = part.TryGetProperty("filename", out var fnProp) && !string.IsNullOrWhiteSpace(fnProp.GetString())
+                        ? fnProp.GetString()!.Trim()
+                        : part.TryGetProperty("name", out var nameProp) && !string.IsNullOrWhiteSpace(nameProp.GetString())
+                            ? nameProp.GetString()!.Trim()
+                            : null;
+                    images.Add(new InlineAgUiImage(binBytes, binMime, fileName));
+                }
             }
-            return texts.Count > 0 ? string.Join("\n", texts) : null;
+
+            return (texts.Count > 0 ? string.Join("\n", texts) : null, images);
         }
 
-        return null;
+        return (null, images);
+    }
+
+    private static bool TryDecodeBase64Image(
+        string? rawData,
+        string? explicitMime,
+        out byte[] bytes,
+        out string normalizedMime)
+    {
+        bytes = [];
+        normalizedMime = string.Empty;
+        if (string.IsNullOrWhiteSpace(rawData))
+            return false;
+
+        var trimmed = rawData.Trim();
+        var mime = explicitMime?.Split(';')[0].Trim().ToLowerInvariant();
+        string base64Part;
+
+        if (trimmed.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+        {
+            var commaIdx = trimmed.IndexOf(',');
+            if (commaIdx <= 5)
+                return false;
+
+            var header = trimmed[5..commaIdx];
+            if (!header.Contains(";base64", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var semiIdx = header.IndexOf(';');
+            if (semiIdx > 0)
+                mime = header[..semiIdx].Trim().ToLowerInvariant();
+
+            base64Part = trimmed[(commaIdx + 1)..];
+        }
+        else
+        {
+            base64Part = trimmed;
+        }
+
+        if (mime is not ("image/jpeg" or "image/png" or "image/webp"))
+            return false;
+
+        try
+        {
+            var decoded = Convert.FromBase64String(base64Part);
+            if (decoded.Length == 0 || decoded.Length > AiChatImage.MaxBytes)
+                return false;
+
+            bytes = decoded;
+            normalizedMime = mime;
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private static string NormalizeImageFileName(string? rawName, string contentType, int index)
+    {
+        var name = Path.GetFileName(rawName ?? string.Empty).Replace("\0", string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            var ext = contentType switch
+            {
+                "image/jpeg" => ".jpg",
+                "image/png" => ".png",
+                "image/webp" => ".webp",
+                _ => ".bin"
+            };
+            return $"image-{index}{ext}";
+        }
+
+        return name.Length <= 255 ? name : name[..255];
     }
 }

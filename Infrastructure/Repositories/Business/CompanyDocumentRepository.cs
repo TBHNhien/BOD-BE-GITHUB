@@ -39,6 +39,15 @@ public class CompanyDocumentRepository(IDbContextResolver dbContextResolver)
             .ToListAsync(cancellationToken);
     }
 
+    public void DetachRange(IEnumerable<CompanyDocument> entities)
+    {
+        var dbContext = GetDbContext();
+        foreach (var entity in entities)
+        {
+            dbContext.Entry(entity).State = EntityState.Detached;
+        }
+    }
+
     public async Task<Dictionary<ulong, int>> GetAccessibleDocumentCountsByFolderAsync(
         DocumentAccessLevel[] allowedLevels,
         bool? isActive,
