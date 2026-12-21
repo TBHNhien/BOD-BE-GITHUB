@@ -187,6 +187,7 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<Product> Products { get; set; }
     public DbSet<ProductDocument> ProductDocuments { get; set; }
     public DbSet<ProductDocumentUploadBatch> ProductDocumentUploadBatches { get; set; }
+    public DbSet<AiChatConversation> AiChatConversations { get; set; }
     public DbSet<AiChatExchange> AiChatExchanges { get; set; }
     public DbSet<AiChatExchangeImage> AiChatExchangeImages { get; set; }
     public DbSet<AiChatGeneratedFile> AiChatGeneratedFiles { get; set; }

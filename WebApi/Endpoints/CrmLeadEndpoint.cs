@@ -37,6 +37,13 @@ public class CrmLeadEndpoint : IEndpoint
             .Produces<AppResponse<IPaginate<CrmLeadListItemResponse>>>(StatusCodes.Status200OK)
             .ProducesValidationProblem();
 
+        group.MapGet("/priority-top", GetPriorityTopLeadsAsync)
+            .RequireAuthorization(Permissions.CrmLead.ReadAll)
+            .WithName("CrmLead.GetPriorityTop")
+            .WithSummary("Top priority CRM leads")
+            .WithDescription("Return up to `limit` open leads (NEW, CONTACTED, QUALIFIED) ordered by priority tier (HIGH, MEDIUM, LOW), then total expected value, then newest first. Lower tiers fill the list when higher tiers have fewer leads than `limit`.")
+            .Produces<AppResponse<IPaginate<CrmLeadListItemResponse>>>(StatusCodes.Status200OK);
+
         group.MapGet("/{id}", GetLeadDetailsAsync)
             .RequireAuthorization(Permissions.CrmLead.Read)
             .WithName("CrmLead.GetDetails")
@@ -138,6 +145,23 @@ public class CrmLeadEndpoint : IEndpoint
             PageSize = pageSize,
             SortBy = sortBy,
             SortDir = sortDir
+        }, cancellationToken);
+
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> GetPriorityTopLeadsAsync(
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken,
+        [FromQuery] int limit = 5)
+    {
+        var response = await mediator.Send(new GetCrmLeadsQuery
+        {
+            OnlyOpen = true,
+            Page = 1,
+            PageSize = Math.Clamp(limit, 1, 20),
+            SortBy = "prioritytop"
         }, cancellationToken);
 
         return response.ToResult(context);

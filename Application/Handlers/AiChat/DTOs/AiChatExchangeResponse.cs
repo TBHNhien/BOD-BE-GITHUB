@@ -15,9 +15,10 @@ public record AiChatExchangeResponse(
     string Message,
     string Reply,
     DateTime CreatedAt,
-    IReadOnlyList<AiChatImageResponse> Images)
+    IReadOnlyList<AiChatImageResponse> Images,
+    Guid ConversationId)
 {
-    public static AiChatExchangeResponse From(AiChatExchange exchange) =>
+    public static AiChatExchangeResponse From(AiChatExchange exchange, Guid conversationId) =>
         new(
             exchange.Id,
             exchange.Question,
@@ -32,5 +33,6 @@ public record AiChatExchangeResponse(
                     image.Size,
                     image.SortOrder,
                     $"/api/ai/chat/{exchange.Id}/images/{image.Id}"))
-                .ToList());
+                .ToList(),
+            conversationId);
 }

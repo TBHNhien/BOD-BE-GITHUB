@@ -169,6 +169,33 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Đã xóa cuộc trò chuyện..
+        /// </summary>
+        public static string AiChat_ConversationDeleted {
+            get {
+                return ResourceManager.GetString("AiChat_ConversationDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Không tìm thấy cuộc trò chuyện..
+        /// </summary>
+        public static string AiChat_ConversationNotFound {
+            get {
+                return ResourceManager.GetString("AiChat_ConversationNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Đã đổi tên cuộc trò chuyện..
+        /// </summary>
+        public static string AiChat_ConversationRenamed {
+            get {
+                return ResourceManager.GetString("AiChat_ConversationRenamed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Dịch vụ AI chưa trả được câu trả lời hợp lệ..
         /// </summary>
         public static string AiChat_Failed {

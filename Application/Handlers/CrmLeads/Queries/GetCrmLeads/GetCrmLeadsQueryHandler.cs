@@ -76,6 +76,8 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
             predicate: search.AndAlso(x =>
                 (!request.Priority.HasValue || x.Priority == request.Priority.Value) &&
                 (!request.Status.HasValue || x.Status == request.Status.Value) &&
+                (!request.OnlyOpen || x.Status == CrmLeadStatus.NEW || x.Status == CrmLeadStatus.CONTACTED
+                    || x.Status == CrmLeadStatus.QUALIFIED) &&
                 (!request.Source.HasValue || x.Source == request.Source.Value) &&
                 (needFilter == null || x.NeedDescription == needFilter) &&
                 (!request.IndustryId.HasValue || x.IndustryId == request.IndustryId.Value ||
@@ -114,6 +116,12 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
         var dir = sortDir?.Trim().ToLowerInvariant();
         var ordered = (sortBy?.Trim().ToLowerInvariant(), dir) switch
         {
+            // Cao → Trung bình → Thấp; cùng tầng thì giá trị dự kiến lớn hơn, rồi Lead mới tạo hơn đứng trước.
+            ("prioritytop", _) => query
+                .OrderBy(x => x.Priority == CrmLeadPriority.HIGH ? 0 : x.Priority == CrmLeadPriority.MEDIUM ? 1 : 2)
+                .ThenByDescending(x =>
+                    x.Opportunities.Where(o => o.DeletedAt == null).Sum(o => (decimal?)o.ExpectedValue) ?? 0m)
+                .ThenByDescending(x => x.CreatedAt),
             ("expectedvalue" or "totalexpectedvalue" or "value", "asc") => query.OrderBy(x =>
                 x.Opportunities.Where(o => o.DeletedAt == null).Sum(o => (decimal?)o.ExpectedValue) ?? 0m),
             ("expectedvalue" or "totalexpectedvalue" or "value", _) => query.OrderByDescending(x =>

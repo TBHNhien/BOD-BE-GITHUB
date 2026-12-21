@@ -12,6 +12,16 @@ public interface IAiDocumentToolExecutor
         string? argumentsJson,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Why a tool marked <see cref="AiToolDefinition.RequiresApproval"/> would fail as called, or null. Asked before the
+    /// approval card, so the user is never asked to approve something that is then refused.
+    /// </summary>
+    Task<string?> FindProblemBeforeApprovalAsync(
+        McpCallerPermissions caller,
+        string toolName,
+        string? argumentsJson,
+        CancellationToken cancellationToken);
+
     /// <summary>Text for the approval card shown before a tool marked <see cref="AiToolDefinition.RequiresApproval"/> runs.</summary>
     AiApprovalPrompt DescribeApproval(string toolName, string? argumentsJson);
 }

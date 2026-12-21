@@ -37,6 +37,7 @@ public class AuditSaveChangesInterceptor(
     private static readonly HashSet<string> ExcludedTables = new(StringComparer.OrdinalIgnoreCase)
     {
         "AspNetUserTokens",
+        "ai_chat_conversations",
         "ai_chat_exchanges",
         "ai_chat_exchange_images",
         "hr_departments",

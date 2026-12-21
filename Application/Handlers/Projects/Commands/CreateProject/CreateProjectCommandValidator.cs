@@ -7,6 +7,5 @@ public class CreateProjectCommandValidator : AbstractValidator<CreateProjectComm
     public CreateProjectCommandValidator()
     {
         Include(new ProjectWriteRequestValidator());
-        RuleFor(x => x.Code).NotEmpty().MaximumLength(100);
     }
 }

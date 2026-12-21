@@ -15,6 +15,11 @@ public class AiChatExchangeConfiguration : IEntityTypeConfiguration<AiChatExchan
         builder.Property(x => x.Answer).HasColumnType("text").IsRequired();
 
         builder.HasIndex(x => new { x.UserId, x.Id });
+        builder.HasIndex(x => new { x.ConversationId, x.Id });
+        builder.HasOne(x => x.Conversation)
+            .WithMany(x => x.Exchanges)
+            .HasForeignKey(x => x.ConversationId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ApplicationUser>()
             .WithMany()
             .HasForeignKey(x => x.UserId)

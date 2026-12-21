@@ -17,10 +17,10 @@ public class GetAiChatHistoryQueryHandler(ICurrentUserService currentUser, IAiCh
             return AppResponse<AiChatHistoryResponse>.Fail(statusCode: HttpStatusCode.Unauthorized);
 
         var rows = await repository.GetHistoryAsync(
-            currentUser.UserId.Value, request.BeforeId, request.PageSize + 1, cancellationToken);
+            currentUser.UserId.Value, request.ConversationId, request.BeforeId, request.PageSize + 1, cancellationToken);
         var hasNext = rows.Count > request.PageSize;
         var items = rows.Take(request.PageSize)
-            .Select(AiChatExchangeResponse.From)
+            .Select(exchange => AiChatExchangeResponse.From(exchange, exchange.Conversation.PublicId))
             .ToList();
 
         return AppResponse<AiChatHistoryResponse>.Success(

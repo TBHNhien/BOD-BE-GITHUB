@@ -2,8 +2,11 @@ using System.Net;
 using System.Text.Json;
 using Application.Common.Constants;
 using Application.Common.Models;
+using Application.Handlers.AiChat.Commands.DeleteAiChatConversation;
+using Application.Handlers.AiChat.Commands.RenameAiChatConversation;
 using Application.Handlers.AiChat.Commands.SendAiChat;
 using Application.Handlers.AiChat.DTOs;
+using Application.Handlers.AiChat.Queries.GetAiChatConversations;
 using Application.Handlers.AiChat.Queries.GetAiChatHistory;
 using Application.Handlers.AiChat.Queries.GetAiChatImage;
 using Application.Handlers.Documents.Helpers;
@@ -46,6 +49,7 @@ public class AiChatEndpoint : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
@@ -65,6 +69,7 @@ public class AiChatEndpoint : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
             .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
@@ -76,7 +81,8 @@ public class AiChatEndpoint : IEndpoint
             .WithMetadata(new RequestSizeLimitAttribute(MaxAgUiStreamBodyBytes))
             .WithName("AiChat.StreamAgUi")
             .WithSummary("Stream AI assistant responses using SSE + AG-UI protocol (CopilotKit compatible, supports frontend GenUI tools and inline PDF/DOCX/PPTX attachments)")
-            .WithDescription("Accepts AG-UI RunAgentInput and streams text/event-stream AG-UI events (RUN_STARTED, TEXT_MESSAGE_*, TOOL_CALL_*, RUN_FINISHED, RUN_ERROR).")
+            .WithDescription("Accepts AG-UI RunAgentInput and streams text/event-stream AG-UI events (RUN_STARTED, TEXT_MESSAGE_*, TOOL_CALL_*, RUN_FINISHED, RUN_ERROR). "
+                + "threadId is the conversation id (a UUID; an unused one starts a new conversation). Any other value continues the user's latest conversation.")
             .Produces(StatusCodes.Status200OK, contentType: "text/event-stream")
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
@@ -91,10 +97,35 @@ public class AiChatEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
+        group.MapGet("/conversations", GetConversationsAsync)
+            .WithName("AiChat.GetConversations")
+            .WithSummary("List the current user's conversations, most recent first")
+            .Produces<AppResponse<AiChatConversationListResponse>>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        group.MapPatch("/conversations/{conversationId:guid}", RenameConversationAsync)
+            .WithName("AiChat.RenameConversation")
+            .WithSummary("Rename one of the current user's conversations")
+            .Produces<AppResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapDelete("/conversations/{conversationId:guid}", DeleteConversationAsync)
+            .WithName("AiChat.DeleteConversation")
+            .WithSummary("Soft-delete one of the current user's conversations")
+            .Produces<AppResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         group.MapGet("/history", GetHistoryAsync)
             .WithName("AiChat.GetHistory")
             .WithSummary("Get the current user's chat history")
-            .WithDescription("Return the newest exchanges first. Use nextBeforeId as beforeId for older exchanges.")
+            .WithDescription("Return the newest exchanges first, of one conversation when conversationId is given. Use nextBeforeId as beforeId for older exchanges.")
             .Produces<AppResponse<AiChatHistoryResponse>>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -117,6 +148,7 @@ public class AiChatEndpoint : IEndpoint
 
     private static async Task<IResult> SendWithImageAsync(
         [FromForm] string? message,
+        [FromForm] Guid? conversationId,
         IFormFileCollection files,
         IMediator mediator,
         CancellationToken cancellationToken)
@@ -133,17 +165,47 @@ public class AiChatEndpoint : IEndpoint
         return (await mediator.Send(new SendAiChatCommand
         {
             Message = message ?? string.Empty,
+            ConversationId = conversationId,
             Images = files.Select(file => new AiChatImage(file.OpenReadStream, file.Length, Path.GetFileName(file.FileName))).ToArray()
         }, cancellationToken)).ToResult();
     }
 
+    private static async Task<IResult> GetConversationsAsync(
+        IMediator mediator,
+        CancellationToken cancellationToken,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = AppConstants.DefaultPageSize) =>
+        (await mediator.Send(new GetAiChatConversationsQuery
+        {
+            Page = page,
+            PageSize = pageSize
+        }, cancellationToken)).ToResult();
+
+    private static async Task<IResult> RenameConversationAsync(
+        [FromRoute] Guid conversationId,
+        [FromBody] RenameAiChatConversationCommand command,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        command.Id = conversationId;
+        return (await mediator.Send(command, cancellationToken)).ToResult();
+    }
+
+    private static async Task<IResult> DeleteConversationAsync(
+        [FromRoute] Guid conversationId,
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        (await mediator.Send(new DeleteAiChatConversationCommand { Id = conversationId }, cancellationToken)).ToResult();
+
     private static async Task<IResult> GetHistoryAsync(
         IMediator mediator,
         CancellationToken cancellationToken,
+        [FromQuery] Guid? conversationId = null,
         [FromQuery] ulong? beforeId = null,
         [FromQuery] int pageSize = AppConstants.DefaultPageSize) =>
         (await mediator.Send(new GetAiChatHistoryQuery
         {
+            ConversationId = conversationId,
             BeforeId = beforeId,
             PageSize = pageSize
         }, cancellationToken)).ToResult();
@@ -174,8 +236,8 @@ public class AiChatEndpoint : IEndpoint
         IPolicyRepository policyRepository,
         IAiChatClient aiChatClient,
         IAiChatExchangeRepository exchangeRepository,
+        IAiChatConversationRepository conversations,
         IEnumerable<IStorageService> storageServices,
-        IMemoryCachingService memoryCache,
         IDateTimeService dateTimeService,
         ILogger<AiChatEndpoint> logger,
         CancellationToken cancellationToken)
@@ -187,9 +249,11 @@ public class AiChatEndpoint : IEndpoint
         }
 
         var userId = currentUser.UserId.Value;
-        var threadCacheKey = $"ai-chat:external-thread:{userId}";
-        var existingExternalThreadId = await exchangeRepository.GetLatestExternalThreadIdAsync(userId, cancellationToken)
-            ?? memoryCache.GetData<string>(threadCacheKey);
+        var target = await conversations.ResolveAsync(
+            userId, Guid.TryParse(input.ThreadId, out var requestedId) ? requestedId : null, cancellationToken);
+        var savedTurns = target?.Id is { } storedId
+            ? await exchangeRepository.GetLatestTurnsAsync(storedId, AiChatThread.MaxSavedTurns, cancellationToken)
+            : [];
 
         httpContext.Response.StatusCode = StatusCodes.Status200OK;
         httpContext.Response.ContentType = "text/event-stream; charset=utf-8";
@@ -215,10 +279,32 @@ public class AiChatEndpoint : IEndpoint
             await httpContext.Response.Body.FlushAsync(ct);
         }
 
-        Task OnThreadIdReceivedAsync(string receivedThreadId, CancellationToken _)
+        if (target is null)
         {
-            memoryCache.SetData(threadCacheKey, receivedThreadId);
-            return Task.CompletedTask;
+            await EmitEventAsync(
+                AgUiEvent.RunError(MessageConstants.AiChat.ConversationNotFound, "CONVERSATION_NOT_FOUND"), cancellationToken);
+            return;
+        }
+
+        var (lastQuestion, lastImages) = ExtractLastUserTurn(input);
+        var conversationId = target.Id;
+
+        async Task<ulong> EnsureConversationAsync() =>
+            conversationId ??= await conversations.EnsureAsync(
+                userId, target.PublicId, AiChatConversation.TitleFrom(lastQuestion), dateTimeService.UtcNow, CancellationToken.None);
+
+        // Stored as soon as it is known, so a run that is stopped or fails still goes on in the same thread.
+        async Task OnThreadIdReceivedAsync(string receivedThreadId, CancellationToken _)
+        {
+            try
+            {
+                await conversations.SetExternalThreadAsync(
+                    await EnsureConversationAsync(), receivedThreadId, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Failed to store the AI chat thread for user {UserId}", userId);
+            }
         }
 
         async Task OnGeneratedFilesDetectedAsync(IReadOnlyList<AiGeneratedFileRef> files, CancellationToken _)
@@ -242,19 +328,13 @@ public class AiChatEndpoint : IEndpoint
             toolCaller,
             EmitEventAsync,
             cancellationToken,
-            existingExternalThreadId,
+            new AiChatThread(target.ExternalThreadId, target.InstructionsHash, savedTurns),
             OnThreadIdReceivedAsync,
             OnGeneratedFilesDetectedAsync);
 
-        var resolvedThreadId = !string.IsNullOrWhiteSpace(result.ExternalThreadId)
-            ? result.ExternalThreadId
-            : existingExternalThreadId;
-        if (!string.IsNullOrWhiteSpace(resolvedThreadId))
-            memoryCache.SetData(threadCacheKey, resolvedThreadId);
-
-        if (result.Succeeded && !string.IsNullOrWhiteSpace(result.FinalAssistantText))
+        if (result.Succeeded)
         {
-            var (lastQuestion, lastImages) = ExtractLastUserTurn(input);
+            // A turn that only shows a form or an approval is saved without an answer; the reply that follows is added to it.
             if (!string.IsNullOrWhiteSpace(lastQuestion) || lastImages.Count > 0)
             {
                 var now = dateTimeService.UtcNow;
@@ -287,9 +367,10 @@ public class AiChatEndpoint : IEndpoint
                     exchangeRepository.Add(new AiChatExchange
                     {
                         UserId = userId,
-                        ExternalThreadId = resolvedThreadId,
+                        ConversationId = await EnsureConversationAsync(),
+                        ExternalThreadId = result.ExternalThreadId ?? target.ExternalThreadId,
                         Question = question.Length <= 8000 ? question : question[..8000],
-                        Answer = result.FinalAssistantText,
+                        Answer = result.FinalAssistantText ?? string.Empty,
                         CreatedAt = now,
                         Images = exchangeImages
                     });
@@ -310,6 +391,31 @@ public class AiChatEndpoint : IEndpoint
                     }
 
                     logger.LogWarning(ex, "Failed to persist AG-UI chat exchange for user {UserId}", userId);
+                }
+            }
+            else if (conversationId is { } continuedId && !string.IsNullOrWhiteSpace(result.FinalAssistantText))
+            {
+                try
+                {
+                    await exchangeRepository.AppendToLastAnswerAsync(
+                        continuedId, result.FinalAssistantText, CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Failed to add the AI reply to the last exchange of user {UserId}", userId);
+                }
+            }
+
+            if (conversationId is { } activeId)
+            {
+                try
+                {
+                    await conversations.RecordActivityAsync(
+                        activeId, dateTimeService.UtcNow, result.InstructionsHash, CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Failed to update the AI conversation of user {UserId}", userId);
                 }
             }
         }

@@ -2509,6 +2509,15 @@
   <data name="AiChat_InvalidImage" xml:space="preserve">
     <value>Ảnh không hợp lệ. Vui lòng chọn ảnh JPEG, PNG hoặc WebP.</value>
   </data>
+  <data name="AiChat_ConversationNotFound" xml:space="preserve">
+    <value>Không tìm thấy cuộc trò chuyện.</value>
+  </data>
+  <data name="AiChat_ConversationRenamed" xml:space="preserve">
+    <value>Đã đổi tên cuộc trò chuyện.</value>
+  </data>
+  <data name="AiChat_ConversationDeleted" xml:space="preserve">
+    <value>Đã xóa cuộc trò chuyện.</value>
+  </data>
   <data name="Crm_SaasProductRequiredOnCloseWon" xml:space="preserve"><value>Vui lòng chọn sản phẩm SaaS (productId) hoặc thuê bao SaaS có sẵn (saasSubscriptionId) khi chốt thắng cơ hội SaaS.</value></data>
   <data name="Crm_SaasSubscriptionNotFound" xml:space="preserve"><value>Không tìm thấy thuê bao SaaS được chọn.</value></data>
   <data name="Crm_SaasSubscriptionAlreadyLinked" xml:space="preserve"><value>Thuê bao SaaS này đã được gắn với một Opportunity khác.</value></data>

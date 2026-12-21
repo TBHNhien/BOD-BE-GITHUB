@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -51,8 +52,7 @@ public partial class AiChatClient(
         IReadOnlyList<AiChatImage> images,
         CancellationToken cancellationToken,
         McpCallerPermissions? toolCaller = null,
-        IReadOnlyList<AiChatHistoryTurn>? history = null,
-        string? externalThreadId = null)
+        AiChatThread? thread = null)
     {
         var config = options.Value;
         var apiKey = config.ApiKey?.Trim();
@@ -92,12 +92,20 @@ public partial class AiChatClient(
                 .ToArray()
             : [];
 
-        var messages = BuildHistoryMessages(history);
-        messages.Add(new ChatUserMessage("user", content));
-
         var openAiUserId = toolCaller is not null ? $"bod-user-{toolCaller.UserId}" : null;
-        var activeExternalThreadId = string.IsNullOrWhiteSpace(externalThreadId) ? null : externalThreadId.Trim();
+        var activeExternalThreadId = string.IsNullOrWhiteSpace(thread?.ExternalThreadId) ? null : thread.ExternalThreadId.Trim();
+        var messages = StartMessages();
         var endpointUri = new Uri(baseUri, "/v1/chat/completions");
+
+        // A named thread holds the history; a new one gets the saved turns with the first message.
+        List<object> StartMessages()
+        {
+            var start = new List<object>();
+            if (activeExternalThreadId is null && BuildEarlierTurnsMessage(thread?.SavedTurns) is { } earlier)
+                start.Add(earlier);
+            start.Add(new ChatUserMessage("user", content));
+            return start;
+        }
 
         try
         {
@@ -118,6 +126,15 @@ public partial class AiChatClient(
                 request.Content = JsonContent.Create(requestBody);
 
                 using var response = await httpClient.SendAsync(request, cancellationToken);
+                if (IsThreadLost(response, round, activeExternalThreadId))
+                {
+                    logger.LogWarning("The AI service no longer has the chat thread of user {UserId}; starting a new one", toolCaller?.UserId);
+                    activeExternalThreadId = null;
+                    messages = StartMessages();
+                    round = -1; // Once: without a thread, a second 404 is an error.
+                    continue;
+                }
+
                 if (TryExtractResponseThreadId(response) is { } returnedThreadId)
                     activeExternalThreadId = returnedThreadId;
 
@@ -222,13 +239,13 @@ public partial class AiChatClient(
         McpCallerPermissions toolCaller,
         Func<AgUiEvent, CancellationToken, Task> emitEventAsync,
         CancellationToken cancellationToken,
-        string? externalThreadId = null,
+        AiChatThread? thread = null,
         Func<string, CancellationToken, Task>? onThreadIdReceived = null,
         Func<IReadOnlyList<AiGeneratedFileRef>, CancellationToken, Task>? onGeneratedFilesDetected = null)
     {
         var threadId = string.IsNullOrWhiteSpace(input.ThreadId) ? $"bod-user-{toolCaller.UserId}" : input.ThreadId.Trim();
         var runId = string.IsNullOrWhiteSpace(input.RunId) ? $"run_{Guid.NewGuid():N}" : input.RunId.Trim();
-        var activeExternalThreadId = string.IsNullOrWhiteSpace(externalThreadId) ? null : externalThreadId.Trim();
+        var activeExternalThreadId = string.IsNullOrWhiteSpace(thread?.ExternalThreadId) ? null : thread.ExternalThreadId.Trim();
 
         await emitEventAsync(AgUiEvent.RunStarted(threadId, runId), cancellationToken);
 
@@ -270,7 +287,7 @@ public partial class AiChatClient(
         }
 
         var approvalRewrites = await ResolveApprovalsAsync(input, toolCaller, cancellationToken);
-        var messages = BuildAgUiUpstreamMessages(input, approvalRewrites);
+        var (messages, instructionsHash) = BuildUpstreamMessages(input, approvalRewrites, activeExternalThreadId, thread);
         if (messages.Count == 0)
         {
             await emitEventAsync(AgUiEvent.RunError("At least one message is required.", "BAD_REQUEST"), cancellationToken);
@@ -303,6 +320,15 @@ public partial class AiChatClient(
                 request.Content = JsonContent.Create(requestBody);
 
                 using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                if (IsThreadLost(response, round, activeExternalThreadId))
+                {
+                    logger.LogWarning("The AI service no longer has the chat thread of user {UserId}; starting a new one", toolCaller.UserId);
+                    activeExternalThreadId = null;
+                    (messages, instructionsHash) = BuildUpstreamMessages(input, approvalRewrites, null, thread);
+                    round = -1; // Once: without a thread, a second 404 is an error.
+                    continue;
+                }
+
                 if (TryExtractResponseThreadId(response) is { } returnedThreadId &&
                     !string.Equals(returnedThreadId, activeExternalThreadId, StringComparison.Ordinal))
                 {
@@ -438,14 +464,25 @@ public partial class AiChatClient(
                         await onGeneratedFilesDetected(finalFiles, cancellationToken);
 
                     await emitEventAsync(AgUiEvent.RunFinished(threadId, runId), cancellationToken);
-                    return new AgUiStreamResult(true, fullAssistantText.ToString(), null, activeExternalThreadId, finalFiles);
+                    return new AgUiStreamResult(true, fullAssistantText.ToString(), null, activeExternalThreadId, finalFiles, instructionsHash);
                 }
 
                 var chatToolCalls = orderedToolCalls
                     .Select(a => new ChatToolCall(a.Id, "function", new ChatToolCallFunction(a.Name, a.Arguments.ToString())))
                     .ToArray();
 
-                var approvalCalls = chatToolCalls.Where(c => approvalToolNames.Contains(c.Function.Name)).ToList();
+                var approvalCalls = new List<ChatToolCall>();
+                var refusedCalls = new List<(ChatToolCall Call, string Problem)>();
+                foreach (var call in chatToolCalls.Where(c => approvalToolNames.Contains(c.Function.Name)))
+                {
+                    var problem = await toolExecutor.FindProblemBeforeApprovalAsync(
+                        toolCaller, call.Function.Name, call.Function.Arguments, cancellationToken);
+                    if (problem is null)
+                        approvalCalls.Add(call);
+                    else
+                        refusedCalls.Add((call, problem));
+                }
+
                 var backendCalls = chatToolCalls
                     .Where(c => backendToolNames.Contains(c.Function.Name) && !approvalToolNames.Contains(c.Function.Name))
                     .ToList();
@@ -486,6 +523,18 @@ public partial class AiChatClient(
                         attachments.Add(toolResult.FileAttachment);
                 }
 
+                // Streamed as a finished call, so the thread kept by the client still explains it on the next run.
+                foreach (var (call, problem) in refusedCalls)
+                {
+                    logger.LogInformation("AI tool {ToolName} refused before approval for user {UserId}", call.Function.Name, toolCaller.UserId);
+                    var refusal = JsonSerializer.Serialize(new { sent = false, error = problem }, StreamJsonOptions);
+                    messages.Add(new ChatToolResultMessage("tool", call.Id, refusal));
+                    await emitEventAsync(AgUiEvent.ToolCallStart(call.Id, call.Function.Name, activeTextMessageId), cancellationToken);
+                    await emitEventAsync(AgUiEvent.ToolCallArgs(call.Id, call.Function.Arguments), cancellationToken);
+                    await emitEventAsync(AgUiEvent.ToolCallEnd(call.Id), cancellationToken);
+                    await emitEventAsync(AgUiEvent.ToolCallResult($"tool_{Guid.NewGuid():N}", call.Id, refusal), cancellationToken);
+                }
+
                 foreach (var uiCall in renderOnlyCalls)
                 {
                     var ack = IsJsonObject(uiCall.Function.Arguments)
@@ -523,7 +572,7 @@ public partial class AiChatClient(
                         await onGeneratedFilesDetected(feFiles, cancellationToken);
 
                     await emitEventAsync(AgUiEvent.RunFinished(threadId, runId), cancellationToken);
-                    return new AgUiStreamResult(true, fullAssistantText.ToString(), null, activeExternalThreadId, feFiles);
+                    return new AgUiStreamResult(true, fullAssistantText.ToString(), null, activeExternalThreadId, feFiles, instructionsHash);
                 }
 
                 if (attachments.Count > 0)
@@ -550,7 +599,7 @@ public partial class AiChatClient(
                 await onGeneratedFilesDetected(completedFiles, cancellationToken);
 
             await emitEventAsync(AgUiEvent.RunFinished(threadId, runId), cancellationToken);
-            return new AgUiStreamResult(true, fullAssistantText.ToString(), null, activeExternalThreadId, completedFiles);
+            return new AgUiStreamResult(true, fullAssistantText.ToString(), null, activeExternalThreadId, completedFiles, instructionsHash);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -671,42 +720,41 @@ public partial class AiChatClient(
         }
     }
 
-    private static List<object> BuildHistoryMessages(IReadOnlyList<AiChatHistoryTurn>? history)
+    /// <summary>
+    /// The saved turns as one message, for a conversation whose AI thread starts now. A new Diwus thread keeps only what
+    /// follows the last assistant message, so turns sent as separate messages would be forgotten on the next call.
+    /// </summary>
+    private static ChatUserMessage? BuildEarlierTurnsMessage(IReadOnlyList<AiChatHistoryTurn>? turns)
     {
-        if (history is null or { Count: 0 })
-            return [];
+        if (turns is null or { Count: 0 })
+            return null;
 
         // Select newest turns first while staying within the character budget, then emit chronologically.
-        var selected = new List<(string Question, string Answer)>(history.Count);
+        var selected = new List<string>(turns.Count);
         var usedChars = 0;
 
-        for (var i = history.Count - 1; i >= 0; i--)
+        for (var i = turns.Count - 1; i >= 0; i--)
         {
-            var turn = history[i];
-            var question = FormatHistoryQuestion(turn.Question, turn.ImageCount);
-            var answer = ClipHistoryText(turn.Answer);
+            var question = FormatHistoryQuestion(turns[i].Question, turns[i].ImageCount);
+            var answer = ClipHistoryText(turns[i].Answer);
             if (string.IsNullOrWhiteSpace(question) && string.IsNullOrWhiteSpace(answer))
                 continue;
 
-            var turnChars = question.Length + answer.Length;
-            if (selected.Count > 0 && usedChars + turnChars > MaxHistoryTotalChars)
+            var turn = $"User: {question}\nAssistant: {(answer.Length > 0 ? answer : "(showed a card or form, without text)")}";
+            if (selected.Count > 0 && usedChars + turn.Length > MaxHistoryTotalChars)
                 break;
 
-            selected.Add((question, answer));
-            usedChars += turnChars;
+            selected.Add(turn);
+            usedChars += turn.Length;
         }
+
+        if (selected.Count == 0)
+            return null;
 
         selected.Reverse();
-
-        var result = new List<object>(selected.Count * 2 + 1);
-        foreach (var (question, answer) in selected)
-        {
-            result.Add(new ChatUserMessage("user", question));
-            if (!string.IsNullOrWhiteSpace(answer))
-                result.Add(new ChatUserMessage("assistant", answer));
-        }
-
-        return result;
+        return new ChatUserMessage("user",
+            "Earlier turns of this conversation, oldest first. They are already answered: use them as context only.\n\n"
+            + string.Join("\n\n", selected));
     }
 
     private static string FormatHistoryQuestion(string? question, int imageCount)
@@ -750,83 +798,136 @@ public partial class AiChatClient(
         - Your plain-text reply supports only **bold** and "- " bullets: never write markdown tables or headings there; put tables in ui_table and long formatted text in ui_markdown.
         """;
 
-    private static List<object> BuildAgUiUpstreamMessages(
-        AgUiRunAgentInput input,
-        IReadOnlyDictionary<string, ApprovalRewrite> approvalRewrites)
+    private static List<ChatUserMessage> BuildInstructions(IReadOnlyList<AgUiContextItem>? context)
     {
-        var messages = new List<object> { new ChatUserMessage("system", BodChatGuidance) };
+        var instructions = new List<ChatUserMessage> { new("system", BodChatGuidance) };
+        if (context is not { Count: > 0 })
+            return instructions;
 
-        if (input.Context is { Count: > 0 })
+        var sb = new StringBuilder("Current UI context from BOD Dashboard:\n");
+        foreach (var ctx in context)
         {
-            var sb = new StringBuilder("Current UI context from BOD Dashboard:\n");
-            foreach (var ctx in input.Context)
-            {
-                if (string.IsNullOrWhiteSpace(ctx.Description) && string.IsNullOrWhiteSpace(ctx.Value))
-                    continue;
-                sb.Append("- ").Append(ctx.Description).Append(": ").AppendLine(ctx.Value);
-                if (sb.Length >= 8000)
-                    break;
-            }
-            if (sb.Length > 45)
-                messages.Add(new ChatUserMessage("system", sb.ToString()));
-        }
-
-        var sourceMessages = (input.Messages.Count > 40
-            ? input.Messages.Skip(input.Messages.Count - 40)
-            : input.Messages).ToList();
-
-        var answeredCallIds = sourceMessages
-            .Where(m => string.Equals(m.Role?.Trim(), "tool", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(m.ToolCallId))
-            .Select(m => m.ToolCallId!)
-            .ToHashSet(StringComparer.Ordinal);
-        var openedCallIds = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var msg in sourceMessages)
-        {
-            var role = string.IsNullOrWhiteSpace(msg.Role) ? "user" : msg.Role.Trim().ToLowerInvariant();
-            if (role == "tool")
-            {
-                // A result whose call fell outside the window would be rejected upstream.
-                if (string.IsNullOrWhiteSpace(msg.ToolCallId) || !openedCallIds.Contains(msg.ToolCallId))
-                    continue;
-                var toolContent = approvalRewrites.TryGetValue(msg.ToolCallId, out var rewrite) && rewrite.ResultJson is not null
-                    ? rewrite.ResultJson
-                    : ExtractAgUiTextContent(msg.Content);
-                messages.Add(new ChatToolResultMessage("tool", msg.ToolCallId, toolContent));
+            if (string.IsNullOrWhiteSpace(ctx.Description) && string.IsNullOrWhiteSpace(ctx.Value))
                 continue;
-            }
+            sb.Append("- ").Append(ctx.Description).Append(": ").AppendLine(ctx.Value);
+            if (sb.Length >= 8000)
+                break;
+        }
+        if (sb.Length > 45)
+            instructions.Add(new ChatUserMessage("system", sb.ToString()));
 
-            if (role == "assistant" && msg.ToolCalls is { Count: > 0 })
-            {
-                // A ui_confirm that stood in for an approval goes back upstream as the original tool call.
-                var calls = msg.ToolCalls
-                    .Where(tc => !string.IsNullOrWhiteSpace(tc.Id) && !string.IsNullOrWhiteSpace(tc.Function?.Name))
-                    .Select(tc => approvalRewrites.TryGetValue(tc.Id, out var rewrite)
-                        ? new ChatToolCall(tc.Id, "function", new ChatToolCallFunction(rewrite.ToolName, rewrite.Arguments))
-                        : new ChatToolCall(tc.Id, "function", new ChatToolCallFunction(tc.Function.Name, tc.Function.Arguments ?? "{}")))
-                    .ToArray();
+        return instructions;
+    }
 
-                var text = ExtractAgUiTextContent(msg.Content);
-                if (calls.Length > 0)
-                {
-                    messages.Add(new ChatAssistantToolMessage("assistant", string.IsNullOrEmpty(text) ? null : text, calls));
-                    foreach (var call in calls)
-                    {
-                        openedCallIds.Add(call.Id);
-                        if (!answeredCallIds.Contains(call.Id))
-                            messages.Add(new ChatToolResultMessage("tool", call.Id, "{\"skipped\":true,\"note\":\"The user did not answer this and moved on.\"}"));
-                    }
-                    continue;
-                }
-            }
+    /// <summary>
+    /// What Diwus needs of the client's messages. With a named thread it keeps the history itself and reads only what
+    /// follows the last assistant message: the new user messages, and the results of the calls a paused run waits for. So
+    /// every call of the turn goes in one assistant message, with all its results after it; a result left between two
+    /// assistant messages would never be read. Without a thread, the same trailing part is all a new thread keeps, so
+    /// the instructions and the saved turns go there too.
+    /// </summary>
+    private static UpstreamMessages BuildUpstreamMessages(
+        AgUiRunAgentInput input,
+        IReadOnlyDictionary<string, ApprovalRewrite> approvalRewrites,
+        string? externalThreadId,
+        AiChatThread? thread)
+    {
+        var lastAssistant = input.Messages.FindLastIndex(m => RoleOf(m) == "assistant");
+        var turnStart = lastAssistant < 0 ? -1 : input.Messages.FindLastIndex(lastAssistant, m => RoleOf(m) == "user");
 
-            var content = ConvertAgUiContent(msg.Content);
-            if (content is not null)
-                messages.Add(new ChatUserMessage(role is "system" or "developer" or "assistant" ? role : "user", content));
+        // A ui_confirm that stood in for an approval goes back upstream as the original tool call.
+        var calls = input.Messages
+            .Skip(turnStart + 1)
+            .Take(lastAssistant - turnStart)
+            .Where(m => RoleOf(m) == "assistant" && m.ToolCalls is { Count: > 0 })
+            .SelectMany(m => m.ToolCalls!)
+            .Where(tc => !string.IsNullOrWhiteSpace(tc.Id) && !string.IsNullOrWhiteSpace(tc.Function?.Name))
+            .DistinctBy(tc => tc.Id, StringComparer.Ordinal)
+            .Select(tc => approvalRewrites.TryGetValue(tc.Id, out var rewrite)
+                ? new ChatToolCall(tc.Id, "function", new ChatToolCallFunction(rewrite.ToolName, rewrite.Arguments))
+                : new ChatToolCall(tc.Id, "function", new ChatToolCallFunction(tc.Function.Name, tc.Function.Arguments ?? "{}")))
+            .ToArray();
+
+        var results = input.Messages
+            .Skip(turnStart + 1)
+            .Where(m => RoleOf(m) == "tool" && !string.IsNullOrWhiteSpace(m.ToolCallId))
+            .GroupBy(m => m.ToolCallId!, StringComparer.Ordinal)
+            .ToDictionary(
+                g => g.Key,
+                g => approvalRewrites.TryGetValue(g.Key, out var rewrite) && rewrite.ResultJson is not null
+                    ? rewrite.ResultJson
+                    : ExtractAgUiTextContent(g.Last().Content),
+                StringComparer.Ordinal);
+
+        var trailing = new List<object>();
+        foreach (var msg in input.Messages.Skip(lastAssistant + 1))
+        {
+            var role = RoleOf(msg);
+            if (role != "tool" && ConvertAgUiContent(msg.Content) is { } content)
+                trailing.Add(new ChatUserMessage(role is "system" or "developer" ? role : "user", content));
         }
 
-        return messages;
+        var instructions = BuildInstructions(input.Context);
+        var instructionsHash = Convert.ToHexString(SHA256.HashData(
+            Encoding.UTF8.GetBytes(string.Join('\0', instructions.Select(m => (string)m.Content)))));
+        var messages = new List<object>();
+
+        if (externalThreadId is null)
+        {
+            messages.AddRange(instructions);
+            if (BuildEarlierTurnsMessage(thread?.SavedTurns) is { } earlier)
+                messages.Add(earlier);
+            if (trailing.Count == 0 && BuildToolResultsMessage(calls, results) is { } answered)
+                messages.Add(answered);
+            messages.AddRange(trailing);
+            return new UpstreamMessages(messages, instructionsHash);
+        }
+
+        // A turn that ended with a reply is complete in the thread: its results were read when they were first sent.
+        var isPaused = lastAssistant >= 0 && input.Messages[lastAssistant].ToolCalls is { Count: > 0 };
+        if (isPaused && calls.Length > 0)
+        {
+            messages.Add(new ChatAssistantToolMessage("assistant", null, calls));
+            foreach (var call in calls)
+            {
+                messages.Add(new ChatToolResultMessage("tool", call.Id, results.GetValueOrDefault(
+                    call.Id, "{\"skipped\":true,\"note\":\"The user did not answer this and moved on.\"}")));
+            }
+        }
+
+        // The thread already holds the instructions, unless a release or the user's context changed them since.
+        var sendInstructions = trailing.Count > 0 && instructionsHash != thread?.InstructionsHash;
+        if (sendInstructions)
+            messages.AddRange(instructions);
+        messages.AddRange(trailing);
+        return new UpstreamMessages(messages, sendInstructions ? instructionsHash : thread?.InstructionsHash);
     }
+
+    /// <summary>A paused turn's results as text: a new thread has no call they could answer.</summary>
+    private static ChatUserMessage? BuildToolResultsMessage(
+        ChatToolCall[] calls, IReadOnlyDictionary<string, string> results)
+    {
+        var lines = calls
+            .Where(call => results.ContainsKey(call.Id))
+            .Select(call => $"- {call.Function.Name} {ClipHistoryText(call.Function.Arguments)}\n  Result: {ClipHistoryText(results[call.Id])}")
+            .ToList();
+        return lines.Count == 0
+            ? null
+            : new ChatUserMessage("user",
+                "Continue the last turn. These tools were already called in it, with these results:\n" + string.Join('\n', lines));
+    }
+
+    private static string RoleOf(AgUiMessage message) =>
+        string.IsNullOrWhiteSpace(message.Role) ? "user" : message.Role.Trim().ToLowerInvariant();
+
+    /// <summary>
+    /// Diwus answers 404 for a thread of another agent or key owner, for example after the agent or the API key was
+    /// replaced. Naming the same thread again would fail forever, so the conversation goes on in a new one.
+    /// </summary>
+    private static bool IsThreadLost(HttpResponseMessage response, int round, string? externalThreadId) =>
+        response.StatusCode == HttpStatusCode.NotFound && round == 0 && externalThreadId is not null;
+
+    private sealed record UpstreamMessages(List<object> Messages, string? InstructionsHash);
 
     private static string ApprovalCacheKey(string toolCallId) => $"ai-chat:approval:{toolCallId}";
 

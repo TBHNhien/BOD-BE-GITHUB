@@ -20,14 +20,13 @@ public class SendAiChatCommandHandler(
     IAiChatClient aiChatClient,
     IPolicyRepository policyRepository,
     IAiChatExchangeRepository repository,
-    IMemoryCachingService memoryCache,
+    IAiChatConversationRepository conversations,
     IEnumerable<IStorageService> storageServices,
     IDateTimeService dateTimeService,
     IUnitOfWork unitOfWork,
     ILogger<SendAiChatCommandHandler> logger)
     : IRequestHandler<SendAiChatCommand, AppResponse<AiChatExchangeResponse>>
 {
-    private const int MaxHistoryExchanges = 10;
     private readonly IStorageService _storage = storageServices.Single(s => s.StorageType == StorageTypeEnum.AiChatPrivate);
 
     public async Task<AppResponse<AiChatExchangeResponse>> Handle(
@@ -36,40 +35,33 @@ public class SendAiChatCommandHandler(
         if (currentUser.UserId is not > 0)
             return AppResponse<AiChatExchangeResponse>.Fail(statusCode: HttpStatusCode.Unauthorized);
 
+        var userId = currentUser.UserId.Value;
+        var target = await conversations.ResolveAsync(userId, request.ConversationId, cancellationToken);
+        if (target is null)
+            return AppResponse<AiChatExchangeResponse>.Fail(
+                MessageConstants.AiChat.ConversationNotFound, statusCode: HttpStatusCode.NotFound);
+
         var maxAccessLevel = DocumentAccessHelper.GetUserMaxLevel(currentUser);
         var policies = currentUser.IsSuperAdministrator
             ? new HashSet<string>(StringComparer.Ordinal)
-            : (await policyRepository.GetAllPoliciesByUserId(currentUser.UserId.Value)).ToHashSet(StringComparer.Ordinal);
+            : (await policyRepository.GetAllPoliciesByUserId(userId)).ToHashSet(StringComparer.Ordinal);
 
         var toolCaller = new McpCallerPermissions(
-            currentUser.UserId.Value,
+            userId,
             currentUser.IsSuperAdministrator,
             maxAccessLevel,
             policies);
 
-        var threadCacheKey = $"ai-chat:external-thread:{currentUser.UserId.Value}";
-        var existingThreadId = await repository.GetLatestExternalThreadIdAsync(currentUser.UserId.Value, cancellationToken)
-            ?? memoryCache.GetData<string>(threadCacheKey);
-
-        var recentExchanges = await repository.GetHistoryAsync(
-            currentUser.UserId.Value,
-            beforeId: null,
-            limit: MaxHistoryExchanges,
-            cancellationToken);
-
-        var history = recentExchanges
-            .OrderBy(e => e.Id)
-            .Select(e => new AiChatHistoryTurn(e.Question, e.Answer, e.Images.Count))
-            .ToList();
+        var thread = new AiChatThread(
+            target.ExternalThreadId,
+            target.InstructionsHash,
+            target.Id is { } storedId
+                ? await repository.GetLatestTurnsAsync(storedId, AiChatThread.MaxSavedTurns, cancellationToken)
+                : []);
 
         var response = await aiChatClient.SendAsync(
-            request.Message, request.Images, cancellationToken, toolCaller, history, existingThreadId);
+            request.Message, request.Images, cancellationToken, toolCaller, thread);
 
-        var resolvedThreadId = !string.IsNullOrWhiteSpace(response.ExternalThreadId)
-            ? response.ExternalThreadId
-            : existingThreadId;
-        if (!string.IsNullOrWhiteSpace(resolvedThreadId))
-            memoryCache.SetData(threadCacheKey, resolvedThreadId);
         if (response.Reply is not { } reply)
         {
             var message = response.StatusCode switch
@@ -117,10 +109,22 @@ public class SendAiChatCommandHandler(
 
             var exchange = await unitOfWork.ExecuteInTransactionAsync(async ct =>
             {
+                var conversationId = await conversations.EnsureAsync(
+                    userId, target.PublicId, AiChatConversation.TitleFrom(request.Message), now, ct);
+
+                // A new AI thread holds no instructions yet, so the next streamed turn sends them.
+                var instructionsHash = target.InstructionsHash;
+                if (response.ExternalThreadId is { } threadId && threadId != target.ExternalThreadId)
+                {
+                    await conversations.SetExternalThreadAsync(conversationId, threadId, ct);
+                    instructionsHash = null;
+                }
+
                 var entity = new AiChatExchange
                 {
-                    UserId = currentUser.UserId.Value,
-                    ExternalThreadId = resolvedThreadId,
+                    UserId = userId,
+                    ConversationId = conversationId,
+                    ExternalThreadId = response.ExternalThreadId ?? target.ExternalThreadId,
                     Question = request.Message,
                     Answer = reply,
                     CreatedAt = now,
@@ -129,11 +133,12 @@ public class SendAiChatCommandHandler(
 
                 repository.Add(entity);
                 await repository.SaveChangesAsync(ct);
+                await conversations.RecordActivityAsync(conversationId, now, instructionsHash, ct);
 
                 if (response.GeneratedFiles is { Count: > 0 } generatedFiles)
                 {
                     await repository.RecordGeneratedFilesAsync(
-                        currentUser.UserId.Value,
+                        userId,
                         generatedFiles.Select(f => (f.AttachmentId, f.FileName)).ToList(),
                         now,
                         ct);
@@ -142,7 +147,7 @@ public class SendAiChatCommandHandler(
                 return entity;
             }, cancellationToken: cancellationToken);
 
-            return AppResponse<AiChatExchangeResponse>.Success(AiChatExchangeResponse.From(exchange));
+            return AppResponse<AiChatExchangeResponse>.Success(AiChatExchangeResponse.From(exchange, target.PublicId));
         }
         catch
         {

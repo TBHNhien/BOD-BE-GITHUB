@@ -11,15 +11,14 @@ public interface IAiChatClient
         IReadOnlyList<AiChatImage> images,
         CancellationToken cancellationToken,
         McpCallerPermissions? toolCaller = null,
-        IReadOnlyList<AiChatHistoryTurn>? history = null,
-        string? externalThreadId = null);
+        AiChatThread? thread = null);
 
     Task<AgUiStreamResult> StreamAgUiAsync(
         AgUiRunAgentInput input,
         McpCallerPermissions toolCaller,
         Func<AgUiEvent, CancellationToken, Task> emitEventAsync,
         CancellationToken cancellationToken,
-        string? externalThreadId = null,
+        AiChatThread? thread = null,
         Func<string, CancellationToken, Task>? onThreadIdReceived = null,
         Func<IReadOnlyList<AiGeneratedFileRef>, CancellationToken, Task>? onGeneratedFilesDetected = null);
 
@@ -29,6 +28,18 @@ public interface IAiChatClient
 }
 
 public record AiChatHistoryTurn(string Question, string Answer, int ImageCount = 0);
+
+/// <summary>
+/// The AI service's side of a conversation. The saved turns are used only when there is no thread to continue: a new
+/// conversation, or one whose thread the AI service no longer has.
+/// </summary>
+public sealed record AiChatThread(
+    string? ExternalThreadId,
+    string? InstructionsHash,
+    IReadOnlyList<AiChatHistoryTurn> SavedTurns)
+{
+    public const int MaxSavedTurns = 10;
+}
 
 public record AiChatImage(Func<Stream> OpenRead, long Length, string FileName = "")
 {

@@ -18,12 +18,6 @@ public class UpdateProjectCommandHandler(
     {
         await service.ExecuteAsync(new() { ProjectId = r.Id, ExpectedProjectRevision = r.ExpectedProjectRevision, Reason = r.Reason }, async (p, token) =>
         {
-            if (r.CodeSpecified && !string.Equals(r.Code, p.Code, StringComparison.Ordinal))
-            {
-                if (await projects.CodeExistsAsync(r.Code!, p.Id, token))
-                    throw new ProjectDossierException(409, MessageConstants.Project.AlreadyExists);
-                p.Code = r.Code!;
-            }
             if (r.CustomerPartnerIdSpecified && r.CustomerPartnerId != p.CustomerPartnerId &&
                 await subscriptions.AnyAsync(s => s.ProjectId == p.Id, token))
                 throw new ProjectDossierException(409, MessageConstants.Project.UnlinkSaasSubscriptionsBeforeCustomerChange);

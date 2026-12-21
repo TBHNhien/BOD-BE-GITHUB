@@ -9,6 +9,5 @@ public class UpdateProjectCommandValidator : AbstractValidator<UpdateProjectComm
     {
         Include(new ProjectWriteRequestValidator());
         RuleFor(x => x.Id).InclusiveBetween(1UL, (ulong)long.MaxValue);
-        RuleFor(x => x.Code).NotEmpty().MaximumLength(100).When(x => x.CodeSpecified);
     }
 }

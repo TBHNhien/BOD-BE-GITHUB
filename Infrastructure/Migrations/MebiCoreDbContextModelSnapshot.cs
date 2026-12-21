@@ -197,6 +197,64 @@ namespace Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.AiChatConversation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("ExternalThreadId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("external_thread_id");
+
+                    b.Property<string>("InstructionsHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("instructions_hash");
+
+                    b.Property<DateTime>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_message_at");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("public_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("title");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ai_chat_conversations");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ai_chat_conversations_public_id");
+
+                    b.HasIndex("UserId", "LastMessageAt")
+                        .HasDatabaseName("ix_ai_chat_conversations_user_id_last_message_at");
+
+                    b.ToTable("ai_chat_conversations", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.AiChatExchange", b =>
                 {
                     b.Property<long>("Id")
@@ -210,6 +268,10 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("answer");
+
+                    b.Property<long>("ConversationId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("conversation_id");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -232,6 +294,9 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_ai_chat_exchanges");
+
+                    b.HasIndex("ConversationId", "Id")
+                        .HasDatabaseName("ix_ai_chat_exchanges_conversation_id_id");
 
                     b.HasIndex("UserId", "Id")
                         .HasDatabaseName("ix_ai_chat_exchanges_user_id_id");
@@ -6388,14 +6453,33 @@ namespace Infrastructure.Migrations
                     b.Navigation("ParentDocument");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Business.AiChatExchange", b =>
+            modelBuilder.Entity("Domain.Entities.Business.AiChatConversation", b =>
                 {
                     b.HasOne("Domain.Entities.System.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
+                        .HasConstraintName("fk_ai_chat_conversations_asp_net_users_user_id");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AiChatExchange", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.AiChatConversation", "Conversation")
+                        .WithMany("Exchanges")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ai_chat_exchanges_ai_chat_conversations_conversation_id");
+
+                    b.HasOne("Domain.Entities.System.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
                         .HasConstraintName("fk_ai_chat_exchanges_asp_net_users_user_id");
+
+                    b.Navigation("Conversation");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.AiChatExchangeImage", b =>
@@ -7639,6 +7723,11 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.Business.AccountingDocumentCategory", b =>
                 {
                     b.Navigation("Documents");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AiChatConversation", b =>
+                {
+                    b.Navigation("Exchanges");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.AiChatExchange", b =>

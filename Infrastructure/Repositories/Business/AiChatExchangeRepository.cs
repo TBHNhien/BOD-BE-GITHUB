@@ -1,4 +1,5 @@
 using Application.Interfaces.Repositories.Business;
+using Application.Interfaces.Services;
 using Domain.Entities.Business;
 using Infrastructure.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -9,11 +10,15 @@ public class AiChatExchangeRepository(IDbContextResolver dbContextResolver)
     : BaseRepository<AiChatExchange>(dbContextResolver), IAiChatExchangeRepository
 {
     public Task<List<AiChatExchange>> GetHistoryAsync(
-        ulong userId, ulong? beforeId, int limit, CancellationToken cancellationToken)
+        ulong userId, Guid? conversationId, ulong? beforeId, int limit, CancellationToken cancellationToken)
     {
         var query = GetDbContext().AiChatExchanges.AsNoTracking()
+            .Include(exchange => exchange.Conversation)
             .Include(exchange => exchange.Images.OrderBy(image => image.SortOrder))
-            .Where(exchange => exchange.UserId == userId);
+            .Where(exchange => exchange.UserId == userId && exchange.Conversation.DeletedAt == null);
+
+        if (conversationId is { } publicId)
+            query = query.Where(exchange => exchange.Conversation.PublicId == publicId);
 
         if (beforeId is { } id)
             query = query.Where(exchange => exchange.Id < id);
@@ -27,16 +32,39 @@ public class AiChatExchangeRepository(IDbContextResolver dbContextResolver)
             .FirstOrDefaultAsync(
                 image => image.Id == imageId
                     && image.ExchangeId == exchangeId
-                    && image.Exchange.UserId == userId,
+                    && image.Exchange.UserId == userId
+                    && image.Exchange.Conversation.DeletedAt == null,
                 cancellationToken);
 
-    public Task<string?> GetLatestExternalThreadIdAsync(
-        ulong userId, CancellationToken cancellationToken) =>
-        GetDbContext().AiChatExchanges.AsNoTracking()
-            .Where(exchange => exchange.UserId == userId && exchange.ExternalThreadId != null)
+    public async Task<List<AiChatHistoryTurn>> GetLatestTurnsAsync(
+        ulong conversationId, int limit, CancellationToken cancellationToken)
+    {
+        var turns = await GetDbContext().AiChatExchanges.AsNoTracking()
+            .Where(exchange => exchange.ConversationId == conversationId)
             .OrderByDescending(exchange => exchange.Id)
-            .Select(exchange => exchange.ExternalThreadId)
-            .FirstOrDefaultAsync(cancellationToken);
+            .Take(limit)
+            .Select(exchange => new AiChatHistoryTurn(exchange.Question, exchange.Answer, exchange.Images.Count))
+            .ToListAsync(cancellationToken);
+        turns.Reverse();
+        return turns;
+    }
+
+    public async Task AppendToLastAnswerAsync(
+        ulong conversationId, string text, CancellationToken cancellationToken)
+    {
+        var exchanges = GetDbContext().AiChatExchanges;
+        var lastId = await exchanges
+            .Where(exchange => exchange.ConversationId == conversationId)
+            .MaxAsync(exchange => (ulong?)exchange.Id, cancellationToken);
+        if (lastId is null)
+            return;
+
+        await exchanges
+            .Where(exchange => exchange.Id == lastId)
+            .ExecuteUpdateAsync(set => set.SetProperty(
+                exchange => exchange.Answer,
+                exchange => exchange.Answer == "" ? text : exchange.Answer + "\n\n" + text), cancellationToken);
+    }
 
     public async Task RecordGeneratedFilesAsync(
         ulong userId,

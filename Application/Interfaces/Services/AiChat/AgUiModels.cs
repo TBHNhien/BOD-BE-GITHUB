@@ -111,4 +111,5 @@ public sealed record AgUiStreamResult(
     string? FinalAssistantText,
     string? ErrorMessage = null,
     string? ExternalThreadId = null,
-    IReadOnlyList<AiGeneratedFileRef>? GeneratedFiles = null);
+    IReadOnlyList<AiGeneratedFileRef>? GeneratedFiles = null,
+    string? InstructionsHash = null);

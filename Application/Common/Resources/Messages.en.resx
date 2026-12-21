@@ -2548,6 +2548,15 @@
   <data name="AiChat_InvalidImage" xml:space="preserve">
     <value>The image is invalid. Choose a JPEG, PNG, or WebP image.</value>
   </data>
+  <data name="AiChat_ConversationNotFound" xml:space="preserve">
+    <value>Conversation not found.</value>
+  </data>
+  <data name="AiChat_ConversationRenamed" xml:space="preserve">
+    <value>Conversation renamed.</value>
+  </data>
+  <data name="AiChat_ConversationDeleted" xml:space="preserve">
+    <value>Conversation deleted.</value>
+  </data>
   <data name="AccountingDocument_HasChildren" xml:space="preserve">
     <value>Cannot delete an accounting document while it has child documents.</value>
   </data>

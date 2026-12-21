@@ -121,6 +121,13 @@ public sealed class AiDocumentToolExecutor(
         return tools;
     }
 
+    public Task<string?> FindProblemBeforeApprovalAsync(
+        McpCallerPermissions caller,
+        string toolName,
+        string? argumentsJson,
+        CancellationToken cancellationToken) =>
+        businessTools.FindProblemBeforeApprovalAsync(caller, toolName, argumentsJson, cancellationToken);
+
     public AiApprovalPrompt DescribeApproval(string toolName, string? argumentsJson) =>
         businessTools.DescribeApproval(toolName, argumentsJson);
 

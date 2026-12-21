@@ -139,6 +139,80 @@ public sealed partial class AiBusinessToolExecutor(
         }
     };
 
+    /// <summary>
+    /// Checks the BOD documents attached to an email from their stored size, without downloading them. Files the assistant
+    /// generated, and documents without a stored size, are only checked when the email is sent.
+    /// </summary>
+    public async Task<string?> FindProblemBeforeApprovalAsync(
+        McpCallerPermissions caller,
+        string toolName,
+        string? argumentsJson,
+        CancellationToken cancellationToken)
+    {
+        if (ParseArgs(argumentsJson) is not { } args)
+            return null;
+
+        List<JsonObject> emails = toolName switch
+        {
+            SendEmailTool => [args],
+            SendEmailsTool when args["emails"] is JsonArray items => items.OfType<JsonObject>().ToList(),
+            _ => []
+        };
+
+        var problems = new List<string>();
+        for (var i = 0; i < emails.Count; i++)
+        {
+            var prefix = toolName == SendEmailsTool ? $"Email {i + 1}: " : string.Empty;
+            foreach (var problem in await FindAttachmentProblemsAsync(caller, emails[i], cancellationToken))
+                problems.Add(prefix + problem);
+        }
+
+        return problems.Count == 0
+            ? null
+            : $"{string.Join(" ", problems)} Nothing was sent and the user was not asked to approve. Call {toolName} again without these files (or with smaller documents), and tell the user which files were left out and why.";
+    }
+
+    private async Task<List<string>> FindAttachmentProblemsAsync(
+        McpCallerPermissions caller,
+        JsonObject email,
+        CancellationToken cancellationToken)
+    {
+        if (email["attachments"] is not JsonArray items)
+            return [];
+        if (items.Count > MaxAttachments)
+            return [$"At most {MaxAttachments} attachments."];
+
+        var problems = new List<string>();
+        long total = 0;
+        foreach (var item in items.OfType<JsonObject>())
+        {
+            if (!string.IsNullOrWhiteSpace(AiDocumentToolExecutor.GetString(item, "attachmentId")))
+                continue;
+
+            var sourceKey = AiDocumentToolExecutor.GetString(item, "source");
+            var documentId = AiDocumentToolExecutor.GetUlong(item, "documentId");
+            var source = documentSources.FirstOrDefault(s =>
+                string.Equals(s.SourceKey, sourceKey, StringComparison.OrdinalIgnoreCase) && s.CanAccess(caller));
+            if (source is null || documentId is null or 0)
+            {
+                problems.Add("Each attachment needs attachmentId, or an accessible source and documentId.");
+                continue;
+            }
+
+            var file = await source.GetFileMetadataAsync(caller, documentId.Value, cancellationToken);
+            if (file is null)
+                problems.Add($"Document {sourceKey}:{documentId} not found or not accessible.");
+            else if (file.SizeBytes > MaxAttachmentBytes)
+                problems.Add($"Document {sourceKey}:{documentId} ({file.FileName}) is larger than 10 MB.");
+            else
+                total += file.SizeBytes;
+        }
+
+        if (total > MaxTotalAttachmentBytes)
+            problems.Add("Attachments exceed 20 MB in total.");
+        return problems;
+    }
+
     public AiApprovalPrompt DescribeApproval(string toolName, string? argumentsJson)
     {
         var english = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";

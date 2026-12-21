@@ -123,6 +123,7 @@ public static class ConfigureServices
         services.AddTransient<IEmailService, SmtpEmailService>();
 
         services.AddScoped<IUnitOfWork, EfUnitOfWork<MebiCoreDbContext>>();
+        services.AddScoped<IAiChatConversationRepository, AiChatConversationRepository>();
         services.AddScoped<IAiChatExchangeRepository, AiChatExchangeRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IProductDocumentRepository, ProductDocumentRepository>();

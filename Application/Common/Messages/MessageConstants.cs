@@ -824,6 +824,9 @@ public static class MessageConstants
         public static string ImageRequired => L.Get("AiChat_ImageRequired");
         public static string ImageTooLarge => L.Get("AiChat_ImageTooLarge");
         public static string InvalidImage => L.Get("AiChat_InvalidImage");
+        public static string ConversationNotFound => L.Get("AiChat_ConversationNotFound");
+        public static string ConversationRenamed => L.Get("AiChat_ConversationRenamed");
+        public static string ConversationDeleted => L.Get("AiChat_ConversationDeleted");
     }
 
     public static class Store

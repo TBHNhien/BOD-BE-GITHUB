@@ -17,6 +17,8 @@ public class GetCrmLeadsQuery : IRequest<AppResponse<IPaginate<CrmLeadListItemRe
     public ulong? IndustryId { get; set; }
     public ulong? OwnerUserId { get; set; }
     public ulong? PartnerId { get; set; }
+    /// <summary>Chỉ lấy Lead còn đang theo dõi (NEW, CONTACTED, QUALIFIED); bỏ CONVERTED và DISQUALIFIED.</summary>
+    public bool OnlyOpen { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = AppConstants.DefaultPageSize;
     public string SortBy { get; set; } = "updatedAt";
