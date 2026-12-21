@@ -115,8 +115,12 @@ public class GetProjectDashboardQueryHandler(
             ProjectFinance[] snapshots = future || financial.Currency == "MULTI"
                 ? []
                 : scope.Select(p => date == cutoff ? projectFinances[p.Id] : ProjectFinancials.Project(p, date, monthSuggested)).ToArray();
-            var revenue = ProjectFinancials.SumComplete(snapshots.Select(snapshot => snapshot.RecognizedRevenueCumulative));
-            var cost = ProjectFinancials.SumComplete(snapshots.Select(snapshot => snapshot.ActualCostCumulative));
+            decimal? revenue = snapshots.Length == 0
+                ? null
+                : snapshots.Sum(snapshot => snapshot.RecognizedRevenueCumulative ?? 0m);
+            decimal? cost = snapshots.Length == 0
+                ? null
+                : snapshots.Sum(snapshot => snapshot.ActualCostCumulative ?? 0m);
             var pr = future ? null : Progress(scope, date);
             result.FinancialTrend.Add(new()
             {

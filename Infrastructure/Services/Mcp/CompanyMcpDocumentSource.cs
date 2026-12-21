@@ -173,7 +173,7 @@ public sealed class CompanyMcpDocumentSource(
         return new McpDocumentStreamResult(stream, fileName, contentType, size);
     }
 
-    private static Dictionary<ulong, string> BuildFolderPaths(
+    internal static Dictionary<ulong, string> BuildFolderPaths(
         List<DocumentFolder> folders,
         Dictionary<ulong, DocumentFolder> byId)
     {

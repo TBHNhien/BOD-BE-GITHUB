@@ -23,6 +23,8 @@ public class SharePointDocumentSyncService(
     IUnitOfWork unitOfWork,
     ILogger<SharePointDocumentSyncService> logger) : ISharePointDocumentSyncService
 {
+    private static readonly TimeSpan StaleSyncTimeout = TimeSpan.FromMinutes(30);
+
     public async Task<AppResponse<DocumentSyncResultDto>> SyncAsync(
         string triggerSource,
         ulong? triggeredByUserId,
@@ -33,6 +35,21 @@ public class SharePointDocumentSyncService(
             return AppResponse<DocumentSyncResultDto>.Fail(
                 MessageConstants.Document.SharePointNotConfigured,
                 statusCode: HttpStatusCode.BadRequest);
+        }
+
+        var now = dateTimeService.UtcNow;
+        var recoveredCount = await syncLogRepository.MarkStaleRunningSyncsAsFailedAsync(
+            now - StaleSyncTimeout,
+            now,
+            $"Sync timed out or was interrupted before completion (stale > {(int)StaleSyncTimeout.TotalMinutes} minutes).",
+            cancellationToken);
+
+        if (recoveredCount > 0)
+        {
+            logger.LogWarning(
+                "Marked {Count} stale SharePoint sync log(s) older than {TimeoutMinutes} minutes as FAILED.",
+                recoveredCount,
+                (int)StaleSyncTimeout.TotalMinutes);
         }
 
         if (await syncLogRepository.HasRunningSyncAsync(cancellationToken))

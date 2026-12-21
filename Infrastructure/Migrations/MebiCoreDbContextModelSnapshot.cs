@@ -18,7 +18,7 @@ namespace Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.16")
+                .HasAnnotation("ProductVersion", "10.0.7")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -349,6 +349,21 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasDefaultValue("ALL")
                         .HasColumnName("access_level");
+
+                    b.Property<string>("AiIndexDocumentId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("ai_index_document_id");
+
+                    b.Property<string>("AiIndexJobId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("ai_index_job_id");
+
+                    b.Property<string>("AiIndexedVersion")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("ai_indexed_version");
 
                     b.Property<bool>("AllowAiRead")
                         .ValueGeneratedOnAdd()

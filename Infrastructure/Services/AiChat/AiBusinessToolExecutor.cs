@@ -39,9 +39,11 @@ public sealed partial class AiBusinessToolExecutor(
     public const string GetRevenueTool = "get_revenue";
     public const string SearchUsersTool = "search_users";
     public const string SendEmailTool = "send_email";
+    public const string SendEmailsTool = "send_emails";
 
     private const int MaxRevenuePeriods = 24;
     private const int MaxRecipients = 10;
+    private const int MaxBatchEmails = 10;
     private const int MaxAttachments = 5;
     private const long MaxAttachmentBytes = 10 * 1024 * 1024;
     private const long MaxTotalAttachmentBytes = 20 * 1024 * 1024;
@@ -50,7 +52,7 @@ public sealed partial class AiBusinessToolExecutor(
     private static readonly string[] Granularities = ["week", "month", "quarter", "year"];
 
     public bool Handles(string toolName) =>
-        toolName is GetRevenueTool or SearchUsersTool or SendEmailTool;
+        toolName is GetRevenueTool or SearchUsersTool or SendEmailTool or SendEmailsTool;
 
     public IEnumerable<AiToolDefinition> GetToolDefinitions(McpCallerPermissions caller)
     {
@@ -90,41 +92,60 @@ public sealed partial class AiBusinessToolExecutor(
 
         yield return new AiToolDefinition(
             SendEmailTool,
-            "Send a real email on behalf of the current user. Call it directly with the final content: the system automatically shows the user an approval card and only sends after they approve. Never ask for approval in text, and never say an email was sent unless the result has sent=true. Attach files you generated (attachmentId att_...) or BOD documents (source + documentId from list_documents).",
+            "Send a real email on behalf of the current user. Call it directly with the final content: the system automatically shows the user an approval card and only sends after they approve. Never ask for approval in text, and never say an email was sent unless the result has sent=true. Attach files you generated (attachmentId att_...) or BOD documents (source + documentId from list_documents, get_solution_catalog or search_knowledge).",
+            EmailSchema(),
+            RequiresApproval: true);
+
+        yield return new AiToolDefinition(
+            SendEmailsTool,
+            "Send several real emails in one go, e.g. one tailored email per customer of a list, each with its own recipients and attachments. The user approves the whole batch on one card, then each email is sent on its own. Same rules as send_email: never say an email was sent unless its result has sent=true.",
             new
             {
                 type = "object",
-                required = new[] { "to", "subject", "body" },
+                required = new[] { "emails" },
                 properties = new
                 {
-                    to = new { type = "array", items = new { type = "string", format = "email" }, minItems = 1, maxItems = MaxRecipients },
-                    cc = new { type = "array", items = new { type = "string", format = "email" }, maxItems = MaxRecipients },
-                    subject = new { type = "string", maxLength = 200 },
-                    body = new { type = "string", description = "Email body as plain text or simple HTML." },
-                    attachments = new
-                    {
-                        type = "array",
-                        maxItems = MaxAttachments,
-                        items = new
-                        {
-                            type = "object",
-                            properties = new
-                            {
-                                attachmentId = new { type = "string", description = "A file you generated: att_<uuid>." },
-                                source = new { type = "string", description = "BOD document source from list_documents." },
-                                documentId = new { type = "integer", description = "BOD document id from list_documents." }
-                            }
-                        }
-                    }
+                    emails = new { type = "array", minItems = 1, maxItems = MaxBatchEmails, items = EmailSchema() }
                 }
             },
             RequiresApproval: true);
     }
 
+    private static object EmailSchema() => new
+    {
+        type = "object",
+        required = new[] { "to", "subject", "body" },
+        properties = new
+        {
+            to = new { type = "array", items = new { type = "string", format = "email" }, minItems = 1, maxItems = MaxRecipients },
+            cc = new { type = "array", items = new { type = "string", format = "email" }, maxItems = MaxRecipients },
+            subject = new { type = "string", maxLength = 200 },
+            body = new { type = "string", description = "Email body as plain text or simple HTML." },
+            attachments = new
+            {
+                type = "array",
+                maxItems = MaxAttachments,
+                items = new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        attachmentId = new { type = "string", description = "A file you generated: att_<uuid>." },
+                        source = new { type = "string", description = "BOD document source from list_documents." },
+                        documentId = new { type = "integer", description = "BOD document id from list_documents." }
+                    }
+                }
+            }
+        }
+    };
+
     public AiApprovalPrompt DescribeApproval(string toolName, string? argumentsJson)
     {
         var english = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
         var args = ParseArgs(argumentsJson) ?? new JsonObject();
+
+        if (toolName == SendEmailsTool)
+            return DescribeBatchApproval(args, english);
 
         if (toolName != SendEmailTool)
         {
@@ -171,6 +192,7 @@ public sealed partial class AiBusinessToolExecutor(
                 ? await SearchUsersAsync(args, cancellationToken)
                 : Error("Access denied: requires User.ReadAll."),
             SendEmailTool => await SendEmailAsync(caller, args, cancellationToken),
+            SendEmailsTool => await SendEmailsAsync(caller, args, cancellationToken),
             _ => Error($"Unknown tool: {toolName}")
         };
     }
@@ -329,20 +351,80 @@ public sealed partial class AiBusinessToolExecutor(
         JsonObject args,
         CancellationToken cancellationToken)
     {
+        var outcome = await SendOneEmailAsync(caller, args, cancellationToken);
+        if (outcome.InvalidReason is not null)
+            return Error(outcome.InvalidReason);
+
+        return Ok(new
+        {
+            sent = outcome.Sent,
+            to = outcome.To,
+            cc = outcome.Cc,
+            subject = outcome.Subject,
+            attachments = outcome.Attachments,
+            error = outcome.Error,
+            blocked = outcome.Blocked
+        });
+    }
+
+    /// <summary>A batch approved on one card; every email is still checked and sent on its own.</summary>
+    private async Task<AiToolExecutionResult> SendEmailsAsync(
+        McpCallerPermissions caller,
+        JsonObject args,
+        CancellationToken cancellationToken)
+    {
+        if (!args.TryGetPropertyValue("emails", out var node) || node is not JsonArray items || items.Count is 0 or > MaxBatchEmails)
+            return Error($"Provide 1 to {MaxBatchEmails} emails.");
+
+        var results = new List<object>(items.Count);
+        var sentCount = 0;
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (items[i] is not JsonObject email)
+            {
+                results.Add(new { index = i + 1, sent = false, error = "Each email must be an object with to, subject and body." });
+                continue;
+            }
+
+            var outcome = await SendOneEmailAsync(caller, email, cancellationToken);
+            if (outcome.Sent)
+                sentCount++;
+            results.Add(new
+            {
+                index = i + 1,
+                sent = outcome.Sent,
+                to = outcome.To,
+                subject = outcome.Subject,
+                attachments = outcome.Attachments,
+                error = outcome.InvalidReason ?? outcome.Error,
+                blocked = outcome.Blocked
+            });
+        }
+
+        return Ok(new { sentCount, failedCount = items.Count - sentCount, results });
+    }
+
+    private async Task<EmailSendOutcome> SendOneEmailAsync(
+        McpCallerPermissions caller,
+        JsonObject args,
+        CancellationToken cancellationToken)
+    {
         var to = GetStringArray(args, "to");
         var cc = GetStringArray(args, "cc");
         var subject = AiDocumentToolExecutor.GetString(args, "subject");
         var body = AiDocumentToolExecutor.GetString(args, "body");
 
+        EmailSendOutcome Invalid(string reason) => new(false, to, cc, subject, [], null, null, reason);
+
         if (to.Count is 0 or > MaxRecipients || cc.Count > MaxRecipients)
-            return Error($"Provide 1 to {MaxRecipients} 'to' recipients and at most {MaxRecipients} 'cc'.");
+            return Invalid($"Provide 1 to {MaxRecipients} 'to' recipients and at most {MaxRecipients} 'cc'.");
         var invalid = to.Concat(cc).Where(e => !MailAddress.TryCreate(e, out _)).ToList();
         if (invalid.Count > 0)
-            return Error($"Invalid email address: {string.Join(", ", invalid)}.");
+            return Invalid($"Invalid email address: {string.Join(", ", invalid)}.");
         if (string.IsNullOrWhiteSpace(subject) || subject.Length > 200)
-            return Error("subject is required (at most 200 characters).");
+            return Invalid("subject is required (at most 200 characters).");
         if (string.IsNullOrWhiteSpace(body))
-            return Error("body is required.");
+            return Invalid("body is required.");
 
         var allowlist = options.Value.EmailRecipientAllowlist;
         if (allowlist.Count > 0)
@@ -351,18 +433,16 @@ public sealed partial class AiBusinessToolExecutor(
             if (blocked.Count > 0)
             {
                 logger.LogWarning("AI send_email blocked by recipient allowlist for user {UserId}", caller.UserId);
-                return Ok(new
-                {
-                    sent = false,
-                    error = "Recipient not allowed by the AiChat:EmailRecipientAllowlist setting on this server. Nothing was sent.",
-                    blocked
-                });
+                return new EmailSendOutcome(
+                    false, to, cc, subject, [],
+                    "Recipient not allowed by the AiChat:EmailRecipientAllowlist setting on this server. Nothing was sent.",
+                    blocked, null);
             }
         }
 
         var (attachments, attachmentError) = await LoadAttachmentsAsync(caller, args, cancellationToken);
         if (attachmentError is not null)
-            return Error(attachmentError);
+            return Invalid(attachmentError);
 
         var sent = await emailService.SendEmailAsync(new EmailData
         {
@@ -374,16 +454,54 @@ public sealed partial class AiBusinessToolExecutor(
         }, cancellationToken);
 
         logger.LogInformation("AI send_email for user {UserId}: sent={Sent}, recipients={Count}", caller.UserId, sent, to.Count + cc.Count);
-        return Ok(new
-        {
-            sent,
-            to,
-            cc,
-            subject,
-            attachments = attachments.Select(a => a.FileName),
-            error = sent ? null : "The mail server did not accept the email."
-        });
+        return new EmailSendOutcome(
+            sent, to, cc, subject,
+            attachments.Select(a => a.FileName).ToList(),
+            sent ? null : "The mail server did not accept the email.",
+            null, null);
     }
+
+    private static AiApprovalPrompt DescribeBatchApproval(JsonObject args, bool english)
+    {
+        var emails = args.TryGetPropertyValue("emails", out var node) && node is JsonArray items
+            ? items.OfType<JsonObject>().ToList()
+            : [];
+        var lines = new List<string>();
+        for (var i = 0; i < emails.Count; i++)
+        {
+            var email = emails[i];
+            if (i > 0)
+                lines.Add(string.Empty);
+            lines.Add($"{i + 1}. {(english ? "To" : "Đến")}: {string.Join(", ", GetStringArray(email, "to"))}");
+            var cc = GetStringArray(email, "cc");
+            if (cc.Count > 0)
+                lines.Add($"   Cc: {string.Join(", ", cc)}");
+            lines.Add($"   {(english ? "Subject" : "Tiêu đề")}: {AiDocumentToolExecutor.GetString(email, "subject") ?? string.Empty}");
+            var attachments = DescribeAttachments(email);
+            if (attachments.Count > 0)
+                lines.Add($"   {(english ? "Attachments" : "Tệp đính kèm")}: {string.Join(", ", attachments)}");
+            var body = HtmlToText(AiDocumentToolExecutor.GetString(email, "body") ?? string.Empty);
+            if (body.Length > 400)
+                body = body[..400] + "…";
+            lines.Add("   " + body.Replace("\n", "\n   "));
+        }
+
+        var count = emails.Count;
+        var details = string.Join('\n', lines);
+        return english
+            ? new AiApprovalPrompt($"Send these {count} emails?", "The assistant will send each email from the BOD system, only to its own recipients, after you approve.", details, "high", $"Send {count} emails", "Don't send")
+            : new AiApprovalPrompt($"Gửi {count} email này?", "Trợ lý sẽ gửi từng email từ hệ thống BOD, mỗi email chỉ đến người nhận của nó, sau khi bạn duyệt.", details, "high", $"Gửi {count} email", "Không gửi");
+    }
+
+    private sealed record EmailSendOutcome(
+        bool Sent,
+        List<string> To,
+        List<string> Cc,
+        string? Subject,
+        List<string> Attachments,
+        string? Error,
+        List<string>? Blocked,
+        string? InvalidReason);
 
     private async Task<(List<EmailAttachment> Attachments, string? Error)> LoadAttachmentsAsync(
         McpCallerPermissions caller,

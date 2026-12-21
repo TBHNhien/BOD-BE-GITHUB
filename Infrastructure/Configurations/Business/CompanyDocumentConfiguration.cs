@@ -37,6 +37,9 @@ public class CompanyDocumentConfiguration : IEntityTypeConfiguration<CompanyDocu
         builder.Property(x => x.ExternalWebUrl).HasMaxLength(1000);
         builder.Property(x => x.SortOrder).HasDefaultValue(0).IsRequired();
         builder.Property(x => x.IsActive).HasDefaultValue(true).IsRequired();
+        builder.Property(x => x.AiIndexedVersion).HasMaxLength(200);
+        builder.Property(x => x.AiIndexDocumentId).HasMaxLength(100);
+        builder.Property(x => x.AiIndexJobId).HasMaxLength(100);
 
         builder.HasOne(x => x.Folder)
             .WithMany(x => x.Documents)

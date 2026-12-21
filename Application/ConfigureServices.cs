@@ -106,6 +106,18 @@ public static class ConfigureServices
                 .WithMisfireHandlingInstructionDoNothing())
             .WithDescription("Ensure and renew Microsoft Graph webhook subscription for SharePoint documents")
         );
+
+        //================= AI KNOWLEDGE INDEX ===================
+        var knowledgeCron = configuration.GetSection(AiKnowledgeConfig.SectionName)
+            .GetValue<string>(nameof(AiKnowledgeConfig.IndexCronExpression));
+        if (string.IsNullOrWhiteSpace(knowledgeCron))
+            knowledgeCron = AiKnowledgeConfig.DefaultIndexCronExpression;
+
+        cfg.ScheduleJob<IndexAiKnowledgeJob>(trigger => trigger
+            .WithIdentity(nameof(IndexAiKnowledgeJob))
+            .WithCronSchedule(knowledgeCron, x => x.WithMisfireHandlingInstructionDoNothing())
+            .WithDescription("Send the company document library to ContextHub for the AI assistant's search_knowledge tool")
+        );
     }
 
     private static TimeZoneInfo ResolveTimeZone(string? timeZoneId)

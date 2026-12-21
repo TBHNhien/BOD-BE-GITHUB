@@ -10,6 +10,8 @@ namespace Infrastructure.Services.AiChat;
 internal static partial class DocumentContentExtractor
 {
     public const int MaxTextChars = 60_000;
+    public const int MaxIndexTextChars = 400_000;
+    public const int MaxIndexUploadBytes = 10 * 1024 * 1024;
     public const long MaxOfficeReadBytes = 100 * 1024 * 1024;
     public const long MaxPdfAttachBytes = 10 * 1024 * 1024;
     public const long MaxImageAttachBytes = 5 * 1024 * 1024;
@@ -292,6 +294,90 @@ internal static partial class DocumentContentExtractor
 
         return ms.ToArray();
     }
+
+    /// <summary>True for the file formats the AI knowledge index can read.</summary>
+    public static bool CanIndex(string? fileName, string? contentType) =>
+        IsIndexableText(fileName, contentType) || IndexTextExtractor(fileName, contentType) is not null;
+
+    /// <summary>
+    /// What to send to ContextHub: the PDF or Office file itself, which its own extractors read better (scans included),
+    /// or the text read here when the file is plain text or past ContextHub's upload limit. Both are null when neither works.
+    /// </summary>
+    public static async Task<(byte[]? File, string? Text)> ReadForIndexAsync(
+        Stream stream,
+        string fileName,
+        string contentType,
+        long reportedSizeBytes,
+        CancellationToken cancellationToken)
+    {
+        if (IsIndexableText(fileName, contentType))
+        {
+            var bytes = await ReadBoundedBytesAsync(stream, 2 * 1024 * 1024, cancellationToken);
+            return (null, bytes is null ? null : ClipIndexText(Encoding.UTF8.GetString(bytes)));
+        }
+
+        var extractor = IndexTextExtractor(fileName, contentType);
+        if (extractor is null || reportedSizeBytes > MaxOfficeReadBytes)
+            return (null, null);
+
+        if (reportedSizeBytes is > 0 and <= MaxIndexUploadBytes)
+            return (await ReadBoundedBytesAsync(stream, MaxIndexUploadBytes, cancellationToken), null);
+
+        var tempPath = Path.Combine(Path.GetTempPath(), $"bod-ai-index-{Guid.NewGuid():N}.tmp");
+        await using var tempStream = new FileStream(
+            tempPath,
+            FileMode.CreateNew,
+            FileAccess.ReadWrite,
+            FileShare.None,
+            bufferSize: 81920,
+            FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+
+        if (!await CopyBoundedAsync(stream, tempStream, MaxOfficeReadBytes, cancellationToken))
+            return (null, null);
+
+        tempStream.Position = 0;
+        return (null, ClipIndexText(extractor(tempStream)));
+    }
+
+    private static bool IsIndexableText(string? fileName, string? contentType)
+    {
+        var ext = Path.GetExtension(fileName ?? string.Empty).ToLowerInvariant();
+        var mime = MimeOf(contentType);
+        return ext is ".txt" or ".md" or ".csv" or ".json" or ".xml" or ".html" or ".htm" ||
+               mime.StartsWith("text/", StringComparison.Ordinal) ||
+               mime is "application/json" or "application/xml";
+    }
+
+    private static Func<Stream, string>? IndexTextExtractor(string? fileName, string? contentType) =>
+        (Path.GetExtension(fileName ?? string.Empty).ToLowerInvariant(), MimeOf(contentType)) switch
+        {
+            (".pdf", _) or (_, "application/pdf") => ExtractPdfText,
+            (".docx", _) or (_, "application/vnd.openxmlformats-officedocument.wordprocessingml.document") => ExtractDocxText,
+            (".pptx", _) or (_, "application/vnd.openxmlformats-officedocument.presentationml.presentation") => ExtractPptxText,
+            (".xlsx", _) or (_, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") => ExtractXlsxText,
+            _ => null
+        };
+
+    private static string MimeOf(string? contentType) =>
+        (contentType ?? string.Empty).Split(';')[0].Trim().ToLowerInvariant();
+
+    private static string ExtractPdfText(Stream stream)
+    {
+        using var document = UglyToad.PdfPig.PdfDocument.Open(stream);
+        var sb = new StringBuilder();
+        foreach (var page in document.GetPages())
+        {
+            sb.AppendLine(UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor.GetText(page));
+            sb.AppendLine();
+            if (sb.Length > MaxIndexTextChars)
+                break;
+        }
+
+        return sb.ToString();
+    }
+
+    private static string ClipIndexText(string text) =>
+        text.Length <= MaxIndexTextChars ? text : text[..MaxIndexTextChars];
 
     private static (string Text, bool Truncated) ClipText(string text)
     {

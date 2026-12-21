@@ -12,6 +12,7 @@ public sealed class AiDocumentToolExecutor(
     IEnumerable<IMcpDocumentSource> sources,
     MebiCoreDbContext db,
     AiBusinessToolExecutor businessTools,
+    AiSalesToolExecutor salesTools,
     ILogger<AiDocumentToolExecutor> logger)
     : IAiDocumentToolExecutor
 {
@@ -41,7 +42,7 @@ public sealed class AiDocumentToolExecutor(
             .ToArray();
 
         if (allowedSourceKeys.Length == 0)
-            return [.. tools, .. businessTools.GetToolDefinitions(caller)];
+            return [.. tools, .. businessTools.GetToolDefinitions(caller), .. salesTools.GetToolDefinitions(caller)];
 
         tools.Add(new AiToolDefinition(
             Name: "list_documents",
@@ -116,6 +117,7 @@ public sealed class AiDocumentToolExecutor(
             }));
 
         tools.AddRange(businessTools.GetToolDefinitions(caller));
+        tools.AddRange(salesTools.GetToolDefinitions(caller));
         return tools;
     }
 
@@ -137,6 +139,9 @@ public sealed class AiDocumentToolExecutor(
 
         if (businessTools.Handles(toolName))
             return await businessTools.ExecuteAsync(caller, toolName, argumentsJson, cancellationToken);
+
+        if (salesTools.Handles(toolName))
+            return await salesTools.ExecuteAsync(caller, toolName, argumentsJson, cancellationToken);
 
         if (accessibleSources.Count == 0)
             return ErrorResult("Access denied: user has no AI document read permissions.");

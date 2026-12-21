@@ -26,6 +26,13 @@ public class CompanyDocument : DeletionAuditedEntity
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
 
+    /// <summary>What the AI knowledge index last sent to ContextHub: the access-level source and a hash of the content.</summary>
+    public string? AiIndexedVersion { get; set; }
+    /// <summary>The document's id in ContextHub; null while its content cannot be searched.</summary>
+    public string? AiIndexDocumentId { get; set; }
+    /// <summary>The ContextHub job still indexing the last upload.</summary>
+    public string? AiIndexJobId { get; set; }
+
     public DocumentFolder Folder { get; set; } = null!;
     public FileAttachment? FileAttachment { get; set; }
 }

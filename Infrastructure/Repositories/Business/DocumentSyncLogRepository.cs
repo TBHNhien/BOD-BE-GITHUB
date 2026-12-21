@@ -19,6 +19,22 @@ public class DocumentSyncLogRepository(IDbContextResolver dbContextResolver)
             .AnyAsync(x => x.Status == DocumentSyncStatus.RUNNING, cancellationToken);
     }
 
+    public Task<int> MarkStaleRunningSyncsAsFailedAsync(
+        DateTime staleBeforeUtc,
+        DateTime completedAtUtc,
+        string errorMessage,
+        CancellationToken cancellationToken = default)
+    {
+        var dbContext = GetDbContext();
+        return dbContext.DocumentSyncLogs
+            .Where(x => x.Status == DocumentSyncStatus.RUNNING && x.StartedAt < staleBeforeUtc)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.Status, DocumentSyncStatus.FAILED)
+                .SetProperty(x => x.CompletedAt, completedAtUtc)
+                .SetProperty(x => x.ErrorMessage, errorMessage),
+                cancellationToken);
+    }
+
     public async Task<IPaginate<DocumentSyncLog>> GetPagedLogsAsync(
         int page,
         int pageSize,

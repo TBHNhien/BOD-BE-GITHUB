@@ -67,6 +67,15 @@ public static class ConfigureServices
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
             .RedactLoggedHeaders(_ => true);
 
+        services.Configure<AiKnowledgeConfig>(configuration.GetSection(AiKnowledgeConfig.SectionName));
+        services.AddHttpClient<IContextHubClient, ContextHubClient>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(100);
+            client.MaxResponseContentBufferSize = 8 * 1024 * 1024;
+        })
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+            .RedactLoggedHeaders(_ => true);
+
         services.AddHttpClient<IHrSystemClient, HrSystemClient>((sp, client) =>
         {
             var hrConfig = configuration.GetSection(HrSyncConfig.SectionName).Get<HrSyncConfig>() ?? new HrSyncConfig();
@@ -89,6 +98,9 @@ public static class ConfigureServices
         services.AddSingleton<IFileService, FileService>();
         services.AddSingleton<IMcpTokenService, McpTokenService>();
         services.AddScoped<AiBusinessToolExecutor>();
+        services.AddScoped<AiKnowledgeService>();
+        services.AddScoped<IAiKnowledgeService>(sp => sp.GetRequiredService<AiKnowledgeService>());
+        services.AddScoped<AiSalesToolExecutor>();
         services.AddScoped<IAiDocumentToolExecutor, AiDocumentToolExecutor>();
         services.AddScoped<IMcpDocumentSource, CompanyMcpDocumentSource>();
         services.AddScoped<IMcpDocumentSource, ProjectMcpDocumentSource>();
