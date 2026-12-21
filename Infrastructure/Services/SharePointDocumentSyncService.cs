@@ -24,6 +24,48 @@ public class SharePointDocumentSyncService(
     ILogger<SharePointDocumentSyncService> logger) : ISharePointDocumentSyncService
 {
     private static readonly TimeSpan StaleSyncTimeout = TimeSpan.FromMinutes(30);
+    private static readonly object ActiveSyncGate = new();
+    private static CancellationTokenSource? _activeSyncCts;
+
+    public async Task<AppResponse> CancelRunningSyncAsync(
+        ulong? cancelledByUserId,
+        CancellationToken cancellationToken = default)
+    {
+        var signalledInProcess = false;
+        lock (ActiveSyncGate)
+        {
+            if (_activeSyncCts != null && !_activeSyncCts.IsCancellationRequested)
+            {
+                _activeSyncCts.Cancel();
+                signalledInProcess = true;
+            }
+        }
+
+        var now = dateTimeService.UtcNow;
+        var reason = cancelledByUserId.HasValue
+            ? $"Sync was cancelled by user #{cancelledByUserId.Value}."
+            : "Sync was cancelled by user.";
+
+        var updatedCount = await syncLogRepository.MarkAllRunningSyncsAsFailedAsync(
+            now,
+            reason,
+            cancellationToken);
+
+        if (!signalledInProcess && updatedCount == 0)
+        {
+            return AppResponse.Fail(
+                "Không có phiên đồng bộ SharePoint nào đang chạy.",
+                statusCode: HttpStatusCode.NotFound);
+        }
+
+        logger.LogWarning(
+            "SharePoint document sync cancelled by user {UserId} (signalledInProcess={Signalled}, logsMarkedFailed={Count}).",
+            cancelledByUserId,
+            signalledInProcess,
+            updatedCount);
+
+        return AppResponse.Success(MessageConstants.MessageResponse.Success);
+    }
 
     public async Task<AppResponse<DocumentSyncResultDto>> SyncAsync(
         string triggerSource,
@@ -71,10 +113,18 @@ public class SharePointDocumentSyncService(
         syncLogRepository.Add(syncLog);
         await syncLogRepository.SaveChangesAsync(cancellationToken);
 
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        lock (ActiveSyncGate)
+        {
+            _activeSyncCts = linkedCts;
+        }
+
         try
         {
-            var snapshot = await sharePointClient.FetchLibrarySnapshotAsync(cancellationToken);
+            var syncToken = linkedCts.Token;
+            var snapshot = await sharePointClient.FetchLibrarySnapshotAsync(syncToken);
             var syncedAt = dateTimeService.UtcNow;
+            syncLog.DocumentsSkipped += snapshot.SkippedUnsupportedFiles;
 
             await unitOfWork.ExecuteInTransactionAsync(async ct =>
             {
@@ -276,29 +326,37 @@ public class SharePointDocumentSyncService(
                 await documentRepository.SaveChangesAsync(ct);
 
                 // Soft-delete SharePoint folders removed from SharePoint (deepest first; skip if manual items still inside)
+                var existingFolderById = existingFolders.ToDictionary(f => f.Id);
                 var staleFolders = existingFolders
                     .Where(f => !seenFolderExtIds.Contains(f.ExternalId!))
-                    .OrderByDescending(f => f.ParentId.HasValue)
+                    .OrderByDescending(f => GetFolderDepth(f, existingFolderById))
                     .ToList();
 
+                var deletedFolderIds = new HashSet<ulong>();
                 foreach (var staleFolder in staleFolders)
                 {
                     var hasDocs = await documentRepository.AnyAsync(d => d.FolderId == staleFolder.Id, ct);
-                    var hasChildren = await folderRepository.AnyAsync(c => c.ParentId == staleFolder.Id, ct);
+                    var hasChildren = deletedFolderIds.Count == 0
+                        ? await folderRepository.AnyAsync(c => c.ParentId == staleFolder.Id, ct)
+                        : await folderRepository.AnyAsync(c => c.ParentId == staleFolder.Id && !deletedFolderIds.Contains(c.Id), ct);
+
                     if (!hasDocs && !hasChildren)
                     {
                         folderRepository.Remove(staleFolder);
+                        deletedFolderIds.Add(staleFolder.Id);
                         syncLog.FoldersDeleted++;
                     }
                 }
 
                 await folderRepository.SaveChangesAsync(ct);
-            }, cancellationToken: cancellationToken);
+            }, cancellationToken: syncToken);
+
+            syncToken.ThrowIfCancellationRequested();
 
             syncLog.Status = DocumentSyncStatus.SUCCESS;
             syncLog.CompletedAt = dateTimeService.UtcNow;
             syncLogRepository.Update(syncLog);
-            await syncLogRepository.SaveChangesAsync(cancellationToken);
+            await syncLogRepository.SaveChangesAsync(syncToken);
 
             return AppResponse<DocumentSyncResultDto>.Success(ToResult(syncLog), MessageConstants.MessageResponse.Success);
         }
@@ -307,17 +365,30 @@ public class SharePointDocumentSyncService(
             logger.LogError(ex, "SharePoint document sync failed.");
             var errorMessage = ex is ODataError odata && !string.IsNullOrWhiteSpace(odata.Error?.Message)
                 ? $"{odata.Error.Code ?? "ODataError"}: {odata.Error.Message}"
-                : ex.Message;
+                : ex is OperationCanceledException && linkedCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested
+                    ? "Sync was cancelled by user."
+                    : ex.Message;
 
+            var failedAt = dateTimeService.UtcNow;
+            var truncatedError = Truncate(errorMessage, 2000);
             syncLog.Status = DocumentSyncStatus.FAILED;
-            syncLog.ErrorMessage = Truncate(errorMessage, 2000);
-            syncLog.CompletedAt = dateTimeService.UtcNow;
-            syncLogRepository.Update(syncLog);
-            await syncLogRepository.SaveChangesAsync(CancellationToken.None);
+            syncLog.ErrorMessage = truncatedError;
+            syncLog.CompletedAt = failedAt;
+            await syncLogRepository.MarkAsFailedAsync(syncLog.Id, failedAt, truncatedError, CancellationToken.None);
 
             return AppResponse<DocumentSyncResultDto>.Fail(
                 MessageConstants.Document.SharePointSyncFailed,
                 statusCode: HttpStatusCode.BadGateway);
+        }
+        finally
+        {
+            lock (ActiveSyncGate)
+            {
+                if (ReferenceEquals(_activeSyncCts, linkedCts))
+                {
+                    _activeSyncCts = null;
+                }
+            }
         }
     }
 
@@ -336,6 +407,21 @@ public class SharePointDocumentSyncService(
         StartedAt = log.StartedAt,
         CompletedAt = log.CompletedAt
     };
+
+    private static int GetFolderDepth(DocumentFolder folder, Dictionary<ulong, DocumentFolder> folderById)
+    {
+        var depth = 0;
+        var visited = new HashSet<ulong> { folder.Id };
+        var currentParentId = folder.ParentId;
+        while (currentParentId.HasValue
+            && visited.Add(currentParentId.Value)
+            && folderById.TryGetValue(currentParentId.Value, out var parent))
+        {
+            depth++;
+            currentParentId = parent.ParentId;
+        }
+        return depth;
+    }
 
     private static string? Truncate(string? value, int maxLength)
     {

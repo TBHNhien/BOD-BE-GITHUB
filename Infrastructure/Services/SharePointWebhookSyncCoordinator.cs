@@ -15,7 +15,7 @@ public sealed class SharePointWebhookSyncCoordinator(
     : BackgroundService, ISharePointWebhookSyncCoordinator
 {
     private const int StartupDelaySeconds = 10;
-    private const int MaxConflictRetries = 3;
+    private const int MaxConflictRetries = 10;
 
     private readonly object _gate = new();
     private readonly SemaphoreSlim _signal = new(0);
@@ -202,7 +202,7 @@ public sealed class SharePointWebhookSyncCoordinator(
         // Another sync (manual or scheduled) was already running; schedule a follow-up pass so no changes are missed.
         if (response.StatusCode == (int)HttpStatusCode.Conflict)
         {
-            var retryDelay = Math.Clamp(options.Value.WebhookDebounceSeconds, 5, 300);
+            var retryDelay = Math.Clamp(options.Value.WebhookDebounceSeconds, 15, 300);
             var requeued = false;
             int attempt;
 

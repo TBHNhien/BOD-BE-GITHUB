@@ -1,6 +1,7 @@
 using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
+using Application.Handlers.Documents.Commands.CancelSharePointSync;
 using Application.Handlers.Documents.Commands.CreateDocument;
 using Application.Handlers.Documents.Commands.DeleteDocument;
 using Application.Handlers.Documents.Commands.ResetSharePointConfig;
@@ -51,6 +52,13 @@ public class DocumentEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status502BadGateway);
+
+        group.MapPost("/sync-sharepoint/cancel", CancelSharePointSyncAsync)
+            .RequireAuthorization(Permissions.Document.Sync)
+            .WithName("Document.CancelSharePointSync")
+            .WithSummary("Cancel a currently running SharePoint document sync")
+            .Produces<AppResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/webhook/ensure", EnsureSharePointWebhookAsync)
             .RequireAuthorization(Permissions.Document.Sync)
@@ -180,6 +188,15 @@ public class DocumentEndpoint : IEndpoint
         CancellationToken cancellationToken)
     {
         var response = await mediator.Send(new SyncSharePointDocumentsCommand("MANUAL"), cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> CancelSharePointSyncAsync(
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new CancelSharePointSyncCommand(), cancellationToken);
         return response.ToResult(context);
     }
 

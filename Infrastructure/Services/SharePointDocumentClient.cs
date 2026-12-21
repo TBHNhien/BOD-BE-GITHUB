@@ -141,7 +141,9 @@ public sealed class SharePointDocumentClient(
             throw new InvalidOperationException("SharePointSync Azure Entra ID credentials are not configured.");
 
         var credential = new ClientSecretCredential(tenantId, clientId, clientSecret);
-        return new GraphServiceClient(credential);
+        var httpClient = GraphClientFactory.Create();
+        httpClient.Timeout = TimeSpan.FromSeconds(Math.Clamp(_config.TimeoutSeconds, 10, 600));
+        return new GraphServiceClient(httpClient, credential);
     }
 
     private static async Task<(string SiteId, string DriveId, DriveItem RootItem)> ResolveTargetAsync(
@@ -152,6 +154,7 @@ public sealed class SharePointDocumentClient(
         string? rootFolderPath,
         CancellationToken cancellationToken)
     {
+        var currentStep = "resolving SharePoint target";
         try
         {
             var hostname = siteHostname.Trim().TrimEnd('/');
@@ -160,6 +163,7 @@ public sealed class SharePointDocumentClient(
                 normalizedSitePath = "/" + normalizedSitePath;
 
             var siteKey = normalizedSitePath == "/" ? hostname : $"{hostname}:{normalizedSitePath}";
+            currentStep = $"resolving SharePoint site '{siteKey}'";
             var site = await graphClient.Sites[siteKey].GetAsync(cancellationToken: cancellationToken)
                 ?? throw new InvalidOperationException($"SharePoint site '{siteKey}' was not found.");
 
@@ -169,6 +173,7 @@ public sealed class SharePointDocumentClient(
             var normalizedDriveName = string.IsNullOrWhiteSpace(driveName) ? "Documents" : driveName.Trim();
             Drive? targetDrive = null;
 
+            currentStep = $"listing drives for SharePoint site '{siteKey}'";
             var drivesResponse = await graphClient.Sites[site.Id].Drives.GetAsync(cancellationToken: cancellationToken);
             targetDrive = drivesResponse?.Value?.FirstOrDefault(d =>
                 string.Equals(d.Name, normalizedDriveName, StringComparison.OrdinalIgnoreCase));
@@ -176,6 +181,7 @@ public sealed class SharePointDocumentClient(
             // Only fall back to default site drive when targeting the default "Documents" library.
             if (targetDrive == null && string.Equals(normalizedDriveName, "Documents", StringComparison.OrdinalIgnoreCase))
             {
+                currentStep = $"resolving default drive for SharePoint site '{siteKey}'";
                 targetDrive = await graphClient.Sites[site.Id].Drive.GetAsync(cancellationToken: cancellationToken);
             }
 
@@ -187,6 +193,7 @@ public sealed class SharePointDocumentClient(
             var normalizedRootFolder = rootFolderPath?.Trim().Trim('/');
             if (!string.IsNullOrWhiteSpace(normalizedRootFolder))
             {
+                currentStep = $"resolving root folder '{normalizedRootFolder}' in drive '{normalizedDriveName}'";
                 rootItem = await graphClient.Drives[driveId].Root.ItemWithPath(normalizedRootFolder)
                     .GetAsync(cancellationToken: cancellationToken);
 
@@ -195,6 +202,7 @@ public sealed class SharePointDocumentClient(
             }
             else
             {
+                currentStep = $"resolving root of drive '{normalizedDriveName}'";
                 rootItem = await graphClient.Drives[driveId].Root.GetAsync(cancellationToken: cancellationToken);
             }
 
@@ -205,7 +213,7 @@ public sealed class SharePointDocumentClient(
         }
         catch (ODataError odataError)
         {
-            throw FormatODataException("Microsoft Graph SharePoint error", odataError);
+            throw FormatODataException($"Microsoft Graph SharePoint error while {currentStep}", odataError);
         }
     }
 
@@ -223,81 +231,110 @@ public sealed class SharePointDocumentClient(
             target.RootFolderPath,
             cancellationToken);
 
+        const int maxConcurrency = 4;
         var folders = new List<SharePointFolderNode>();
         var files = new List<SharePointFileNode>();
-        var visitedFolders = new HashSet<string>(StringComparer.Ordinal);
-        var queue = new Queue<(string ItemId, string? ParentExternalId)>();
-        queue.Enqueue((rootItem.Id!, null));
-        visitedFolders.Add(rootItem.Id!);
+        var skippedUnsupportedFiles = 0;
+        var visitedFolders = new HashSet<string>(StringComparer.Ordinal) { rootItem.Id! };
+        var currentLevel = new List<(string ItemId, string? ParentExternalId)> { (rootItem.Id!, null) };
+        var gate = new object();
 
         try
         {
-            while (queue.Count > 0)
+            while (currentLevel.Count > 0)
             {
-                var (currentItemId, parentExternalId) = queue.Dequeue();
-
-                var page = await graphClient.Drives[driveId].Items[currentItemId].Children
-                    .GetAsync(cancellationToken: cancellationToken);
-
-                while (page != null)
+                var nextLevel = new List<(string ItemId, string? ParentExternalId)>();
+                var parallelOptions = new ParallelOptions
                 {
-                    if (page.Value != null)
+                    MaxDegreeOfParallelism = maxConcurrency,
+                    CancellationToken = cancellationToken
+                };
+
+                await Parallel.ForEachAsync(currentLevel, parallelOptions, async (node, ct) =>
+                {
+                    var (currentItemId, parentExternalId) = node;
+                    var localFolders = new List<SharePointFolderNode>();
+                    var localFiles = new List<SharePointFileNode>();
+                    var localSkipped = 0;
+
+                    var page = await graphClient.Drives[driveId].Items[currentItemId].Children
+                        .GetAsync(cancellationToken: ct);
+
+                    while (page != null)
                     {
-                        foreach (var item in page.Value)
+                        if (page.Value != null)
                         {
-                            if (string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.Name))
-                                continue;
-
-                            if (item.Folder != null)
+                            foreach (var item in page.Value)
                             {
-                                if (!visitedFolders.Add(item.Id))
+                                if (string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.Name))
                                     continue;
 
-                                folders.Add(new SharePointFolderNode(
-                                    ItemId: item.Id,
-                                    ParentItemId: parentExternalId,
-                                    Name: item.Name.Trim(),
-                                    WebUrl: item.WebUrl,
-                                    LastModifiedUtc: item.LastModifiedDateTime?.UtcDateTime));
-
-                                queue.Enqueue((item.Id, item.Id));
-                            }
-                            else if (item.File != null)
-                            {
-                                var name = item.Name.Trim();
-                                if (name.StartsWith("~$", StringComparison.Ordinal))
-                                    continue;
-
-                                if (!DocumentFileValidation.HasSupportedExtension(name))
+                                if (item.Folder != null)
                                 {
-                                    logger.LogDebug("Skipping unsupported SharePoint file extension: {FileName}", name);
-                                    continue;
+                                    localFolders.Add(new SharePointFolderNode(
+                                        ItemId: item.Id,
+                                        ParentItemId: parentExternalId,
+                                        Name: item.Name.Trim(),
+                                        WebUrl: item.WebUrl,
+                                        LastModifiedUtc: item.LastModifiedDateTime?.UtcDateTime));
                                 }
+                                else if (item.File != null)
+                                {
+                                    var name = item.Name.Trim();
+                                    if (name.StartsWith("~$", StringComparison.Ordinal))
+                                        continue;
 
-                                var contentType = !string.IsNullOrWhiteSpace(item.File.MimeType)
-                                    ? item.File.MimeType
-                                    : DocumentFileValidation.GetContentType(name);
+                                    if (!DocumentFileValidation.HasSupportedExtension(name))
+                                    {
+                                        localSkipped++;
+                                        logger.LogInformation("Skipping unsupported SharePoint file extension: {FileName}", name);
+                                        continue;
+                                    }
 
-                                files.Add(new SharePointFileNode(
-                                    DriveId: driveId,
-                                    ItemId: item.Id,
-                                    ParentItemId: parentExternalId,
-                                    Name: name,
-                                    ETag: item.ETag,
-                                    Size: item.Size ?? 0L,
-                                    ContentType: contentType,
-                                    WebUrl: item.WebUrl,
-                                    LastModifiedUtc: item.LastModifiedDateTime?.UtcDateTime));
+                                    var contentType = !string.IsNullOrWhiteSpace(item.File.MimeType)
+                                        ? item.File.MimeType
+                                        : DocumentFileValidation.GetContentType(name);
+
+                                    localFiles.Add(new SharePointFileNode(
+                                        DriveId: driveId,
+                                        ItemId: item.Id,
+                                        ParentItemId: parentExternalId,
+                                        Name: name,
+                                        ETag: item.ETag,
+                                        Size: item.Size ?? 0L,
+                                        ContentType: contentType,
+                                        WebUrl: item.WebUrl,
+                                        LastModifiedUtc: item.LastModifiedDateTime?.UtcDateTime));
+                                }
                             }
                         }
+
+                        page = !string.IsNullOrWhiteSpace(page.OdataNextLink)
+                            ? await graphClient.Drives[driveId].Items[currentItemId].Children
+                                .WithUrl(page.OdataNextLink)
+                                .GetAsync(cancellationToken: ct)
+                            : null;
                     }
 
-                    page = !string.IsNullOrWhiteSpace(page.OdataNextLink)
-                        ? await graphClient.Drives[driveId].Items[currentItemId].Children
-                            .WithUrl(page.OdataNextLink)
-                            .GetAsync(cancellationToken: cancellationToken)
-                        : null;
-                }
+                    lock (gate)
+                    {
+                        foreach (var folder in localFolders)
+                        {
+                            if (!visitedFolders.Add(folder.ItemId))
+                                continue;
+
+                            folders.Add(folder);
+                            nextLevel.Add((folder.ItemId, folder.ItemId));
+                        }
+
+                        if (localFiles.Count > 0)
+                            files.AddRange(localFiles);
+
+                        skippedUnsupportedFiles += localSkipped;
+                    }
+                });
+
+                currentLevel = nextLevel;
             }
         }
         catch (ODataError odataError)
@@ -305,7 +342,7 @@ public sealed class SharePointDocumentClient(
             throw FormatODataException("Microsoft Graph SharePoint snapshot error", odataError);
         }
 
-        return new SharePointLibrarySnapshot(driveId, folders, files);
+        return new SharePointLibrarySnapshot(driveId, folders, files, skippedUnsupportedFiles);
     }
 
     public async Task<Stream> OpenFileStreamAsync(string driveId, string itemId, CancellationToken cancellationToken = default)

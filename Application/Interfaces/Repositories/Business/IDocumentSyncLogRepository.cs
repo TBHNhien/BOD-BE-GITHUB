@@ -11,5 +11,14 @@ public interface IDocumentSyncLogRepository : IBaseRepository<DocumentSyncLog>
         DateTime completedAtUtc,
         string errorMessage,
         CancellationToken cancellationToken = default);
+    Task MarkAsFailedAsync(
+        ulong syncLogId,
+        DateTime completedAtUtc,
+        string? errorMessage,
+        CancellationToken cancellationToken = default);
+    Task<int> MarkAllRunningSyncsAsFailedAsync(
+        DateTime completedAtUtc,
+        string errorMessage,
+        CancellationToken cancellationToken = default);
     Task<IPaginate<DocumentSyncLog>> GetPagedLogsAsync(int page, int pageSize, CancellationToken cancellationToken = default);
 }

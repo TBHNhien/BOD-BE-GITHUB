@@ -21,7 +21,8 @@ public sealed record SharePointFileNode(
 public sealed record SharePointLibrarySnapshot(
     string DriveId,
     List<SharePointFolderNode> Folders,
-    List<SharePointFileNode> Files);
+    List<SharePointFileNode> Files,
+    int SkippedUnsupportedFiles = 0);
 
 public sealed record SharePointWebhookSubscriptionInfo(
     string SubscriptionId,

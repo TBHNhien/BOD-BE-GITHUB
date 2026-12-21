@@ -9,4 +9,8 @@ public interface ISharePointDocumentSyncService
         string triggerSource,
         ulong? triggeredByUserId,
         CancellationToken cancellationToken = default);
+
+    Task<AppResponse> CancelRunningSyncAsync(
+        ulong? cancelledByUserId,
+        CancellationToken cancellationToken = default);
 }
