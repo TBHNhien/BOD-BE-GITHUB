@@ -28,6 +28,7 @@ public partial class AiChatClient(
 {
     private const int MaxToolRounds = 8;
     private const string ConfirmToolName = "ui_confirm";
+    private const string FileCardToolName = "ui_file_card";
     private const string ApprovalExecutingMarker = "__executing__";
     private const int MaxHistoryTotalChars = 24_000;
     private const int MaxHistoryTurnChars = 4_000;
@@ -354,6 +355,21 @@ public partial class AiChatClient(
                 string? activeTextMessageId = null;
                 var roundText = new StringBuilder();
                 var toolAccumulators = new Dictionary<int, StreamingToolCallAccumulator>();
+                string? finishReason = null;
+
+                // Calls the gateway answered itself, inside this same reply: nothing waits for a result from here.
+                async Task DropAnsweredCallsAsync()
+                {
+                    foreach (var answered in toolAccumulators.Values.Where(a => a.Started))
+                    {
+                        await emitEventAsync(AgUiEvent.ToolCallEnd(answered.Id), cancellationToken);
+                        await emitEventAsync(
+                            AgUiEvent.ToolCallResult($"tool_{Guid.NewGuid():N}", answered.Id, "{\"error\":\"The AI service answered this call itself.\"}"),
+                            cancellationToken);
+                    }
+
+                    toolAccumulators.Clear();
+                }
 
                 while (await reader.ReadLineAsync(cancellationToken) is { } line)
                 {
@@ -377,7 +393,9 @@ public partial class AiChatClient(
                         continue;
                     }
 
-                    var delta = chunk?.Choices?.FirstOrDefault()?.Delta;
+                    var choice = chunk?.Choices?.FirstOrDefault();
+                    finishReason = choice?.FinishReason ?? finishReason;
+                    var delta = choice?.Delta;
                     if (delta is null)
                         continue;
 
@@ -386,6 +404,8 @@ public partial class AiChatClient(
                         if (activeTextMessageId is null)
                         {
                             activeTextMessageId = $"msg_{Guid.NewGuid():N}";
+                            if (fullAssistantText.Length > 0)
+                                fullAssistantText.Append("\n\n");
                             await emitEventAsync(AgUiEvent.TextMessageStart(activeTextMessageId), cancellationToken);
                         }
 
@@ -398,17 +418,33 @@ public partial class AiChatClient(
                     {
                         foreach (var tcDelta in delta.ToolCalls)
                         {
+                            // The gateway numbers the calls of each step from 0, and starts a next step only after it
+                            // answered the earlier calls, e.g. one whose arguments were not valid JSON.
+                            if (!string.IsNullOrWhiteSpace(tcDelta.Id) &&
+                                toolAccumulators.TryGetValue(tcDelta.Index, out var previous) &&
+                                previous.HasGatewayId && previous.Id != tcDelta.Id)
+                            {
+                                await DropAnsweredCallsAsync();
+                                if (activeTextMessageId is not null)
+                                {
+                                    await emitEventAsync(AgUiEvent.TextMessageEnd(activeTextMessageId), cancellationToken);
+                                    activeTextMessageId = null;
+                                }
+                            }
+
                             if (!toolAccumulators.TryGetValue(tcDelta.Index, out var acc))
                             {
                                 acc = new StreamingToolCallAccumulator
                                 {
-                                    Id = !string.IsNullOrWhiteSpace(tcDelta.Id) ? tcDelta.Id : $"call_{Guid.NewGuid():N}"
+                                    Id = !string.IsNullOrWhiteSpace(tcDelta.Id) ? tcDelta.Id : $"call_{Guid.NewGuid():N}",
+                                    HasGatewayId = !string.IsNullOrWhiteSpace(tcDelta.Id)
                                 };
                                 toolAccumulators[tcDelta.Index] = acc;
                             }
                             else if (!string.IsNullOrWhiteSpace(tcDelta.Id))
                             {
                                 acc.Id = tcDelta.Id;
+                                acc.HasGatewayId = true;
                             }
 
                             if (!string.IsNullOrEmpty(tcDelta.Function?.Name))
@@ -423,7 +459,7 @@ public partial class AiChatClient(
                                 {
                                     await emitEventAsync(AgUiEvent.ToolCallArgs(acc.Id, tcDelta.Function.Arguments), cancellationToken);
                                 }
-                                else if (!string.IsNullOrWhiteSpace(acc.Name) && !approvalToolNames.Contains(acc.Name))
+                                else if (!string.IsNullOrWhiteSpace(acc.Name) && !approvalToolNames.Contains(acc.Name) && !acc.HasInvalidArguments)
                                 {
                                     acc.Started = true;
                                     await emitEventAsync(AgUiEvent.ToolCallStart(acc.Id, acc.Name, activeTextMessageId), cancellationToken);
@@ -437,10 +473,13 @@ public partial class AiChatClient(
                 if (activeTextMessageId is not null)
                     await emitEventAsync(AgUiEvent.TextMessageEnd(activeTextMessageId), cancellationToken);
 
+                if (finishReason == "stop")
+                    await DropAnsweredCallsAsync();
+
                 var orderedToolCalls = toolAccumulators
                     .OrderBy(kv => kv.Key)
                     .Select(kv => kv.Value)
-                    .Where(a => !string.IsNullOrWhiteSpace(a.Name))
+                    .Where(a => !string.IsNullOrWhiteSpace(a.Name) && !a.HasInvalidArguments)
                     .ToList();
 
                 foreach (var acc in orderedToolCalls)
@@ -534,6 +573,11 @@ public partial class AiChatClient(
                     await emitEventAsync(AgUiEvent.ToolCallEnd(call.Id), cancellationToken);
                     await emitEventAsync(AgUiEvent.ToolCallResult($"tool_{Guid.NewGuid():N}", call.Id, refusal), cancellationToken);
                 }
+
+                // The card's download button works at once, while the reply goes on below it.
+                var cardFiles = renderOnlyCalls.Select(TryReadFileCard).OfType<AiGeneratedFileRef>().ToList();
+                if (cardFiles.Count > 0 && onGeneratedFilesDetected is not null)
+                    await onGeneratedFilesDetected(cardFiles, cancellationToken);
 
                 foreach (var uiCall in renderOnlyCalls)
                 {
@@ -784,7 +828,8 @@ public partial class AiChatClient(
     private static readonly JsonSerializerOptions StreamJsonOptions = new(JsonSerializerDefaults.Web);
 
     private const string BodChatGuidance = """
-        You are chatting inside the Mebisoft BOD Dashboard with a board member. Answer in the user's language.
+        You are chatting inside the Mebisoft BOD Dashboard with a board member. Answer in the user's language, also in the short notes between steps.
+        - In what the user reads, never mention tool names, document ids or other internal names; address the user as "anh/chị" unless you know better. Copy emails, phone numbers, names and prices exactly, character by character, from the record they come from.
         - Revenue questions: call get_revenue with the asked granularity (week, month, quarter, year) and range, then show it with ui_chart (bar or line, one label per period) and ui_stats for the totals. Amounts are full VND; format them in billions or millions when you write them.
         - People: call search_users. Documents (company library synced from SharePoint, project and accounting files): list_documents, then get_document_file. The signed-in user: get_current_user.
         - BOD Sales consulting, for one customer or a list (typed notes, dictated text, photos of the customer's documents or processes, or an uploaded customer file with industry, size and needs), in four steps:
@@ -792,10 +837,18 @@ public partial class AiChatClient(
           2. Classify each customer's needs, pain points and priority (high, medium, low).
           3. Match: get_solution_catalog shows the Solution Standards of the SharePoint library (L1 solution groups by industry, L2 subsystems and how they connect, L3 features and product documents) and the subscription packages; search_knowledge finds the passages that fit each need. Recommend only what the catalog or the passages support, and quote prices only from the subscription packages.
           4. Propose: one ui_consultation_plan per customer, with the matching products, the approach roadmap, the questions to ask first, and the documents to attach (solution, capability profile, product documents, quote) as source and document_id. Then offer to draft the emails.
+        - Business cards (photos): read every card and list company, person, job title, phone, email, website and address in one ui_table; write "không đọc rõ" for anything you cannot read with certainty instead of guessing. These people are outside contacts, so never use search_users for them. Check each company with search_customers, then search the internet for it (official website first, then news): industry, size, products, recent news that matters for a sale. Write the findings and 2 or 3 next steps as the plain-text reply, not in cards, so they can be read again later: per company at most 6 short bullets, each ending with its source as a link to the page you read. Say what you did not find, and never present something from memory as a search result. Look up the company, not the person's private life.
+        - Documents to send to a customer ("soạn tài liệu", "đề xuất", "proposal"): the result is a real Word file (.docx) made with your docx skill, never only text in the chat. Find the customer and their needs first (get_customer_profile), then the library content (get_solution_catalog, get_document_file). Use the level the user names; otherwise choose it from what the customer needs, and say which one and why:
+          L1, Solution Standard: the customer needs a whole solution, or has no system yet. Several subsystems combined. Sections: customer context and needs; the solution at a glance; each subsystem and the need it answers; how the subsystems work together, as numbered steps following one real order or request from start to end, plus a table From | To | Data | When; roadmap; packages and prices; next steps.
+          L2, subsystem: the customer keeps their existing system and needs a solution for one part. Sections: their existing system and what stays the same; what the subsystem does; how it works with the existing system, as a table Data | Direction | Frequency plus the steps of one real case; which system owns which data; what happens when one side is offline; what we need from the customer to connect; rollout; package and price; next steps.
+          L3, features: follows the product's slide deck. Read the deck with get_document_file and keep its slide order, titles, figures and prices, one section per slide; write the bullets out as sentences for this customer, and add no feature or number that is not on a slide. If there is no deck for the product, say so and offer L1 or L2 instead.
+          In every level, facts about our products come only from the library and the subscription packages; write "cần xác nhận" where they say nothing. The customer reads this file: leave out internal words such as L1/L2/L3, scenarioHint, CRM ids, priority and our own notes about them.
+        - After the file is made, call ui_file_card once with its attachmentId, then finish in plain text, not in cards, so it can be read again later: which level and why; a summary in 3 to 5 bullets; for L1 and L2 a diagram of how the systems connect (also when the user asks for a drawing); then 2 or 3 concrete next steps, such as sending it by email with the file attached, a demo or a survey, with the open questions for the customer. Say the file is ready to download, never that it was sent. ui_consultation_plan is for consulting without a document; do not add it to a document.
+        - If the request is too unclear to write a useful document (no need on record, unknown product, several matching customers), do not guess and do not create the file: say in one or two sentences what you already know, ask only for what is missing with one ui_form (at most 5 fields, with choices taken from the catalog), and suggest which level would fit.
         - Two consulting cases. The customer already uses Mebisoft software (scenarioHint upsell): analyse what they have and recommend add-on subscription packages that connect to it, e.g. a sales website → CRM and Chatbot subscriptions. Only general information (scenarioHint roadmap): propose a roadmap from L1 to L3, e.g. Ecommerce → Ecommerce + CRM → Ecommerce + CRM + Data Warehouse.
         - Show structured results with the ui_* components (ui_table, ui_list, ui_card, ui_stats, ui_chart, ui_timeline, ui_steps, ui_compare, ui_markdown, ui_consultation_plan…) instead of long text. Use ui_form to collect missing details and ui_confirm for a decision.
         - send_email sends one real email; send_emails sends a batch (one email per customer, each with its own attachments) after a single approval. Call them directly with the final content; the system shows the user an approval card and only sends after approval. Never ask for approval in text and never claim an email was sent unless the tool result says sent=true.
-        - Your plain-text reply supports only **bold** and "- " bullets: never write markdown tables or headings there; put tables in ui_table and long formatted text in ui_markdown.
+        - Your plain-text reply supports only **bold**, "- " bullets, links written as [source name](https://…), and one ```mermaid block, which is drawn as a diagram: use "flowchart LR", put every label in double quotes (A["Kho WMS"] -->|"phiếu xuất"| B["SAP"]), at most 10 boxes. Never write markdown tables or headings there; put tables in ui_table and long formatted text in ui_markdown.
         """;
 
     private static List<ChatUserMessage> BuildInstructions(IReadOnlyList<AgUiContextItem>? context)
@@ -1069,6 +1122,21 @@ public partial class AiChatClient(
         };
     }
 
+    /// <summary>The generated file a file card offers; null for a card of a library document.</summary>
+    private static AiGeneratedFileRef? TryReadFileCard(ChatToolCall call)
+    {
+        if (call.Function.Name != FileCardToolName || !IsJsonObject(call.Function.Arguments))
+            return null;
+
+        using var doc = JsonDocument.Parse(call.Function.Arguments);
+        string? Text(string property) =>
+            doc.RootElement.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()?.Trim() : null;
+
+        return Text("attachmentId") is { } id && ExactAttachmentIdRegex().IsMatch(id)
+            ? new AiGeneratedFileRef(id, Text("fileName"))
+            : null;
+    }
+
     private sealed record PendingToolApproval(ulong UserId, string ToolName, string Arguments, string? ResultJson);
 
     private sealed record ApprovalRewrite(string ToolName, string Arguments, string? ResultJson);
@@ -1248,8 +1316,19 @@ public partial class AiChatClient(
     {
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
+        public bool HasGatewayId { get; set; }
         public bool Started { get; set; }
         public StringBuilder Arguments { get; } = new();
+
+        /// <summary>The gateway wraps arguments that are not valid JSON like this and refuses the call; the model then tries again.</summary>
+        public bool HasInvalidArguments
+        {
+            get
+            {
+                const string marker = "{\"_invalid_json\"";
+                return Arguments.Length >= marker.Length && Arguments.ToString(0, marker.Length) == marker;
+            }
+        }
     }
 
     private sealed record ChatRequest(
@@ -1261,7 +1340,9 @@ public partial class AiChatClient(
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Stream = null);
 
     private sealed record StreamChatChunk(StreamChatChoice[]? Choices);
-    private sealed record StreamChatChoice(StreamChatDelta? Delta);
+    private sealed record StreamChatChoice(
+        StreamChatDelta? Delta,
+        [property: JsonPropertyName("finish_reason")] string? FinishReason = null);
     private sealed record StreamChatDelta(
         string? Content = null,
         [property: JsonPropertyName("tool_calls")] StreamChatToolCallDelta[]? ToolCalls = null);

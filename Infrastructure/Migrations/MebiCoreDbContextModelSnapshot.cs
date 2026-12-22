@@ -288,6 +288,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(8000)")
                         .HasColumnName("question");
 
+                    b.Property<string>("StepsJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("steps_json");
+
                     b.Property<long>("UserId")
                         .HasColumnType("bigint")
                         .HasColumnName("user_id");

@@ -9,6 +9,10 @@ public class AiChatExchange : BaseEntity
     public string? ExternalThreadId { get; set; }
     public required string Question { get; set; }
     public required string Answer { get; set; }
+
+    /// <summary>The reply as shown, with its charts and cards. Null for exchanges saved before it was kept.</summary>
+    public string? StepsJson { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public AiChatConversation Conversation { get; set; } = null!;

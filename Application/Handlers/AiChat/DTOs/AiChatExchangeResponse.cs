@@ -1,3 +1,4 @@
+using Application.Interfaces.Services.AiChat;
 using Domain.Entities.Business;
 
 namespace Application.Handlers.AiChat.DTOs;
@@ -16,7 +17,8 @@ public record AiChatExchangeResponse(
     string Reply,
     DateTime CreatedAt,
     IReadOnlyList<AiChatImageResponse> Images,
-    Guid ConversationId)
+    Guid ConversationId,
+    IReadOnlyList<AiChatStep>? Steps)
 {
     public static AiChatExchangeResponse From(AiChatExchange exchange, Guid conversationId) =>
         new(
@@ -34,5 +36,6 @@ public record AiChatExchangeResponse(
                     image.SortOrder,
                     $"/api/ai/chat/{exchange.Id}/images/{image.Id}"))
                 .ToList(),
-            conversationId);
+            conversationId,
+            AiChatSteps.FromJson(exchange.StepsJson));
 }

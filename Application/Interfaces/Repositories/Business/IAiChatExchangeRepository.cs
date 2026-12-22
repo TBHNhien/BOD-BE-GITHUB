@@ -1,4 +1,5 @@
 using Application.Interfaces.Services;
+using Application.Interfaces.Services.AiChat;
 using Domain.Entities.Business;
 
 namespace Application.Interfaces.Repositories.Business;
@@ -16,8 +17,13 @@ public interface IAiChatExchangeRepository : IBaseRepository<AiChatExchange>
     Task<List<AiChatHistoryTurn>> GetLatestTurnsAsync(
         ulong conversationId, int limit, CancellationToken cancellationToken);
 
-    /// <summary>Adds text to the conversation's last answer: the reply after an approval or a form continues that turn.</summary>
-    Task AppendToLastAnswerAsync(ulong conversationId, string text, CancellationToken cancellationToken);
+    /// <summary>Adds to the conversation's last exchange: the reply after an approval or a form continues that turn.</summary>
+    Task ContinueLastExchangeAsync(
+        ulong conversationId, string? text, IReadOnlyList<AiChatStep> steps, CancellationToken cancellationToken);
+
+    /// <summary>Keeps what the user answered on saved cards (form, approval, selection), by tool call id.</summary>
+    Task RecordCardAnswersAsync(
+        ulong conversationId, IReadOnlyDictionary<string, string> answers, CancellationToken cancellationToken);
 
     Task RecordGeneratedFilesAsync(
         ulong userId,

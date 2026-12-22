@@ -6,6 +6,7 @@ using Application.Handlers.AiChat.Commands.DeleteAiChatConversation;
 using Application.Handlers.AiChat.Commands.RenameAiChatConversation;
 using Application.Handlers.AiChat.Commands.SendAiChat;
 using Application.Handlers.AiChat.DTOs;
+using Application.Handlers.AiChat.Helpers;
 using Application.Handlers.AiChat.Queries.GetAiChatConversations;
 using Application.Handlers.AiChat.Queries.GetAiChatHistory;
 using Application.Handlers.AiChat.Queries.GetAiChatImage;
@@ -272,8 +273,11 @@ public class AiChatEndpoint : IEndpoint
             maxAccessLevel,
             policies);
 
+        var recorder = new AiChatStepRecorder();
+
         async Task EmitEventAsync(AgUiEvent ev, CancellationToken ct)
         {
+            recorder.Observe(ev);
             var json = JsonSerializer.Serialize(ev, AgUiJsonOptions);
             await httpContext.Response.WriteAsync($"data: {json}\n\n", ct);
             await httpContext.Response.Body.FlushAsync(ct);
@@ -288,6 +292,20 @@ public class AiChatEndpoint : IEndpoint
 
         var (lastQuestion, lastImages) = ExtractLastUserTurn(input);
         var conversationId = target.Id;
+        var isNewTurn = !string.IsNullOrWhiteSpace(lastQuestion) || lastImages.Count > 0;
+
+        // Before the run: an approved email is sent even when the reply that follows fails, and must not look unanswered.
+        if (!isNewTurn && conversationId is { } answeredId)
+        {
+            try
+            {
+                await exchangeRepository.RecordCardAnswersAsync(answeredId, ExtractToolAnswers(input), CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Failed to store the card answers of user {UserId}", userId);
+            }
+        }
 
         async Task<ulong> EnsureConversationAsync() =>
             conversationId ??= await conversations.EnsureAsync(
@@ -334,8 +352,10 @@ public class AiChatEndpoint : IEndpoint
 
         if (result.Succeeded)
         {
+            var steps = recorder.ToSteps();
+
             // A turn that only shows a form or an approval is saved without an answer; the reply that follows is added to it.
-            if (!string.IsNullOrWhiteSpace(lastQuestion) || lastImages.Count > 0)
+            if (isNewTurn)
             {
                 var now = dateTimeService.UtcNow;
                 var storage = storageServices.Single(s => s.StorageType == StorageTypeEnum.AiChatPrivate);
@@ -371,6 +391,7 @@ public class AiChatEndpoint : IEndpoint
                         ExternalThreadId = result.ExternalThreadId ?? target.ExternalThreadId,
                         Question = question.Length <= 8000 ? question : question[..8000],
                         Answer = result.FinalAssistantText ?? string.Empty,
+                        StepsJson = AiChatSteps.ToJson(steps),
                         CreatedAt = now,
                         Images = exchangeImages
                     });
@@ -393,12 +414,12 @@ public class AiChatEndpoint : IEndpoint
                     logger.LogWarning(ex, "Failed to persist AG-UI chat exchange for user {UserId}", userId);
                 }
             }
-            else if (conversationId is { } continuedId && !string.IsNullOrWhiteSpace(result.FinalAssistantText))
+            else if (conversationId is { } continuedId && steps.Count > 0)
             {
                 try
                 {
-                    await exchangeRepository.AppendToLastAnswerAsync(
-                        continuedId, result.FinalAssistantText, CancellationToken.None);
+                    await exchangeRepository.ContinueLastExchangeAsync(
+                        continuedId, result.FinalAssistantText, steps, CancellationToken.None);
                 }
                 catch (Exception ex)
                 {
@@ -461,6 +482,23 @@ public class AiChatEndpoint : IEndpoint
     }
 
     private sealed record InlineAgUiImage(byte[] Bytes, string ContentType, string? FileName);
+
+    /// <summary>What the dashboard answered for each tool call: the user's choice on a form, an approval or a selection.</summary>
+    private static Dictionary<string, string> ExtractToolAnswers(AgUiRunAgentInput input)
+    {
+        var answers = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var message in input.Messages)
+        {
+            if (!string.Equals(message.Role, "tool", StringComparison.OrdinalIgnoreCase) ||
+                string.IsNullOrWhiteSpace(message.ToolCallId) || message.Content is not { } content)
+                continue;
+
+            var answer = content.ValueKind == JsonValueKind.String ? content.GetString()! : content.GetRawText();
+            answers[message.ToolCallId] = answer.Replace("\0", string.Empty);
+        }
+
+        return answers;
+    }
 
     private static (string? Question, List<InlineAgUiImage> Images) ExtractLastUserTurn(AgUiRunAgentInput input)
     {

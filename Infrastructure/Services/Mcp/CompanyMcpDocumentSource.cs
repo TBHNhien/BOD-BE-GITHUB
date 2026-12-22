@@ -96,7 +96,8 @@ public sealed class CompanyMcpDocumentSource(
             {
                 ["storageOrigin"] = d.Source.ToString(),
                 ["accessLevel"] = d.AccessLevel.ToString(),
-                ["folderId"] = d.FolderId
+                ["folderId"] = d.FolderId,
+                ["webUrl"] = d.ExternalWebUrl
             })).ToList();
     }
 

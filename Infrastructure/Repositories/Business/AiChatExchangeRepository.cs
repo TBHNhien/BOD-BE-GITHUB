@@ -1,5 +1,6 @@
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Services;
+using Application.Interfaces.Services.AiChat;
 using Domain.Entities.Business;
 using Infrastructure.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,9 @@ namespace Infrastructure.Repositories.Business;
 public class AiChatExchangeRepository(IDbContextResolver dbContextResolver)
     : BaseRepository<AiChatExchange>(dbContextResolver), IAiChatExchangeRepository
 {
+    /// <summary>A card can be answered a few questions after it was shown.</summary>
+    private const int AnsweredCardLookback = 20;
+
     public Task<List<AiChatExchange>> GetHistoryAsync(
         ulong userId, Guid? conversationId, ulong? beforeId, int limit, CancellationToken cancellationToken)
     {
@@ -49,21 +53,58 @@ public class AiChatExchangeRepository(IDbContextResolver dbContextResolver)
         return turns;
     }
 
-    public async Task AppendToLastAnswerAsync(
-        ulong conversationId, string text, CancellationToken cancellationToken)
+    public async Task ContinueLastExchangeAsync(
+        ulong conversationId, string? text, IReadOnlyList<AiChatStep> steps, CancellationToken cancellationToken)
     {
-        var exchanges = GetDbContext().AiChatExchanges;
-        var lastId = await exchanges
+        var db = GetDbContext();
+        var last = await db.AiChatExchanges
             .Where(exchange => exchange.ConversationId == conversationId)
-            .MaxAsync(exchange => (ulong?)exchange.Id, cancellationToken);
-        if (lastId is null)
+            .OrderByDescending(exchange => exchange.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (last is null)
             return;
 
-        await exchanges
-            .Where(exchange => exchange.Id == lastId)
-            .ExecuteUpdateAsync(set => set.SetProperty(
-                exchange => exchange.Answer,
-                exchange => exchange.Answer == "" ? text : exchange.Answer + "\n\n" + text), cancellationToken);
+        if (steps.Count > 0)
+        {
+            // An exchange saved without steps keeps its text as the first one.
+            var saved = AiChatSteps.FromJson(last.StepsJson)
+                ?? (last.Answer.Length > 0 ? [new AiChatStep(Text: last.Answer)] : []);
+            last.StepsJson = AiChatSteps.ToJson([.. saved, .. steps]);
+        }
+
+        if (!string.IsNullOrWhiteSpace(text))
+            last.Answer = last.Answer.Length == 0 ? text : $"{last.Answer}\n\n{text}";
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RecordCardAnswersAsync(
+        ulong conversationId, IReadOnlyDictionary<string, string> answers, CancellationToken cancellationToken)
+    {
+        if (answers.Count == 0)
+            return;
+
+        var db = GetDbContext();
+        var recent = await db.AiChatExchanges
+            .Where(exchange => exchange.ConversationId == conversationId && exchange.StepsJson != null)
+            .OrderByDescending(exchange => exchange.Id)
+            .Take(AnsweredCardLookback)
+            .ToListAsync(cancellationToken);
+
+        foreach (var exchange in recent)
+        {
+            var steps = AiChatSteps.FromJson(exchange.StepsJson);
+            if (steps is null || !steps.Any(IsAnswered))
+                continue;
+
+            exchange.StepsJson = AiChatSteps.ToJson(
+                steps.ConvertAll(step => IsAnswered(step) ? step with { Result = answers[step.ToolCallId!] } : step));
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        bool IsAnswered(AiChatStep step) =>
+            step is { ToolCallId: { } id, Result: null } && answers.ContainsKey(id);
     }
 
     public async Task RecordGeneratedFilesAsync(
