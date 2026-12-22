@@ -6,13 +6,15 @@ using Domain.Entities.Business;
 using Domain.Enums;
 using Infrastructure.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.Services.Mcp;
 
 public sealed class CompanyMcpDocumentSource(
     MebiCoreDbContext db,
     IFileService fileService,
-    ISharePointDocumentClient sharePointClient) : IMcpDocumentSource
+    ISharePointDocumentClient sharePointClient,
+    ILogger<CompanyMcpDocumentSource> logger) : IMcpDocumentSource
 {
     public string SourceKey => "company";
 
@@ -142,26 +144,52 @@ public sealed class CompanyMcpDocumentSource(
             .Include(d => d.FileAttachment)
             .FirstOrDefaultAsync(d => d.Id == documentId && d.IsActive && d.AllowAiRead, cancellationToken);
         if (doc is null)
+        {
+            logger.LogFileUnavailable(SourceKey, documentId, "the record was not found or is closed to AI");
             return null;
+        }
 
         Stream stream;
         if (doc.Source == DocumentSource.SHAREPOINT)
         {
-            if (string.IsNullOrWhiteSpace(doc.ExternalDriveId) || string.IsNullOrWhiteSpace(doc.ExternalItemId) || !sharePointClient.IsConfigured())
+            if (string.IsNullOrWhiteSpace(doc.ExternalDriveId) || string.IsNullOrWhiteSpace(doc.ExternalItemId))
+            {
+                logger.LogFileUnavailable(SourceKey, documentId, "the SharePoint drive or item ID is missing");
                 return null;
+            }
+
+            if (!sharePointClient.IsConfigured())
+            {
+                logger.LogFileUnavailable(SourceKey, documentId, "SharePoint is not configured");
+                return null;
+            }
 
             stream = await sharePointClient.OpenFileStreamAsync(doc.ExternalDriveId, doc.ExternalItemId, cancellationToken);
         }
         else
         {
-            if (doc.FileAttachment is null || doc.FileAttachment.AccessScope != FileAccessScope.DOCUMENT_PRIVATE)
+            if (doc.FileAttachment is null)
+            {
+                logger.LogFileUnavailable(SourceKey, documentId, "the record has no file attached");
                 return null;
+            }
+
+            if (doc.FileAttachment.AccessScope != FileAccessScope.DOCUMENT_PRIVATE)
+            {
+                logger.LogFileUnavailable(SourceKey, documentId, $"the file access scope is {doc.FileAttachment.AccessScope}, expected DOCUMENT_PRIVATE");
+                return null;
+            }
 
             stream = await fileService.GetFileStreamAsync(doc.FileAttachment, cancellationToken);
         }
 
         if (ReferenceEquals(stream, Stream.Null))
+        {
+            logger.LogFileUnavailable(SourceKey, documentId, doc.Source == DocumentSource.SHAREPOINT
+                ? "SharePoint returned no content"
+                : $"no file in {doc.FileAttachment?.StorageType} storage at {doc.FileAttachment?.FilePath}");
             return null;
+        }
 
         var fileName = !string.IsNullOrWhiteSpace(doc.FileName)
             ? doc.FileName

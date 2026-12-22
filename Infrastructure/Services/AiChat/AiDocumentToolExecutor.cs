@@ -288,7 +288,8 @@ public sealed class AiDocumentToolExecutor(
 
         var metadata = await source.GetFileMetadataAsync(caller, documentId.Value, cancellationToken);
         if (metadata is null)
-            return ErrorResult($"Document '{sourceKey}:{documentId.Value}' not found or not accessible to this user.");
+            return FileErrorResult("not_found", $"Document '{sourceKey}:{documentId.Value}' not found or not accessible to this user.",
+                sourceKey, documentId.Value);
 
         McpDocumentStreamResult? fileStreamResult;
         try
@@ -299,11 +300,13 @@ public sealed class AiDocumentToolExecutor(
         {
             logger.LogWarning(ex, "AI tool get_document_file failed to stream {Source}:{DocumentId} for user {UserId}",
                 sourceKey, documentId.Value, caller.UserId);
-            return ErrorResult("Failed to read file content from storage.");
+            return FileErrorResult("read_failed", "Failed to read file content from storage.",
+                sourceKey, documentId.Value, metadata.FileName);
         }
 
         if (fileStreamResult is null)
-            return ErrorResult("File binary content is unavailable in storage.");
+            return FileErrorResult("file_missing", "File binary content is unavailable in storage.",
+                sourceKey, documentId.Value, metadata.FileName);
 
         await using var stream = fileStreamResult.Stream;
         var extracted = await DocumentContentExtractor.ExtractAsync(
@@ -333,6 +336,11 @@ public sealed class AiDocumentToolExecutor(
 
     private static AiToolExecutionResult ErrorResult(string error) =>
         new(JsonSerializer.Serialize(new { error }, JsonOptions));
+
+    /// <summary>The chat card picks its message from <paramref name="errorCode"/>. Pass the file name only once access is checked.</summary>
+    private static AiToolExecutionResult FileErrorResult(
+        string errorCode, string error, string source, ulong documentId, string? fileName = null) =>
+        new(JsonSerializer.Serialize(new { error, errorCode, source, documentId, fileName }, JsonOptions));
 
     internal static string? GetString(JsonObject obj, string key)
     {

@@ -4,12 +4,14 @@ using Application.Interfaces.Services.Mcp;
 using Domain.Enums;
 using Infrastructure.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.Services.Mcp;
 
 public sealed class AccountingMcpDocumentSource(
     MebiCoreDbContext db,
-    IFileService fileService) : IMcpDocumentSource
+    IFileService fileService,
+    ILogger<AccountingMcpDocumentSource> logger) : IMcpDocumentSource
 {
     public string SourceKey => "accounting";
 
@@ -132,12 +134,24 @@ public sealed class AccountingMcpDocumentSource(
             .FirstOrDefaultAsync(d => d.Id == documentId
                 && d.AllowAiRead
                 && (d.ParentDocument == null || d.ParentDocument.AllowAiRead), cancellationToken);
-        if (doc is null || doc.FileAttachment.AccessScope != FileAccessScope.ACCOUNTING_PRIVATE)
+        if (doc is null)
+        {
+            logger.LogFileUnavailable(SourceKey, documentId, "the record was not found or is closed to AI");
             return null;
+        }
+
+        if (doc.FileAttachment.AccessScope != FileAccessScope.ACCOUNTING_PRIVATE)
+        {
+            logger.LogFileUnavailable(SourceKey, documentId, $"the file access scope is {doc.FileAttachment.AccessScope}, expected ACCOUNTING_PRIVATE");
+            return null;
+        }
 
         var stream = await fileService.GetFileStreamAsync(doc.FileAttachment, cancellationToken);
         if (ReferenceEquals(stream, Stream.Null))
+        {
+            logger.LogFileUnavailable(SourceKey, documentId, $"no file in {doc.FileAttachment.StorageType} storage at {doc.FileAttachment.FilePath}");
             return null;
+        }
 
         return new McpDocumentStreamResult(
             stream,

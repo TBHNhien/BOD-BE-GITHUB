@@ -6532,6 +6532,15 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Vui lòng chọn gói dịch vụ SaaS..
+        /// </summary>
+        public static string SaasCategory_Required {
+            get {
+                return ResourceManager.GetString("SaasCategory_Required", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Địa chỉ cửa hàng đã tồn tại..
         /// </summary>
         public static string Store_AddressAlreadyExists {

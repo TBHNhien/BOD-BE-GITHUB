@@ -5,12 +5,14 @@ using Domain.Entities.Business;
 using Domain.Enums;
 using Infrastructure.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.Services.Mcp;
 
 public sealed class ProjectMcpDocumentSource(
     MebiCoreDbContext db,
-    IFileService fileService) : IMcpDocumentSource
+    IFileService fileService,
+    ILogger<ProjectMcpDocumentSource> logger) : IMcpDocumentSource
 {
     public string SourceKey => "project";
 
@@ -152,12 +154,24 @@ public sealed class ProjectMcpDocumentSource(
             .FirstOrDefaultAsync(
                 d => d.Id == documentId && d.AllowAiRead && d.Project.DeletedAt == null,
                 cancellationToken);
-        if (doc is null || doc.File.AccessScope != FileAccessScope.PROJECT_PRIVATE)
+        if (doc is null)
+        {
+            logger.LogFileUnavailable(SourceKey, documentId, "the record was not found or is closed to AI");
             return null;
+        }
+
+        if (doc.File.AccessScope != FileAccessScope.PROJECT_PRIVATE)
+        {
+            logger.LogFileUnavailable(SourceKey, documentId, $"the file access scope is {doc.File.AccessScope}, expected PROJECT_PRIVATE");
+            return null;
+        }
 
         var stream = await fileService.GetFileStreamAsync(doc.File, cancellationToken);
         if (ReferenceEquals(stream, Stream.Null))
+        {
+            logger.LogFileUnavailable(SourceKey, documentId, $"no file in {doc.File.StorageType} storage at {doc.File.FilePath}");
             return null;
+        }
 
         return new McpDocumentStreamResult(
             stream,
