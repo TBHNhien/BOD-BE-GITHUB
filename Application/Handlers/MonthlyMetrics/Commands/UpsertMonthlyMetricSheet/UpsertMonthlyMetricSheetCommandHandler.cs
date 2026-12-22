@@ -25,6 +25,8 @@ public class UpsertMonthlyMetricSheetCommandHandler(
             var entered = request.Values
                 .Where(x => x.Value.HasValue)
                 .ToDictionary(x => x.Key, x => x.Value!.Value, StringComparer.Ordinal);
+            if (request.Section == MonthlyMetricSection.HR_METRICS)
+                MonthlyHeadcount.Apply(entered);
             var hasContent = entered.Count > 0 || request.Notes != null || request.ClosingStatus != null;
 
             var incomingDeptIds = request.Section == MonthlyMetricSection.HR_METRICS

@@ -56,6 +56,7 @@ public static class MonthlyMetricCatalog
         Balance(MonthlyMetricSection.CASH_FUND, "fundLoan"),
 
         // Giờ đào tạo, % đào tạo bắt buộc, eNPS và kế hoạch tuyển (HIRING_PLAN) đã bỏ 07/12/2026: không màn nào hiển thị.
+        // headcount is computed from existingHeadcount + hires on save and read (see MonthlyHeadcount).
         new("headcount", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("existingHeadcount", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("hires", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Flow, 0m, 100_000m),

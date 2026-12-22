@@ -18,19 +18,27 @@ public class MonthlyMetricSheetResponse
     public ulong? LastModifierId { get; set; }
     public DateTime? LastModifiedAt { get; set; }
 
-    public static MonthlyMetricSheetResponse From(MonthlyMetricSheet sheet) => new()
+    public static MonthlyMetricSheetResponse From(MonthlyMetricSheet sheet)
     {
-        Id = sheet.Id,
-        PeriodStart = sheet.PeriodStart,
-        Section = sheet.Section,
-        ClosingStatus = sheet.ClosingStatus,
-        Notes = sheet.Notes,
-        Values = sheet.Values.ToDictionary(x => x.MetricCode, x => x.Value, StringComparer.Ordinal),
-        CreatorId = sheet.CreatorId,
-        CreatedAt = sheet.CreatedAt,
-        LastModifierId = sheet.LastModifierId,
-        LastModifiedAt = sheet.LastModifiedAt
-    };
+        var values = sheet.Values.ToDictionary(x => x.MetricCode, x => x.Value, StringComparer.Ordinal);
+        // Tháng lưu trước khi BE tự tính có thể còn tổng nhập tay bị lệch.
+        if (sheet.Section == MonthlyMetricSection.HR_METRICS)
+            MonthlyHeadcount.Apply(values);
+
+        return new MonthlyMetricSheetResponse
+        {
+            Id = sheet.Id,
+            PeriodStart = sheet.PeriodStart,
+            Section = sheet.Section,
+            ClosingStatus = sheet.ClosingStatus,
+            Notes = sheet.Notes,
+            Values = values,
+            CreatorId = sheet.CreatorId,
+            CreatedAt = sheet.CreatedAt,
+            LastModifierId = sheet.LastModifierId,
+            LastModifiedAt = sheet.LastModifiedAt
+        };
+    }
 
     public static MonthlyMetricSheetResponse Empty(DateOnly periodStart, MonthlyMetricSection section) => new()
     {

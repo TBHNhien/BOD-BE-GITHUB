@@ -1,7 +1,9 @@
 using Application.Handlers.Projects.Services;
 using Application.Handlers.Dashboard.DTOs;
 using Application.Handlers.Dashboard.Queries.GetExecutivePortfolio;
+using Application.Handlers.Hr;
 using Application.Handlers.Hr.DTOs;
+using Application.Handlers.MonthlyMetrics;
 using Application.Interfaces.Services;
 using Domain.Entities.Business;
 using Domain.Enums;
@@ -480,6 +482,24 @@ public class ExecutiveDashboardService(
 
         var orgChart = BuildOrgChart(headcountEmployees);
 
+        var comparison = new HrComparisonDto
+        {
+            HeadcountAtPeriodEnd = CountEmployedOn(employees, period.ToDate),
+            HeadcountAtComparePeriodEnd = CountEmployedOn(employees, period.CompareToDate),
+            NewHiresInComparePeriod = CountHires(employees, period.CompareFromDate, period.CompareToDate),
+            ResignationsInComparePeriod = CountResignations(employees, period.CompareFromDate, period.CompareToDate)
+        };
+        var monthly = BuildHrMonthly(employees, period.FromDate, period.ToDate);
+        var workforce = HrWorkforceCalculator.FromEntries(
+                await LoadHeadcountEntriesAsync(period.ToDate, cancellationToken),
+                period.FromDate, period.ToDate, period.CompareFromDate, period.CompareToDate)
+            ?? HrWorkforceCalculator.Build(
+                false,
+                new(comparison.HeadcountAtPeriodEnd, summary.NewHiresInPeriod, summary.ResignationsInPeriod),
+                new(comparison.HeadcountAtComparePeriodEnd, comparison.NewHiresInComparePeriod,
+                    comparison.ResignationsInComparePeriod),
+                monthly);
+
         return new ExecutiveHrOverviewResponse
         {
             PeriodInfo = new DashboardPeriodInfoDto
@@ -494,16 +514,34 @@ public class ExecutiveDashboardService(
             Summary = summary,
             Departments = departmentBreakdowns,
             OrgChart = orgChart,
-            Comparison = new HrComparisonDto
-            {
-                HeadcountAtPeriodEnd = CountEmployedOn(employees, period.ToDate),
-                HeadcountAtComparePeriodEnd = CountEmployedOn(employees, period.CompareToDate),
-                NewHiresInComparePeriod = CountHires(employees, period.CompareFromDate, period.CompareToDate),
-                ResignationsInComparePeriod = CountResignations(employees, period.CompareFromDate, period.CompareToDate)
-            },
-            Monthly = BuildHrMonthly(employees, period.FromDate, period.ToDate),
-            Tenures = BuildHrTenures(employees, period.ToDate)
+            Comparison = comparison,
+            Monthly = monthly,
+            Tenures = BuildHrTenures(employees, period.ToDate),
+            Workforce = workforce
         };
+    }
+
+    // Từ đầu năm trước: đủ cho kỳ so sánh và cho quân số của tháng gần nhất có nhập.
+    private async Task<Dictionary<DateOnly, Dictionary<string, decimal>>> LoadHeadcountEntriesAsync(
+        DateOnly to, CancellationToken cancellationToken)
+    {
+        string[] codes =
+        [
+            MonthlyHeadcount.Code, MonthlyHeadcount.ExistingCode,
+            MonthlyHeadcount.HiresCode, MonthlyHeadcount.LeaversCode
+        ];
+        var from = new DateOnly(to.Year - 1, 1, 1);
+        var rows = await context.MonthlyMetricSheets
+            .AsNoTracking()
+            .Where(s => s.Section == MonthlyMetricSection.HR_METRICS && s.PeriodStart >= from && s.PeriodStart <= to)
+            .SelectMany(s => s.Values
+                .Where(v => codes.Contains(v.MetricCode))
+                .Select(v => new { s.PeriodStart, v.MetricCode, v.Value }))
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(x => x.PeriodStart)
+            .ToDictionary(g => g.Key, g => g.ToDictionary(x => x.MetricCode, x => x.Value));
     }
 
     // Quân số theo ngày: vào làm trước hoặc đúng ngày đó và chưa nghỉ (nghỉ việc mà thiếu ngày nghỉ thì không tính).

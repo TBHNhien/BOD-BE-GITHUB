@@ -11,6 +11,31 @@ public class ExecutiveHrOverviewResponse
     public HrComparisonDto Comparison { get; set; } = new();
     public List<HrMonthlyPointDto> Monthly { get; set; } = [];
     public List<HrTenureBucketDto> Tenures { get; set; } = [];
+    public HrWorkforceDto Workforce { get; set; } = new();
+}
+
+/// <summary>
+/// Ready-to-render workforce figures: the monthly entries (HR_METRICS) when the period has any, otherwise HRM.
+/// Null means not entered, or no comparable previous value.
+/// </summary>
+public class HrWorkforceDto
+{
+    /// <summary>True when the figures come from the monthly entries instead of HRM.</summary>
+    public bool IsEntered { get; set; }
+    /// <summary>Headcount at period end = <see cref="ExistingHeadcount"/> + <see cref="NewHires"/>.</summary>
+    public decimal? Headcount { get; set; }
+    public decimal? ExistingHeadcount { get; set; }
+    public decimal? NewHires { get; set; }
+    public decimal? Resignations { get; set; }
+    /// <summary>Resignations / headcount at period end (%).</summary>
+    public decimal? AttritionPercent { get; set; }
+    public decimal? PreviousNewHires { get; set; }
+    public decimal? PreviousResignations { get; set; }
+    public decimal? HeadcountDeltaPercent { get; set; }
+    public decimal? NewHiresDeltaPercent { get; set; }
+    public decimal? ResignationsDeltaPercent { get; set; }
+    public decimal? AttritionDeltaPoints { get; set; }
+    public List<HrMonthlyPointDto> Monthly { get; set; } = [];
 }
 
 /// <summary>Quân số cuối kỳ này / kỳ trước và tuyển mới, nghỉ việc của kỳ so sánh.</summary>
