@@ -28,7 +28,8 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
         "40", // Tây Ninh
         "25", // Gia Lai
         "21", // Đắk Lắk
-        "12"  // Hồ Chí Minh
+        "12", // Hồ Chí Minh
+        "28"  // Khánh Hòa
     ];
     public async Task<AppResponse<DigitalTransformationRevenueSummaryResponse>> Handle(
         GetDigitalTransformationRevenueSummaryQuery request,
