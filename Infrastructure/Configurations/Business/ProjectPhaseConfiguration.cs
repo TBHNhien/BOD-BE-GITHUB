@@ -16,6 +16,7 @@ public class ProjectPhaseConfiguration : IEntityTypeConfiguration<ProjectPhase>
         builder.HasOne<Domain.Entities.System.ApplicationUser>().WithMany().HasForeignKey(e => e.SituationUpdatedByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.ToTable("project_phases", table =>
         {
+            table.HasCheckConstraint("ck_project_phases_regular_phase", "NOT is_general_finance");
             table.HasCheckConstraint("ck_project_phases_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_project_phases_status",
                 "status IN ('PLANNED', 'IN_PROGRESS', 'PENDING_ACCEPTANCE', 'ACCEPTED', 'ON_HOLD', 'CANCELLED', 'NOT_ACCEPTED', 'UAT', 'PARTIALLY_ACCEPTED')");
@@ -40,7 +41,6 @@ public class ProjectPhaseConfiguration : IEntityTypeConfiguration<ProjectPhase>
         builder.Property(e => e.PlannedProgressPercent).HasPrecision(5, 2);
         builder.Property(e => e.Notes).HasMaxLength(2000);
 
-        builder.HasIndex(e => e.ProjectId).IsUnique().HasFilter("is_general_finance");
         builder.HasIndex(e => new { e.ProjectId, e.Code }).IsUnique();
         builder.HasIndex(e => new { e.ProjectId, e.Sequence }).IsUnique();
 

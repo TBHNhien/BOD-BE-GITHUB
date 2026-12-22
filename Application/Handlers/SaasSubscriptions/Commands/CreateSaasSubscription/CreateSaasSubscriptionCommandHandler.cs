@@ -32,17 +32,12 @@ public class CreateSaasSubscriptionCommandHandler(
             if (product == null)
                 return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Product.NotFound);
 
-            SaasCategory? category = null;
-            if (request.SaasCategoryId is { } saasCategoryId)
-            {
-                category = await saasCategoryRepository.GetActiveByIdAsync(saasCategoryId, ct);
-                if (category == null)
-                    return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.SaasCategory.NotFoundOrInactive);
+            var category = await saasCategoryRepository.GetForUpdateAsync(request.SaasCategoryId!.Value, ct);
+            if (category == null || !category.IsActive)
+                return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.SaasCategory.NotFoundOrInactive);
 
-                if (category.ProductId != product.Id)
-                    return AppResponse<SaasSubscriptionResponse>.Fail(
-                        "Selected SaaS package does not belong to the selected product.");
-            }
+            if (category.ProductId != product.Id)
+                return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Crm.SaasCategoryProductMismatch);
 
             var subscription = new SaasSubscription { StartDate = request.StartDate };
             request.ApplyTo(subscription);
@@ -50,10 +45,11 @@ public class CreateSaasSubscriptionCommandHandler(
             subscription.CustomerName = partner.Name;
             subscription.ProductId = product.Id;
             subscription.ProductName = product.Name;
-            subscription.BillingCycle = request.BillingCycle ?? category?.BillingCycle;
-            subscription.ListPrice = category?.Price;
-            if (!subscription.Mrr.HasValue && category?.Price is { } categoryPrice)
-                subscription.Mrr = (subscription.BillingCycle ?? category.BillingCycle).ToMonthlyAmount(categoryPrice);
+            var billingCycle = request.BillingCycle ?? category.BillingCycle;
+            subscription.BillingCycle = billingCycle;
+            subscription.ListPrice = category.Price;
+            if (!subscription.Mrr.HasValue && category.Price is { } categoryPrice)
+                subscription.Mrr = billingCycle.ToMonthlyAmount(categoryPrice);
             if (subscription.Status == SaasSubscriptionStatus.RENEWED && !subscription.RenewedAt.HasValue)
                 subscription.RenewedAt = subscription.EndDate;
 

@@ -1,4 +1,3 @@
-using Application.Handlers.Projects.Services;
 using Application.Common.Extensions;
 using Application.Common.Helpers;
 using Application.Handlers.Industries.DTOs;
@@ -131,15 +130,35 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                 .ThenInclude(pp => pp.Partner)
             .Include(p => p.ProjectProducts)
                 .ThenInclude(pp => pp.Project)
-                    .ThenInclude(proj => proj.Contract).ThenInclude(c => c!.ValueReports)
             .Include(p => p.SaasSubscriptions.Where(s => s.ProjectId != null))
                 .ThenInclude(s => s.Project)
-                    .ThenInclude(proj => proj!.Contract).ThenInclude(c => c!.ValueReports)
             .OrderBy(p => p.Id)
             .ToListAsync(cancellationToken);
 
+        var productIds = products.Select(p => p.Id).ToArray();
+        var contractTotals = await db.SaasContracts
+            .AsNoTracking()
+            .Where(c => productIds.Contains(c.ProductId)
+                        && c.Status == SaasContractStatus.CONFIRMED && c.DeletedAt == null)
+            .Select(c => new
+            {
+                c.ProductId,
+                c.Currency,
+                c.ContractValue,
+                InPeriod = c.SignedAt >= period.FromDate && c.SignedAt <= period.ToDate,
+                InComparePeriod = c.SignedAt >= period.CompareFromDate && c.SignedAt <= period.CompareToDate
+            })
+            .GroupBy(c => new { c.ProductId, c.Currency })
+            .Select(g => new SaasContractTotals(
+                g.Key.ProductId,
+                g.Key.Currency,
+                g.Count(c => c.InPeriod) > 0 ? g.Sum(c => c.InPeriod ? c.ContractValue : 0m) : null,
+                g.Count(c => c.InComparePeriod) > 0 ? g.Sum(c => c.InComparePeriod ? c.ContractValue : 0m) : null,
+                g.Sum(c => c.ContractValue)))
+            .ToListAsync(cancellationToken);
+        var contractsByProduct = contractTotals.ToLookup(c => c.ProductId);
+
         var distinctPeriodProjectIds = new HashSet<ulong>();
-        var linkedProjects = new Dictionary<ulong, Project>();
 
         var productItems = new List<ProductChartItemDto>(products.Count);
         foreach (var prod in products)
@@ -152,9 +171,6 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                 .DistinctBy(proj => proj.Id)
                 .ToList();
 
-            foreach (var project in validProjects)
-                linkedProjects.TryAdd(project.Id, project);
-
             var periodProjects = validProjects
                 .Where(proj => proj.StartDate == null || proj.StartDate >= period.FromDate && proj.StartDate <= period.ToDate)
                 .ToList();
@@ -162,13 +178,10 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             foreach (var proj in periodProjects)
                 distinctPeriodProjectIds.Add(proj.Id);
 
-            var compareProjects = validProjects
-                .Where(proj => proj.StartDate == null || proj.StartDate >= period.CompareFromDate && proj.StartDate <= period.CompareToDate)
-                .ToList();
-
-            decimal? prodPeriodRevenue = ContractTotal(periodProjects, period.ToDate);
-            decimal? prodCompareRevenue = ContractTotal(compareProjects, period.CompareToDate);
-            decimal? prodAllTimeRevenue = ContractTotal(validProjects, DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)));
+            var productContracts = contractsByProduct[prod.Id];
+            var periodRevenue = ContractTotal(productContracts, c => c.PeriodRevenue);
+            var compareRevenue = ContractTotal(productContracts, c => c.CompareRevenue);
+            var allTimeRevenue = ContractTotal(productContracts, c => c.AllTimeRevenue);
 
             var industries = prod.ProductIndustries
                 .Where(pi => pi.Industry != null && pi.Industry.DeletedAt == null)
@@ -208,22 +221,21 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                 Partners = partners,
                 TotalLinkedProjects = validProjects.Count,
                 PeriodLinkedProjects = periodProjects.Count,
-                ContractCurrency = validProjects.Select(p => p.Currency).Distinct().Count() > 1 ? "MULTI" : validProjects.FirstOrDefault()?.Currency ?? "VND",
-                ContractRevenue = prodPeriodRevenue,
-                TotalContractRevenueAllTime = prodAllTimeRevenue,
-                RevenueGrowthPercent = ContractGrowth(prodPeriodRevenue, prodCompareRevenue)
+                ContractCurrency = periodRevenue.Currency ?? allTimeRevenue.Currency ?? "VND",
+                ContractRevenue = periodRevenue.Amount,
+                TotalContractRevenueAllTime = allTimeRevenue.Amount,
+                RevenueGrowthPercent = ContractGrowth(periodRevenue, compareRevenue)
             });
         }
 
-        var linked = linkedProjects.Values;
-        var totalPeriodRevenue = ContractTotal(linked.Where(p => p.StartDate == null || p.StartDate >= period.FromDate && p.StartDate <= period.ToDate), period.ToDate);
-        var totalCompareRevenue = ContractTotal(linked.Where(p => p.StartDate == null || p.StartDate >= period.CompareFromDate && p.StartDate <= period.CompareToDate), period.CompareToDate);
+        var totalPeriodRevenue = ContractTotal(contractTotals, c => c.PeriodRevenue);
+        var totalCompareRevenue = ContractTotal(contractTotals, c => c.CompareRevenue);
         var summary = new ProductAnalyticsSummaryDto(
             TotalProducts: productItems.Count,
             ActiveProducts: productItems.Count(p => p.Status == "ACTIVE"),
             ProductsWithProjects: productItems.Count(p => p.TotalLinkedProjects > 0),
             TotalLinkedProjects: distinctPeriodProjectIds.Count,
-            TotalContractRevenue: totalPeriodRevenue,
+            TotalContractRevenue: totalPeriodRevenue.Amount,
             RevenueGrowthPercent: ContractGrowth(totalPeriodRevenue, totalCompareRevenue));
 
         // Status breakdown
@@ -237,7 +249,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             .ToList();
 
         // Industry breakdown
-        var industryBreakdown = BuildIndustryBreakdown(productItems);
+        var industryBreakdown = BuildIndustryBreakdown(productItems, contractsByProduct);
 
         return new ProductAnalyticsResponse(
             PeriodInfo: period,
@@ -247,7 +259,9 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             IndustryBreakdown: industryBreakdown);
     }
 
-    private static List<ProductIndustryChartDto> BuildIndustryBreakdown(List<ProductChartItemDto> products)
+    private static List<ProductIndustryChartDto> BuildIndustryBreakdown(
+        List<ProductChartItemDto> products,
+        ILookup<ulong, SaasContractTotals> contractsByProduct)
     {
         var result = products
             .Where(p => p.Industries.Count > 0)
@@ -258,7 +272,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                 g.Key.Code,
                 g.Key.Name,
                 g.Count(),
-                g.Select(x => x.Product.ContractCurrency).Distinct().Count() > 1 ? null : ProjectFinancials.SumComplete(g.Select(x => x.Product.ContractRevenue))))
+                ContractTotal(g.SelectMany(x => contractsByProduct[x.Product.Id]), c => c.PeriodRevenue).Amount))
             .OrderByDescending(x => x.ProductCount)
             .ThenBy(x => x.IndustryName)
             .ToList();
@@ -271,7 +285,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                 "UNASSIGNED",
                 "Chưa phân loại",
                 unassigned.Count,
-                unassigned.Select(x => x.ContractCurrency).Distinct().Count() > 1 ? null : ProjectFinancials.SumComplete(unassigned.Select(x => x.ContractRevenue))));
+                ContractTotal(unassigned.SelectMany(p => contractsByProduct[p.Id]), c => c.PeriodRevenue).Amount));
         }
 
         return result;
@@ -368,13 +382,33 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             displayText);
     }
 
-    private static decimal? ContractTotal(IEnumerable<Project> source, DateOnly date)
+    private static (decimal? Amount, string? Currency) ContractTotal(
+        IEnumerable<SaasContractTotals> contracts,
+        Func<SaasContractTotals, decimal?> selectAmount)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)); if (date > today) date = today;
-        var rows = source.DistinctBy(p => p.Id).ToList();
-        if (rows.Count == 0) return 0;
-        if (rows.Select(p => p.Currency).Distinct().Count() > 1) return null;
-        return ProjectFinancials.SumComplete(rows.Select(p => p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, date).ContractValue));
+        var amounts = contracts.Select(c => (c.Currency, Amount: selectAmount(c)))
+            .Where(c => c.Amount.HasValue)
+            .ToList();
+        if (amounts.Count == 0)
+            return (0m, null);
+
+        var currency = amounts[0].Currency;
+        return amounts.All(c => c.Currency == currency)
+            ? (amounts.Sum(c => c.Amount), currency)
+            : (null, "MULTI");
     }
-    private static decimal? ContractGrowth(decimal? current, decimal? compare) => compare > 0 ? (current - compare) / compare * 100 : null;
+
+    private static decimal? ContractGrowth(
+        (decimal? Amount, string? Currency) current,
+        (decimal? Amount, string? Currency) compare) =>
+        compare.Amount > 0 && (current.Currency == null || current.Currency == compare.Currency)
+            ? (current.Amount - compare.Amount) / compare.Amount * 100
+            : null;
+
+    private sealed record SaasContractTotals(
+        ulong ProductId,
+        string Currency,
+        decimal? PeriodRevenue,
+        decimal? CompareRevenue,
+        decimal AllTimeRevenue);
 }

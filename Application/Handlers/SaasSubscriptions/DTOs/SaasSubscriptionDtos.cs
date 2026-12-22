@@ -120,7 +120,9 @@ internal class SaasSubscriptionWriteRequestValidator : AbstractValidator<SaasSub
         RuleFor(x => x.ProductId)
             .NotNull().WithMessage("productId is required.")
             .InclusiveBetween(1UL, (ulong)long.MaxValue);
-        RuleFor(x => x.SaasCategoryId).InclusiveBetween(1UL, (ulong)long.MaxValue);
+        RuleFor(x => x.SaasCategoryId)
+            .NotNull().WithMessage(_ => MessageConstants.SaasCategory.Required)
+            .InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.ProductName).MaximumLength(255)
             .Must(name => !name.Contains('\0'))
             .WithMessage(_ => MessageConstants.Validation.NoNullCharacters("ProductName"));

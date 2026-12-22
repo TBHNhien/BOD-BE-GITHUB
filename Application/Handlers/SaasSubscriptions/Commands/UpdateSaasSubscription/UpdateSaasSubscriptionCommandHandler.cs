@@ -32,71 +32,46 @@ public class UpdateSaasSubscriptionCommandHandler(
                 return AppResponse<SaasSubscriptionResponse>.Fail(
                     MessageConstants.Project.UnlinkSaasSubscriptionsBeforeCustomerChange, statusCode: HttpStatusCode.Conflict);
 
-            Partner? partner;
-            if (partnerId != subscription.PartnerId)
-            {
-                partner = await partnerRepository.GetForUpdateAsync(partnerId, ct);
-                if (partner == null || !partner.IsCustomer)
-                    return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Project.CustomerInvalid);
-            }
-            else
-            {
-                partner = await repository.GetPartnerByIdIncludingDeletedAsync(partnerId, ct);
-                if (partner == null)
-                    return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Project.CustomerInvalid);
-            }
-
             var productId = request.ProductId!.Value;
-            Product? product;
-            if (productId != subscription.ProductId)
-            {
-                product = await productRepository.FirstOrDefaultAsync(
+            var categoryChanged = request.SaasCategoryId != subscription.SaasCategoryId;
+            var assignmentChanged = partnerId != subscription.PartnerId || productId != subscription.ProductId || categoryChanged;
+            var partner = assignmentChanged
+                ? await partnerRepository.GetForUpdateAsync(partnerId, ct)
+                : await repository.GetPartnerByIdIncludingDeletedAsync(partnerId, ct);
+            if (partner == null || (assignmentChanged && !partner.IsCustomer))
+                return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Project.CustomerInvalid);
+
+            var product = assignmentChanged
+                ? await productRepository.FirstOrDefaultAsync(
                     predicate: x => x.Id == productId,
                     asNoTracking: true,
-                    cancellationToken: ct);
-            }
-            else
-            {
-                product = await repository.GetProductByIdIncludingDeletedAsync(productId, ct);
-            }
-
+                    cancellationToken: ct)
+                : await repository.GetProductByIdIncludingDeletedAsync(productId, ct);
             if (product == null)
                 return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Product.NotFound);
 
-            var categoryChanged = request.SaasCategoryId != subscription.SaasCategoryId;
-            SaasCategory? category = null;
-            if (request.SaasCategoryId is { } saasCategoryId)
-            {
-                if (categoryChanged)
-                {
-                    category = await saasCategoryRepository.GetActiveByIdAsync(saasCategoryId, ct);
-                    if (category == null)
-                        return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.SaasCategory.NotFoundOrInactive);
-                }
-                else
-                {
-                    category = await saasCategoryRepository.GetByIdIncludingDeletedAsync(saasCategoryId, ct);
-                }
+            var category = await saasCategoryRepository.GetForUpdateAsync(request.SaasCategoryId!.Value, ct);
+            if (category == null || (categoryChanged && !category.IsActive))
+                return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.SaasCategory.NotFoundOrInactive);
 
-                if (category == null || category.ProductId != product.Id)
-                    return AppResponse<SaasSubscriptionResponse>.Fail(
-                        "Selected SaaS package does not belong to the selected product.");
-            }
+            if (category.ProductId != product.Id)
+                return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Crm.SaasCategoryProductMismatch);
 
             var existingBillingCycle = subscription.BillingCycle;
+            var billingCycle = request.BillingCycle ??
+                (categoryChanged ? category.BillingCycle : existingBillingCycle ?? category.BillingCycle);
             request.ApplyTo(subscription);
             subscription.PartnerId = partner.Id;
             subscription.CustomerName = partner.Name;
             subscription.ProductId = product.Id;
             subscription.ProductName = product.Name;
-            subscription.BillingCycle = request.BillingCycle ??
-                (categoryChanged ? category?.BillingCycle : existingBillingCycle ?? category?.BillingCycle);
+            subscription.BillingCycle = billingCycle;
 
             if (categoryChanged)
             {
-                subscription.ListPrice = category?.Price;
-                if (!subscription.Mrr.HasValue && category?.Price is { } categoryPrice)
-                    subscription.Mrr = (subscription.BillingCycle ?? category.BillingCycle).ToMonthlyAmount(categoryPrice);
+                subscription.ListPrice = category.Price;
+                if (!subscription.Mrr.HasValue && category.Price is { } categoryPrice)
+                    subscription.Mrr = billingCycle.ToMonthlyAmount(categoryPrice);
             }
 
             if (subscription.Status == SaasSubscriptionStatus.RENEWED && !subscription.RenewedAt.HasValue)

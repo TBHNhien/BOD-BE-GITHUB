@@ -138,75 +138,13 @@ public class CloseWonCrmOpportunityCommandHandler(
                 return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Crm.ProjectAlreadyLinked, statusCode: HttpStatusCode.Conflict);
         }
 
-        SaasSubscription? linkedSubscription = null;
-        Product? saasProduct = null;
-        SaasCategory? saasCategory = null;
         var saasStartDate = request.SaasStartDate ?? closedDate;
-
-        if (shouldFulfillSaas)
+        if (shouldFulfillSaas && !existingSubscriptionId.HasValue &&
+            request.SaasEndDate is { } endDate && endDate < saasStartDate)
         {
-            if (existingSubscriptionId.HasValue)
-            {
-                linkedSubscription = await saasSubscriptionRepository.FirstOrDefaultAsync(
-                    predicate: s => s.Id == existingSubscriptionId.Value,
-                    asNoTracking: true,
-                    cancellationToken: cancellationToken);
-
-                if (linkedSubscription == null)
-                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Crm.SaasSubscriptionNotFound, statusCode: HttpStatusCode.BadRequest);
-
-                if (linkedSubscription.ProductId is null)
-                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Product.NotFound, statusCode: HttpStatusCode.BadRequest);
-
-                if (existingPartner != null && linkedSubscription.PartnerId.HasValue && linkedSubscription.PartnerId.Value != existingPartner.Id)
-                {
-                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
-                        "Thuê bao SaaS được chọn không thuộc khách hàng của cơ hội này.",
-                        statusCode: HttpStatusCode.BadRequest);
-                }
-
-                if (linkedSubscription.SaasCategoryId.HasValue)
-                {
-                    saasCategory = await saasCategoryRepository.FirstOrDefaultAsync(
-                        predicate: c => c.Id == linkedSubscription.SaasCategoryId.Value,
-                        asNoTracking: true,
-                        cancellationToken: cancellationToken);
-                }
-            }
-            else
-            {
-                if (!request.ProductId.HasValue)
-                {
-                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
-                        MessageConstants.Crm.SaasProductRequiredOnCloseWon,
-                        statusCode: HttpStatusCode.BadRequest);
-                }
-
-                saasProduct = await productRepository.FirstOrDefaultAsync(
-                    predicate: x => x.Id == request.ProductId.Value,
-                    asNoTracking: true,
-                    cancellationToken: cancellationToken);
-
-                if (saasProduct == null)
-                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Product.NotFound, statusCode: HttpStatusCode.BadRequest);
-
-                if (request.SaasCategoryId.HasValue)
-                {
-                    saasCategory = await saasCategoryRepository.GetActiveByIdAsync(request.SaasCategoryId.Value, cancellationToken);
-                    if (saasCategory == null)
-                        return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.SaasCategory.NotFoundOrInactive, statusCode: HttpStatusCode.BadRequest);
-
-                    if (saasCategory.ProductId != saasProduct.Id)
-                        return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Crm.SaasCategoryProductMismatch, statusCode: HttpStatusCode.BadRequest);
-                }
-
-                if (request.SaasEndDate.HasValue && request.SaasEndDate.Value < saasStartDate)
-                {
-                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
-                        MessageConstants.Crm.SaasEndDateBeforeStartDate,
-                        statusCode: HttpStatusCode.BadRequest);
-                }
-            }
+            return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
+                MessageConstants.Crm.SaasEndDateBeforeStartDate,
+                statusCode: HttpStatusCode.BadRequest);
         }
 
         return await unitOfWork.ExecuteWithCodeRetryAsync<Project, AppResponse<CloseWonCrmOpportunityResultDto>>(async ct =>
@@ -214,6 +152,72 @@ public class CloseWonCrmOpportunityCommandHandler(
             var partnerCreated = false;
             var partnerActivated = false;
             var partner = existingPartner;
+            SaasSubscription? linkedSubscription = null;
+            Product? saasProduct = null;
+            SaasCategory? saasCategory = null;
+            if (shouldFulfillSaas)
+            {
+                if (existingSubscriptionId is { } subscriptionId)
+                {
+                    linkedSubscription = await saasSubscriptionRepository.GetForUpdateAsync(subscriptionId, ct);
+                    if (linkedSubscription == null)
+                        return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Crm.SaasSubscriptionNotFound, statusCode: HttpStatusCode.BadRequest);
+
+                    var expectedPartnerId = opportunity.PartnerId ?? sourceLead?.PartnerId;
+                    if (linkedSubscription.PartnerId is not { } linkedPartnerId ||
+                        (expectedPartnerId.HasValue && expectedPartnerId.Value != linkedPartnerId))
+                    {
+                        return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
+                            "Thuê bao SaaS được chọn phải gắn với khách hàng của cơ hội này.",
+                            statusCode: HttpStatusCode.BadRequest);
+                    }
+
+                    partner = await partnerRepository.GetForUpdateAsync(linkedPartnerId, ct);
+                    if (partner == null || !partner.IsCustomer)
+                        return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Project.CustomerInvalid, statusCode: HttpStatusCode.BadRequest);
+
+                    if ((request.ProductId.HasValue && request.ProductId != linkedSubscription.ProductId) ||
+                        (request.SaasCategoryId.HasValue && request.SaasCategoryId != linkedSubscription.SaasCategoryId))
+                    {
+                        return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
+                            "Sản phẩm và gói SaaS phải khớp với thuê bao đã chọn.",
+                            statusCode: HttpStatusCode.BadRequest);
+                    }
+                }
+                else if (partner != null)
+                {
+                    partner = await partnerRepository.GetForUpdateAsync(partner.Id, ct);
+                    if (partner == null)
+                        return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Project.CustomerInvalid, statusCode: HttpStatusCode.BadRequest);
+                }
+
+                var productId = linkedSubscription == null ? request.ProductId : linkedSubscription.ProductId;
+                if (!productId.HasValue)
+                {
+                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
+                        linkedSubscription == null ? MessageConstants.Crm.SaasProductRequiredOnCloseWon : MessageConstants.Product.NotFound,
+                        statusCode: HttpStatusCode.BadRequest);
+                }
+
+                var categoryId = linkedSubscription == null ? request.SaasCategoryId : linkedSubscription.SaasCategoryId;
+                if (!categoryId.HasValue)
+                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.SaasCategory.Required, statusCode: HttpStatusCode.BadRequest);
+
+                saasProduct = await productRepository.FirstOrDefaultAsync(
+                    predicate: x => x.Id == productId.Value,
+                    asNoTracking: true,
+                    cancellationToken: ct);
+
+                if (saasProduct == null)
+                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Product.NotFound, statusCode: HttpStatusCode.BadRequest);
+
+                saasCategory = await saasCategoryRepository.GetForUpdateAsync(categoryId.Value, ct);
+                if (saasCategory == null || (linkedSubscription == null && !saasCategory.IsActive))
+                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.SaasCategory.NotFoundOrInactive, statusCode: HttpStatusCode.BadRequest);
+
+                if (saasCategory.ProductId != saasProduct.Id)
+                    return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(MessageConstants.Crm.SaasCategoryProductMismatch, statusCode: HttpStatusCode.BadRequest);
+            }
 
             if (partner == null)
             {
@@ -392,31 +396,26 @@ public class CloseWonCrmOpportunityCommandHandler(
                 if (linkedSubscription != null)
                 {
                     if (request.AccountCount.HasValue)
-                    {
-                        var trackedSub = await saasSubscriptionRepository.GetForUpdateAsync(linkedSubscription.Id, ct);
-                        if (trackedSub != null)
-                            trackedSub.AccountCount = request.AccountCount;
-                    }
+                        linkedSubscription.AccountCount = request.AccountCount;
 
                     saasSubscriptionId = linkedSubscription.Id;
                     saasProductId = linkedSubscription.ProductId;
                     saasProductName = linkedSubscription.ProductName;
                     saasCategoryId = linkedSubscription.SaasCategoryId;
-                    saasCategoryName = saasCategory?.Name;
+                    saasCategoryName = saasCategory!.Name;
                 }
                 else
                 {
-                    var resolvedCycle = request.BillingCycle ?? saasCategory?.BillingCycle;
+                    var category = saasCategory!;
+                    var resolvedCycle = request.BillingCycle ?? category.BillingCycle;
                     decimal? resolvedMrr = request.Mrr;
-                    if (!resolvedMrr.HasValue && saasCategory?.Price is { } categoryPrice)
+                    if (!resolvedMrr.HasValue && category.Price is { } categoryPrice)
                     {
-                        resolvedMrr = (resolvedCycle ?? saasCategory.BillingCycle).ToMonthlyAmount(categoryPrice);
+                        resolvedMrr = resolvedCycle.ToMonthlyAmount(categoryPrice);
                     }
                     else if (!resolvedMrr.HasValue && resolvedCycle != SaasBillingCycle.ONE_TIME)
                     {
-                        resolvedMrr = resolvedCycle.HasValue
-                            ? resolvedCycle.Value.ToMonthlyAmount(finalValue)
-                            : finalValue;
+                        resolvedMrr = resolvedCycle.ToMonthlyAmount(finalValue);
                     }
 
                     var resolvedSaasStatus = request.SaasStatus ?? SaasSubscriptionStatus.NEW;
@@ -430,9 +429,9 @@ public class CloseWonCrmOpportunityCommandHandler(
                         CustomerName = partner.Name,
                         ProductId = saasProduct!.Id,
                         ProductName = saasProduct.Name,
-                        SaasCategoryId = saasCategory?.Id,
+                        SaasCategoryId = category.Id,
                         BillingCycle = resolvedCycle,
-                        ListPrice = saasCategory?.Price,
+                        ListPrice = category.Price,
                         Mrr = resolvedMrr,
                         AccountCount = request.AccountCount,
                         StartDate = saasStartDate,
@@ -449,7 +448,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                     saasProductId = newSubscription.ProductId;
                     saasProductName = newSubscription.ProductName;
                     saasCategoryId = newSubscription.SaasCategoryId;
-                    saasCategoryName = saasCategory?.Name;
+                    saasCategoryName = category.Name;
                     saasSubscriptionCreated = true;
                 }
 

@@ -3841,11 +3841,6 @@ namespace Infrastructure.Migrations
                     b.HasIndex("OwnerUserId")
                         .HasDatabaseName("ix_project_phases_owner_user_id");
 
-                    b.HasIndex("ProjectId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_project_phases_project_id")
-                        .HasFilter("is_general_finance");
-
                     b.HasIndex("SituationUpdatedByUserId")
                         .HasDatabaseName("ix_project_phases_situation_updated_by_user_id");
 
@@ -3866,6 +3861,8 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_project_phases_planned_dates", "planned_start_date <= planned_end_date");
 
                             t.HasCheckConstraint("ck_project_phases_progress_percent", "progress_percent BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_project_phases_regular_phase", "NOT is_general_finance");
 
                             t.HasCheckConstraint("ck_project_phases_sequence", "sequence > 0");
 

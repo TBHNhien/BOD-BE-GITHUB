@@ -115,13 +115,12 @@ public class SaasCategoryRepository(
 
         var rows = await GetDbContext().SaasSubscriptions
             .AsNoTracking()
-            .Where(s => s.DeletedAt == null
-                        && s.SaasCategoryId.HasValue
-                        && categoryIds.Contains(s.SaasCategoryId.Value)
+            .WithAssignedPackage()
+            .Where(s => categoryIds.Contains(s.SaasCategoryId!.Value)
                         && operationalStatuses.Contains(s.Status)
                         && s.StartDate <= today
                         && (s.EndDate == null || s.EndDate >= today))
-            .Select(s => new { CategoryId = s.SaasCategoryId!.Value, s.PartnerId, s.CustomerName, s.AccountCount })
+            .Select(s => new { CategoryId = s.SaasCategoryId!.Value, PartnerId = s.PartnerId!.Value, s.AccountCount })
             .ToListAsync(cancellationToken);
 
         return rows
@@ -129,14 +128,7 @@ public class SaasCategoryRepository(
             .ToDictionary(
                 g => g.Key,
                 g => (
-                    CustomerCount: g.Select(r => r.PartnerId.HasValue
-                            ? $"P:{r.PartnerId.Value}"
-                            : string.IsNullOrWhiteSpace(r.CustomerName)
-                                ? null
-                                : $"N:{r.CustomerName.Trim().ToLowerInvariant()}")
-                        .Where(k => k != null)
-                        .Distinct()
-                        .Count(),
+                    CustomerCount: g.Select(r => r.PartnerId).Distinct().Count(),
                     AccountCount: g.Sum(r => r.AccountCount ?? 0)
                 ));
     }

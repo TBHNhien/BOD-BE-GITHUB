@@ -714,6 +714,7 @@ public static class MessageConstants
 
     public static class SaasCategory
     {
+        public static string Required => L.Get("SaasCategory_Required");
         public static string NotFoundOrInactive => L.Get("SaasCategory_NotFoundOrInactive");
     }
 

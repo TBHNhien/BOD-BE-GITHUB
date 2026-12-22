@@ -21,7 +21,8 @@ public class ProjectPhaseRequest
     public DateOnly? ActualEndDate { get; set => field = Track(value); }
     public DateOnly? AcceptedDate { get; set => field = Track(value); }
     public string? Notes { get; set => field = Track(value?.Trim()); }
-    public bool? IsGeneralFinance { get; set => field = Track(value); }
+    // Accepted for older clients. All phase writes now use the regular phase type.
+    public bool? IsGeneralFinance { get; set; }
     internal bool Specifies(string name) => specified.Contains(name);
     private T Track<T>(T value, [CallerMemberName] string name = "") { specified.Add(name); return value; }
     internal ProjectFinanceUpdateRequest? FinanceUpdate()
@@ -43,7 +44,7 @@ public class ProjectPhaseRequest
         if (Specifies(nameof(ActualEndDate))) p.ActualEndDate = ActualEndDate;
         if (Specifies(nameof(AcceptedDate))) p.AcceptedDate = AcceptedDate;
         if (Specifies(nameof(Notes))) p.Notes = Notes;
-        if (IsGeneralFinance.HasValue) p.IsGeneralFinance = IsGeneralFinance.Value;
+        p.IsGeneralFinance = false;
     }
 }
 internal class ProjectPhaseRequestValidator : AbstractValidator<ProjectPhaseRequest>

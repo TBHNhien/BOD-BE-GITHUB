@@ -33,6 +33,11 @@ public class GetProjectDashboardQueryHandler(
                 (r.SalesUserId == null || p.SalesAccounts.Any(x => x.UserId == r.SalesUserId)) &&
                 (r.Currency == null || p.Currency == r.Currency));
         var projects = await repository.GetDashboardProjectsAsync(predicate, ct);
+        var allIndustries = await repository.GetIndustryLookupsAsync(ct);
+        var industryCounts = projects
+            .SelectMany(p => p.ProjectIndustries.Where(x => x.Industry != null).Select(x => new { p.Id, x.IndustryId }))
+            .GroupBy(x => x.IndustryId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Id).Distinct().Count());
         var months = Months(period, cutoff);
         var suggestedMonths = months
             .Where(m => m <= cutoff)
@@ -64,15 +69,23 @@ public class GetProjectDashboardQueryHandler(
             IndustryRevenueBreakdown = r.IsDigitalTransformation == true
                 ? GetIndustryRevenueBreakdown(projects, projectFinances, financial) : null,
             OverallProgress = progress,
-            IndustryBreakdown = projects.SelectMany(p => p.ProjectIndustries.Where(x => x.Industry != null).Select(x => new { p.Id, x.IndustryId, x.Industry.Code, x.Industry.Name }))
-                .GroupBy(x => x.IndustryId).Select(g => new ProjectIndustryBreakdownItemDto
+            IndustryBreakdown = allIndustries
+                .Select(ind =>
                 {
-                    IndustryId = g.Key,
-                    Code = g.First().Code,
-                    Name = g.First().Name,
-                    ProjectCount = g.Select(x => x.Id).Distinct().Count(),
-                    Percentage = projects.Count == 0 ? 0 : g.Select(x => x.Id).Distinct().Count() * 100m / projects.Count
-                }).ToList(),
+                    var count = industryCounts.GetValueOrDefault(ind.Id);
+                    return new ProjectIndustryBreakdownItemDto
+                    {
+                        IndustryId = ind.Id,
+                        Code = ind.Code,
+                        Name = ind.Name,
+                        ProjectCount = count,
+                        Percentage = projects.Count == 0 ? 0 : count * 100m / projects.Count
+                    };
+                })
+                .OrderByDescending(x => x.ProjectCount)
+                .ThenBy(x => x.Name, StringComparer.Ordinal)
+                .ThenBy(x => x.IndustryId)
+                .ToList(),
             CustomerBreakdown = projects.GroupBy(p => p.CustomerPartnerId).Select(g => new ProjectCustomerBreakdownItemDto
             {
                 CustomerPartnerId = g.Key,

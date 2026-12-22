@@ -118,22 +118,20 @@ public class SaasPortfolioService(
                 ? ComputeProductMonthRevenue(subscriptions, product.Id, prevPeriod.Year, prevPeriod.Month!.Value, prevPeriod.CutoffDate)
                 : prodPrevYearRevenue;
 
-            var prodActiveAllocations = GetProductAllocationsAt(subscriptions, product.Id, period.CutoffDate);
-            var prodPrevActiveAllocations = GetProductAllocationsAt(subscriptions, product.Id, prevPeriod.CutoffDate);
+            var prodActiveSubscriptions = activeAtCutoff.Where(s => s.ProductId == product.Id).ToList();
+            var prodPrevActiveSubscriptions = prevActiveAtCutoff.Where(s => s.ProductId == product.Id).ToList();
 
-            var prodMrr = SumNullable(prodActiveAllocations.Select(x => x.AllocatedMrr));
-            var prodPrevMrr = SumNullable(prodPrevActiveAllocations.Select(x => x.AllocatedMrr));
+            var prodMrr = SumNullable(prodActiveSubscriptions.Select(s => s.Mrr));
+            var prodPrevMrr = SumNullable(prodPrevActiveSubscriptions.Select(s => s.Mrr));
             var prodArr = prodMrr.HasValue ? prodMrr.Value * 12m : (decimal?)null;
             var prodPrevArr = prodPrevMrr.HasValue ? prodPrevMrr.Value * 12m : (decimal?)null;
 
-            var prodCustomers = prodActiveAllocations
-                .Select(x => GetCustomerKey(x.Subscription))
-                .Where(k => k != null)
+            var prodCustomers = prodActiveSubscriptions
+                .Select(s => s.PartnerId)
                 .Distinct()
                 .Count();
-            var prodPrevCustomers = prodPrevActiveAllocations
-                .Select(x => GetCustomerKey(x.Subscription))
-                .Where(k => k != null)
+            var prodPrevCustomers = prodPrevActiveSubscriptions
+                .Select(s => s.PartnerId)
                 .Distinct()
                 .Count();
 
@@ -232,9 +230,6 @@ public class SaasPortfolioService(
             .AsSplitQuery()
             .Include(p => p.ProductIndustries)
                 .ThenInclude(pi => pi.Industry)
-            .Include(p => p.ProductPartners)
-                .ThenInclude(pp => pp.Partner)
-                    .ThenInclude(pa => pa.Industry)
             .FirstOrDefaultAsync(p => p.Id == query.ProductId, cancellationToken);
 
         if (product == null)
@@ -259,7 +254,7 @@ public class SaasPortfolioService(
             : [];
 
         var productSubscriptions = allSubscriptions
-            .Where(s => TouchesProduct(s, product.Id))
+            .Where(s => s.ProductId == product.Id)
             .ToList();
 
         var hasAnySubscription = productSubscriptions.Count > 0;
@@ -308,11 +303,11 @@ public class SaasPortfolioService(
             : null;
 
         // 2. Active MRR / ARR & Customer Status
-        var activeAllocations = GetProductAllocationsAt(productSubscriptions, product.Id, period.CutoffDate);
-        var prevActiveAllocations = GetProductAllocationsAt(productSubscriptions, product.Id, prevPeriod.CutoffDate);
+        var activeSubscriptions = productSubscriptions.Where(s => IsActiveAt(s, period.CutoffDate)).ToList();
+        var prevActiveSubscriptions = productSubscriptions.Where(s => IsActiveAt(s, prevPeriod.CutoffDate));
 
-        var mrr = hasAnySubscription ? SumNullable(activeAllocations.Select(x => x.AllocatedMrr)) : null;
-        var prevMrr = hasAnySubscription ? SumNullable(prevActiveAllocations.Select(x => x.AllocatedMrr)) : null;
+        var mrr = hasAnySubscription ? SumNullable(activeSubscriptions.Select(s => s.Mrr)) : null;
+        var prevMrr = hasAnySubscription ? SumNullable(prevActiveSubscriptions.Select(s => s.Mrr)) : null;
         var arr = mrr.HasValue ? mrr.Value * 12m : (decimal?)null;
         var prevArr = prevMrr.HasValue ? prevMrr.Value * 12m : (decimal?)null;
 
@@ -328,7 +323,6 @@ public class SaasPortfolioService(
 
         // 4. Customer cards + Industry mix
         var partnerIds = productSubscriptions
-            .Where(s => s.PartnerId.HasValue)
             .Select(s => s.PartnerId!.Value)
             .Distinct()
             .ToList();
@@ -349,9 +343,7 @@ public class SaasPortfolioService(
             projectCountsByPartner,
             activeProductNamesByCustomer);
 
-        var industryMix = BuildIndustryMix(
-            activeAllocations.Select(x => x.Subscription).ToList(),
-            product);
+        var industryMix = BuildIndustryMix(activeSubscriptions);
 
         // 5. Financials (cumulative + period) & real contracts summary
         var productFinancials = ComputeFinancials(
@@ -420,7 +412,7 @@ public class SaasPortfolioService(
             },
             Usage = new SaasProductUsageDto
             {
-                ActiveUsers = SumNullableInt(activeAllocations.Select(x => x.Subscription.AccountCount)),
+                ActiveUsers = SumNullableInt(activeSubscriptions.Select(s => s.AccountCount)),
                 UptimePercent = null,
                 AvgLatencyMs = null,
                 NpsScore = null
@@ -456,25 +448,16 @@ public class SaasPortfolioService(
         };
     }
 
-    private async Task<List<SaasSubscription>> LoadSubscriptionsAsync(CancellationToken cancellationToken)
-    {
-        using var scope = context.DisableSoftDelete();
-        return await context.SaasSubscriptions
+    private Task<List<SaasSubscription>> LoadSubscriptionsAsync(CancellationToken cancellationToken) =>
+        context.SaasSubscriptions
             .AsNoTracking()
             .AsSplitQuery()
+            .WithAssignedPackage()
             .Include(s => s.Partner)
                 .ThenInclude(p => p!.Industry)
             .Include(s => s.Product)
             .Include(s => s.SaasCategory)
-                .ThenInclude(c => c!.Product)
-            .Where(s => s.DeletedAt == null
-                        && ((s.ProductId != null && s.Product != null && s.Product.DeletedAt == null)
-                            || (s.ProductId == null
-                                && s.SaasCategory != null
-                                && s.SaasCategory.Product != null
-                                && s.SaasCategory.Product.DeletedAt == null)))
             .ToListAsync(cancellationToken);
-    }
 
     private async Task<List<SaasContract>> LoadContractsAsync(string currency, CancellationToken cancellationToken)
     {
@@ -762,47 +745,14 @@ public class SaasPortfolioService(
         var monthEnd = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
         var effectiveEnd = monthEnd > cutoff ? cutoff : monthEnd;
 
-        var allocations = subscriptions
-            .Where(s => IsRevenueGeneratingInMonth(s, monthStart, effectiveEnd))
-            .SelectMany(GetProductAllocations)
-            .Where(a => a.ProductId == productId)
+        var monthlySubscriptions = subscriptions
+            .Where(s => s.ProductId == productId && IsRevenueGeneratingInMonth(s, monthStart, effectiveEnd))
             .ToList();
 
-        if (allocations.Count == 0)
+        if (monthlySubscriptions.Count == 0)
             return monthEnd > cutoff ? null : 0m;
 
-        return SumNullable(allocations.Select(a => a.AllocatedMrr)) ?? 0m;
-    }
-
-    private static List<(SaasSubscription Subscription, decimal? AllocatedMrr)> GetProductAllocationsAt(
-        List<SaasSubscription> subscriptions,
-        ulong productId,
-        DateOnly date)
-    {
-        var result = new List<(SaasSubscription, decimal?)>();
-        foreach (var sub in subscriptions)
-        {
-            if (!IsActiveAt(sub, date))
-                continue;
-
-            foreach (var allocation in GetProductAllocations(sub))
-            {
-                if (allocation.ProductId == productId)
-                    result.Add((sub, allocation.AllocatedMrr));
-            }
-        }
-
-        return result;
-    }
-
-    private static bool TouchesProduct(SaasSubscription subscription, ulong productId) =>
-        GetProductAllocations(subscription).Any(a => a.ProductId == productId);
-
-    private static IEnumerable<(ulong ProductId, decimal? AllocatedMrr)> GetProductAllocations(SaasSubscription subscription)
-    {
-        var productId = subscription.ProductId ?? subscription.SaasCategory?.ProductId;
-        if (productId.HasValue)
-            yield return (productId.Value, subscription.Mrr);
+        return SumNullable(monthlySubscriptions.Select(s => s.Mrr)) ?? 0m;
     }
 
     private static CustomerStatusBreakdown ComputeCustomerStatus(
@@ -813,9 +763,7 @@ public class SaasPortfolioService(
         var renewalHorizon = cutoff.AddDays(RenewalWindowDays);
         var byCustomer = subscriptions
             .Where(s => s.StartDate <= cutoff)
-            .Select(s => (Key: GetCustomerKey(s), Subscription: s))
-            .Where(x => x.Key != null)
-            .GroupBy(x => x.Key!)
+            .GroupBy(s => s.PartnerId!.Value)
             .ToList();
 
         var totalActive = 0;
@@ -827,7 +775,7 @@ public class SaasPortfolioService(
 
         foreach (var group in byCustomer)
         {
-            var customerSubs = group.Select(x => x.Subscription).ToList();
+            var customerSubs = group.ToList();
             var activeSubs = customerSubs.Where(s => IsActiveAt(s, cutoff)).ToList();
 
             if (activeSubs.Count > 0)
@@ -877,21 +825,19 @@ public class SaasPortfolioService(
         ulong productId,
         ResolvedPeriod period,
         Dictionary<ulong, int> projectCountsByPartner,
-        Dictionary<string, string> activeProductNamesByCustomer)
+        Dictionary<ulong, string> activeProductNamesByCustomer)
     {
         var renewalHorizon = period.CutoffDate.AddDays(RenewalWindowDays);
         var byCustomer = productSubscriptions
             .Where(s => s.StartDate <= period.CutoffDate)
-            .Select(s => (Key: GetCustomerKey(s), Subscription: s))
-            .Where(x => x.Key != null)
-            .GroupBy(x => x.Key!)
+            .GroupBy(s => s.PartnerId!.Value)
             .ToList();
 
         var cards = new List<SaasCustomerCardDto>(byCustomer.Count);
         foreach (var group in byCustomer)
         {
-            var key = group.Key;
-            var customerSubs = group.Select(x => x.Subscription).ToList();
+            var partnerId = group.Key;
+            var customerSubs = group.ToList();
             var activeSubs = customerSubs.Where(s => IsActiveAt(s, period.CutoffDate)).ToList();
 
             var isActive = activeSubs.Count > 0;
@@ -914,13 +860,8 @@ public class SaasPortfolioService(
                 .FirstOrDefault()
                 ?? customerSubs.OrderByDescending(s => s.StartDate).ThenByDescending(s => s.Id).First();
 
-            var partner = customerSubs.Select(s => s.Partner).FirstOrDefault(p => p != null);
-            var customerMrr = isActive
-                ? SumNullable(activeSubs
-                    .SelectMany(GetProductAllocations)
-                    .Where(a => a.ProductId == productId)
-                    .Select(a => a.AllocatedMrr))
-                : 0m;
+            var partner = primarySub.Partner!;
+            var customerMrr = isActive ? SumNullable(activeSubs.Select(s => s.Mrr)) : 0m;
 
             decimal? customerPeriodRevenue = null;
             if (period.PeriodType == DashboardPeriodType.Month)
@@ -942,26 +883,25 @@ public class SaasPortfolioService(
                 ? activeSubs.Where(s => s.EndDate.HasValue).Select(s => s.EndDate).Min()
                 : customerSubs.Where(s => s.EndDate.HasValue).Select(s => s.EndDate).Max();
 
-            var planName = primarySub.SaasCategory?.Name ?? primarySub.PlanTier?.ToString();
             var customerAccountCount = isActive
                 ? SumNullableInt(activeSubs.Select(s => s.AccountCount))
                 : null;
 
             cards.Add(new SaasCustomerCardDto
             {
-                Id = partner != null ? partner.Id.ToString() : $"legacy-{primarySub.Id}",
-                Company = partner?.Name ?? primarySub.CustomerName,
-                Segment = partner?.Industry?.Name,
+                Id = partnerId.ToString(),
+                Company = partner.Name,
+                Segment = partner.Industry?.Name,
                 GroupStatus = groupStatus,
-                PlanName = planName,
+                PlanName = primarySub.SaasCategory!.Name,
                 AccountCount = customerAccountCount,
                 Mrr = customerMrr,
                 Revenue = customerPeriodRevenue,
-                Projects = partner != null ? projectCountsByPartner.GetValueOrDefault(partner.Id, 0) : null,
-                Products = activeProductNamesByCustomer.GetValueOrDefault(key),
+                Projects = projectCountsByPartner.GetValueOrDefault(partnerId),
+                Products = activeProductNamesByCustomer.GetValueOrDefault(partnerId),
                 Since = earliestStart,
                 ExpiryDate = expiryDate,
-                ContactName = partner?.ContactName
+                ContactName = partner.ContactName
             });
         }
 
@@ -972,40 +912,17 @@ public class SaasPortfolioService(
             .ToList();
     }
 
-    private static Dictionary<string, string> BuildActiveProductNamesByCustomer(
+    private static Dictionary<ulong, string> BuildActiveProductNamesByCustomer(
         List<SaasSubscription> allSubscriptions,
-        DateOnly cutoff)
-    {
-        var map = new Dictionary<string, HashSet<string>>();
-        foreach (var sub in allSubscriptions)
-        {
-            if (!IsActiveAt(sub, cutoff))
-                continue;
-
-            var key = GetCustomerKey(sub);
-            if (key == null)
-                continue;
-
-            if (!map.TryGetValue(key, out var names))
-            {
-                names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                map[key] = names;
-            }
-
-            if (!string.IsNullOrWhiteSpace(sub.Product?.Name))
-            {
-                names.Add(sub.Product.Name);
-            }
-            else if (!string.IsNullOrWhiteSpace(sub.ProductName))
-            {
-                names.Add(sub.ProductName);
-            }
-        }
-
-        return map.ToDictionary(
-            kv => kv.Key,
-            kv => string.Join(", ", kv.Value.OrderBy(n => n)));
-    }
+        DateOnly cutoff) =>
+        allSubscriptions
+            .Where(s => IsActiveAt(s, cutoff))
+            .GroupBy(s => s.PartnerId!.Value)
+            .ToDictionary(
+                g => g.Key,
+                g => string.Join(", ", g.Select(s => s.Product!.Name)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(name => name)));
 
     private static List<SaasMixItemDto> BuildPackageMix(
         List<SaasSubscription> productSubscriptions,
@@ -1024,7 +941,7 @@ public class SaasPortfolioService(
             return [];
 
         var groups = items
-            .GroupBy(x => x.Subscription.SaasCategory?.Name ?? x.Subscription.PlanTier?.ToString() ?? "Chưa phân loại")
+            .GroupBy(x => x.Subscription.SaasCategory!.Name)
             .Select(g => (
                 Label: g.Key,
                 Amount: g.Sum(x => x.Revenue ?? 0m),
@@ -1069,30 +986,12 @@ public class SaasPortfolioService(
         return total;
     }
 
-    private static List<SaasMixItemDto> BuildIndustryMix(
-        List<SaasSubscription> activeSubscriptions,
-        Product product)
+    private static List<SaasMixItemDto> BuildIndustryMix(List<SaasSubscription> activeSubscriptions)
     {
         var customerIndustries = activeSubscriptions
-            .Select(s => (Key: GetCustomerKey(s), IndustryName: s.Partner?.Industry != null && s.Partner.Industry.DeletedAt == null
-                ? s.Partner.Industry.Name
-                : "Chưa phân loại"))
-            .Where(x => x.Key != null)
-            .GroupBy(x => x.Key!)
-            .Select(g => g.Select(x => x.IndustryName).FirstOrDefault(n => n != "Chưa phân loại") ?? "Chưa phân loại")
+            .GroupBy(s => s.PartnerId!.Value)
+            .Select(g => g.First().Partner!.Industry?.Name ?? "Chưa phân loại")
             .ToList();
-
-        if (customerIndustries.Count == 0)
-        {
-            customerIndustries = product.ProductPartners
-                .Where(pp => pp.Partner != null &&
-                             pp.Partner.DeletedAt == null &&
-                             pp.Partner.Industry != null &&
-                             pp.Partner.Industry.DeletedAt == null)
-                .GroupBy(pp => pp.PartnerId)
-                .Select(g => g.First().Partner.Industry!.Name)
-                .ToList();
-        }
 
         if (customerIndustries.Count == 0)
             return [];
@@ -1112,13 +1011,6 @@ public class SaasPortfolioService(
             .ThenBy(x => x.Label)
             .ToList();
     }
-
-    private static string? GetCustomerKey(SaasSubscription subscription) =>
-        subscription.PartnerId.HasValue
-            ? $"P:{subscription.PartnerId.Value}"
-            : string.IsNullOrWhiteSpace(subscription.CustomerName)
-                ? null
-                : $"N:{subscription.CustomerName.Trim().ToLowerInvariant()}";
 
     private static decimal? SumNullable(IEnumerable<decimal?> values)
     {

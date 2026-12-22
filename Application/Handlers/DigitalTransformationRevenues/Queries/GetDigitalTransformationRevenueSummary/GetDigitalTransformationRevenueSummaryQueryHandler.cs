@@ -4,6 +4,7 @@ using Application.Handlers.DigitalTransformationRevenues.Common;
 using Application.Handlers.DigitalTransformationRevenues.DTOs;
 using Application.Handlers.Projects.Services;
 using Application.Interfaces.Repositories.Business;
+using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
 using Domain.Entities.Business;
 using MediatR;
@@ -12,10 +13,23 @@ namespace Application.Handlers.DigitalTransformationRevenues.Queries.GetDigitalT
 
 public class GetDigitalTransformationRevenueSummaryQueryHandler(
     IProjectRepository projectRepository,
+    IVietnamProvinceRepository provinceRepository,
     IDateTimeService dateTimeService,
     ProjectSuggestedCostService suggestedCosts)
     : IRequestHandler<GetDigitalTransformationRevenueSummaryQuery, AppResponse<DigitalTransformationRevenueSummaryResponse>>
 {
+    private static readonly string[] DefaultProvinceCodes =
+    [
+        "15", // Cần Thơ
+        "44", // Vĩnh Long
+        "24", // Đồng Tháp
+        "17", // An Giang
+        "19", // Cà Mau
+        "40", // Tây Ninh
+        "25", // Gia Lai
+        "21", // Đắk Lắk
+        "12"  // Hồ Chí Minh
+    ];
     public async Task<AppResponse<DigitalTransformationRevenueSummaryResponse>> Handle(
         GetDigitalTransformationRevenueSummaryQuery request,
         CancellationToken cancellationToken)
@@ -84,9 +98,39 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
                     Projects = g.ToList()
                 };
             })
+            .ToList();
+
+        var defaultProvinces = await provinceRepository.GetAllAsync(
+            predicate: p => DefaultProvinceCodes.Contains(p.Code) &&
+                            (!request.ProvinceId.HasValue || p.Id == request.ProvinceId.Value),
+            asNoTracking: true,
+            cancellationToken: cancellationToken);
+
+        var existingProvinceIds = provinces.Select(p => p.ProvinceId).ToHashSet();
+        foreach (var province in defaultProvinces)
+        {
+            if (existingProvinceIds.Add(province.Id))
+            {
+                provinces.Add(new DigitalTransformationProvinceSummaryDto
+                {
+                    ProvinceId = province.Id,
+                    ProvinceCode = province.Code,
+                    ProvinceName = province.Name,
+                    Revenue = 0m,
+                    ContractValue = 0m,
+                    CollectedAmount = 0m,
+                    ActualCost = 0m,
+                    Percentage = 0m,
+                    ProjectCount = 0,
+                    Projects = []
+                });
+            }
+        }
+
+        provinces = provinces
             .OrderByDescending(x => x.Revenue)
             .ThenByDescending(x => x.ContractValue)
-            .ThenBy(x => x.ProvinceName)
+            .ThenBy(x => x.ProvinceName, StringComparer.Ordinal)
             .ToList();
 
         var financialTrend = BuildFinancialTrend(

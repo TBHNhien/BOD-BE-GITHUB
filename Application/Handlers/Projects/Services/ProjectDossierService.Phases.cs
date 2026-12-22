@@ -17,13 +17,9 @@ public partial class ProjectDossierService
             var phase = phaseId.HasValue ? p.Phases.SingleOrDefault(x => x.Id == phaseId)
                 ?? throw new ProjectDossierException(404, MessageConstants.Project.PhaseNotFound)
                 : new ProjectPhase { ProjectId = p.Id, Status = ProjectPhaseStatus.NOT_ACCEPTED, UsesReceiptFinance = true };
-            if (r.IsGeneralFinance.HasValue && r.IsGeneralFinance != phase.IsGeneralFinance && phase.Finances.Count > 0)
-                throw new ProjectDossierException(409, MessageConstants.ProjectDossier.GeneralFinanceFlagLocked);
             if (phase.UsesReceiptFinance && r.Specifies(nameof(r.AcceptedDate)))
                 await RequirePermissionAsync(Permissions.Project.FinanceUpdate);
             r.ApplyTo(phase);
-            if (phase.IsGeneralFinance && p.Phases.Any(x => x.Id != phase.Id && x.IsGeneralFinance))
-                throw new ProjectDossierException(409, MessageConstants.ProjectDossier.GeneralFinanceAlreadyExists);
             if (!phaseId.HasValue)
             {
                 var identity = await projects.GetNextPhaseIdentityAsync(p.Id, token);
