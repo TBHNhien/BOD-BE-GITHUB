@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Helpers;
 using Application.Common.Models;
 using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Interfaces.Persistence;
@@ -84,9 +85,15 @@ public class CreateCrmCustomerCommandHandler(
             ? "ACTIVE"
             : request.Status.Trim().ToUpperInvariant();
 
-        return await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        return await unitOfWork.ExecuteWithCodeRetryAsync<Partner, AppResponse<CrmCustomerCreatedResponse>>(async ct =>
         {
-            if (await partnerRepository.CodeExistsAsync(request.Code, ct))
+            var code = await EntityCodeGenerator.GenerateAsync(
+                resolvedName,
+                "CUST",
+                partnerRepository.CodeExistsAsync,
+                ct);
+
+            if (code == null)
             {
                 return AppResponse<CrmCustomerCreatedResponse>.Fail(
                     MessageConstants.Partner.AlreadyExists,
@@ -95,7 +102,7 @@ public class CreateCrmCustomerCommandHandler(
 
             var customer = new Partner
             {
-                Code = request.Code,
+                Code = code,
                 Name = resolvedName,
                 PartnerType = partnerType,
                 TaxCode = TrimOptional(request.TaxCode),
