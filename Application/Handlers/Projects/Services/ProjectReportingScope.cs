@@ -94,4 +94,34 @@ public static class ProjectReportingScope
             && effectiveStart.Value <= lastDay
             && (!actualEndDate.HasValue || actualEndDate.Value >= firstDay);
     }
+
+    public static int ActiveDaysInMonth(
+        string? status,
+        DateOnly? actualStartDate,
+        DateOnly? startDate,
+        DateOnly? actualEndDate,
+        DateOnly monthDate,
+        DateOnly? cutoffDate = null)
+    {
+        if (string.Equals(status, "CANCELLED", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(status, "PLANNED", StringComparison.OrdinalIgnoreCase))
+            return 0;
+
+        var effectiveStart = actualStartDate ?? startDate;
+        if (!effectiveStart.HasValue)
+            return 0;
+
+        var firstDay = new DateOnly(monthDate.Year, monthDate.Month, 1);
+        var lastDay = new DateOnly(monthDate.Year, monthDate.Month, DateTime.DaysInMonth(monthDate.Year, monthDate.Month));
+        if (cutoffDate.HasValue && cutoffDate.Value < lastDay)
+            lastDay = cutoffDate.Value;
+
+        if (lastDay < firstDay)
+            return 0;
+
+        var overlapStart = effectiveStart.Value > firstDay ? effectiveStart.Value : firstDay;
+        var overlapEnd = actualEndDate.HasValue && actualEndDate.Value < lastDay ? actualEndDate.Value : lastDay;
+
+        return overlapStart <= overlapEnd ? (overlapEnd.DayNumber - overlapStart.DayNumber) + 1 : 0;
+    }
 }

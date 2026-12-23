@@ -226,6 +226,8 @@ public class ProjectDossierReader(
             {
                 periodStart = m.PeriodStart,
                 activeProjectCount = m.ActiveProjectCount,
+                projectActiveDays = m.ProjectActiveDays,
+                totalActiveDays = m.TotalActiveDays,
                 infraCloudCompanyExpense = m.InfraCloudCompanyExpense,
                 operationsCompanyExpense = m.OperationsCompanyExpense,
                 infraCloudSuggested = m.InfraCloudSuggested,

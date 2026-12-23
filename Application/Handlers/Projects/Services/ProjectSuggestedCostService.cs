@@ -9,6 +9,8 @@ namespace Application.Handlers.Projects.Services;
 public sealed record MonthlySuggestedCost(
     DateOnly PeriodStart,
     int ActiveProjectCount,
+    int ProjectActiveDays,
+    int TotalActiveDays,
     decimal? InfraCloudCompanyExpense,
     decimal? OperationsCompanyExpense,
     decimal? InfraCloudSuggested,
@@ -27,15 +29,21 @@ public sealed record ProjectSuggestedCost(
 
     public static DateOnly MonthStart(DateOnly date) => new(date.Year, date.Month, 1);
 
-    public static decimal? ComputeSuggestedAmount(decimal? companyExpenseAmount, int activeProjectCount)
+    public static decimal? ComputeProRataSuggestedAmount(
+        decimal? companyExpenseAmount,
+        int projectActiveDays,
+        int totalActiveDays)
     {
         if (!companyExpenseAmount.HasValue)
             return null;
 
-        if (activeProjectCount <= 0)
+        if (totalActiveDays <= 0 || projectActiveDays <= 0)
             return 0m;
 
-        return Math.Round(companyExpenseAmount.Value / activeProjectCount, 2, MidpointRounding.AwayFromZero);
+        return Math.Round(
+            companyExpenseAmount.Value * projectActiveDays / totalActiveDays,
+            2,
+            MidpointRounding.AwayFromZero);
     }
 }
 
@@ -47,10 +55,16 @@ public sealed record ActiveProjectCandidate(
 
 public sealed class ProjectSuggestedCostContext
 {
+    private sealed record MonthlyPoolStats(
+        int ActiveProjectCount,
+        int TotalActiveDays,
+        decimal? InfraCloudCompanyExpense,
+        decimal? OperationsCompanyExpense);
+
     private readonly IReadOnlyDictionary<DateOnly, decimal> infraExpenseByMonth;
     private readonly IReadOnlyDictionary<DateOnly, decimal> opsExpenseByMonth;
     private readonly IReadOnlyList<ActiveProjectCandidate> candidateProjects;
-    private readonly Dictionary<DateOnly, MonthlySuggestedCost> monthCache = [];
+    private readonly Dictionary<(DateOnly MonthStart, DateOnly EffectiveMonthEnd), MonthlyPoolStats> poolCache = [];
 
     public ProjectSuggestedCostContext(
         IReadOnlyDictionary<DateOnly, decimal> infraExpenseByMonth,
@@ -62,35 +76,48 @@ public sealed class ProjectSuggestedCostContext
         this.candidateProjects = candidateProjects;
     }
 
-    public MonthlySuggestedCost GetForMonth(DateOnly date)
+    private MonthlyPoolStats GetMonthPool(DateOnly monthDate, DateOnly cutoffDate)
     {
-        var month = ProjectSuggestedCost.MonthStart(date);
-        if (monthCache.TryGetValue(month, out var cached))
+        var monthStart = ProjectSuggestedCost.MonthStart(monthDate);
+        var monthEnd = new DateOnly(monthStart.Year, monthStart.Month, DateTime.DaysInMonth(monthStart.Year, monthStart.Month));
+        var effectiveMonthEnd = cutoffDate < monthEnd ? cutoffDate : monthEnd;
+        var key = (monthStart, effectiveMonthEnd);
+
+        if (poolCache.TryGetValue(key, out var cached))
             return cached;
 
-        var activeCount = candidateProjects.Count(p =>
-            ProjectReportingScope.IsActiveStatusAndPeriodInMonth(
-                p.Status, p.ActualStartDate, p.StartDate, p.ActualEndDate, month));
+        var activeProjectCount = 0;
+        var totalActiveDays = 0;
 
-        decimal? infraExpense = infraExpenseByMonth.TryGetValue(month, out var infraVal) ? infraVal : null;
-        decimal? opsExpense = opsExpenseByMonth.TryGetValue(month, out var opsVal) ? opsVal : null;
+        foreach (var candidate in candidateProjects)
+        {
+            var days = ProjectReportingScope.ActiveDaysInMonth(
+                candidate.Status,
+                candidate.ActualStartDate,
+                candidate.StartDate,
+                candidate.ActualEndDate,
+                monthStart,
+                effectiveMonthEnd);
 
-        var entry = new MonthlySuggestedCost(
-            PeriodStart: month,
-            ActiveProjectCount: activeCount,
-            InfraCloudCompanyExpense: infraExpense,
-            OperationsCompanyExpense: opsExpense,
-            InfraCloudSuggested: ProjectSuggestedCost.ComputeSuggestedAmount(infraExpense, activeCount),
-            OperationsSuggested: ProjectSuggestedCost.ComputeSuggestedAmount(opsExpense, activeCount));
+            if (days > 0)
+            {
+                activeProjectCount++;
+                totalActiveDays += days;
+            }
+        }
 
-        monthCache[month] = entry;
-        return entry;
+        decimal? infraExpense = infraExpenseByMonth.TryGetValue(monthStart, out var infraVal) ? infraVal : null;
+        decimal? opsExpense = opsExpenseByMonth.TryGetValue(monthStart, out var opsVal) ? opsVal : null;
+
+        var stats = new MonthlyPoolStats(activeProjectCount, totalActiveDays, infraExpense, opsExpense);
+        poolCache[key] = stats;
+        return stats;
     }
 
     /// <summary>
     /// Computes cumulative suggested cost for a specific project across its active months
-    /// from (ActualStartDate ?? StartDate) through min(ActualEndDate, asOfDate).
-    /// Formula: sum over active months M of (CompanyExpense(M) / ActiveProjectCount(M)).
+    /// from (ActualStartDate ?? StartDate) through min(ActualEndDate, asOfDate), pro-rated by active days.
+    /// Formula: sum over active months M of (CompanyExpense(M) * projectActiveDays(M) / totalActiveDays(M)).
     /// </summary>
     public ProjectSuggestedCost ResolveForProject(Project project, DateOnly asOfDate)
     {
@@ -118,21 +145,48 @@ public sealed class ProjectSuggestedCostContext
 
         for (var cursor = firstMonth; cursor <= lastMonth; cursor = cursor.AddMonths(1))
         {
-            var monthly = GetForMonth(cursor);
-            breakdown.Add(monthly);
+            var projectDays = ProjectReportingScope.ActiveDaysInMonth(
+                project.Status,
+                project.ActualStartDate,
+                project.StartDate,
+                project.ActualEndDate,
+                cursor,
+                asOfDate);
 
-            if (monthly.InfraCloudSuggested.HasValue)
-                infraTotal = (infraTotal ?? 0m) + monthly.InfraCloudSuggested.Value;
+            if (projectDays <= 0)
+                continue;
 
-            if (monthly.OperationsSuggested.HasValue)
-                opsTotal = (opsTotal ?? 0m) + monthly.OperationsSuggested.Value;
+            var pool = GetMonthPool(cursor, asOfDate);
+            var infraSuggested = ProjectSuggestedCost.ComputeProRataSuggestedAmount(
+                pool.InfraCloudCompanyExpense, projectDays, pool.TotalActiveDays);
+            var opsSuggested = ProjectSuggestedCost.ComputeProRataSuggestedAmount(
+                pool.OperationsCompanyExpense, projectDays, pool.TotalActiveDays);
+
+            breakdown.Add(new MonthlySuggestedCost(
+                PeriodStart: cursor,
+                ActiveProjectCount: pool.ActiveProjectCount,
+                ProjectActiveDays: projectDays,
+                TotalActiveDays: pool.TotalActiveDays,
+                InfraCloudCompanyExpense: pool.InfraCloudCompanyExpense,
+                OperationsCompanyExpense: pool.OperationsCompanyExpense,
+                InfraCloudSuggested: infraSuggested,
+                OperationsSuggested: opsSuggested));
+
+            if (infraSuggested.HasValue)
+                infraTotal = (infraTotal ?? 0m) + infraSuggested.Value;
+
+            if (opsSuggested.HasValue)
+                opsTotal = (opsTotal ?? 0m) + opsSuggested.Value;
         }
 
+        if (breakdown.Count == 0)
+            return ProjectSuggestedCost.Empty;
+
         return new ProjectSuggestedCost(
-            PeriodFrom: firstMonth,
-            PeriodTo: lastMonth,
+            PeriodFrom: breakdown[0].PeriodStart,
+            PeriodTo: breakdown[^1].PeriodStart,
             ActiveMonthCount: breakdown.Count,
-            LatestActiveProjectCount: breakdown.Count > 0 ? breakdown[^1].ActiveProjectCount : null,
+            LatestActiveProjectCount: breakdown[^1].ActiveProjectCount,
             InfraCloudSuggested: infraTotal,
             OperationsSuggested: opsTotal,
             MonthlyBreakdown: breakdown);
