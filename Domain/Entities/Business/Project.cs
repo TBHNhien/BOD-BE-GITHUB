@@ -22,6 +22,8 @@ public class Project : DeletionAuditedEntity
     public decimal? EstimatedManMonths { get; set; }
     /// <summary>Sales commission of the won deal, paid once when the project starts. Null means not entered.</summary>
     public decimal? CommissionAmount { get; set; }
+    /// <summary>Sales commission percentage (0-100), stored independently from <see cref="CommissionAmount"/>. Null means not entered.</summary>
+    public decimal? CommissionPercent { get; set; }
     public int? ResourceDev { get; set; }
     public int? ResourceBa { get; set; }
     public int? ResourceQa { get; set; }

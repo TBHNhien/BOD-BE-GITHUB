@@ -68,6 +68,18 @@ public class ProjectWriteRequest
     }
     [JsonIgnore]
     public bool CommissionAmountSpecified { get; private set; }
+    /// <summary>Sales commission percentage (0-100), stored independently from <see cref="CommissionAmount"/>. On update, omit to keep the existing value or send null to clear it.</summary>
+    public decimal? CommissionPercent
+    {
+        get;
+        set
+        {
+            field = value;
+            CommissionPercentSpecified = true;
+        }
+    }
+    [JsonIgnore]
+    public bool CommissionPercentSpecified { get; private set; }
     public DateOnly? StartDate { get; set; }
     public DateOnly? PlannedEndDate { get; set; }
     public DateOnly? PlannedAcceptanceDate { get; set; }
@@ -97,6 +109,8 @@ public class ProjectWriteRequest
         project.EstimatedManMonths = EstimatedManMonths;
         if (CommissionAmountSpecified)
             project.CommissionAmount = CommissionAmount;
+        if (CommissionPercentSpecified)
+            project.CommissionPercent = CommissionPercent;
         project.StartDate = StartDate;
         project.PlannedEndDate = PlannedEndDate;
         project.PlannedAcceptanceDate = PlannedAcceptanceDate;
@@ -149,6 +163,7 @@ internal class ProjectWriteRequestValidator : AbstractValidator<ProjectWriteRequ
         RuleFor(x => x.Contract!).SetValidator(new ProjectContractRequestValidator()).When(x => x.Contract != null);
         RuleFor(x => x.ActualEndDate).GreaterThanOrEqualTo(x => x.ActualStartDate).When(x => x.ActualEndDate.HasValue && x.ActualStartDate.HasValue);
         RuleFor(x => x.CommissionAmount).ProjectAmount();
+        RuleFor(x => x.CommissionPercent).InclusiveBetween(0m, 100m).PrecisionScale(5, 2, true);
         RuleFor(x => x.EstimatedManMonths).GreaterThanOrEqualTo(0).PrecisionScale(12, 2, true);
 
         RuleFor(x => x.PlannedEndDate).GreaterThanOrEqualTo(x => x.StartDate)

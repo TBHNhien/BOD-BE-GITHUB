@@ -2659,6 +2659,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("numeric(19,2)")
                         .HasColumnName("commission_amount");
 
+                    b.Property<decimal?>("CommissionPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("commission_percent");
+
                     b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2859,6 +2864,8 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_projects_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
 
                             t.HasCheckConstraint("ck_projects_commission_amount", "commission_amount >= 0 AND commission_amount <> 'NaN'::numeric");
+
+                            t.HasCheckConstraint("ck_projects_commission_percent", "commission_percent BETWEEN 0 AND 100 AND commission_percent <> 'NaN'::numeric");
 
                             t.HasCheckConstraint("ck_projects_currency", "currency ~ '^[A-Z]{3}$'");
 

@@ -68,6 +68,12 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
         if (r.SalesUserIds != null && !await dossier.SyncSalesAsync(project, r.SalesUserIds, ct))
             throw Invalid(MessageConstants.User.NotFound);
         if (r.Contract != null) await ApplyContractAsync(project, r.Contract, ct);
+        if (r.CommissionPercentSpecified && r.CommissionPercent.HasValue)
+        {
+            var contractValue = project.Contract == null ? null : ProjectContractTerms.Resolve(project.Contract, Today).ContractValue;
+            if (!contractValue.HasValue)
+                throw Invalid(MessageConstants.Project.CommissionPercentContractValueRequired);
+        }
         if (r.ProgressReport != null) await ApplyProgressAsync(project, r.ProgressReport, ct);
         if (r.Resources != null) await ApplyResourcesAsync(project, r.Resources, actor, ct);
     }

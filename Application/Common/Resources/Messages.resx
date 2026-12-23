@@ -2567,5 +2567,7 @@
   <data name="ProjectDossier_MilestoneStatusInvalid" xml:space="preserve"><value>Trạng thái mốc phải từ 1 đến 3 hoặc để trống.</value></data>
   <data name="CompanyExpense_CommissionNotManual" xml:space="preserve"><value>Hoa hồng không nhập theo tháng. Hãy nhập ở dự án, chuyển đổi số hoặc khi chốt thắng cơ hội MebiOS.</value></data>
   <data name="Project_CommissionStartDateRequired" xml:space="preserve"><value>Cần nhập ngày khởi động dự án khi có hoa hồng, vì hoa hồng được ghi nhận vào tháng bắt đầu.</value></data>
+  <data name="Project_CommissionPercentContractValueRequired" xml:space="preserve"><value>Cần có giá trị hợp đồng trước khi nhập phần trăm hoa hồng.</value></data>
   <data name="ProjectField_CommissionAmount" xml:space="preserve"><value>Hoa hồng</value></data>
+  <data name="ProjectField_CommissionPercent" xml:space="preserve"><value>Phần trăm hoa hồng</value></data>
 </root>

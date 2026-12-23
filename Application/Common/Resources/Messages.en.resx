@@ -2567,5 +2567,7 @@
   <data name="ProjectDossier_MilestoneStatusInvalid" xml:space="preserve"><value>Milestone status must be between 1 and 3 or null.</value></data>
   <data name="CompanyExpense_CommissionNotManual" xml:space="preserve"><value>Commission is not entered by month. Enter it on the project, digital transformation project or when closing a MebiOS opportunity as won.</value></data>
   <data name="Project_CommissionStartDateRequired" xml:space="preserve"><value>A project start date is required when a commission is entered, because it is booked in the start month.</value></data>
+  <data name="Project_CommissionPercentContractValueRequired" xml:space="preserve"><value>A contract value is required before entering a commission percentage.</value></data>
   <data name="ProjectField_CommissionAmount" xml:space="preserve"><value>Commission</value></data>
+  <data name="ProjectField_CommissionPercent" xml:space="preserve"><value>Commission percentage</value></data>
 </root>

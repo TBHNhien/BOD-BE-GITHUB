@@ -660,6 +660,7 @@ public static class MessageConstants
     public static class Project
     {
         public static string CommissionStartDateRequired => L.Get("Project_CommissionStartDateRequired");
+        public static string CommissionPercentContractValueRequired => L.Get("Project_CommissionPercentContractValueRequired");
         public static string NotFound => L.Get("Project_NotFound");
         public static string AlreadyExists => L.Get("Project_AlreadyExists");
         public static string IndustryNotFound => L.Get("Project_IndustryNotFound");
