@@ -2494,6 +2494,7 @@
   <data name="Crm_SaasSubscriptionAlreadyLinked" xml:space="preserve"><value>This SaaS subscription is already linked to another opportunity.</value></data>
   <data name="Crm_SaasCategoryProductMismatch" xml:space="preserve"><value>The selected SaaS category does not belong to the selected product.</value></data>
   <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>A SaaS opportunity cannot be linked to a project.</value></data>
+  <data name="Crm_SaasCommissionRequiresWonDeal" xml:space="preserve"><value>A MebiOS commission can only be entered once the opportunity is closed won.</value></data>
   <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>SaaS subscription end date must be on or after the start date.</value></data>
   <data name="Crm_OpportunityLinkedProjectCannotDelete" xml:space="preserve"><value>Cannot delete a closed-won opportunity that is linked to a project.</value></data>
   <data name="Crm_OpportunityDatesRequired" xml:space="preserve"><value>Please provide at least one date field to update (createdAt, expectedCloseDate, or closedAt).</value></data>
@@ -2564,4 +2565,7 @@
   <data name="ProjectDossier_MilestoneTypeInvalid" xml:space="preserve"><value>The current milestone code must be between 1 and 5 or null.</value></data>
   <data name="ProjectDossier_MilestonesRequired" xml:space="preserve"><value>Use distinct codes from 1 to 5 for the submitted milestones.</value></data>
   <data name="ProjectDossier_MilestoneStatusInvalid" xml:space="preserve"><value>Milestone status must be between 1 and 3 or null.</value></data>
+  <data name="CompanyExpense_CommissionNotManual" xml:space="preserve"><value>Commission is not entered by month. Enter it on the project, digital transformation project or when closing a MebiOS opportunity as won.</value></data>
+  <data name="Project_CommissionStartDateRequired" xml:space="preserve"><value>A project start date is required when a commission is entered, because it is booked in the start month.</value></data>
+  <data name="ProjectField_CommissionAmount" xml:space="preserve"><value>Commission</value></data>
 </root>

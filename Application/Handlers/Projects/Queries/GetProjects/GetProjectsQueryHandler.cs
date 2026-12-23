@@ -11,7 +11,7 @@ public class GetProjectsQueryHandler(IProjectRepository repository, ProjectSugge
 {
     public async Task<AppResponse<IPaginate<ProjectListItemResponse>>> Handle(GetProjectsQuery r, CancellationToken ct)
     {
-        var suggestedCost = await suggestedCosts.GetForDateAsync(r.CutoffDate, ct);
-        return AppResponse<IPaginate<ProjectListItemResponse>>.Success(await repository.GetProjectPageAsync(r, ct, suggestedCost));
+        var suggestedContext = await suggestedCosts.LoadContextAsync(r.CutoffDate, ct);
+        return AppResponse<IPaginate<ProjectListItemResponse>>.Success(await repository.GetProjectPageAsync(r, ct, suggestedContext));
     }
 }

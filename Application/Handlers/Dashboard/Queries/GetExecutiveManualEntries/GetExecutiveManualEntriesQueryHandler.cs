@@ -1,4 +1,5 @@
 using Application.Common.Models;
+using Application.Handlers.CompanyExpenses;
 using Application.Handlers.CompanyExpenses.DTOs;
 using Application.Handlers.MonthlyMetrics;
 using Application.Handlers.MonthlyMetrics.DTOs;
@@ -13,7 +14,8 @@ public class GetExecutiveManualEntriesQueryHandler(
     IMonthlyMetricSheetRepository sheetRepository,
     ICompanyExpenseRepository companyExpenseRepository,
     ICompanyExpenseCategoryRepository companyExpenseCategoryRepository,
-    ISaasSubscriptionRepository subscriptionRepository)
+    ISaasSubscriptionRepository subscriptionRepository,
+    IProjectRepository projectRepository)
     : IRequestHandler<GetExecutiveManualEntriesQuery, AppResponse<ExecutiveManualEntriesResponse>>
 {
     public async Task<AppResponse<ExecutiveManualEntriesResponse>> Handle(
@@ -34,9 +36,17 @@ public class GetExecutiveManualEntriesQueryHandler(
             }.GetPredicate(),
             asNoTracking: true,
             cancellationToken: cancellationToken);
-        MonthlyCostTotal.Apply(sheets, expenses
+        var commissionCategoryIds = (await companyExpenseCategoryRepository.GetForReportingAsync(cancellationToken))
+            .Where(CompanyCommission.IsCategory).Select(x => x.Id).ToHashSet();
+        var costByMonth = expenses
+            .Where(x => !commissionCategoryIds.Contains(x.CategoryId))
             .GroupBy(x => x.PeriodStart)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount.GetValueOrDefault())));
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount.GetValueOrDefault()));
+        var commissionByMonth = await CompanyCommission.LoadByMonthAsync(
+            projectRepository, subscriptionRepository, request.From, request.To, cancellationToken);
+        foreach (var (month, commission) in commissionByMonth)
+            costByMonth[month] = costByMonth.GetValueOrDefault(month) + commission;
+        MonthlyCostTotal.Apply(sheets, costByMonth);
 
         var personnelCategoryIds = await MonthlyPersonnelCostTotal.GetPersonnelCategoryIdsAsync(
             companyExpenseCategoryRepository, cancellationToken);

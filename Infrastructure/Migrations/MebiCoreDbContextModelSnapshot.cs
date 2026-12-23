@@ -2654,6 +2654,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("code");
 
+                    b.Property<decimal?>("CommissionAmount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("commission_amount");
+
                     b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2852,6 +2857,8 @@ namespace Infrastructure.Migrations
                     b.ToTable("projects", null, t =>
                         {
                             t.HasCheckConstraint("ck_projects_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_projects_commission_amount", "commission_amount >= 0 AND commission_amount <> 'NaN'::numeric");
 
                             t.HasCheckConstraint("ck_projects_currency", "currency ~ '^[A-Z]{3}$'");
 
@@ -4804,6 +4811,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("billing_cycle");
 
+                    b.Property<decimal?>("CommissionAmount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("commission_amount");
+
                     b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -4923,6 +4935,8 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_saas_subscriptions_account_count", "account_count IS NULL OR account_count >= 1");
 
                             t.HasCheckConstraint("ck_saas_subscriptions_billing_cycle", "billing_cycle IN ('MONTHLY','QUARTERLY','YEARLY','ONE_TIME')");
+
+                            t.HasCheckConstraint("ck_saas_subscriptions_commission_amount", "commission_amount >= 0 AND commission_amount <> 'NaN'::numeric");
 
                             t.HasCheckConstraint("ck_saas_subscriptions_dates", "isfinite(start_date) AND (end_date IS NULL OR (isfinite(end_date) AND end_date >= start_date)) AND (renewed_at IS NULL OR (isfinite(renewed_at) AND renewed_at >= start_date))");
 

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Application.Common.Constants;
 using Domain.Entities.Business;
 using Domain.Enums;
@@ -26,6 +27,10 @@ public class SaasSubscriptionResponse
     public SaasBillingCycle? BillingCycle { get; set; }
     public decimal? ListPrice { get; set; }
     public decimal? Mrr { get; set; }
+    /// <summary>One-off sales commission in VND, paid at the start date.</summary>
+    public decimal? CommissionAmount { get; set; }
+    /// <summary>True when a won opportunity is linked to the subscription; only then can a commission be entered.</summary>
+    public bool IsClosedWon { get; set; }
     public int? AccountCount { get; set; }
     public string Currency => "VND";
     public DateOnly StartDate { get; set; }
@@ -64,6 +69,7 @@ public class SaasSubscriptionResponse
     {
         public void Register(TypeAdapterConfig config) =>
             config.NewConfig<SaasSubscription, SaasSubscriptionResponse>()
+                .Ignore(x => x.IsClosedWon)
                 .Ignore(x => x.PartnerCode!)
                 .Ignore(x => x.PartnerName!)
                 .Ignore(x => x.ProductCode!)
@@ -84,6 +90,18 @@ public class SaasSubscriptionWriteRequest
     public SaasPlanTier? PlanTier { get; set; }
     public SaasBillingCycle? BillingCycle { get; set; }
     public decimal? Mrr { get; set; }
+    /// <summary>One-off sales commission in VND, paid at the start date. Only accepted once the deal is won; omitted keeps the current value.</summary>
+    public decimal? CommissionAmount
+    {
+        get;
+        set
+        {
+            field = value;
+            CommissionAmountSpecified = true;
+        }
+    }
+
+    [JsonIgnore] public bool CommissionAmountSpecified { get; private set; }
     public int? AccountCount { get; set; }
     public DateOnly StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
@@ -101,6 +119,8 @@ public class SaasSubscriptionWriteRequest
         subscription.PlanTier = PlanTier;
         subscription.BillingCycle = BillingCycle;
         subscription.Mrr = Mrr;
+        if (CommissionAmountSpecified)
+            subscription.CommissionAmount = CommissionAmount;
         subscription.AccountCount = AccountCount;
         subscription.StartDate = StartDate;
         subscription.EndDate = EndDate;
@@ -132,6 +152,7 @@ internal class SaasSubscriptionWriteRequestValidator : AbstractValidator<SaasSub
         RuleFor(x => x.PlanTier).IsInEnum();
         RuleFor(x => x.BillingCycle).IsInEnum();
         RuleFor(x => x.Mrr).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
+        RuleFor(x => x.CommissionAmount).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
         RuleFor(x => x.AccountCount).GreaterThanOrEqualTo(1)
             .WithMessage("AccountCount must be at least 1.")
             .When(x => x.AccountCount.HasValue);

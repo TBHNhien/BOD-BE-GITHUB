@@ -652,8 +652,14 @@ public static class MessageConstants
         public static string RevisionMismatch => L.Get("ProjectDossier_RevisionMismatch");
     }
 
+    public static class CompanyExpense
+    {
+        public static string CommissionNotManual => L.Get("CompanyExpense_CommissionNotManual");
+    }
+
     public static class Project
     {
+        public static string CommissionStartDateRequired => L.Get("Project_CommissionStartDateRequired");
         public static string NotFound => L.Get("Project_NotFound");
         public static string AlreadyExists => L.Get("Project_AlreadyExists");
         public static string IndustryNotFound => L.Get("Project_IndustryNotFound");
@@ -749,6 +755,7 @@ public static class MessageConstants
         public static string SaasSubscriptionAlreadyLinked => L.Get("Crm_SaasSubscriptionAlreadyLinked");
         public static string SaasCategoryProductMismatch => L.Get("Crm_SaasCategoryProductMismatch");
         public static string SaasCannotLinkProject => L.Get("Crm_SaasCannotLinkProject");
+        public static string SaasCommissionRequiresWonDeal => L.Get("Crm_SaasCommissionRequiresWonDeal");
         public static string SaasEndDateBeforeStartDate => L.Get("Crm_SaasEndDateBeforeStartDate");
         public static string OpportunityLinkedProjectCannotDelete => L.Get("Crm_OpportunityLinkedProjectCannotDelete");
         public static string OpportunityDatesRequired => L.Get("Crm_OpportunityDatesRequired");

@@ -121,6 +121,9 @@ public static class ProjectFinancials
         c?.Operations ?? suggestedCost?.OperationsSuggested;
     public static decimal? CostTotal(ProjectCostBreakdown? c, ProjectSuggestedCost? suggestedCost = null) => c == null ? null : SumComplete(
         [c.Personnel, EffectiveInfraCloud(c, suggestedCost), c.EquipmentIot, c.Outsource, EffectiveOperations(c, suggestedCost), c.Other]);
+    /// <summary>The commission is paid once, on the day the project starts.</summary>
+    public static DateOnly? CommissionDate(Project p) => p.ActualStartDate ?? p.StartDate;
+    public static decimal? Commission(Project p, DateOnly date) => CommissionDate(p) <= date ? p.CommissionAmount : null;
     public static decimal? PhaseReceivable(ProjectPhase phase, DateOnly date)
     {
         // Existing net recognized revenue remains an explicit legacy source until the receipt is confirmed.
@@ -204,7 +207,7 @@ public static class ProjectFinancials
         output.BudgetCost = totals[nameof(ProjectPhaseFinance.BudgetCost)];
         // Project costs have one source. A total cost snapshot cannot establish a monthly cash expense.
         var cost = LatestCost(p, date);
-        output.ActualCostCumulative = from.HasValue ? null : CostTotal(cost, suggestedCost);
+        output.ActualCostCumulative = from.HasValue ? null : CostTotal(cost, suggestedCost) + (Commission(p, date) ?? 0m);
         CheckTotal(output.ActualCostCumulative);
         output.SourceDates["actualCostCumulative"] = from.HasValue ? null : cost?.ReportDate;
         output.KnownPhaseCounts.Remove("actualCostCumulative");

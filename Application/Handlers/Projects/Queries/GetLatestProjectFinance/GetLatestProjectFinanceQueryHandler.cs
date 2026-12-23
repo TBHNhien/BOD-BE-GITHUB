@@ -24,9 +24,9 @@ public class GetLatestProjectFinanceQueryHandler(
 
         var today = DateOnly.FromDateTime(clock.SeaNow);
         var cutoff = request.AsOfDate is { } asOf && asOf < today ? asOf : today;
-        var suggestedCost = await suggestedCosts.GetForDateAsync(cutoff, cancellationToken);
+        var suggestedContext = await suggestedCosts.LoadContextAsync(cutoff, cancellationToken);
         var snapshot = await projectRepository.GetLatestProjectFinanceAsync(
-            request.Id, cancellationToken, request.AsOfDate, suggestedCost);
+            request.Id, cancellationToken, request.AsOfDate, suggestedContext);
         return AppResponse<ProjectFinanceResponse?>.Success(snapshot);
     }
 }

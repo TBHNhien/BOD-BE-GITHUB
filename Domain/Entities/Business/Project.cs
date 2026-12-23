@@ -20,6 +20,8 @@ public class Project : DeletionAuditedEntity
     public string BusinessValue { get; set; } = string.Empty;
     public int? Headcount { get; set; }
     public decimal? EstimatedManMonths { get; set; }
+    /// <summary>Sales commission of the won deal, paid once when the project starts. Null means not entered.</summary>
+    public decimal? CommissionAmount { get; set; }
     public int? ResourceDev { get; set; }
     public int? ResourceBa { get; set; }
     public int? ResourceQa { get; set; }

@@ -20,6 +20,8 @@ public class CreateCompanyExpenseCommandHandler(
             var category = await categoryRepository.GetForUpdateAsync(request.CategoryId, ct);
             if (category == null || !category.IsActive)
                 return AppResponse<CompanyExpenseResponse>.Fail("Category must exist and be active.");
+            if (CompanyCommission.IsCategory(category))
+                return AppResponse<CompanyExpenseResponse>.Fail(MessageConstants.CompanyExpense.CommissionNotManual);
             if (category.Code == "OTHER" && request.Amount > 0 && string.IsNullOrWhiteSpace(request.Notes))
                 return AppResponse<CompanyExpenseResponse>.Fail("Notes are required for a positive amount in the OTHER category.");
             if (await repository.AnyAsync(x => x.PeriodType == request.PeriodType &&

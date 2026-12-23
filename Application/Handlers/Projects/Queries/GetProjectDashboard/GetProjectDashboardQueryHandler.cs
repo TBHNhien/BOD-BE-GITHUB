@@ -39,14 +39,8 @@ public class GetProjectDashboardQueryHandler(
             .GroupBy(x => x.IndustryId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.Id).Distinct().Count());
         var months = Months(period, cutoff);
-        var suggestedMonths = months
-            .Where(m => m <= cutoff)
-            .Append(ProjectSuggestedCost.MonthStart(cutoff))
-            .Distinct()
-            .ToList();
-        var suggestedByMonth = await suggestedCosts.GetForMonthsAsync(suggestedMonths, ct);
-        var cutoffSuggested = suggestedByMonth.GetValueOrDefault(ProjectSuggestedCost.MonthStart(cutoff));
-        var projectFinances = projects.ToDictionary(p => p.Id, p => ResolveDashboardFinance(p, period.FromDate, cutoff, cutoffSuggested));
+        var suggestedContext = await suggestedCosts.LoadContextAsync(cutoff, ct);
+        var projectFinances = projects.ToDictionary(p => p.Id, p => ResolveDashboardFinance(p, period.FromDate, cutoff, suggestedContext.ResolveForProject(p, cutoff)));
         var financial = Financial(projects, projectFinances);
         var progress = Progress(projects, cutoff);
         var result = new ProjectDashboardResponse
@@ -124,10 +118,9 @@ public class GetProjectDashboardQueryHandler(
             var end = new DateOnly(month.Year, month.Month, DateTime.DaysInMonth(month.Year, month.Month));
             var date = end > cutoff ? cutoff : end; var future = month > cutoff;
             var scope = projects.Where(p => ProjectReportingScope.Contains(p, period.FromDate ?? new DateOnly(month.Year, 1, 1), date)).ToList();
-            var monthSuggested = future ? null : suggestedByMonth.GetValueOrDefault(ProjectSuggestedCost.MonthStart(date));
             ProjectFinance[] snapshots = future || financial.Currency == "MULTI"
                 ? []
-                : scope.Select(p => date == cutoff ? projectFinances[p.Id] : ProjectFinancials.Project(p, date, monthSuggested)).ToArray();
+                : scope.Select(p => date == cutoff ? projectFinances[p.Id] : ProjectFinancials.Project(p, date, suggestedContext.ResolveForProject(p, date))).ToArray();
             decimal? revenue = snapshots.Length == 0
                 ? null
                 : snapshots.Sum(snapshot => snapshot.RecognizedRevenueCumulative ?? 0m);

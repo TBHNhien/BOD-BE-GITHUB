@@ -39,6 +39,9 @@ public interface ISaasSubscriptionRepository : IBaseRepository<SaasSubscription>
     Task<IPaginate<SaasSubscriptionResponse>> GetPagedForReportingAsync(
         Expression<Func<SaasSubscription, bool>> predicate, int page, int pageSize, CancellationToken cancellationToken);
 
+    /// <summary>Returns the ids, among those given, that a won opportunity is linked to.</summary>
+    Task<HashSet<ulong>> GetClosedWonIdsAsync(IReadOnlyCollection<ulong> ids, CancellationToken cancellationToken);
+
     Task<Partner?> GetPartnerByIdIncludingDeletedAsync(ulong id, CancellationToken cancellationToken);
     Task<Product?> GetProductByIdIncludingDeletedAsync(ulong id, CancellationToken cancellationToken);
 }

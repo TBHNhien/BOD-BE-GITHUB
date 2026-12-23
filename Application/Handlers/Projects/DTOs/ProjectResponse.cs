@@ -77,6 +77,7 @@ public class ProjectDetailResponse : ProjectResponse
     public int InProgressPhaseCount { get; set; }
     public string Objective { get; set; } = "";
     public string BusinessValue { get; set; } = "";
+    public decimal? CommissionAmount { get; set; }
     public ProjectConfigurationResponse? Configuration { get; set; }
     public List<ProjectProductResponse> Products { get; set; } = [];
     public List<ProjectSaasSubscriptionResponse> SaasSubscriptions { get; set; } = [];
@@ -85,6 +86,7 @@ public class ProjectDetailResponse : ProjectResponse
     public static ProjectDetailResponse From(Project p, DateOnly date, ProjectSuggestedCost? suggestedCost = null)
     {
         var d = Fill(new ProjectDetailResponse(), p, date, suggestedCost); d.Objective = p.Objective; d.BusinessValue = p.BusinessValue;
+        d.CommissionAmount = p.CommissionAmount;
         d.PhaseCount = p.Phases.Count(x => !x.IsGeneralFinance); d.AcceptedPhaseCount = p.Phases.Count(x => !x.IsGeneralFinance && x.Status == ProjectPhaseStatus.ACCEPTED);
         d.InProgressPhaseCount = p.Phases.Count(x => !x.IsGeneralFinance && x.Status is ProjectPhaseStatus.IN_PROGRESS or ProjectPhaseStatus.UAT or ProjectPhaseStatus.PENDING_ACCEPTANCE or ProjectPhaseStatus.PARTIALLY_ACCEPTED);
         d.Products = p.ProjectProducts.Where(x => x.Product != null).Select(x => new ProjectProductResponse(x.ProductId, x.Product.Code, x.Product.Name, x.RelationType)).ToList();

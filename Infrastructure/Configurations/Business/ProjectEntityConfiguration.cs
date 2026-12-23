@@ -23,6 +23,7 @@ public class ProjectEntityConfiguration : IEntityTypeConfiguration<Project>
                 "(resource_implementation_cost IS NULL OR (resource_implementation_cost >= 0 AND resource_implementation_cost <> 'NaN'::numeric)) AND " +
                 "(resource_support_ops_cost IS NULL OR (resource_support_ops_cost >= 0 AND resource_support_ops_cost <> 'NaN'::numeric)) AND " +
                 "(resource_pmo_cost IS NULL OR (resource_pmo_cost >= 0 AND resource_pmo_cost <> 'NaN'::numeric))");
+            table.HasCheckConstraint("ck_projects_commission_amount", "commission_amount >= 0 AND commission_amount <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_projects_currency", "currency ~ '^[A-Z]{3}$'");
             table.HasCheckConstraint("ck_projects_headcount", "headcount >= 0");
             table.HasCheckConstraint("ck_projects_estimated_man_months",
@@ -42,6 +43,7 @@ public class ProjectEntityConfiguration : IEntityTypeConfiguration<Project>
         builder.Property(e => e.Status).HasMaxLength(50).IsRequired();
         builder.Property(e => e.ScheduleStatus).HasMaxLength(50).IsRequired();
         builder.Property(e => e.EstimatedManMonths).HasPrecision(12, 2);
+        builder.Property(e => e.CommissionAmount).HasPrecision(19, 2);
         builder.Property(e => e.ProgressPercent).HasPrecision(5, 2);
         builder.Property(e => e.ResourceDevCost).HasPrecision(19, 2);
         builder.Property(e => e.ResourceBaCost).HasPrecision(19, 2);

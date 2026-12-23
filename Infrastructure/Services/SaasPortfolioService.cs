@@ -52,7 +52,7 @@ public class SaasPortfolioService(
             var curRev = ComputePortfolioMonthRevenue(subscriptions, period.Year, m, period.CutoffDate);
             var prevRev = ComputePortfolioMonthRevenue(subscriptions, prevPeriod.Year, m, prevPeriod.CutoffDate);
             var (monthCost, monthCollected, monthProfit) = ComputeMonthCostAndCash(
-                products, wonOpportunities, contracts, period.Year, m, period.CutoffDate);
+                products, wonOpportunities, subscriptions, contracts, period.Year, m, period.CutoffDate);
 
             monthlyTrend.Add(new SaasMonthlyTrendPointDto
             {
@@ -142,9 +142,9 @@ public class SaasPortfolioService(
                 .FirstOrDefault();
 
             var prodFinancials = ComputeFinancials(
-                [product], wonOpportunities, contracts, from: null, period.CutoffDate, currency);
+                [product], wonOpportunities, subscriptions, contracts, from: null, period.CutoffDate, currency);
             var prodPeriodFinancials = ComputeFinancials(
-                [product], wonOpportunities, contracts, period.From, period.CutoffDate, currency);
+                [product], wonOpportunities, subscriptions, contracts, period.From, period.CutoffDate, currency);
 
             productCards.Add(new SaasPortfolioProductDto
             {
@@ -189,9 +189,9 @@ public class SaasPortfolioService(
             .ToList();
 
         var portfolioFinancials = ComputeFinancials(
-            products, wonOpportunities, contracts, from: null, period.CutoffDate, currency);
+            products, wonOpportunities, subscriptions, contracts, from: null, period.CutoffDate, currency);
         var portfolioPeriodFinancials = ComputeFinancials(
-            products, wonOpportunities, contracts, period.From, period.CutoffDate, currency);
+            products, wonOpportunities, subscriptions, contracts, period.From, period.CutoffDate, currency);
 
         return new SaasPortfolioResponse
         {
@@ -259,7 +259,7 @@ public class SaasPortfolioService(
 
         var hasAnySubscription = productSubscriptions.Count > 0;
 
-        // 1. Monthly finance (12 points T1..T12; cost from initialCost/wonOppCost, cashIn from receipts, profit = cashIn - cost)
+        // 1. Monthly finance (12 points T1..T12; cost from initialCost/wonOppCost/commission, cashIn from receipts, profit = cashIn - cost)
         var monthlyFinance = new List<SaasMonthlyFinancePointDto>(12);
         decimal? yearRevenue = null;
         decimal? prevYearRevenue = null;
@@ -273,7 +273,7 @@ public class SaasPortfolioService(
                 ? ComputeProductMonthRevenue(productSubscriptions, product.Id, prevPeriod.Year, m, prevPeriod.CutoffDate)
                 : null;
             var (monthCost, monthCashIn, monthProfit) = ComputeMonthCostAndCash(
-                [product], productWonOpps, productContracts, period.Year, m, period.CutoffDate);
+                [product], productWonOpps, productSubscriptions, productContracts, period.Year, m, period.CutoffDate);
 
             monthlyFinance.Add(new SaasMonthlyFinancePointDto
             {
@@ -347,9 +347,9 @@ public class SaasPortfolioService(
 
         // 5. Financials (cumulative + period) & real contracts summary
         var productFinancials = ComputeFinancials(
-            [product], productWonOpps, productContracts, from: null, period.CutoffDate, currency);
+            [product], productWonOpps, productSubscriptions, productContracts, from: null, period.CutoffDate, currency);
         var productPeriodFinancials = ComputeFinancials(
-            [product], productWonOpps, productContracts, period.From, period.CutoffDate, currency);
+            [product], productWonOpps, productSubscriptions, productContracts, period.From, period.CutoffDate, currency);
 
         var confirmedContracts = productContracts
             .Where(c => c.Status == SaasContractStatus.CONFIRMED && c.SignedAt <= period.CutoffDate)
@@ -495,6 +495,7 @@ public class SaasPortfolioService(
     private static SaasFinancialsDto ComputeFinancials(
         List<Product> products,
         List<WonSaasOpportunityProjection> wonOpportunities,
+        List<SaasSubscription> subscriptions,
         List<SaasContract> contracts,
         DateOnly? from,
         DateOnly cutoffDate,
@@ -556,7 +557,8 @@ public class SaasPortfolioService(
                 ? knownWonOppCost
                 : null;
 
-        var knownCostSubtotal = (initialCost ?? 0m) + (wonOpportunityCost ?? 0m);
+        var commissionCost = SumCommission(subscriptions, productIds, from, cutoffDate);
+        var knownCostSubtotal = (initialCost ?? 0m) + (wonOpportunityCost ?? 0m) + commissionCost;
         var isCostComplete = missingCostCount == 0;
         decimal? totalCost = isCostComplete ? knownCostSubtotal : null;
 
@@ -596,6 +598,7 @@ public class SaasPortfolioService(
             Currency = currency,
             InitialCost = initialCost,
             WonOpportunityCost = wonOpportunityCost,
+            CommissionCost = commissionCost,
             TotalCost = totalCost,
             KnownCostSubtotal = knownCostSubtotal,
             IsCostComplete = isCostComplete,
@@ -609,9 +612,19 @@ public class SaasPortfolioService(
         };
     }
 
+    private static decimal SumCommission(
+        List<SaasSubscription> subscriptions, HashSet<ulong> productIds, DateOnly? from, DateOnly to) =>
+        subscriptions
+            .Where(s => s.ProductId.HasValue
+                        && productIds.Contains(s.ProductId.Value)
+                        && s.StartDate <= to
+                        && (!from.HasValue || s.StartDate >= from.Value))
+            .Sum(s => s.CommissionAmount ?? 0m);
+
     private static (decimal? Cost, decimal? Collected, decimal? Profit) ComputeMonthCostAndCash(
         List<Product> products,
         List<WonSaasOpportunityProjection> wonOpportunities,
+        List<SaasSubscription> subscriptions,
         List<SaasContract> contracts,
         int year,
         int month,
@@ -641,7 +654,7 @@ public class SaasPortfolioService(
                         && o.ClosedAt.Value <= effectiveEnd)
             .Sum(o => o.Cost!.Value);
 
-        var totalCost = initialCost + oppCost;
+        var totalCost = initialCost + oppCost + SumCommission(subscriptions, productIds, monthStart, effectiveEnd);
 
         var collected = contracts
             .Where(c => c.Status == SaasContractStatus.CONFIRMED && productIds.Contains(c.ProductId))

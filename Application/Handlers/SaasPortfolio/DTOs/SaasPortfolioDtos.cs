@@ -223,6 +223,8 @@ public class SaasFinancialsDto
 
     public decimal? InitialCost { get; set; }
     public decimal? WonOpportunityCost { get; set; }
+    /// <summary>One-off commission of the subscriptions that started in scope. A blank commission is not a missing cost.</summary>
+    public decimal CommissionCost { get; set; }
     public decimal? TotalCost { get; set; }
     public decimal KnownCostSubtotal { get; set; }
     public bool IsCostComplete { get; set; }

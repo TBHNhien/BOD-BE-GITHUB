@@ -37,6 +37,7 @@ public class CloseWonCrmOpportunityCommandValidator : AbstractValidator<CloseWon
         RuleFor(x => x.CustomerName).MaximumLength(200);
         RuleFor(x => x.TaxCode).MaximumLength(50);
         RuleFor(x => x.Cost).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true).When(x => x.Cost.HasValue);
+        RuleFor(x => x.CommissionAmount).GreaterThanOrEqualTo(0m).PrecisionScale(19, 2, true);
         RuleFor(x => x.CostNote).MaximumLength(1000)
             .Must(n => !n!.Contains('\0'))
             .WithMessage(_ => MessageConstants.Validation.NoNullCharacters("CostNote"))

@@ -105,7 +105,7 @@ public class SaasSubscriptionRepository(IDbContextResolver dbContextResolver)
             .ThenByDescending(x => x.Id)
             .ToListAsync(cancellationToken);
 
-        return subscriptions.Select(s => SaasSubscriptionResponse.FromEntity(s)).ToList();
+        return await ToResponsesAsync(subscriptions, cancellationToken);
     }
 
     public async Task<IPaginate<SaasSubscriptionResponse>> GetPagedForReportingAsync(
@@ -135,8 +135,30 @@ public class SaasSubscriptionRepository(IDbContextResolver dbContextResolver)
             Size = pageSize,
             Total = total,
             TotalPages = pageSize > 0 ? (int)Math.Ceiling(total / (double)pageSize) : 0,
-            Items = subscriptions.Select(s => SaasSubscriptionResponse.FromEntity(s)).ToList()
+            Items = await ToResponsesAsync(subscriptions, cancellationToken)
         };
+    }
+
+    public Task<HashSet<ulong>> GetClosedWonIdsAsync(IReadOnlyCollection<ulong> ids, CancellationToken cancellationToken) =>
+        GetDbContext().CrmOpportunities
+            .AsNoTracking()
+            .Where(o => o.DeletedAt == null
+                        && o.Stage == CrmPipelineStage.CLOSED_WON
+                        && o.SaasSubscriptionId != null
+                        && ids.Contains(o.SaasSubscriptionId.Value))
+            .Select(o => o.SaasSubscriptionId!.Value)
+            .ToHashSetAsync(cancellationToken);
+
+    private async Task<List<SaasSubscriptionResponse>> ToResponsesAsync(
+        List<SaasSubscription> subscriptions, CancellationToken cancellationToken)
+    {
+        var closedWonIds = await GetClosedWonIdsAsync(subscriptions.Select(s => s.Id).ToList(), cancellationToken);
+        return subscriptions.Select(s =>
+        {
+            var response = SaasSubscriptionResponse.FromEntity(s);
+            response.IsClosedWon = closedWonIds.Contains(s.Id);
+            return response;
+        }).ToList();
     }
 
     public async Task<Partner?> GetPartnerByIdIncludingDeletedAsync(ulong id, CancellationToken cancellationToken)

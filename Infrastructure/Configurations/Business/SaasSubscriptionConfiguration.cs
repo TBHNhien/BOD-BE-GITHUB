@@ -15,6 +15,7 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
                 "product_name ~ '[^[:space:]]' AND customer_name ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_saas_subscriptions_mrr", "mrr >= 0 AND mrr <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_saas_subscriptions_list_price", "list_price >= 0 AND list_price <> 'NaN'::numeric");
+            table.HasCheckConstraint("ck_saas_subscriptions_commission_amount", "commission_amount >= 0 AND commission_amount <> 'NaN'::numeric");
             table.HasCheckConstraint("ck_saas_subscriptions_account_count", "account_count IS NULL OR account_count >= 1");
             table.HasCheckConstraint(
                 "ck_saas_subscriptions_billing_cycle",
@@ -34,6 +35,7 @@ public class SaasSubscriptionConfiguration : IEntityTypeConfiguration<SaasSubscr
         builder.Property(e => e.BillingCycle).HasMaxLength(20);
         builder.Property(e => e.ListPrice).HasPrecision(19, 2);
         builder.Property(e => e.Mrr).HasPrecision(19, 2);
+        builder.Property(e => e.CommissionAmount).HasPrecision(19, 2);
         builder.Property(e => e.StartDate).HasColumnType("date").IsRequired();
         builder.Property(e => e.EndDate).HasColumnType("date");
         builder.Property(e => e.Status).HasMaxLength(20).IsRequired();

@@ -58,8 +58,8 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
             .Where(p => p.CustomerPartner?.Province != null)
             .ToList();
 
-        var suggestedCost = await suggestedCosts.GetForDateAsync(cutoff, cancellationToken);
-        var projectFinances = eligibleProjects.ToDictionary(p => p.Id, p => ResolvePeriodFinance(p, resolvedFrom, cutoff, suggestedCost));
+        var suggestedContext = await suggestedCosts.LoadContextAsync(cutoff, cancellationToken);
+        var projectFinances = eligibleProjects.ToDictionary(p => p.Id, p => ResolvePeriodFinance(p, resolvedFrom, cutoff, suggestedContext.ResolveForProject(p, cutoff)));
 
         var items = eligibleProjects
             .Select(p => MapProjectItem(p, cutoff, resolvedFrom, projectFinances[p.Id]))
@@ -246,6 +246,14 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
             var includeCost = projectFinance.ActualCostCumulative.HasValue;
             if (!includeRevenue && !includeCost)
                 continue;
+
+            if (includeCost && ProjectFinancials.Commission(project, cutoff) is { } commission)
+            {
+                var paidOn = ProjectFinancials.CommissionDate(project)!.Value;
+                var paidMonth = (paidOn.Year, paidOn.Month);
+                costByMonth[paidMonth] = costByMonth.GetValueOrDefault(paidMonth) + commission;
+                monthsWithData.Add(paidMonth);
+            }
 
             foreach (var phase in project.Phases)
             {

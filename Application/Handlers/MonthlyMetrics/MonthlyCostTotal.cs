@@ -5,7 +5,7 @@ namespace Application.Handlers.MonthlyMetrics;
 
 /// <summary>
 /// The company-wide cost of a month is never typed in. It is the company expenses booked for that month (the yearly
-/// expense grid), returned as the FINANCE value <see cref="Code"/> so a dashboard reads one figure per month.
+/// expense grid) plus the one-off commission of the deals starting in it, returned as the FINANCE value <see cref="Code"/> so a dashboard reads one figure per month.
 /// Cost of goods is not added. It is not in the catalog and is never stored.
 /// </summary>
 public static class MonthlyCostTotal

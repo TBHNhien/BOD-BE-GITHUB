@@ -56,6 +56,19 @@ public class CloseWonCrmOpportunityCommand : IRequest<AppResponse<CloseWonCrmOpp
 
     [JsonIgnore] public bool CostNoteSpecified { get; private set; }
 
+    /// <summary>One-off sales commission in VND for a MebiOS/SaaS deal, saved on its subscription and booked at the start date.</summary>
+    public decimal? CommissionAmount
+    {
+        get;
+        set
+        {
+            field = value;
+            CommissionAmountSpecified = true;
+        }
+    }
+
+    [JsonIgnore] public bool CommissionAmountSpecified { get; private set; }
+
     // Customer & common fields
     public string? CustomerName { get; set => field = TrimOptional(value); }
     public string? TaxCode { get; set => field = TrimOptional(value); }

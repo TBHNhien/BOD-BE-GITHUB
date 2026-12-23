@@ -1,20 +1,29 @@
 using Application.Common.Extensions;
 using Application.Handlers.CompanyExpenses.DTOs;
 using Application.Interfaces.Repositories.Business;
+using Domain.Entities.Business;
 using Domain.Enums;
 
 namespace Application.Handlers.Projects.Services;
 
-public sealed record ProjectSuggestedCost(
+public sealed record MonthlySuggestedCost(
     DateOnly PeriodStart,
     int ActiveProjectCount,
     decimal? InfraCloudCompanyExpense,
     decimal? OperationsCompanyExpense,
     decimal? InfraCloudSuggested,
-    decimal? OperationsSuggested)
+    decimal? OperationsSuggested);
+
+public sealed record ProjectSuggestedCost(
+    DateOnly? PeriodFrom,
+    DateOnly? PeriodTo,
+    int ActiveMonthCount,
+    int? LatestActiveProjectCount,
+    decimal? InfraCloudSuggested,
+    decimal? OperationsSuggested,
+    IReadOnlyList<MonthlySuggestedCost> MonthlyBreakdown)
 {
-    public static ProjectSuggestedCost Empty(DateOnly date) =>
-        new(MonthStart(date), 0, null, null, null, null);
+    public static readonly ProjectSuggestedCost Empty = new(null, null, 0, null, null, null, []);
 
     public static DateOnly MonthStart(DateOnly date) => new(date.Year, date.Month, 1);
 
@@ -30,6 +39,116 @@ public sealed record ProjectSuggestedCost(
     }
 }
 
+public sealed record ActiveProjectCandidate(
+    string Status,
+    DateOnly? ActualStartDate,
+    DateOnly? StartDate,
+    DateOnly? ActualEndDate);
+
+public sealed class ProjectSuggestedCostContext
+{
+    private readonly IReadOnlyDictionary<DateOnly, decimal> infraExpenseByMonth;
+    private readonly IReadOnlyDictionary<DateOnly, decimal> opsExpenseByMonth;
+    private readonly IReadOnlyList<ActiveProjectCandidate> candidateProjects;
+    private readonly Dictionary<DateOnly, MonthlySuggestedCost> monthCache = [];
+
+    public ProjectSuggestedCostContext(
+        IReadOnlyDictionary<DateOnly, decimal> infraExpenseByMonth,
+        IReadOnlyDictionary<DateOnly, decimal> opsExpenseByMonth,
+        IReadOnlyList<ActiveProjectCandidate> candidateProjects)
+    {
+        this.infraExpenseByMonth = infraExpenseByMonth;
+        this.opsExpenseByMonth = opsExpenseByMonth;
+        this.candidateProjects = candidateProjects;
+    }
+
+    public MonthlySuggestedCost GetForMonth(DateOnly date)
+    {
+        var month = ProjectSuggestedCost.MonthStart(date);
+        if (monthCache.TryGetValue(month, out var cached))
+            return cached;
+
+        var activeCount = candidateProjects.Count(p =>
+            ProjectReportingScope.IsActiveStatusAndPeriodInMonth(
+                p.Status, p.ActualStartDate, p.StartDate, p.ActualEndDate, month));
+
+        decimal? infraExpense = infraExpenseByMonth.TryGetValue(month, out var infraVal) ? infraVal : null;
+        decimal? opsExpense = opsExpenseByMonth.TryGetValue(month, out var opsVal) ? opsVal : null;
+
+        var entry = new MonthlySuggestedCost(
+            PeriodStart: month,
+            ActiveProjectCount: activeCount,
+            InfraCloudCompanyExpense: infraExpense,
+            OperationsCompanyExpense: opsExpense,
+            InfraCloudSuggested: ProjectSuggestedCost.ComputeSuggestedAmount(infraExpense, activeCount),
+            OperationsSuggested: ProjectSuggestedCost.ComputeSuggestedAmount(opsExpense, activeCount));
+
+        monthCache[month] = entry;
+        return entry;
+    }
+
+    /// <summary>
+    /// Computes cumulative suggested cost for a specific project across its active months
+    /// from (ActualStartDate ?? StartDate) through min(ActualEndDate, asOfDate).
+    /// Formula: sum over active months M of (CompanyExpense(M) / ActiveProjectCount(M)).
+    /// </summary>
+    public ProjectSuggestedCost ResolveForProject(Project project, DateOnly asOfDate)
+    {
+        if (!(ProjectReportingScope.IsRegularProject(project) || ProjectReportingScope.IsDigitalTransformation(project)))
+            return ProjectSuggestedCost.Empty;
+
+        if (string.Equals(project.Status, "CANCELLED", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(project.Status, "PLANNED", StringComparison.OrdinalIgnoreCase))
+            return ProjectSuggestedCost.Empty;
+
+        var effectiveStart = project.ActualStartDate ?? project.StartDate;
+        var spanEnd = project.ActualEndDate.HasValue && project.ActualEndDate.Value < asOfDate
+            ? project.ActualEndDate.Value
+            : asOfDate;
+
+        DateOnly firstMonth;
+        DateOnly lastMonth;
+        if (effectiveStart.HasValue)
+        {
+            if (effectiveStart.Value > spanEnd)
+                return ProjectSuggestedCost.Empty;
+
+            firstMonth = ProjectSuggestedCost.MonthStart(effectiveStart.Value);
+            lastMonth = ProjectSuggestedCost.MonthStart(spanEnd);
+        }
+        else
+        {
+            firstMonth = ProjectSuggestedCost.MonthStart(spanEnd);
+            lastMonth = firstMonth;
+        }
+
+        var breakdown = new List<MonthlySuggestedCost>();
+        decimal? infraTotal = null;
+        decimal? opsTotal = null;
+
+        for (var cursor = firstMonth; cursor <= lastMonth; cursor = cursor.AddMonths(1))
+        {
+            var monthly = GetForMonth(cursor);
+            breakdown.Add(monthly);
+
+            if (monthly.InfraCloudSuggested.HasValue)
+                infraTotal = (infraTotal ?? 0m) + monthly.InfraCloudSuggested.Value;
+
+            if (monthly.OperationsSuggested.HasValue)
+                opsTotal = (opsTotal ?? 0m) + monthly.OperationsSuggested.Value;
+        }
+
+        return new ProjectSuggestedCost(
+            PeriodFrom: firstMonth,
+            PeriodTo: lastMonth,
+            ActiveMonthCount: breakdown.Count,
+            LatestActiveProjectCount: breakdown.Count > 0 ? breakdown[^1].ActiveProjectCount : null,
+            InfraCloudSuggested: infraTotal,
+            OperationsSuggested: opsTotal,
+            MonthlyBreakdown: breakdown);
+    }
+}
+
 public class ProjectSuggestedCostService(
     ICompanyExpenseRepository companyExpenseRepository,
     ICompanyExpenseCategoryRepository companyExpenseCategoryRepository,
@@ -38,27 +157,9 @@ public class ProjectSuggestedCostService(
     public const string InfraCloudCompanyCategoryCode = "INFRASTRUCTURE_CLOUD";
     public const string OperationsCompanyCategoryCode = "OPERATIONS";
 
-    public async Task<ProjectSuggestedCost> GetForDateAsync(DateOnly date, CancellationToken ct)
+    public async Task<ProjectSuggestedCostContext> LoadContextAsync(DateOnly maxCutoff, CancellationToken ct)
     {
-        var monthStart = ProjectSuggestedCost.MonthStart(date);
-        var byMonth = await GetForMonthsAsync([monthStart], ct);
-        return byMonth.TryGetValue(monthStart, out var result)
-            ? result
-            : ProjectSuggestedCost.Empty(monthStart);
-    }
-
-    public async Task<Dictionary<DateOnly, ProjectSuggestedCost>> GetForMonthsAsync(
-        IEnumerable<DateOnly> dates,
-        CancellationToken ct)
-    {
-        var months = dates
-            .Select(ProjectSuggestedCost.MonthStart)
-            .Distinct()
-            .OrderBy(x => x)
-            .ToList();
-
-        if (months.Count == 0)
-            return [];
+        var maxMonth = ProjectSuggestedCost.MonthStart(maxCutoff);
 
         var categories = await companyExpenseCategoryRepository.GetForReportingAsync(ct);
         var infraCategoryIds = categories
@@ -71,7 +172,6 @@ public class ProjectSuggestedCostService(
             .ToHashSet();
 
         var trackedCategoryIds = infraCategoryIds.Union(opsCategoryIds).ToHashSet();
-        var monthSet = months.ToHashSet();
 
         var infraExpenseByMonth = new Dictionary<DateOnly, decimal>();
         var opsExpenseByMonth = new Dictionary<DateOnly, decimal>();
@@ -82,8 +182,7 @@ public class ProjectSuggestedCostService(
                 selector: x => new { x.PeriodStart, x.CategoryId, x.Amount },
                 predicate: new CompanyExpenseFilter
                 {
-                    FromDate = months[0],
-                    ToDate = months[^1],
+                    ToDate = maxMonth,
                     PeriodType = ExpensePeriodType.MONTH,
                     HasAmount = true
                 }.GetPredicate(),
@@ -96,7 +195,7 @@ public class ProjectSuggestedCostService(
                     continue;
 
                 var monthKey = ProjectSuggestedCost.MonthStart(expense.PeriodStart);
-                if (!monthSet.Contains(monthKey))
+                if (monthKey > maxMonth)
                     continue;
 
                 if (infraCategoryIds.Contains(expense.CategoryId))
@@ -108,31 +207,18 @@ public class ProjectSuggestedCostService(
         }
 
         var candidateProjects = await projectRepository.GetAllAsync(
-            selector: p => new { p.Status, p.ActualStartDate, p.StartDate, p.ActualEndDate },
+            selector: p => new ActiveProjectCandidate(p.Status, p.ActualStartDate, p.StartDate, p.ActualEndDate),
             predicate: ProjectReportingScope.DashboardSegment(null)
                 .AndAlso(p => p.Status != "CANCELLED" && p.Status != "PLANNED"),
             asNoTracking: true,
             cancellationToken: ct);
 
-        var result = new Dictionary<DateOnly, ProjectSuggestedCost>(months.Count);
-        foreach (var month in months)
-        {
-            var activeCount = candidateProjects.Count(p =>
-                ProjectReportingScope.IsActiveStatusAndPeriodInMonth(
-                    p.Status, p.ActualStartDate, p.StartDate, p.ActualEndDate, month));
+        return new ProjectSuggestedCostContext(infraExpenseByMonth, opsExpenseByMonth, candidateProjects);
+    }
 
-            decimal? infraExpense = infraExpenseByMonth.TryGetValue(month, out var infraVal) ? infraVal : null;
-            decimal? opsExpense = opsExpenseByMonth.TryGetValue(month, out var opsVal) ? opsVal : null;
-
-            result[month] = new ProjectSuggestedCost(
-                PeriodStart: month,
-                ActiveProjectCount: activeCount,
-                InfraCloudCompanyExpense: infraExpense,
-                OperationsCompanyExpense: opsExpense,
-                InfraCloudSuggested: ProjectSuggestedCost.ComputeSuggestedAmount(infraExpense, activeCount),
-                OperationsSuggested: ProjectSuggestedCost.ComputeSuggestedAmount(opsExpense, activeCount));
-        }
-
-        return result;
+    public async Task<ProjectSuggestedCost> GetForProjectAsync(Project project, DateOnly asOfDate, CancellationToken ct)
+    {
+        var context = await LoadContextAsync(asOfDate, ct);
+        return context.ResolveForProject(project, asOfDate);
     }
 }

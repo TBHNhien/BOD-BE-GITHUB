@@ -10,7 +10,7 @@ public interface IProjectRepository : IBaseRepository<Project>
     Task<IPaginate<ProjectListItemResponse>> GetProjectPageAsync(
         Application.Handlers.Projects.Queries.GetProjects.GetProjectsQuery request,
         CancellationToken ct,
-        Application.Handlers.Projects.Services.ProjectSuggestedCost? suggestedCost = null);
+        Application.Handlers.Projects.Services.ProjectSuggestedCostContext? suggestedCostContext = null);
     Task<bool> HasPhaseDocumentsAsync(ulong phaseId, CancellationToken cancellationToken);
     Task<bool> CodeExistsAsync(string code, CancellationToken cancellationToken = default);
     Task<bool> CodeExistsAsync(string code, ulong excludeProjectId, CancellationToken cancellationToken = default);
@@ -26,7 +26,7 @@ public interface IProjectRepository : IBaseRepository<Project>
         ulong projectId,
         CancellationToken cancellationToken,
         DateOnly? asOfDate = null,
-        Application.Handlers.Projects.Services.ProjectSuggestedCost? suggestedCost = null);
+        Application.Handlers.Projects.Services.ProjectSuggestedCostContext? suggestedCostContext = null);
     Task<List<ProjectProductResponse>> GetProjectProductsAsync(ulong projectId, CancellationToken cancellationToken);
     Task<List<ProjectSaasSubscriptionResponse>> GetProjectSaasSubscriptionsAsync(
         ulong projectId, ulong? availableForCustomerId, CancellationToken cancellationToken);

@@ -27,6 +27,10 @@ public class UpdateSaasSubscriptionCommandHandler(
                 return AppResponse<SaasSubscriptionResponse>.Fail(
                     MessageConstants.Http.NotFound, statusCode: HttpStatusCode.NotFound);
 
+            var isClosedWon = (await repository.GetClosedWonIdsAsync([subscription.Id], ct)).Count > 0;
+            if (!isClosedWon && request.CommissionAmount > 0 && request.CommissionAmount != subscription.CommissionAmount)
+                return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Crm.SaasCommissionRequiresWonDeal);
+
             var partnerId = request.PartnerId!.Value;
             if (subscription.ProjectId.HasValue && partnerId != subscription.PartnerId)
                 return AppResponse<SaasSubscriptionResponse>.Fail(
@@ -80,6 +84,7 @@ public class UpdateSaasSubscriptionCommandHandler(
             await repository.SaveChangesAsync(ct);
 
             var response = SaasSubscriptionResponse.FromEntity(subscription, partner, product, category);
+            response.IsClosedWon = isClosedWon;
             return AppResponse<SaasSubscriptionResponse>.Success(response);
         }, cancellationToken: cancellationToken);
 }

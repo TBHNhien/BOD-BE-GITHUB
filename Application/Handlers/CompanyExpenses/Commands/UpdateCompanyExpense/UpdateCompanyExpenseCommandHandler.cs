@@ -23,6 +23,8 @@ public class UpdateCompanyExpenseCommandHandler(
                 expense.PeriodStart == request.PeriodStart;
             if (category == null || ((!category.IsActive || category.DeletedAt != null) && !sameSlot))
                 return AppResponse.Fail("Category must exist and be active when creating or moving an expense.");
+            if (CompanyCommission.IsCategory(category))
+                return AppResponse.Fail(MessageConstants.CompanyExpense.CommissionNotManual);
             if (category.Code == "OTHER" && request.Amount > 0 && string.IsNullOrWhiteSpace(request.Notes))
                 return AppResponse.Fail("Notes are required for a positive amount in the OTHER category.");
 

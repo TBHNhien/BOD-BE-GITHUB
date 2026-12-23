@@ -22,7 +22,7 @@ public class GetProjectDetailsQueryHandler(
                 MessageConstants.Project.NotFound, statusCode: System.Net.HttpStatusCode.NotFound);
 
         var today = DateOnly.FromDateTime(clock.SeaNow);
-        var suggestedCost = await suggestedCosts.GetForDateAsync(today, ct);
+        var suggestedCost = await suggestedCosts.GetForProjectAsync(p, today, ct);
         var response = ProjectDetailResponse.From(p, today, suggestedCost);
         response.SaasSubscriptions = await projects.GetProjectSaasSubscriptionsAsync(p.Id, null, ct);
         return AppResponse<ProjectDetailResponse>.Success(response);

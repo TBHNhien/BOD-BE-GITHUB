@@ -15,7 +15,7 @@ public partial class ProjectRepository
     public async Task<IPaginate<ProjectListItemResponse>> GetProjectPageAsync(
         GetProjectsQuery r,
         CancellationToken ct,
-        Application.Handlers.Projects.Services.ProjectSuggestedCost? suggestedCost = null)
+        Application.Handlers.Projects.Services.ProjectSuggestedCostContext? suggestedCostContext = null)
     {
         var predicate = r.ToPredicate();
         if (r.HasOpportunity.HasValue)
@@ -33,7 +33,7 @@ public partial class ProjectRepository
         }
 
         var rows = (await GetDashboardProjectsAsync(predicate, ct)).Where(p => r.Status == null || p.Status == r.Status)
-            .Select(p => ProjectListItemResponse.From(p, r.CutoffDate, suggestedCost)).ToList();
+            .Select(p => ProjectListItemResponse.From(p, r.CutoffDate, suggestedCostContext?.ResolveForProject(p, r.CutoffDate))).ToList();
         rows = rows.Where(x => (r.MinContractRevenue == null || x.Contract?.ContractValue >= r.MinContractRevenue) &&
             (r.MaxContractRevenue == null || x.Contract?.ContractValue <= r.MaxContractRevenue)).ToList();
         Func<ProjectListItemResponse, decimal?>? metric = r.SortBy switch

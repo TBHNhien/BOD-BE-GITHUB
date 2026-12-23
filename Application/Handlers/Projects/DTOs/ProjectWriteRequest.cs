@@ -1,7 +1,9 @@
 using Application.Common.Constants;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Application.Handlers.Projects.Services;
 using Domain.Entities.Business;
+using Domain.Exceptions;
 using FluentValidation;
 
 namespace Application.Handlers.Projects.DTOs;
@@ -54,6 +56,18 @@ public class ProjectWriteRequest
     public ProjectContractRequest? Contract { get; set; }
     public DateOnly? ActualStartDate { get; set; }
     public decimal? EstimatedManMonths { get; set; }
+    /// <summary>One-off sales commission. On update, omit to keep the existing amount or send null to clear it.</summary>
+    public decimal? CommissionAmount
+    {
+        get;
+        set
+        {
+            field = value;
+            CommissionAmountSpecified = true;
+        }
+    }
+    [JsonIgnore]
+    public bool CommissionAmountSpecified { get; private set; }
     public DateOnly? StartDate { get; set; }
     public DateOnly? PlannedEndDate { get; set; }
     public DateOnly? PlannedAcceptanceDate { get; set; }
@@ -81,10 +95,15 @@ public class ProjectWriteRequest
         project.ActualStartDate = ActualStartDate;
         Resources?.Apply(project);
         project.EstimatedManMonths = EstimatedManMonths;
+        if (CommissionAmountSpecified)
+            project.CommissionAmount = CommissionAmount;
         project.StartDate = StartDate;
         project.PlannedEndDate = PlannedEndDate;
         project.PlannedAcceptanceDate = PlannedAcceptanceDate;
         project.ActualEndDate = ActualEndDate;
+        // The commission is booked in the start month, so without a start date it would never reach a report.
+        if (project.CommissionAmount > 0 && ProjectFinancials.CommissionDate(project) == null)
+            throw new ProjectDossierException(400, MessageConstants.Project.CommissionStartDateRequired);
     }
 }
 
@@ -129,6 +148,7 @@ internal class ProjectWriteRequestValidator : AbstractValidator<ProjectWriteRequ
         RuleFor(x => x.ProgressReport!).SetValidator(new ProjectProgressInputValidator()).When(x => x.ProgressReport != null);
         RuleFor(x => x.Contract!).SetValidator(new ProjectContractRequestValidator()).When(x => x.Contract != null);
         RuleFor(x => x.ActualEndDate).GreaterThanOrEqualTo(x => x.ActualStartDate).When(x => x.ActualEndDate.HasValue && x.ActualStartDate.HasValue);
+        RuleFor(x => x.CommissionAmount).ProjectAmount();
         RuleFor(x => x.EstimatedManMonths).GreaterThanOrEqualTo(0).PrecisionScale(12, 2, true);
 
         RuleFor(x => x.PlannedEndDate).GreaterThanOrEqualTo(x => x.StartDate)

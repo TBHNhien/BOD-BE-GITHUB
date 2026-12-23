@@ -33,7 +33,7 @@ public class ProjectDossierReader(
     public async Task<object> FinancialDetailsAsync(ulong projectId, DateOnly? asOf, CancellationToken ct)
     {
         var p = await Load(projectId, ct); var date = Date(asOf);
-        var suggestedCost = await suggestedCosts.GetForDateAsync(date, ct);
+        var suggestedCost = await suggestedCosts.GetForProjectAsync(p, date, ct);
         return new { projectId, projectRevision = p.Revision, asOfDate = date, costBreakdown = Cost(p, date, suggestedCost), accountsReceivable = AR(p, date) };
     }
     public static ProjectARResponse AR(Project p, DateOnly date)
@@ -189,7 +189,7 @@ public class ProjectDossierReader(
     public static object Cost(Project p, DateOnly date, ProjectSuggestedCost? suggestedCost = null)
     {
         var cost = ProjectFinancials.LatestCost(p, date);
-        var entries = new (string Category, decimal? ConfiguredAmount, decimal? SuggestedAmount)[]
+        var entries = new List<(string Category, decimal? ConfiguredAmount, decimal? SuggestedAmount)>
         {
             ("PERSONNEL", cost?.Personnel, null),
             ("INFRA_CLOUD", cost?.InfraCloud, suggestedCost?.InfraCloudSuggested),
@@ -198,6 +198,9 @@ public class ProjectDossierReader(
             ("OPERATIONS", cost?.Operations, suggestedCost?.OperationsSuggested),
             ("OTHER", cost?.Other, null)
         };
+        // Entered on the project itself; a project without commission is not an incomplete breakdown.
+        if (ProjectFinancials.Commission(p, date) is { } commission)
+            entries.Add(("COMMISSION", commission, null));
         var resolved = entries.Select(x => (
             x.Category,
             x.ConfiguredAmount,
@@ -215,8 +218,19 @@ public class ProjectDossierReader(
             reportDate = cost?.ReportDate,
             recordedAt = cost?.RecordedAt,
             source = "PROJECT_COST_BREAKDOWN",
-            suggestedPeriodStart = suggestedCost?.PeriodStart,
-            activeProjectCount = suggestedCost?.ActiveProjectCount,
+            suggestedPeriodStart = suggestedCost?.PeriodFrom,
+            suggestedPeriodEnd = suggestedCost?.PeriodTo,
+            suggestedActiveMonthCount = suggestedCost?.ActiveMonthCount,
+            activeProjectCount = suggestedCost?.LatestActiveProjectCount,
+            suggestedMonthlyBreakdown = suggestedCost?.MonthlyBreakdown.Select(m => new
+            {
+                periodStart = m.PeriodStart,
+                activeProjectCount = m.ActiveProjectCount,
+                infraCloudCompanyExpense = m.InfraCloudCompanyExpense,
+                operationsCompanyExpense = m.OperationsCompanyExpense,
+                infraCloudSuggested = m.InfraCloudSuggested,
+                operationsSuggested = m.OperationsSuggested
+            }),
             projectTotalCost = phaseCost,
             phaseTotalCost = (decimal?)null,
             totalBreakdown = total,
@@ -262,20 +276,14 @@ public class ProjectDossierReader(
                 v.Reason
             })
         };
-        var monthsToLoad = Enumerable.Range(1, 12)
-            .Select(m => new DateOnly(reportYear, m, 1))
-            .Where(m => m <= date)
-            .Append(ProjectSuggestedCost.MonthStart(date))
-            .Distinct()
-            .ToList();
-        var suggestedByMonth = await suggestedCosts.GetForMonthsAsync(monthsToLoad, ct);
-        var suggestedCost = suggestedByMonth.GetValueOrDefault(ProjectSuggestedCost.MonthStart(date));
+        var suggestedContext = await suggestedCosts.LoadContextAsync(date, ct);
+        var suggestedCost = suggestedContext.ResolveForProject(p, date);
         var finance = ProjectFinancials.Project(p, date, suggestedCost);
         var customerProjects = p.CustomerPartnerId.HasValue ? await repository.LoadCustomerProjectsAsync(p.CustomerPartnerId.Value, ct) : [];
         var customerRows = customerProjects.Where(x => ProjectReportingScope.Contains(x, new DateOnly(reportYear, 1, 1), date))
             .Select(x =>
             {
-                var projectFinance = ProjectFinancials.Project(x, date, suggestedCost);
+                var projectFinance = ProjectFinancials.Project(x, date, suggestedContext.ResolveForProject(x, date));
                 return new
                 {
                     x.Id,
@@ -304,7 +312,7 @@ public class ProjectDossierReader(
             var end = new DateOnly(reportYear, month, System.DateTime.DaysInMonth(reportYear, month));
             var cutoff = end > date ? date : end;
             var future = new DateOnly(reportYear, month, 1) > date;
-            var monthSuggested = future ? null : suggestedByMonth.GetValueOrDefault(ProjectSuggestedCost.MonthStart(cutoff));
+            var monthSuggested = future ? null : suggestedContext.ResolveForProject(p, cutoff);
             var snapshot = future ? null : cutoff == date ? finance : ProjectFinancials.Project(p, cutoff, monthSuggested);
             var revenue = snapshot?.RecognizedRevenueCumulative;
             var cost = snapshot?.ActualCostCumulative;

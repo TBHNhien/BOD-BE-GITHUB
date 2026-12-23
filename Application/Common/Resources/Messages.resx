@@ -2524,6 +2524,7 @@
   <data name="Crm_SaasSubscriptionAlreadyLinked" xml:space="preserve"><value>Thuê bao SaaS này đã được gắn với một Opportunity khác.</value></data>
   <data name="Crm_SaasCategoryProductMismatch" xml:space="preserve"><value>Gói dịch vụ SaaS (saasCategoryId) không thuộc sản phẩm SaaS đã chọn.</value></data>
   <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>Cơ hội nhu cầu SaaS không thể liên kết với Dự án (projectId).</value></data>
+  <data name="Crm_SaasCommissionRequiresWonDeal" xml:space="preserve"><value>Hoa hồng MebiOS chỉ nhập được khi cơ hội đã chốt thắng.</value></data>
   <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>Ngày kết thúc thuê bao SaaS (saasEndDate) phải lớn hơn hoặc bằng ngày bắt đầu.</value></data>
   <data name="Crm_OpportunityLinkedProjectCannotDelete" xml:space="preserve"><value>Không thể xóa Opportunity đã chốt thắng đang gắn với dự án.</value></data>
   <data name="Crm_OpportunityDatesRequired" xml:space="preserve"><value>Vui lòng cung cấp ít nhất một trường ngày cần cập nhật (createdAt, expectedCloseDate hoặc closedAt).</value></data>
@@ -2564,4 +2565,7 @@
   <data name="ProjectDossier_MilestoneTypeInvalid" xml:space="preserve"><value>Mã mốc hiện tại phải từ 1 đến 5 hoặc để trống.</value></data>
   <data name="ProjectDossier_MilestonesRequired" xml:space="preserve"><value>Mỗi mốc gửi lên phải có mã từ 1 đến 5 và không được trùng mã.</value></data>
   <data name="ProjectDossier_MilestoneStatusInvalid" xml:space="preserve"><value>Trạng thái mốc phải từ 1 đến 3 hoặc để trống.</value></data>
+  <data name="CompanyExpense_CommissionNotManual" xml:space="preserve"><value>Hoa hồng không nhập theo tháng. Hãy nhập ở dự án, chuyển đổi số hoặc khi chốt thắng cơ hội MebiOS.</value></data>
+  <data name="Project_CommissionStartDateRequired" xml:space="preserve"><value>Cần nhập ngày khởi động dự án khi có hoa hồng, vì hoa hồng được ghi nhận vào tháng bắt đầu.</value></data>
+  <data name="ProjectField_CommissionAmount" xml:space="preserve"><value>Hoa hồng</value></data>
 </root>

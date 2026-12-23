@@ -97,10 +97,10 @@ public class CloseWonCrmOpportunityCommandHandler(
             || isDigitalTransformationNeed
             || (!shouldFulfillSaas && existingProjectId.HasValue);
 
-        if (!shouldFulfillSaas && (request.Cost.HasValue || !string.IsNullOrWhiteSpace(request.CostNote)))
+        if (!shouldFulfillSaas && (request.Cost.HasValue || request.CommissionAmount.HasValue || !string.IsNullOrWhiteSpace(request.CostNote)))
         {
             return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
-                "Chi phí (cost/costNote) chỉ áp dụng cho cơ hội MebiOS/SaaS.",
+                "Chi phí và hoa hồng (cost/costNote/commissionAmount) chỉ áp dụng cho cơ hội MebiOS/SaaS.",
                 statusCode: HttpStatusCode.BadRequest);
         }
 
@@ -397,6 +397,9 @@ public class CloseWonCrmOpportunityCommandHandler(
                 {
                     if (request.AccountCount.HasValue)
                         linkedSubscription.AccountCount = request.AccountCount;
+                    // The subscription may already carry the commission of an earlier won deal.
+                    if (request.CommissionAmount.HasValue)
+                        linkedSubscription.CommissionAmount = (linkedSubscription.CommissionAmount ?? 0m) + request.CommissionAmount.Value;
 
                     saasSubscriptionId = linkedSubscription.Id;
                     saasProductId = linkedSubscription.ProductId;
@@ -434,6 +437,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                         ListPrice = category.Price,
                         Mrr = resolvedMrr,
                         AccountCount = request.AccountCount,
+                        CommissionAmount = request.CommissionAmount,
                         StartDate = saasStartDate,
                         EndDate = request.SaasEndDate,
                         Status = resolvedSaasStatus,
@@ -559,7 +563,7 @@ public class CloseWonCrmOpportunityCommandHandler(
             var contract = await saasContractRepository.GetByOpportunityIdForUpdateAsync(opportunity.Id, ct);
             var subscription = await saasSubscriptionRepository.FirstOrDefaultAsync(
                 predicate: s => s.Id == opportunity.SaasSubscriptionId!.Value,
-                asNoTracking: true,
+                asNoTracking: !request.CommissionAmountSpecified,
                 cancellationToken: ct);
             var partner = opportunity.PartnerId.HasValue
                 ? await partnerRepository.FirstOrDefaultAsync(
@@ -604,6 +608,8 @@ public class CloseWonCrmOpportunityCommandHandler(
                 opportunity.Cost = request.Cost;
             if (request.CostNoteSpecified)
                 opportunity.CostNote = request.CostNote;
+            if (request.CommissionAmountSpecified && subscription != null)
+                subscription.CommissionAmount = request.CommissionAmount;
             opportunityRepository.Update(opportunity);
 
             if (contract != null)

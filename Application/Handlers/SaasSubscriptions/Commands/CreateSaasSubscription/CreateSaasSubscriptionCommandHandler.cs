@@ -21,6 +21,9 @@ public class CreateSaasSubscriptionCommandHandler(
         CreateSaasSubscriptionCommand request, CancellationToken cancellationToken) =>
         unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
+            if (request.CommissionAmount > 0)
+                return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Crm.SaasCommissionRequiresWonDeal);
+
             var partner = await partnerRepository.GetForUpdateAsync(request.PartnerId!.Value, ct);
             if (partner == null || !partner.IsCustomer)
                 return AppResponse<SaasSubscriptionResponse>.Fail(MessageConstants.Project.CustomerInvalid);

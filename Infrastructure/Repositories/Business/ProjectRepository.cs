@@ -96,13 +96,16 @@ public partial class ProjectRepository(IDbContextResolver dbContextResolver)
         ulong projectId,
         CancellationToken ct,
         DateOnly? asOfDate = null,
-        Application.Handlers.Projects.Services.ProjectSuggestedCost? suggestedCost = null)
+        Application.Handlers.Projects.Services.ProjectSuggestedCostContext? suggestedCostContext = null)
     {
         var p = await new ProjectDossierRepository(GetDbContext()).LoadAsync(projectId, false, ct);
-        return p == null ? null : ProjectFinanceResponse.From(Application.Handlers.Projects.Services.ProjectFinancials.Project(
+        if (p == null) return null;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        var effectiveDate = asOfDate is { } cutoff && cutoff < today ? cutoff : today;
+        return ProjectFinanceResponse.From(Application.Handlers.Projects.Services.ProjectFinancials.Project(
             p,
-            asOfDate is { } cutoff && cutoff < DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ? cutoff : DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)),
-            suggestedCost));
+            effectiveDate,
+            suggestedCostContext?.ResolveForProject(p, effectiveDate)));
     }
     public Task<List<ProjectProductResponse>> GetProjectProductsAsync(
         ulong projectId, CancellationToken cancellationToken) =>
