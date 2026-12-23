@@ -106,21 +106,11 @@ public sealed class ProjectSuggestedCostContext
             ? project.ActualEndDate.Value
             : asOfDate;
 
-        DateOnly firstMonth;
-        DateOnly lastMonth;
-        if (effectiveStart.HasValue)
-        {
-            if (effectiveStart.Value > spanEnd)
-                return ProjectSuggestedCost.Empty;
+        if (!effectiveStart.HasValue || effectiveStart.Value > spanEnd)
+            return ProjectSuggestedCost.Empty;
 
-            firstMonth = ProjectSuggestedCost.MonthStart(effectiveStart.Value);
-            lastMonth = ProjectSuggestedCost.MonthStart(spanEnd);
-        }
-        else
-        {
-            firstMonth = ProjectSuggestedCost.MonthStart(spanEnd);
-            lastMonth = firstMonth;
-        }
+        var firstMonth = ProjectSuggestedCost.MonthStart(effectiveStart.Value);
+        var lastMonth = ProjectSuggestedCost.MonthStart(spanEnd);
 
         var breakdown = new List<MonthlySuggestedCost>();
         decimal? infraTotal = null;
@@ -209,7 +199,7 @@ public class ProjectSuggestedCostService(
         var candidateProjects = await projectRepository.GetAllAsync(
             selector: p => new ActiveProjectCandidate(p.Status, p.ActualStartDate, p.StartDate, p.ActualEndDate),
             predicate: ProjectReportingScope.DashboardSegment(null)
-                .AndAlso(p => p.Status != "CANCELLED" && p.Status != "PLANNED"),
+                .AndAlso(p => p.Status != "CANCELLED" && p.Status != "PLANNED" && (p.ActualStartDate != null || p.StartDate != null)),
             asNoTracking: true,
             cancellationToken: ct);
 

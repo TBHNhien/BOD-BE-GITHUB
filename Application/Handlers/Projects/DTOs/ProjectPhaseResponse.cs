@@ -22,20 +22,35 @@ public record ProjectPhaseResponse(ulong Id, ulong ProjectId, string Code, strin
     public string CashSource { get; init; } = "UNKNOWN";
     public ProjectPhaseContractValueCheckResponse? ContractValueCheck { get; init; }
     public static ProjectPhaseResponse From(ProjectPhase p, ProjectPhaseFinanceResponse? f, DateOnly? asOfDate = null,
-        bool? receiptsIncludeVat = null) => new(p.Id, p.ProjectId,
-        p.Code, p.Name, p.Sequence, p.Status, p.AllocatedValue, p.TaxAmount, f?.Revenue, f?.ActualCost,
-        f?.ReceivedAmount, f?.PaidAmount, p.ActualStartDate, p.ActualEndDate, p.AcceptedDate, p.Notes)
+        bool? receiptsIncludeVat = null)
     {
-        ProjectRevision = p.Project?.Revision ?? 0,
-        PaymentStatus = p.PaymentStatus?.ToString(),
-        IsGeneralFinance = p.IsGeneralFinance,
-        MonthlyCash = p.UsesReceiptFinance ? [] : ProjectPhaseMonthlyCash.Read(p, asOfDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))),
-        FinanceMode = p.UsesReceiptFinance ? "RECEIPT_NET" : "LEGACY",
-        AmountBasis = p.UsesReceiptFinance || (receiptsIncludeVat ?? p.Project?.ReceiptsIncludeVat) == false ? "NET_EXCLUDING_TAX" : "LEGACY_CASH_INCLUDING_TAX",
-        IsAssignedToMonth = ProjectFinancials.AllocationDate(p).HasValue,
-        CashSource = p.UsesReceiptFinance ? "PHASE_RECEIPT_NET" : ProjectPhaseMonthlyCash.HasSource(p) ? "MONTHLY_CASH" :
-            f?.ReceivedAmount != null || f?.PaidAmount != null ? "LEGACY_UNASSIGNED_TOTAL" : "UNKNOWN",
-        CollectibleAmount = p.UsesReceiptFinance || (receiptsIncludeVat ?? p.Project?.ReceiptsIncludeVat) == false
-            ? p.AllocatedValue : p.AllocatedValue + p.TaxAmount
-    };
+        var collectibleAmount = p.UsesReceiptFinance || (receiptsIncludeVat ?? p.Project?.ReceiptsIncludeVat) == false
+            ? p.AllocatedValue : p.AllocatedValue + p.TaxAmount;
+        return new(p.Id, p.ProjectId,
+            p.Code, p.Name, p.Sequence, p.Status, p.AllocatedValue, p.TaxAmount, f?.Revenue, f?.ActualCost,
+            f?.ReceivedAmount, f?.PaidAmount, p.ActualStartDate, p.ActualEndDate, p.AcceptedDate, p.Notes)
+        {
+            ProjectRevision = p.Project?.Revision ?? 0,
+            PaymentStatus = ComputePaymentStatus(collectibleAmount, f?.ReceivedAmount).ToString(),
+            IsGeneralFinance = p.IsGeneralFinance,
+            MonthlyCash = p.UsesReceiptFinance ? [] : ProjectPhaseMonthlyCash.Read(p, asOfDate ?? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))),
+            FinanceMode = p.UsesReceiptFinance ? "RECEIPT_NET" : "LEGACY",
+            AmountBasis = p.UsesReceiptFinance || (receiptsIncludeVat ?? p.Project?.ReceiptsIncludeVat) == false ? "NET_EXCLUDING_TAX" : "LEGACY_CASH_INCLUDING_TAX",
+            IsAssignedToMonth = ProjectFinancials.AllocationDate(p).HasValue,
+            CashSource = p.UsesReceiptFinance ? "PHASE_RECEIPT_NET" : ProjectPhaseMonthlyCash.HasSource(p) ? "MONTHLY_CASH" :
+                f?.ReceivedAmount != null || f?.PaidAmount != null ? "LEGACY_UNASSIGNED_TOTAL" : "UNKNOWN",
+            CollectibleAmount = collectibleAmount
+        };
+    }
+
+    private static ProjectPhasePaymentStatus ComputePaymentStatus(decimal? collectibleAmount, decimal? receivedAmount)
+    {
+        if (receivedAmount is null or <= 0)
+            return ProjectPhasePaymentStatus.NOT_RECEIVED;
+
+        if (collectibleAmount.HasValue && collectibleAmount.Value - receivedAmount.Value <= 0)
+            return ProjectPhasePaymentStatus.COLLECTED;
+
+        return ProjectPhasePaymentStatus.PARTIAL;
+    }
 }

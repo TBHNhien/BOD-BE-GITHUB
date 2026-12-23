@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Application.Common.Extensions;
 using Application.Common.Helpers;
+using Application.Handlers.Projects.Services;
 using Domain.Entities.Business;
 using Domain.Enums;
 using FluentValidation;
@@ -37,7 +38,11 @@ public class ProjectFilters
     public Expression<Func<Project, bool>> ToPredicate()
     {
         var search = SearchNormalizer.BuildVietnameseTextSearchPredicate<Project>(Q, p => p.Code, p => p.Name);
-        var period = Application.Handlers.Projects.Services.ProjectReportingScope.InPeriod(FromDate ?? (Year.HasValue ? new DateOnly(Year.Value, 1, 1) : null), ToDate ?? (Year.HasValue ? new DateOnly(Year.Value, 12, 31) : null));
+        var from = FromDate ?? (Year.HasValue ? new DateOnly(Year.Value, 1, 1) : null);
+        var to = ToDate ?? (Year.HasValue ? new DateOnly(Year.Value, 12, 31) : null);
+        Expression<Func<Project, bool>> period = FromDate.HasValue || ToDate.HasValue
+            ? p => p.StartDate.HasValue && (from == null || p.StartDate >= from) && (to == null || p.StartDate <= to)
+            : ProjectReportingScope.InPeriod(from, to);
         var cutoff = CutoffDate;
         return search.AndAlso(period).AndAlso(p =>
             (SalesUserId == null || p.SalesAccounts.Any(s => s.UserId == SalesUserId)) &&

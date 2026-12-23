@@ -67,7 +67,8 @@ public static class ProjectReportingScope
         return DashboardSegment(null).AndAlso(p =>
             p.Status != "CANCELLED"
             && p.Status != "PLANNED"
-            && ((p.ActualStartDate ?? p.StartDate) == null || (p.ActualStartDate ?? p.StartDate) <= lastDay)
+            && (p.ActualStartDate ?? p.StartDate) != null
+            && (p.ActualStartDate ?? p.StartDate) <= lastDay
             && (p.ActualEndDate == null || p.ActualEndDate >= firstDay));
     }
 
@@ -89,7 +90,8 @@ public static class ProjectReportingScope
         var firstDay = new DateOnly(monthDate.Year, monthDate.Month, 1);
         var lastDay = new DateOnly(monthDate.Year, monthDate.Month, DateTime.DaysInMonth(monthDate.Year, monthDate.Month));
         var effectiveStart = actualStartDate ?? startDate;
-        return (!effectiveStart.HasValue || effectiveStart.Value <= lastDay)
+        return effectiveStart.HasValue
+            && effectiveStart.Value <= lastDay
             && (!actualEndDate.HasValue || actualEndDate.Value >= firstDay);
     }
 }

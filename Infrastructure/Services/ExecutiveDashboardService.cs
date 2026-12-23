@@ -248,25 +248,37 @@ public class ExecutiveDashboardService(
         decimal? operatingCost = null;
         var netProfit = pnl;
 
-        // 2. Revenue breakdown across 5 segments (normalized to 100.0% when totalSegmentRevenue > 0)
+        // Select phases by acceptance date independently of the financial reporting scope.
+        var acceptedProjectContractValue = isMultiCurrency
+            ? 0m
+            : await context.Projects
+                .Where(ProjectReportingScope.DashboardSegment(false))
+                .Where(p => p.DeletedAt == null && p.Currency == resolvedCurrency)
+                .SelectMany(p => p.Phases)
+                .Where(phase => phase.Status == ProjectPhaseStatus.ACCEPTED
+                    && phase.AcceptedDate >= period.FromDate && phase.AcceptedDate <= segmentCutoff)
+                .SumAsync(phase => phase.AllocatedValue ?? 0m, cancellationToken);
+
+        // 2. Revenue breakdown across 5 segments
         var segmentItems = new List<ExecutiveRevenueSegmentItemDto>
         {
-            new() { Key = "PROJECT", Revenue = projectSegmentRevenue },
+            new() { Key = "PROJECT", Revenue = acceptedProjectContractValue },
             new() { Key = "SAAS", Revenue = saasSegmentRevenue },
             new() { Key = "DIGITAL_TRANSFORMATION", Revenue = dxSegmentRevenue },
             new() { Key = "TRAINING", Revenue = trainingSegmentRevenue },
             new() { Key = "OTHER", Revenue = otherSegmentRevenue }
         };
-        NormalizeSegmentPercentages(segmentItems, totalSegmentRevenue);
+        var breakdownTotal = segmentItems.Sum(item => item.Revenue);
+        NormalizeSegmentPercentages(segmentItems, breakdownTotal);
 
         var revenueBySegment = new ExecutiveRevenueBySegmentDto
         {
-            TotalRevenue = totalSegmentRevenue,
+            TotalRevenue = breakdownTotal,
             Currency = resolvedCurrency,
             Items = segmentItems
         };
 
-        // 3. Financial trend data points (includes all 5 revenue segments per month to match FinancialPerformance & RevenueBySegment)
+        // 3. Financial trend data points use the same revenue basis as FinancialPerformance.
         var monthlyTrend = GenerateTrendPoints(
             period,
             currentFinancialProjects,
