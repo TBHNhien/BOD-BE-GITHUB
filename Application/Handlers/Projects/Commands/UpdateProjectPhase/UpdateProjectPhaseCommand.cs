@@ -13,4 +13,9 @@ public class UpdateProjectPhaseCommand : ProjectPhaseRequest, IRequest<AppRespon
 
     [JsonIgnore]
     public ulong PhaseId { get; set; }
+
+    // Older clients include the response's payment status when sending the form back.
+    [JsonPropertyName("paymentStatus")]
+    [JsonIgnore]
+    public string? IgnoredPaymentStatus => null;
 }
