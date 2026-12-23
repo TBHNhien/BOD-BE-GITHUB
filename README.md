@@ -13,7 +13,7 @@ A clean, production-ready **.NET 10 Clean Architecture** backend template with P
   - `AuditLogs` (`AuditSaveChangesInterceptor` + `RemoveAuditLogCarryJob` via Quartz)
   - `Notifications` (`NotificationHub` via SignalR)
   - `FileAttachments` (Local / External / Azure Blob storage + ImageSharp)
-  - `Email` (MassTransit + SMTP / Microsoft Graph + `MailEndpoint`)
+  - `Email` (MassTransit + Postmark API + `MailEndpoint`)
   - `Common/Settings` & `Addresses` (Vietnam Provinces & Wards master data + seeder)
   - `GlobalExceptionHandler` (`ProblemDetails`), `CustomAuthorizationMiddlewareResultHandler`, `RateLimiter`, `HealthChecks` (`/health`), Serilog logging, Localization (`vi` / `en`).
 
@@ -68,6 +68,12 @@ Update `ConnectionStrings.Default` (and `OpenIddictConfig` / `AppConfig` / `Mail
   }
 }
 ```
+
+Email is sent through [Postmark](https://postmarkapp.com). Set `MailConfig` (or the environment variables `MailConfig__ServerToken`, `MailConfig__SenderEmail`, ...):
+
+- `ServerToken`: the API token of the Postmark server. While it is empty, no email is sent and an error is logged. `POSTMARK_API_TEST` makes Postmark validate each email without delivering it.
+- `SenderEmail`: must be a sender signature or belong to a domain verified in Postmark.
+- `MessageStream`: a transactional stream, `outbound` by default.
 
 ---
 

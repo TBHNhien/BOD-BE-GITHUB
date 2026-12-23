@@ -22,8 +22,8 @@ public class MailEndpoint : IEndpoint
 
         group.MapGet("/config", GetMailConfig)
             .WithName("GetMailConfig")
-            .WithSummary("Get effective SMTP configuration")
-            .WithDescription("Return the SMTP configuration used by the email service, including the plaintext password. Only SuperAdministrator accounts can access this endpoint.")
+            .WithSummary("Get effective Postmark configuration")
+            .WithDescription("Return the Postmark configuration used by the email service, including the plaintext server token. Only SuperAdministrator accounts can access this endpoint.")
             .Produces<AppResponse<MailConfig>>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);

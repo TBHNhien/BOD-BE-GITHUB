@@ -25,11 +25,6 @@ public class ConvertCrmLeadToCustomerCommandValidator : AbstractValidator<Conver
             .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Address"))
             .When(x => x.Address != null);
 
-        RuleFor(x => x.OpportunityName)
-            .MaximumLength(250)
-            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("OpportunityName"))
-            .When(x => x.OpportunityName != null);
-
         RuleFor(x => x.OpportunityType)
             .IsInEnum().WithMessage(_ => MessageConstants.Common.InvalidValue);
 

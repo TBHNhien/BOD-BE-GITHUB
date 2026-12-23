@@ -3,6 +3,7 @@ using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Repositories.System;
+using Domain.Entities.Business;
 using Domain.Enums;
 using MediatR;
 
@@ -10,6 +11,7 @@ namespace Application.Handlers.CrmOpportunities.Commands.UpdateCrmOpportunity;
 
 public class UpdateCrmOpportunityCommandHandler(
     ICrmOpportunityRepository opportunityRepository,
+    ICrmLeadRepository leadRepository,
     IPartnerRepository partnerRepository,
     IProjectRepository projectRepository,
     ISaasSubscriptionRepository saasSubscriptionRepository,
@@ -31,6 +33,7 @@ public class UpdateCrmOpportunityCommandHandler(
             opportunity.Name = request.Name;
             opportunity.Notes = request.Notes;
             opportunityRepository.Update(opportunity);
+            await SyncLeadNameAsync(opportunity, cancellationToken);
             await opportunityRepository.SaveChangesAsync(cancellationToken);
             return AppResponse.Success(MessageConstants.MessageResponse.Success);
         }
@@ -78,8 +81,28 @@ public class UpdateCrmOpportunityCommandHandler(
         opportunity.Notes = request.Notes;
 
         opportunityRepository.Update(opportunity);
+        await SyncLeadNameAsync(opportunity, cancellationToken);
         await opportunityRepository.SaveChangesAsync(cancellationToken);
 
         return AppResponse.Success(MessageConstants.MessageResponse.Success);
+    }
+
+    // Lead và Opty dùng chung tên; Lead có nhiều Opty (chỉ tạo được qua API) thì mỗi Opty giữ tên riêng.
+    private async Task SyncLeadNameAsync(CrmOpportunity opportunity, CancellationToken cancellationToken)
+    {
+        if (!opportunity.LeadId.HasValue ||
+            await opportunityRepository.AnyAsync(
+                o => o.Id != opportunity.Id && o.LeadId == opportunity.LeadId,
+                cancellationToken))
+            return;
+
+        var lead = await leadRepository.FirstOrDefaultAsync(
+            predicate: l => l.Id == opportunity.LeadId.Value,
+            cancellationToken: cancellationToken);
+        if (lead == null || lead.Status != CrmLeadStatus.CONVERTED || lead.Name == opportunity.Name)
+            return;
+
+        lead.Name = opportunity.Name;
+        leadRepository.Update(lead);
     }
 }

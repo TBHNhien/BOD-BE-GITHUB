@@ -9,7 +9,6 @@ namespace Application.Handlers.CrmLeads.Commands.ConvertCrmLead;
 public class ConvertCrmLeadCommand : IRequest<AppResponse<ConvertCrmLeadResultDto>>
 {
     [JsonIgnore] public ulong LeadId { get; set; }
-    public string? OpportunityName { get; set => field = TrimOptional(value); }
     public ulong? PartnerId { get; set; }
     public CrmOpportunityType OpportunityType { get; set; } = CrmOpportunityType.NEW_BUSINESS;
     public decimal ExpectedValue { get; set; }

@@ -8,7 +8,6 @@ public class ConvertCrmLeadCommandValidator : AbstractValidator<ConvertCrmLeadCo
     public ConvertCrmLeadCommandValidator()
     {
         RuleFor(x => x.LeadId).GreaterThan(0ul);
-        RuleFor(x => x.OpportunityName).MaximumLength(250);
         RuleFor(x => x.OpportunityType).IsInEnum();
         RuleFor(x => x.ExpectedValue).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Probability).InclusiveBetween(0, 100).When(x => x.Probability.HasValue);

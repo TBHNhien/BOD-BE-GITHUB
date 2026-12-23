@@ -2,10 +2,9 @@
 
 public class MailConfig
 {
-    public required string Host { get; set; }
-    public required int Port { get; set; }
-    public required string Username { get; set; }
-    public required string Password { get; set; }
+    public string BaseUrl { get; set; } = "https://api.postmarkapp.com";
+    public required string ServerToken { get; set; }
+    public string MessageStream { get; set; } = "outbound";
     public required string SenderEmail { get; set; }
     public required string SenderName { get; set; }
 }

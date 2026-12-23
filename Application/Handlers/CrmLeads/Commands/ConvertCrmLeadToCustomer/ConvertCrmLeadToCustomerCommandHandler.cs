@@ -155,14 +155,11 @@ public class ConvertCrmLeadToCustomerCommandHandler(
             }
 
             var needLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(lead.NeedDescription);
-            var defaultOpportunityName = !string.IsNullOrWhiteSpace(lead.Name)
+            var opportunityName = !string.IsNullOrWhiteSpace(lead.Name)
                 ? lead.Name
                 : (string.IsNullOrWhiteSpace(needLabel)
                     ? lead.CompanyName
                     : $"{lead.CompanyName} - {needLabel}");
-            var opportunityName = string.IsNullOrWhiteSpace(request.OpportunityName)
-                ? defaultOpportunityName
-                : request.OpportunityName.Trim();
             if (opportunityName.Length > 250)
                 opportunityName = opportunityName[..250];
 
@@ -212,6 +209,7 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                 Notes = TrimOptional(request.Notes) ?? $"Chuyển thẳng từ Lead {lead.Code} sang Khách hàng {partner.Code}"
             });
 
+            lead.Name = opportunity.Name;
             lead.Status = CrmLeadStatus.CONVERTED;
             lead.ConvertedAt = now;
             lead.PartnerId = partner.Id;

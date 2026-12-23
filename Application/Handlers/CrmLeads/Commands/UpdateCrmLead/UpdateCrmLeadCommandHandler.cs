@@ -29,8 +29,18 @@ public class UpdateCrmLeadCommandHandler(
         if (lead == null)
             return AppResponse.Fail(MessageConstants.Crm.LeadNotFound, statusCode: HttpStatusCode.NotFound);
 
+        // Lead đã chuyển đổi: chỉ cho đổi Tên, bỏ qua phần FE gửi kèm.
         if (lead.Status == CrmLeadStatus.CONVERTED)
-            return AppResponse.Fail(MessageConstants.Crm.LeadAlreadyConverted, statusCode: HttpStatusCode.Conflict);
+        {
+            if (request.Name == null)
+                return AppResponse.Fail(MessageConstants.Common.InvalidValue, statusCode: HttpStatusCode.BadRequest);
+
+            lead.Name = request.Name;
+            leadRepository.Update(lead);
+            await SyncOpportunityNameAsync(lead.Id, request.Name, cancellationToken);
+            await leadRepository.SaveChangesAsync(cancellationToken);
+            return AppResponse.Success(MessageConstants.MessageResponse.Success);
+        }
 
         if (request.Status == CrmLeadStatus.CONVERTED)
             return AppResponse.Fail(MessageConstants.Crm.LeadUseConvertEndpoint, statusCode: HttpStatusCode.BadRequest);
@@ -139,5 +149,19 @@ public class UpdateCrmLeadCommandHandler(
             await leadRepository.SaveChangesAsync(ct);
             return AppResponse.Success(MessageConstants.MessageResponse.Success);
         }, cancellationToken: cancellationToken);
+    }
+
+    // Lead và Opty dùng chung tên; Lead có nhiều Opty (chỉ tạo được qua API) thì mỗi Opty giữ tên riêng.
+    private async Task SyncOpportunityNameAsync(ulong leadId, string name, CancellationToken cancellationToken)
+    {
+        var opportunity = await opportunityRepository.FirstOrDefaultAsync(
+            predicate: o => o.LeadId == leadId,
+            cancellationToken: cancellationToken);
+        if (opportunity == null || opportunity.Name == name ||
+            await opportunityRepository.AnyAsync(o => o.Id != opportunity.Id && o.LeadId == leadId, cancellationToken))
+            return;
+
+        opportunity.Name = name;
+        opportunityRepository.Update(opportunity);
     }
 }

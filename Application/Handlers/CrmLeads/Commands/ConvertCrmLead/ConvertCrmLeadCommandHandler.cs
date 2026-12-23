@@ -61,14 +61,11 @@ public class ConvertCrmLeadCommandHandler(
         }
 
         var needLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(lead.NeedDescription);
-        var defaultOptyName = !string.IsNullOrWhiteSpace(lead.Name)
+        var opportunityName = !string.IsNullOrWhiteSpace(lead.Name)
             ? lead.Name
             : (string.IsNullOrWhiteSpace(needLabel)
                 ? lead.CompanyName
                 : $"{lead.CompanyName} - {needLabel}");
-        var opportunityName = string.IsNullOrWhiteSpace(request.OpportunityName)
-            ? defaultOptyName
-            : request.OpportunityName;
         if (opportunityName.Length > 250)
             opportunityName = opportunityName[..250];
 
@@ -134,6 +131,7 @@ public class ConvertCrmLeadCommandHandler(
                 Notes = $"Chuyển đổi từ Lead {lead.Code}"
             });
 
+            lead.Name = opportunity.Name;
             lead.Status = CrmLeadStatus.CONVERTED;
             lead.ConvertedAt = effectiveConvertedAt;
             lead.PartnerId = partner.Id;

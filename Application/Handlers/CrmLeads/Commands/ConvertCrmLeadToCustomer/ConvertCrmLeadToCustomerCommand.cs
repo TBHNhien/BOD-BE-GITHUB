@@ -14,7 +14,6 @@ public class ConvertCrmLeadToCustomerCommand : IRequest<AppResponse<ConvertCrmLe
     public string? CustomerName { get; set; }
     public string? TaxCode { get; set; }
     public string? Address { get; set; }
-    public string? OpportunityName { get; set; }
     public CrmOpportunityType OpportunityType { get; set; } = CrmOpportunityType.NEW_BUSINESS;
     public decimal FinalValue { get; set; }
     public DateOnly? ClosedAt { get; set; }

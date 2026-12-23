@@ -27,7 +27,7 @@ public class SendResetPasswordEmailEvent(
         var emailData = new EmailData
         {
             ToEmails = [request.User.Email!],
-            Subject = "[OTP] MÃ£ xÃ¡c thá»±c Ä‘áº·t láº¡i máº­t kháº©u",
+            Subject = "[OTP] Mã xác thực đặt lại mật khẩu",
             Template = OtpTokenTypeEnum.ResetPassword.ToString(),
             Data = new Dictionary<string, string>
             {

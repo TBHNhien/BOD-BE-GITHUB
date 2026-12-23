@@ -45,8 +45,9 @@ public sealed partial class AiBusinessToolExecutor(
     private const int MaxRecipients = 10;
     private const int MaxBatchEmails = 10;
     private const int MaxAttachments = 5;
-    private const long MaxAttachmentBytes = 10 * 1024 * 1024;
-    private const long MaxTotalAttachmentBytes = 20 * 1024 * 1024;
+    // Postmark accepts 10 MB per message after base64 encoding, which is about 7 MB of files.
+    private const long MaxAttachmentBytes = 7 * 1024 * 1024;
+    private const long MaxTotalAttachmentBytes = 7 * 1024 * 1024;
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private static readonly string[] Granularities = ["week", "month", "quarter", "year"];
@@ -203,13 +204,13 @@ public sealed partial class AiBusinessToolExecutor(
             if (file is null)
                 problems.Add($"Document {sourceKey}:{documentId} not found or not accessible.");
             else if (file.SizeBytes > MaxAttachmentBytes)
-                problems.Add($"Document {sourceKey}:{documentId} ({file.FileName}) is larger than 10 MB.");
+                problems.Add($"Document {sourceKey}:{documentId} ({file.FileName}) is larger than 7 MB.");
             else
                 total += file.SizeBytes;
         }
 
         if (total > MaxTotalAttachmentBytes)
-            problems.Add("Attachments exceed 20 MB in total.");
+            problems.Add("Attachments exceed 7 MB in total.");
         return problems;
     }
 
@@ -610,7 +611,7 @@ public sealed partial class AiBusinessToolExecutor(
 
                 var bytes = await ReadLimitedAsync(download.Stream, cancellationToken);
                 if (bytes is null)
-                    return (result, $"Attachment {attachmentId} is larger than 10 MB.");
+                    return (result, $"Attachment {attachmentId} is larger than 7 MB.");
                 attachment = new EmailAttachment
                 {
                     FileName = FileNameFromDisposition(download.ContentDisposition) ?? $"{attachmentId}.bin",
@@ -633,13 +634,13 @@ public sealed partial class AiBusinessToolExecutor(
                 await using var stream = file.Stream;
                 var bytes = await ReadLimitedAsync(stream, cancellationToken);
                 if (bytes is null)
-                    return (result, $"Document {sourceKey}:{documentId} is larger than 10 MB.");
+                    return (result, $"Document {sourceKey}:{documentId} is larger than 7 MB.");
                 attachment = new EmailAttachment { FileName = file.FileName, ContentType = file.ContentType, Content = bytes };
             }
 
             total += attachment.Content.Length;
             if (total > MaxTotalAttachmentBytes)
-                return (result, "Attachments exceed 20 MB in total.");
+                return (result, "Attachments exceed 7 MB in total.");
             result.Add(attachment);
         }
 

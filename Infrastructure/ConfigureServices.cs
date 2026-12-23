@@ -119,8 +119,13 @@ public static class ConfigureServices
         services.AddSingleton<ISharePointWebhookSyncCoordinator>(sp =>
             sp.GetRequiredService<SharePointWebhookSyncCoordinator>());
         services.AddHostedService(sp => sp.GetRequiredService<SharePointWebhookSyncCoordinator>());
-        // Use SmtpEmailService via SendGrid for all environments
-        services.AddTransient<IEmailService, SmtpEmailService>();
+        services.AddHttpClient<IEmailService, PostmarkEmailService>((sp, client) =>
+        {
+            client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<MailConfig>>().Value.BaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(60);
+        })
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+            .RedactLoggedHeaders(_ => true);
 
         services.AddScoped<IUnitOfWork, EfUnitOfWork<MebiCoreDbContext>>();
         services.AddScoped<IAiChatConversationRepository, AiChatConversationRepository>();
