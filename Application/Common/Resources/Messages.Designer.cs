@@ -502,6 +502,15 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Hoa hồng không nhập theo tháng. Hãy nhập ở dự án, chuyển đổi số hoặc khi chốt thắng cơ hội MebiOS..
+        /// </summary>
+        public static string CompanyExpense_CommissionNotManual {
+            get {
+                return ResourceManager.GetString("CompanyExpense_CommissionNotManual", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Người liên hệ đã tồn tại.
         /// </summary>
         public static string Contact_ContactAlreadyExist {
@@ -1002,6 +1011,15 @@ namespace Application.Common.Resources {
         public static string Crm_SaasCategoryProductMismatch {
             get {
                 return ResourceManager.GetString("Crm_SaasCategoryProductMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hoa hồng MebiOS chỉ nhập được khi cơ hội đã chốt thắng..
+        /// </summary>
+        public static string Crm_SaasCommissionRequiresWonDeal {
+            get {
+                return ResourceManager.GetString("Crm_SaasCommissionRequiresWonDeal", resourceCulture);
             }
         }
         
@@ -3625,6 +3643,15 @@ namespace Application.Common.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Cần nhập ngày khởi động dự án khi có hoa hồng, vì hoa hồng được ghi nhận vào tháng bắt đầu..
+        /// </summary>
+        public static string Project_CommissionStartDateRequired {
+            get {
+                return ResourceManager.GetString("Project_CommissionStartDateRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Không thể đổi tiền tệ sau khi đã phát sinh tài chính..
         /// </summary>
         public static string Project_ContractCurrencyLocked {
@@ -5547,6 +5574,15 @@ namespace Application.Common.Resources {
         public static string ProjectField_Code {
             get {
                 return ResourceManager.GetString("ProjectField_Code", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Hoa hồng.
+        /// </summary>
+        public static string ProjectField_CommissionAmount {
+            get {
+                return ResourceManager.GetString("ProjectField_CommissionAmount", resourceCulture);
             }
         }
         

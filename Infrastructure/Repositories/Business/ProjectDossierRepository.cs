@@ -169,7 +169,9 @@ public class ProjectDossierRepository(MebiCoreDbContext db) : IProjectDossierRep
                     ResourceRole = role
                 };
                 db.ProjectResources.Add(created);
-                project.Resources.Add(created);
+                // EF already links it to a tracked project; adding it twice doubles headcount and personnel cost.
+                if (!project.Resources.Contains(created))
+                    project.Resources.Add(created);
             }
         }
 
