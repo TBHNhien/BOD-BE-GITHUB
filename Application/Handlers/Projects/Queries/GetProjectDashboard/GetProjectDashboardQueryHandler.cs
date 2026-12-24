@@ -5,6 +5,7 @@ using Application.Common.Models;
 using Application.Handlers.Projects.DTOs;
 using Application.Handlers.Projects.Services;
 using Application.Interfaces.Repositories.Business;
+using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
 using Domain.Entities.Business;
 using Domain.Enums;
@@ -13,6 +14,8 @@ namespace Application.Handlers.Projects.Queries.GetProjectDashboard;
 
 public class GetProjectDashboardQueryHandler(
     IProjectRepository repository,
+    IPartnerRepository partnerRepository,
+    IVietnamProvinceRepository provinceRepository,
     IDateTimeService clock,
     ProjectSuggestedCostService suggestedCosts)
     : IRequestHandler<GetProjectDashboardQuery, AppResponse<ProjectDashboardResponse>>
@@ -44,6 +47,30 @@ public class GetProjectDashboardQueryHandler(
         var projectFinances = projects.ToDictionary(p => p.Id, p => ResolveDashboardFinance(p, period.FromDate, cutoff, suggestedContext.ResolveForProject(p, cutoff)));
         var financial = Financial(projects, projectFinances);
         var progress = Progress(projects, cutoff);
+        List<ProjectProvinceRevenueDto>? provinceRevenueBreakdown = null;
+        if (r.IsDigitalTransformation == true)
+        {
+            var dtCustomerProvinces = await partnerRepository.GetAllAsync(
+                selector: p => new { Id = p.Province!.Id, Name = p.Province.Name },
+                predicate: p => p.IsDigitalTransformation
+                    && p.Status.ToUpper() != "DRAFT"
+                    && p.Province != null
+                    && (!r.ProvinceId.HasValue || p.ProvinceId == r.ProvinceId.Value),
+                asNoTracking: true,
+                cancellationToken: ct);
+            var defaultProvinces = await provinceRepository.GetAllAsync(
+                selector: p => new { p.Id, p.Name },
+                predicate: p => ProjectReportingScope.DefaultDigitalTransformationProvinceCodes.Contains(p.Code)
+                    && (!r.ProvinceId.HasValue || p.Id == r.ProvinceId.Value),
+                asNoTracking: true,
+                cancellationToken: ct);
+            var extraProvinces = dtCustomerProvinces
+                .Concat(defaultProvinces)
+                .DistinctBy(p => p.Id)
+                .Select(p => (p.Id, p.Name))
+                .ToList();
+            provinceRevenueBreakdown = GetProvinceRevenueBreakdown(projects, projectFinances, financial, extraProvinces);
+        }
         var result = new ProjectDashboardResponse
         {
             PeriodInfo = new() { PeriodType = period.PeriodType, FromDate = period.FromDate, ToDate = period.ToDate, DisplayText = period.DisplayText },
@@ -59,8 +86,7 @@ public class GetProjectDashboardQueryHandler(
                 AverageProfitMarginPercent = financial.GrossMarginPercent
             },
             FinancialOverview = financial,
-            ProvinceRevenueBreakdown = r.IsDigitalTransformation == true
-                ? GetProvinceRevenueBreakdown(projects, projectFinances, financial) : null,
+            ProvinceRevenueBreakdown = provinceRevenueBreakdown,
             IndustryRevenueBreakdown = r.IsDigitalTransformation == true
                 ? GetIndustryRevenueBreakdown(projects, projectFinances, financial) : null,
             OverallProgress = progress,
@@ -213,13 +239,14 @@ public class GetProjectDashboardQueryHandler(
     }
 
     private static List<ProjectProvinceRevenueDto> GetProvinceRevenueBreakdown(List<Project> projects,
-        IReadOnlyDictionary<ulong, ProjectFinance> projectFinances, ProjectPortfolioFinancialOverviewDto financial)
+        IReadOnlyDictionary<ulong, ProjectFinance> projectFinances, ProjectPortfolioFinancialOverviewDto financial,
+        IReadOnlyCollection<(ulong Id, string Name)> extraProvinces)
     {
         var totalsByCurrency = financial.ByCurrency.Count > 0
             ? financial.ByCurrency.ToDictionary(row => row.Currency, row => row.TotalRecognizedRevenue)
             : new Dictionary<string, decimal?> { [financial.Currency] = financial.TotalRecognizedRevenue };
 
-        return projects.Where(project => project.CustomerPartner?.Province != null)
+        var rows = projects.Where(project => project.CustomerPartner?.Province != null)
             .GroupBy(project => project.CustomerPartner!.Province!.Id)
             .Select(provinceProjects =>
             {
@@ -240,7 +267,31 @@ public class GetProjectDashboardQueryHandler(
                 return new ProjectProvinceRevenueDto(provinceProjects.Key, provinceProjects.First().CustomerPartner!.Province!.Name,
                     provinceProjects.Count(), projectPercentage, singleCurrency?.Revenue, singleCurrency?.Percentage, byCurrency);
             })
+            .ToList();
+
+        var existingProvinceIds = rows.Select(row => row.ProvinceId).ToHashSet();
+        var singleCurrencyKey = totalsByCurrency.Count == 1 ? totalsByCurrency.Keys.First() : null;
+        foreach (var (provinceId, provinceName) in extraProvinces)
+        {
+            if (existingProvinceIds.Add(provinceId))
+            {
+                List<ProjectProvinceCurrencyRevenueDto> byCurrency = singleCurrencyKey != null
+                    ? [new ProjectProvinceCurrencyRevenueDto(singleCurrencyKey, 0m, 0m)]
+                    : [];
+                rows.Add(new ProjectProvinceRevenueDto(
+                    provinceId,
+                    provinceName,
+                    0,
+                    0m,
+                    singleCurrencyKey != null ? 0m : null,
+                    singleCurrencyKey != null ? 0m : null,
+                    byCurrency));
+            }
+        }
+
+        return rows
             .OrderByDescending(row => row.Revenue)
+            .ThenByDescending(row => row.ProjectCount)
             .ThenBy(row => row.ProvinceName, StringComparer.Ordinal)
             .ThenBy(row => row.ProvinceId)
             .ToList();

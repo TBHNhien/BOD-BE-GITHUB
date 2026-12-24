@@ -13,24 +13,12 @@ namespace Application.Handlers.DigitalTransformationRevenues.Queries.GetDigitalT
 
 public class GetDigitalTransformationRevenueSummaryQueryHandler(
     IProjectRepository projectRepository,
+    IPartnerRepository partnerRepository,
     IVietnamProvinceRepository provinceRepository,
     IDateTimeService dateTimeService,
     ProjectSuggestedCostService suggestedCosts)
     : IRequestHandler<GetDigitalTransformationRevenueSummaryQuery, AppResponse<DigitalTransformationRevenueSummaryResponse>>
 {
-    private static readonly string[] DefaultProvinceCodes =
-    [
-        "15", // Cần Thơ
-        "44", // Vĩnh Long
-        "24", // Đồng Tháp
-        "17", // An Giang
-        "19", // Cà Mau
-        "40", // Tây Ninh
-        "25", // Gia Lai
-        "21", // Đắk Lắk
-        "12", // Hồ Chí Minh
-        "28"  // Khánh Hòa
-    ];
     public async Task<AppResponse<DigitalTransformationRevenueSummaryResponse>> Handle(
         GetDigitalTransformationRevenueSummaryQuery request,
         CancellationToken cancellationToken)
@@ -101,13 +89,55 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
             })
             .ToList();
 
-        var defaultProvinces = await provinceRepository.GetAllAsync(
-            predicate: p => DefaultProvinceCodes.Contains(p.Code) &&
-                            (!request.ProvinceId.HasValue || p.Id == request.ProvinceId.Value),
+        var dtCustomers = await partnerRepository.GetAllAsync(
+            selector: p => new
+            {
+                PartnerId = p.Id,
+                PartnerCode = p.Code,
+                PartnerName = p.Name,
+                ProvinceId = p.Province!.Id,
+                ProvinceCode = p.Province.Code,
+                ProvinceName = p.Province.Name
+            },
+            predicate: p => p.IsDigitalTransformation
+                && p.Status.ToUpper() != "DRAFT"
+                && p.Province != null
+                && (!request.ProvinceId.HasValue || p.ProvinceId == request.ProvinceId.Value),
             asNoTracking: true,
             cancellationToken: cancellationToken);
 
         var existingProvinceIds = provinces.Select(p => p.ProvinceId).ToHashSet();
+        foreach (var group in dtCustomers.GroupBy(c => c.ProvinceId))
+        {
+            if (existingProvinceIds.Add(group.Key))
+            {
+                var firstCustomer = group.First();
+                var hasSinglePartner = group.Count() == 1;
+                provinces.Add(new DigitalTransformationProvinceSummaryDto
+                {
+                    ProvinceId = firstCustomer.ProvinceId,
+                    ProvinceCode = firstCustomer.ProvinceCode,
+                    ProvinceName = firstCustomer.ProvinceName,
+                    PartnerId = hasSinglePartner ? firstCustomer.PartnerId : null,
+                    PartnerCode = hasSinglePartner ? firstCustomer.PartnerCode : null,
+                    PartnerName = hasSinglePartner ? firstCustomer.PartnerName : null,
+                    Revenue = 0m,
+                    ContractValue = 0m,
+                    CollectedAmount = 0m,
+                    ActualCost = 0m,
+                    Percentage = 0m,
+                    ProjectCount = 0,
+                    Projects = []
+                });
+            }
+        }
+
+        var defaultProvinces = await provinceRepository.GetAllAsync(
+            predicate: p => ProjectReportingScope.DefaultDigitalTransformationProvinceCodes.Contains(p.Code) &&
+                            (!request.ProvinceId.HasValue || p.Id == request.ProvinceId.Value),
+            asNoTracking: true,
+            cancellationToken: cancellationToken);
+
         foreach (var province in defaultProvinces)
         {
             if (existingProvinceIds.Add(province.Id))
@@ -257,22 +287,17 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
 
             foreach (var phase in project.Phases)
             {
+                if (includeRevenue && ProjectFinancials.AcceptedPhaseRevenue(phase, cutoff, resolvedFrom) is { } phaseRevenue)
+                {
+                    var acceptedDate = phase.ActualAcceptanceDate!.Value;
+                    var key = (acceptedDate.Year, acceptedDate.Month);
+                    revenueByMonth[key] = revenueByMonth.GetValueOrDefault(key, 0m) + phaseRevenue;
+                    monthsWithData.Add(key);
+                }
+
                 var phaseFinance = ProjectFinancials.Phase(phase, cutoff);
                 if (phaseFinance == null || phaseFinance.Currency != project.Currency)
                     continue;
-
-                if (includeRevenue)
-                {
-                    AccumulateMetric(
-                        phase,
-                        phaseFinance,
-                        nameof(ProjectPhaseFinance.RecognizedRevenueCumulative),
-                        phaseFinance.RecognizedRevenueCumulative,
-                        cutoff,
-                        resolvedFrom,
-                        revenueByMonth,
-                        monthsWithData);
-                }
 
                 if (includeCost && ProjectFinancials.Participates(phase, cutoff))
                 {

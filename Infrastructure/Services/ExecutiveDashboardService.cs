@@ -248,21 +248,10 @@ public class ExecutiveDashboardService(
         decimal? operatingCost = null;
         var netProfit = pnl;
 
-        // Select phases by acceptance date independently of the financial reporting scope.
-        var acceptedProjectContractValue = isMultiCurrency
-            ? 0m
-            : await context.Projects
-                .Where(ProjectReportingScope.DashboardSegment(false))
-                .Where(p => p.DeletedAt == null && p.Currency == resolvedCurrency)
-                .SelectMany(p => p.Phases)
-                .Where(phase => phase.Status == ProjectPhaseStatus.ACCEPTED
-                    && phase.ActualAcceptanceDate >= period.FromDate && phase.ActualAcceptanceDate <= segmentCutoff)
-                .SumAsync(phase => phase.AllocatedValue ?? 0m, cancellationToken);
-
-        // 2. Revenue breakdown across 5 segments
+        // 2. Revenue breakdown across 5 segments (Project and DX use the same accepted-phase contract value basis as FinancialPerformance)
         var segmentItems = new List<ExecutiveRevenueSegmentItemDto>
         {
-            new() { Key = "PROJECT", Revenue = acceptedProjectContractValue },
+            new() { Key = "PROJECT", Revenue = projectSegmentRevenue },
             new() { Key = "SAAS", Revenue = saasSegmentRevenue },
             new() { Key = "DIGITAL_TRANSFORMATION", Revenue = dxSegmentRevenue },
             new() { Key = "TRAINING", Revenue = trainingSegmentRevenue },
@@ -506,9 +495,10 @@ public class ExecutiveDashboardService(
                 period.FromDate, period.ToDate, period.CompareFromDate, period.CompareToDate)
             ?? HrWorkforceCalculator.Build(
                 false,
-                new(comparison.HeadcountAtPeriodEnd, summary.NewHiresInPeriod, summary.ResignationsInPeriod),
+                new(comparison.HeadcountAtPeriodEnd, summary.NewHiresInPeriod, summary.ResignationsInPeriod,
+                    comparison.HeadcountAtPeriodEnd, 0m),
                 new(comparison.HeadcountAtComparePeriodEnd, comparison.NewHiresInComparePeriod,
-                    comparison.ResignationsInComparePeriod),
+                    comparison.ResignationsInComparePeriod, comparison.HeadcountAtComparePeriodEnd, 0m),
                 monthly);
 
         return new ExecutiveHrOverviewResponse
@@ -539,7 +529,8 @@ public class ExecutiveDashboardService(
         string[] codes =
         [
             MonthlyHeadcount.Code, MonthlyHeadcount.ExistingCode,
-            MonthlyHeadcount.HiresCode, MonthlyHeadcount.LeaversCode
+            MonthlyHeadcount.HiresCode, MonthlyHeadcount.LeaversCode,
+            .. MonthlyHeadcount.AllLevelCodes
         ];
         var from = new DateOnly(to.Year - 1, 1, 1);
         var rows = await context.MonthlyMetricSheets
@@ -588,6 +579,8 @@ public class ExecutiveDashboardService(
             {
                 Month = cursor,
                 Headcount = closing,
+                EmployeeCount = closing,
+                NonEmployeeCount = 0,
                 NewHires = CountHires(employees, cursor, monthEnd),
                 Resignations = resignations,
                 AttritionPercent = average > 0 ? Math.Round(resignations / average * 100m, 1) : 0m
@@ -732,14 +725,15 @@ public class ExecutiveDashboardService(
 
         var portfolioToday = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
         var portfolioCutoff = period.ToDate > portfolioToday ? portfolioToday : period.ToDate;
-        var portfolioSuggestedContext = await suggestedCosts.LoadContextAsync(portfolioCutoff, cancellationToken);
+        var projectRevenues = allPeriodProjects.ToDictionary(
+            p => p.Id,
+            p => period.FromDate <= portfolioCutoff
+                ? ProjectFinancials.ProjectForPeriod(p, period.FromDate, portfolioCutoff).RecognizedRevenueCumulative
+                : null);
 
         foreach (var p in allPeriodProjects)
         {
-            var latestFinance = GetFinanceAsOf(p, period.ToDate, portfolioSuggestedContext);
-            decimal? rev = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, period.ToDate > DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) : period.ToDate).ContractValue;
-
-            pipelineRevenue += rev;
+            pipelineRevenue += projectRevenues[p.Id] ?? 0m;
 
 
             var scheduleStatus = string.IsNullOrWhiteSpace(p.ScheduleStatus)
@@ -767,8 +761,7 @@ public class ExecutiveDashboardService(
         {
             Currency = g.Key,
             ProjectCount = g.Count(),
-            ContractValue = g.Aggregate((decimal?)0,
-                (total, p) => total + (p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, period.ToDate > DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) ? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) : period.ToDate).ContractValue)),
+            ContractValue = g.Sum(p => projectRevenues[p.Id] ?? 0m),
         }).OrderBy(x => x.Currency).ToList();
         if (byCurrency.Count > 1) pipelineRevenue = null;
         int highRiskCount = atRiskCount + delayedCount;
@@ -790,7 +783,7 @@ public class ExecutiveDashboardService(
                     Code = p.Code,
                     Name = p.Name,
                     IndustryName = industryName,
-                    ContractRevenue = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, portfolioCutoff).ContractValue,
+                    ContractRevenue = projectRevenues[p.Id] ?? 0m,
                     Currency = p.Currency,
                     ProgressPercent = p.ProgressHistories.Where(h => h.ReportDate <= portfolioCutoff).OrderByDescending(h => h.ReportDate).ThenByDescending(h => h.RecordedAt).ThenByDescending(h => h.Id).FirstOrDefault()?.ProgressPercent,
                     ScheduleStatus = string.IsNullOrWhiteSpace(p.ScheduleStatus) ? nameof(ScheduleStatus.NOT_ASSESSED) : p.ScheduleStatus,

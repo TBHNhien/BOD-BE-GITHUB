@@ -6,6 +6,22 @@ namespace Application.Handlers.Projects.Services;
 
 public static class ProjectReportingScope
 {
+    public static readonly string[] DefaultDigitalTransformationProvinceCodes =
+    [
+        "15", // Cần Thơ
+        "44", // Vĩnh Long
+        "24", // Đồng Tháp
+        "17", // An Giang
+        "19", // Cà Mau
+        "40", // Tây Ninh
+        "23", // Đồng Nai
+        "28", // Khánh Hòa
+        "21", // Đắk Lắk
+        "25", // Gia Lai
+        "30", // Lâm Đồng
+        "12"  // Hồ Chí Minh
+    ];
+
     public static Expression<Func<Project, bool>> InPeriod(DateOnly? from, DateOnly? to) => p =>
         ((to == null || (p.ActualStartDate ?? p.StartDate) == null || (p.ActualStartDate ?? p.StartDate) <= to) &&
          (from == null || p.ActualEndDate == null || p.ActualEndDate >= from || p.Status == "IN_PROGRESS" || p.Status == "ON_HOLD")) ||
@@ -16,6 +32,8 @@ public static class ProjectReportingScope
             (to == null || f.ReportDate.Year < to.Value.Year || f.ReportDate.Year == to.Value.Year && f.ReportDate.Month <= to.Value.Month))) ||
         p.Phases.Any(phase => phase.UsesReceiptFinance && phase.Finances.Any(f => f.UpdateOrigin == ProjectFinanceUpdateOrigin.PHASE_RECEIPT &&
             f.ReceiptDate.HasValue && (from == null || f.ReceiptDate >= from) && (to == null || f.ReceiptDate <= to))) ||
+        p.Phases.Any(phase => !phase.IsGeneralFinance && phase.Status == ProjectPhaseStatus.ACCEPTED &&
+            phase.ActualAcceptanceDate.HasValue && (from == null || phase.ActualAcceptanceDate >= from) && (to == null || phase.ActualAcceptanceDate <= to)) ||
         p.CostBreakdowns.Any(f => (from == null || (f.ReportDate ?? DateOnly.FromDateTime(f.RecordedAt.AddHours(7))) >= from) && (to == null || (f.ReportDate ?? DateOnly.FromDateTime(f.RecordedAt.AddHours(7))) <= to)) ||
         (p.Contract != null && p.Contract.ValueReports.Any(f => (from == null || f.ReportDate >= from) && (to == null || f.ReportDate <= to)));
     public static bool Contains(Project p, DateOnly from, DateOnly to) =>
@@ -25,6 +43,7 @@ public static class ProjectReportingScope
         p.Phases.Any(phase => !phase.UsesReceiptFinance && phase.Finances.Any(f => f.UpdateOrigin == ProjectFinanceUpdateOrigin.MONTHLY_CASH &&
             f.ReportDate >= new DateOnly(from.Year, from.Month, 1) && f.ReportDate <= to)) ||
         p.Phases.Any(phase => phase.UsesReceiptFinance && phase.Finances.Any(f => f.UpdateOrigin == ProjectFinanceUpdateOrigin.PHASE_RECEIPT && f.ReceiptDate >= from && f.ReceiptDate <= to)) ||
+        p.Phases.Any(phase => !phase.IsGeneralFinance && phase.Status == ProjectPhaseStatus.ACCEPTED && phase.ActualAcceptanceDate.HasValue && phase.ActualAcceptanceDate >= from && phase.ActualAcceptanceDate <= to) ||
         p.CostBreakdowns.Any(f => (f.ReportDate ?? DateOnly.FromDateTime(f.RecordedAt.AddHours(7))) >= from && (f.ReportDate ?? DateOnly.FromDateTime(f.RecordedAt.AddHours(7))) <= to) ||
         (p.Contract?.ValueReports.Any(f => f.ReportDate >= from && f.ReportDate <= to) ?? false);
 

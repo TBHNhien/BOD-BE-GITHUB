@@ -22,9 +22,14 @@ public class HrWorkforceDto
 {
     /// <summary>True when the figures come from the monthly entries instead of HRM.</summary>
     public bool IsEntered { get; set; }
-    /// <summary>Headcount at period end = <see cref="ExistingHeadcount"/> + <see cref="NewHires"/>.</summary>
+    /// <summary>Headcount at period end from HR_METRICS headcount (existingHeadcount + hires) or HRM.</summary>
     public decimal? Headcount { get; set; }
+    /// <summary>Total existing headcount = <see cref="EmployeeCount"/> + <see cref="NonEmployeeCount"/>.</summary>
     public decimal? ExistingHeadcount { get; set; }
+    /// <summary>Employee count from level entries: BĐH + Leader + Member (or HRM headcount on fallback).</summary>
+    public decimal? EmployeeCount { get; set; }
+    /// <summary>Non-employee count from level entries: CTV + Intern (0 on HRM fallback).</summary>
+    public decimal? NonEmployeeCount { get; set; }
     public decimal? NewHires { get; set; }
     public decimal? Resignations { get; set; }
     /// <summary>Resignations / headcount at period end (%).</summary>
@@ -53,6 +58,8 @@ public class HrMonthlyPointDto
     /// <summary>Ngày đầu tháng.</summary>
     public DateOnly Month { get; set; }
     public int Headcount { get; set; }
+    public int EmployeeCount { get; set; }
+    public int NonEmployeeCount { get; set; }
     public int NewHires { get; set; }
     public int Resignations { get; set; }
     public decimal AttritionPercent { get; set; }

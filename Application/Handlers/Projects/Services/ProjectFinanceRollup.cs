@@ -12,7 +12,7 @@ public class ProjectFinanceRollup(IProjectRepository projects, IProjectDossierRe
     {
         await projects.SaveChangesAsync(ct);
         var loaded = await dossier.LoadAsync(project.Id, false, ct);
-        if (loaded == null || !loaded.Phases.Any(p => p.Finances.Count > 0) && loaded.CostBreakdowns.Count == 0) return;
+        if (loaded == null || (!loaded.Phases.Any(p => p.Finances.Count > 0 || (p.Status == ProjectPhaseStatus.ACCEPTED && p.AllocatedValue.HasValue)) && loaded.CostBreakdowns.Count == 0)) return;
         var date = DateOnly.FromDateTime(clock.SeaNow);
         var suggestedCost = await suggestedCosts.GetForProjectAsync(loaded, date, ct);
         var snapshot = ProjectFinancials.Project(loaded, date, suggestedCost);

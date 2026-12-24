@@ -6,11 +6,16 @@ namespace Application.Handlers.Hr;
 /// <summary>Builds the ready-to-render workforce figures of a period, from monthly entries or from HRM employees.</summary>
 public static class HrWorkforceCalculator
 {
-    public record Figures(decimal? Headcount, decimal? NewHires, decimal? Resignations);
+    public record Figures(
+        decimal? Headcount,
+        decimal? NewHires,
+        decimal? Resignations,
+        decimal? EmployeeCount = null,
+        decimal? NonEmployeeCount = null);
 
     /// <summary>
     /// Figures of the HR_METRICS entries (first day of month → values). Null when the period has nothing entered.
-    /// Hires and leavers are summed over the period; headcount is the latest entered month up to the period end.
+    /// Hires and leavers are summed over the period; headcount and level breakdowns take the latest entered month up to the period end.
     /// </summary>
     public static HrWorkforceDto? FromEntries(
         IReadOnlyDictionary<DateOnly, Dictionary<string, decimal>> entries,
@@ -20,7 +25,7 @@ public static class HrWorkforceCalculator
             MonthlyHeadcount.Apply(values);
 
         var current = FiguresOf(entries, from, to);
-        if (current is { Headcount: null, NewHires: null, Resignations: null })
+        if (current is { Headcount: null, NewHires: null, Resignations: null, EmployeeCount: null, NonEmployeeCount: null })
             return null;
 
         var monthly = new List<HrMonthlyPointDto>();
@@ -32,6 +37,8 @@ public static class HrWorkforceCalculator
             {
                 Month = month,
                 Headcount = (int)(point.Headcount ?? 0m),
+                EmployeeCount = (int)(point.EmployeeCount ?? 0m),
+                NonEmployeeCount = (int)(point.NonEmployeeCount ?? 0m),
                 NewHires = (int)(point.NewHires ?? 0m),
                 Resignations = (int)(point.Resignations ?? 0m),
                 AttritionPercent = Attrition(point) ?? 0m
@@ -51,10 +58,12 @@ public static class HrWorkforceCalculator
         {
             IsEntered = isEntered,
             Headcount = current.Headcount,
-            // Lấy tổng trừ tuyển mới của cả kỳ để hai phần luôn cộng lại đúng tổng, kể cả khi xem theo năm.
-            ExistingHeadcount = current.Headcount is { } headcount
-                ? Math.Max(0m, headcount - (current.NewHires ?? 0m))
+            // Tổng nhân sự hiện hữu = Employee + Non-Employee (từ khối Cấp Bậc).
+            ExistingHeadcount = current.EmployeeCount is not null || current.NonEmployeeCount is not null
+                ? (current.EmployeeCount ?? 0m) + (current.NonEmployeeCount ?? 0m)
                 : null,
+            EmployeeCount = current.EmployeeCount,
+            NonEmployeeCount = current.NonEmployeeCount,
             NewHires = current.NewHires,
             Resignations = current.Resignations,
             AttritionPercent = attrition,
@@ -80,12 +89,32 @@ public static class HrWorkforceCalculator
             .OrderByDescending(x => x.Key)
             .Select(x => x.Value)
             .FirstOrDefault();
+        var latestLevels = entries
+            .Where(x => x.Key <= to && HasAnyLevel(x.Value))
+            .OrderByDescending(x => x.Key)
+            .Select(x => x.Value)
+            .FirstOrDefault();
+
+        decimal? employeeCount = latestLevels is null
+            ? null
+            : SumCodes(latestLevels, MonthlyHeadcount.EmployeeLevelCodes);
+        decimal? nonEmployeeCount = latestLevels is null
+            ? null
+            : SumCodes(latestLevels, MonthlyHeadcount.NonEmployeeLevelCodes);
 
         return new Figures(
             latest?[MonthlyHeadcount.Code],
             Sum(inPeriod, MonthlyHeadcount.HiresCode),
-            Sum(inPeriod, MonthlyHeadcount.LeaversCode));
+            Sum(inPeriod, MonthlyHeadcount.LeaversCode),
+            employeeCount,
+            nonEmployeeCount);
     }
+
+    private static bool HasAnyLevel(Dictionary<string, decimal> values) =>
+        MonthlyHeadcount.AllLevelCodes.Any(values.ContainsKey);
+
+    private static decimal SumCodes(Dictionary<string, decimal> values, string[] codes) =>
+        codes.Sum(code => values.GetValueOrDefault(code));
 
     private static decimal? Sum(List<Dictionary<string, decimal>> months, string code)
     {
