@@ -27,6 +27,7 @@ public class ProjectPhase : ModificationAuditedEntity
     public DateOnly? PlannedEndDate { get; set; }
     public DateOnly? ActualStartDate { get; set; }
     public DateOnly? ActualEndDate { get; set; }
+    public DateOnly? ActualAcceptanceDate { get; set; }
     public DateOnly? AcceptedDate { get; set; }
     public string? Notes { get; set; }
     public ulong? OwnerUserId { get; set; }

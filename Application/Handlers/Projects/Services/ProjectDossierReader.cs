@@ -296,7 +296,7 @@ public class ProjectDossierReader(
                     revenue = projectFinance.RecognizedRevenueCumulative,
                     receivedAmount = projectFinance.ReceivedAmountCumulative,
                     cost = projectFinance.ActualCostCumulative,
-                    profit = projectFinance.ReceivedAmountCumulative - projectFinance.ActualCostCumulative,
+                    profit = projectFinance.RecognizedRevenueCumulative - projectFinance.ActualCostCumulative,
                     ar = AR(x, date).Amount
                 };
             }).ToList();
@@ -440,16 +440,17 @@ public class ProjectDossierReader(
                 byCurrency = customerRows.GroupBy(x => x.Currency).Select(g =>
                 {
                     var receivedAmount = ProjectFinancials.SumComplete(g.Select(x => x.receivedAmount));
+                    var revenue = ProjectFinancials.SumComplete(g.Select(x => x.revenue));
                     var cost = ProjectFinancials.SumComplete(g.Select(x => x.cost));
                     return new
                     {
                         currency = g.Key,
                         projectCount = g.Count(),
                         contractValue = ProjectFinancials.SumComplete(g.Select(x => x.contractValue)),
-                        revenue = ProjectFinancials.SumComplete(g.Select(x => x.revenue)),
+                        revenue,
                         receivedAmount,
                         cost,
-                        profit = receivedAmount - cost,
+                        profit = revenue - cost,
                         knownReceivedAmountCount = g.Count(x => x.receivedAmount.HasValue),
                         knownCostCount = g.Count(x => x.cost.HasValue),
                         knownProfitCount = g.Count(x => x.profit.HasValue),
@@ -460,11 +461,11 @@ public class ProjectDossierReader(
             },
             finance = ProjectFinanceResponse.From(finance),
             monthlyFinance = monthly,
-            unassignedPhaseCount = p.Phases.Count(ph => !ProjectFinancials.AllocationDate(ph).HasValue),
+            unassignedPhaseCount = p.Phases.Count(ph => !ph.ActualAcceptanceDate.HasValue),
             receiptAmountBasis = "NET_EXCLUDING_TAX",
             costSource = "PROJECT_COST_BREAKDOWN",
             hasMonthlyCostSource = false,
-            monthlyAllocationBasis = "ACCEPTED_DATE_WITH_LEGACY_ACTUAL_END_DATE",
+            monthlyAllocationBasis = "ACTUAL_ACCEPTANCE_DATE",
             monthlyCashAllocationBasis = "ACCEPTED_DATE_WITH_LEGACY_MONTHS",
             unassignedLegacyCashPhaseCount = p.Phases.Count(ph => !ph.UsesReceiptFinance && !ProjectPhaseMonthlyCash.HasSource(ph) &&
                 ProjectFinancials.Phase(ph, date) is { } legacy && (legacy.ReceivedAmountCumulative.HasValue || legacy.PaidCostCumulative.HasValue)),

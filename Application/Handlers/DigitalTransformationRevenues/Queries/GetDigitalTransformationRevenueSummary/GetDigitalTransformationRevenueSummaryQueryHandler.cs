@@ -257,9 +257,6 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
 
             foreach (var phase in project.Phases)
             {
-                if (!ProjectFinancials.Participates(phase, cutoff))
-                    continue;
-
                 var phaseFinance = ProjectFinancials.Phase(phase, cutoff);
                 if (phaseFinance == null || phaseFinance.Currency != project.Currency)
                     continue;
@@ -277,7 +274,7 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
                         monthsWithData);
                 }
 
-                if (includeCost)
+                if (includeCost && ProjectFinancials.Participates(phase, cutoff))
                 {
                     AccumulateMetric(
                         phase,
@@ -362,13 +359,15 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
         if (phase.IsGeneralFinance && !phase.Finances.Any(f => f.ChangedFields.Contains(metricName)))
             return;
 
-        var attributionDate = ResolveMetricDate(phase, phaseFinance, metricName, cutoff);
-        if (attributionDate > cutoff)
+        var attributionDate = metricName == nameof(ProjectPhaseFinance.RecognizedRevenueCumulative)
+            ? phase.ActualAcceptanceDate
+            : ResolveMetricDate(phase, phaseFinance, metricName, cutoff);
+        if (attributionDate is not { } date || date > cutoff)
             return;
-        if (resolvedFrom.HasValue && attributionDate < resolvedFrom.Value)
+        if (resolvedFrom.HasValue && date < resolvedFrom.Value)
             return;
 
-        var key = (attributionDate.Year, attributionDate.Month);
+        var key = (date.Year, date.Month);
         target[key] = target.GetValueOrDefault(key, 0m) + value.Value;
         monthsWithData.Add(key);
     }

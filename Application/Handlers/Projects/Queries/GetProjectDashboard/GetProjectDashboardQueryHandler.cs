@@ -26,6 +26,7 @@ public class GetProjectDashboardQueryHandler(
             .AndAlso(ProjectReportingScope.InPeriod(period.FromDate, period.ToDate))
             .AndAlso(ProjectReportingScope.DashboardSegment(r.IsDigitalTransformation))
             .AndAlso(p =>
+                (r.AllTime || p.StartDate.HasValue) &&
                 (r.IndustryId == null || p.ProjectIndustries.Any(x => x.IndustryId == r.IndustryId && x.Industry.DeletedAt == null)) &&
                 (r.CustomerPartnerId == null || p.CustomerPartnerId == r.CustomerPartnerId) &&
                 (r.ProvinceId == null || (p.CustomerPartner != null && p.CustomerPartner.ProvinceId == r.ProvinceId)) &&
@@ -120,7 +121,8 @@ public class GetProjectDashboardQueryHandler(
             var scope = projects.Where(p => ProjectReportingScope.Contains(p, period.FromDate ?? new DateOnly(month.Year, 1, 1), date)).ToList();
             ProjectFinance[] snapshots = future || financial.Currency == "MULTI"
                 ? []
-                : scope.Select(p => date == cutoff ? projectFinances[p.Id] : ProjectFinancials.Project(p, date, suggestedContext.ResolveForProject(p, date))).ToArray();
+                : scope.Select(p => date == cutoff ? projectFinances[p.Id]
+                    : ResolveDashboardFinance(p, period.FromDate, date, suggestedContext.ResolveForProject(p, date))).ToArray();
             decimal? revenue = snapshots.Length == 0
                 ? null
                 : snapshots.Sum(snapshot => snapshot.RecognizedRevenueCumulative ?? 0m);
@@ -312,7 +314,7 @@ public class GetProjectDashboardQueryHandler(
         {
             Currency = "MULTI",
             LegacyFinancePhaseCount = projects.Sum(p => p.Phases.Count(ph => !ph.UsesReceiptFinance)),
-            UnassignedPhaseCount = projects.Sum(p => p.Phases.Count(ph => !ProjectFinancials.AllocationDate(ph).HasValue)),
+            UnassignedPhaseCount = projects.Sum(p => p.Phases.Count(ph => !ph.ActualAcceptanceDate.HasValue)),
             ByCurrency = groups.Select(g => Financial(g.ToList(), projectFinances)).ToList(),
             MissingFinancialDataCount = projects.Count(p =>
             {
@@ -330,7 +332,7 @@ public class GetProjectDashboardQueryHandler(
         {
             Currency = groups.FirstOrDefault()?.Key ?? "VND",
             LegacyFinancePhaseCount = projects.Sum(p => p.Phases.Count(ph => !ph.UsesReceiptFinance)),
-            UnassignedPhaseCount = projects.Sum(p => p.Phases.Count(ph => !ProjectFinancials.AllocationDate(ph).HasValue)),
+            UnassignedPhaseCount = projects.Sum(p => p.Phases.Count(ph => !ph.ActualAcceptanceDate.HasValue)),
             TotalContractValue = SumKnown(rows.Select(f => f.ContractRevenue)),
             TotalRecognizedRevenue = revenue,
             TotalCost = cost,

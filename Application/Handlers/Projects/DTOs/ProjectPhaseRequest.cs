@@ -18,6 +18,8 @@ public class ProjectPhaseRequest
     public decimal? ReceivedAmount { get; set => field = Track(value); }
     public DateOnly? ActualStartDate { get; set => field = Track(value); }
     public DateOnly? ActualEndDate { get; set => field = Track(value); }
+    public DateOnly? ActualAcceptanceDate { get; set => field = Track(value); }
+    // The existing API field represents the receipt date.
     public DateOnly? AcceptedDate { get; set => field = Track(value); }
     public string? Notes { get; set => field = Track(value?.Trim()); }
     // Accepted for older clients. All phase writes now use the regular phase type.
@@ -39,6 +41,7 @@ public class ProjectPhaseRequest
         if (Specifies(nameof(TaxAmount))) p.TaxAmount = TaxAmount;
         if (Specifies(nameof(ActualStartDate))) p.ActualStartDate = ActualStartDate;
         if (Specifies(nameof(ActualEndDate))) p.ActualEndDate = ActualEndDate;
+        if (Specifies(nameof(ActualAcceptanceDate))) p.ActualAcceptanceDate = ActualAcceptanceDate;
         if (Specifies(nameof(AcceptedDate))) p.AcceptedDate = AcceptedDate;
         if (Specifies(nameof(Notes))) p.Notes = Notes;
         p.IsGeneralFinance = false;
@@ -62,6 +65,7 @@ internal class ProjectPhaseStateValidator : AbstractValidator<ProjectPhase>
     public ProjectPhaseStateValidator(DateOnly today)
     {
         RuleFor(x => x.ActualEndDate).GreaterThanOrEqualTo(x => x.ActualStartDate).When(x => x.ActualStartDate.HasValue && x.ActualEndDate.HasValue);
+        RuleFor(x => x.ActualAcceptanceDate).LessThanOrEqualTo(today);
         RuleFor(x => x.AcceptedDate).LessThanOrEqualTo(today);
     }
 }

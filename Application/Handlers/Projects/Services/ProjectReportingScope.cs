@@ -9,6 +9,7 @@ public static class ProjectReportingScope
     public static Expression<Func<Project, bool>> InPeriod(DateOnly? from, DateOnly? to) => p =>
         ((to == null || (p.ActualStartDate ?? p.StartDate) == null || (p.ActualStartDate ?? p.StartDate) <= to) &&
          (from == null || p.ActualEndDate == null || p.ActualEndDate >= from || p.Status == "IN_PROGRESS" || p.Status == "ON_HOLD")) ||
+        p.Phases.Any(phase => phase.ActualAcceptanceDate.HasValue && (from == null || phase.ActualAcceptanceDate >= from) && (to == null || phase.ActualAcceptanceDate <= to)) ||
         p.Phases.Any(phase => !phase.UsesReceiptFinance && phase.ActualEndDate.HasValue && (from == null || phase.ActualEndDate >= from) && (to == null || phase.ActualEndDate <= to) && phase.Finances.Any()) ||
         p.Phases.Any(phase => !phase.UsesReceiptFinance && phase.Finances.Any(f => f.UpdateOrigin == ProjectFinanceUpdateOrigin.MONTHLY_CASH &&
             (from == null || f.ReportDate.Year > from.Value.Year || f.ReportDate.Year == from.Value.Year && f.ReportDate.Month >= from.Value.Month) &&
@@ -19,6 +20,7 @@ public static class ProjectReportingScope
         (p.Contract != null && p.Contract.ValueReports.Any(f => (from == null || f.ReportDate >= from) && (to == null || f.ReportDate <= to)));
     public static bool Contains(Project p, DateOnly from, DateOnly to) =>
         (((p.ActualStartDate ?? p.StartDate) == null || (p.ActualStartDate ?? p.StartDate) <= to) && (p.ActualEndDate == null || p.ActualEndDate >= from || p.Status is "IN_PROGRESS" or "ON_HOLD")) ||
+        p.Phases.Any(phase => phase.ActualAcceptanceDate >= from && phase.ActualAcceptanceDate <= to) ||
         p.Phases.Any(phase => !phase.UsesReceiptFinance && phase.ActualEndDate.HasValue && phase.ActualEndDate >= from && phase.ActualEndDate <= to && phase.Finances.Any()) ||
         p.Phases.Any(phase => !phase.UsesReceiptFinance && phase.Finances.Any(f => f.UpdateOrigin == ProjectFinanceUpdateOrigin.MONTHLY_CASH &&
             f.ReportDate >= new DateOnly(from.Year, from.Month, 1) && f.ReportDate <= to)) ||

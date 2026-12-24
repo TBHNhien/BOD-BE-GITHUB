@@ -256,7 +256,7 @@ public class ExecutiveDashboardService(
                 .Where(p => p.DeletedAt == null && p.Currency == resolvedCurrency)
                 .SelectMany(p => p.Phases)
                 .Where(phase => phase.Status == ProjectPhaseStatus.ACCEPTED
-                    && phase.AcceptedDate >= period.FromDate && phase.AcceptedDate <= segmentCutoff)
+                    && phase.ActualAcceptanceDate >= period.FromDate && phase.ActualAcceptanceDate <= segmentCutoff)
                 .SumAsync(phase => phase.AllocatedValue ?? 0m, cancellationToken);
 
         // 2. Revenue breakdown across 5 segments

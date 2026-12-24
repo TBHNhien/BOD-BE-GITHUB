@@ -326,7 +326,8 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
             CreatedByUserId = actor, LastManualUpdatedAt = Now, LastManualUpdatedByUserId = actor,
             ProjectRevision = p.Revision + 1, ChangeSetId = operation.ChangeSetId,
             UpdateOrigin = ProjectFinanceUpdateOrigin.PHASE_RECEIPT, Notes = notes,
-            ReceivedAmountCumulative = received, RecognizedRevenueCumulative = received,
+            ReceivedAmountCumulative = received,
+            RecognizedRevenueCumulative = phase.ActualAcceptanceDate <= Today ? received : null,
             ChangedFields = ProjectFinancials.Metrics.Keys.ToArray()
         };
         phase.Finances.Add(f);

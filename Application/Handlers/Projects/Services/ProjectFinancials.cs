@@ -38,8 +38,8 @@ public static class ProjectFinancials
         {
             var receipt = ReceiptSnapshot(phase);
             if (receipt == null) return null;
-            var effectiveDate = AllocationDate(phase);
-            var visible = date >= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) || effectiveDate <= date;
+            var receiptDate = AllocationDate(phase);
+            var receiptVisible = date >= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)) || receiptDate <= date;
             return new ProjectPhaseFinance
             {
                 Id = receipt.Id, ProjectId = phase.ProjectId, PhaseId = phase.Id, Currency = receipt.Currency,
@@ -47,14 +47,17 @@ public static class ProjectFinancials
                 CreatedByUserId = receipt.CreatedByUserId, ProjectRevision = receipt.ProjectRevision,
                 LastManualUpdatedAt = receipt.RecordedAt, LastManualUpdatedByUserId = receipt.CreatedByUserId,
                 UpdateOrigin = receipt.UpdateOrigin, ChangeSetId = receipt.ChangeSetId, Notes = receipt.Notes,
-                RecognizedRevenueCumulative = visible ? receipt.ReceivedAmountCumulative : null,
-                ReceivedAmountCumulative = visible ? receipt.ReceivedAmountCumulative : null,
-                SourceDates = new() { ["recognizedRevenueCumulative"] = effectiveDate, ["receivedAmountCumulative"] = effectiveDate }
+                RecognizedRevenueCumulative = phase.ActualAcceptanceDate <= date ? receipt.ReceivedAmountCumulative : null,
+                ReceivedAmountCumulative = receiptVisible ? receipt.ReceivedAmountCumulative : null,
+                SourceDates = new()
+                {
+                    ["recognizedRevenueCumulative"] = phase.ActualAcceptanceDate,
+                    ["receivedAmountCumulative"] = receiptDate
+                }
             };
         }
         var all = phase.Finances.Where(f => f.ReportDate <= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))).ToList();
-        var rows = all.Where(f => !ProjectPhaseMonthlyCash.IsMonthly(f))
-            .OrderByDescending(f => f.ReportDate).ThenByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id).ToList();
+        var rows = LegacyMetricRows(all).ToList();
         if (all.Count == 0) return null;
         var lastRecorded = all.OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.ProjectRevision).ThenByDescending(f => f.Id).First();
         var last = rows.FirstOrDefault() ?? lastRecorded;
@@ -76,9 +79,19 @@ public static class ProjectFinancials
         };
         foreach (var (name, get) in Metrics)
         {
+            var key = JsonNamingPolicy.CamelCase.ConvertName(name);
+            if (name == nameof(ProjectPhaseFinance.RecognizedRevenueCumulative))
+            {
+                result.SourceDates[key] = phase.ActualAcceptanceDate;
+                if (!(phase.ActualAcceptanceDate <= date)) continue;
+            }
+            else
+            {
+                result.SourceDates[key] = phase.ActualEndDate;
+            }
             var row = rows.FirstOrDefault(f => f.ChangedFields.Contains(name) && (!IsCash(name) || f.ReportDate <= date));
             Set(result, name, row == null ? null : get(row));
-            result.SourceDates[JsonNamingPolicy.CamelCase.ConvertName(name)] = IsCash(name) ? row?.ReportDate : phase.ActualEndDate;
+            if (IsCash(name)) result.SourceDates[key] = row?.ReportDate;
         }
         if (ProjectPhaseMonthlyCash.HasSource(phase))
         {
@@ -94,7 +107,7 @@ public static class ProjectFinancials
     public static ProjectPhaseFinance? ReceiptSnapshot(ProjectPhase phase) => phase.Finances
         .Where(f => f.UpdateOrigin == ProjectFinanceUpdateOrigin.PHASE_RECEIPT)
         .OrderByDescending(f => f.RecordedAt).ThenByDescending(f => f.ProjectRevision).ThenByDescending(f => f.Id).FirstOrDefault();
-    public static DateOnly? AllocationDate(ProjectPhase phase) => phase.UsesReceiptFinance
+    private static DateOnly? AllocationDate(ProjectPhase phase) => phase.UsesReceiptFinance
         ? ReceiptSnapshot(phase)?.ReceiptDate
             ?? phase.AcceptedDate
             ?? phase.ActualEndDate
@@ -128,9 +141,16 @@ public static class ProjectFinancials
     {
         // Existing net recognized revenue remains an explicit legacy source until the receipt is confirmed.
         if (!Participates(phase, date)) return null;
-        var finance = Phase(phase, date);
-        return phase.AllocatedValue - (phase.UsesReceiptFinance ? finance?.ReceivedAmountCumulative : finance?.RecognizedRevenueCumulative);
+        var received = phase.UsesReceiptFinance
+            ? Phase(phase, date)?.ReceivedAmountCumulative
+            : LegacyMetricRows(phase.Finances.Where(f => f.ReportDate <= DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7))))
+                .FirstOrDefault(f => f.ChangedFields.Contains(nameof(ProjectPhaseFinance.RecognizedRevenueCumulative)))
+                ?.RecognizedRevenueCumulative;
+        return phase.AllocatedValue - received;
     }
+    private static IOrderedEnumerable<ProjectPhaseFinance> LegacyMetricRows(IEnumerable<ProjectPhaseFinance> rows) => rows
+        .Where(f => !ProjectPhaseMonthlyCash.IsMonthly(f))
+        .OrderByDescending(f => f.ReportDate).ThenByDescending(f => f.RecordedAt).ThenByDescending(f => f.Id);
     private static bool IsCash(string name) => name is nameof(ProjectPhaseFinance.ReceivedAmountCumulative) or nameof(ProjectPhaseFinance.PaidCostCumulative);
     public static ProjectFinance ProjectForPeriod(Project p, DateOnly from, DateOnly to)
     {
@@ -160,10 +180,14 @@ public static class ProjectFinancials
         {
             if (name == nameof(ProjectPhaseFinance.ActualCostCumulative)) continue;
             // A general row contributes only metrics explicitly reported; it is not a missing real phase.
-            var scoped = values.Where(v => !v.phase.IsGeneralFinance || v.phase.Finances.Any(f => f.ChangedFields.Contains(name)))
-                .Where(v => IsCash(name) || (from.HasValue
-                    ? AllocationDate(v.phase).HasValue && AllocationDate(v.phase) >= from && AllocationDate(v.phase) <= date
-                    : Participates(v.phase, date))).ToList();
+            var eligible = values.Where(v => !v.phase.IsGeneralFinance || v.phase.Finances.Any(f => f.ChangedFields.Contains(name)));
+            if (name == nameof(ProjectPhaseFinance.RecognizedRevenueCumulative))
+                eligible = eligible.Where(v => v.phase.ActualAcceptanceDate <= date && (!from.HasValue || v.phase.ActualAcceptanceDate >= from));
+            else if (!IsCash(name))
+                eligible = eligible.Where(v => from.HasValue
+                    ? AllocationDate(v.phase) >= from && AllocationDate(v.phase) <= date
+                    : Participates(v.phase, date));
+            var scoped = eligible.ToList();
             var key = JsonNamingPolicy.CamelCase.ConvertName(name);
             output.ExpectedPhaseCounts[key] = scoped.Count;
             if (IsCash(name) && from.HasValue)

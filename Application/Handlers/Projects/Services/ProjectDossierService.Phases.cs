@@ -33,7 +33,8 @@ public partial class ProjectDossierService
             if (finance != null) await ApplyFinanceAsync(p, phase, finance, token);
             else if (phase.UsesReceiptFinance && r.Specifies(nameof(r.AcceptedDate)))
                 await AppendReceiptAsync(p, phase, ProjectFinancials.Phase(phase, Today)?.ReceivedAmountCumulative, phase.Notes, token);
-            else if (r.Specifies(nameof(r.ActualEndDate))) await rollup.RefreshAsync(p, ct: token);
+            else if (r.Specifies(nameof(r.ActualAcceptanceDate)) || r.Specifies(nameof(r.ActualEndDate)))
+                await rollup.RefreshAsync(p, ct: token);
             return (phase.Id, "SAVED", ProjectPhaseContractValues.Check(p, p.Revision + 1));
         }, ct);
 

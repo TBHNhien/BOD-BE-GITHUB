@@ -3699,6 +3699,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("date")
                         .HasColumnName("accepted_date");
 
+                    b.Property<DateOnly?>("ActualAcceptanceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("actual_acceptance_date");
+
                     b.Property<DateOnly?>("ActualEndDate")
                         .HasColumnType("date")
                         .HasColumnName("actual_end_date");
