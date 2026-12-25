@@ -30,9 +30,10 @@ public class GetCompanyExpenseSummaryQueryHandler(
 
         var totals = Summarize(rows);
         var byCategory = rows.ToLookup(x => x.CategoryId);
+        // A removed category only stays visible while it still holds money, so the slices keep adding up to the total.
         var categories = allCategories
             .Where(x => (!filter.CategoryId.HasValue || x.Id == filter.CategoryId.Value) &&
-                ((x.DeletedAt == null && x.IsActive) || byCategory.Contains(x.Id)));
+                ((x.DeletedAt == null && x.IsActive) || byCategory[x.Id].Any(row => row.Amount > 0)));
         var breakdown = categories.Select(category =>
         {
             var categoryTotals = Summarize(byCategory[category.Id]);

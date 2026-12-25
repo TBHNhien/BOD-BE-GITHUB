@@ -214,13 +214,17 @@ public sealed partial class AiBusinessToolExecutor(
         return problems;
     }
 
-    public AiApprovalPrompt DescribeApproval(string toolName, string? argumentsJson)
+    public async Task<AiApprovalPrompt> DescribeApprovalAsync(
+        McpCallerPermissions caller,
+        string toolName,
+        string? argumentsJson,
+        CancellationToken cancellationToken)
     {
         var english = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
         var args = ParseArgs(argumentsJson) ?? new JsonObject();
 
         if (toolName == SendEmailsTool)
-            return DescribeBatchApproval(args, english);
+            return await DescribeBatchApprovalAsync(caller, args, english, cancellationToken);
 
         if (toolName != SendEmailTool)
         {
@@ -234,7 +238,7 @@ public sealed partial class AiBusinessToolExecutor(
         var subject = AiDocumentToolExecutor.GetString(args, "subject") ?? string.Empty;
         var body = HtmlToText(AiDocumentToolExecutor.GetString(args, "body") ?? string.Empty);
         if (body.Length > 1200) body = body[..1200] + "…";
-        var attachments = DescribeAttachments(args);
+        var attachments = await DescribeAttachmentsAsync(caller, args, english, cancellationToken);
 
         var lines = new List<string> { $"{(english ? "To" : "Đến")}: {to}" };
         if (cc.Length > 0) lines.Add($"Cc: {cc}");
@@ -536,7 +540,11 @@ public sealed partial class AiBusinessToolExecutor(
             null, null);
     }
 
-    private static AiApprovalPrompt DescribeBatchApproval(JsonObject args, bool english)
+    private async Task<AiApprovalPrompt> DescribeBatchApprovalAsync(
+        McpCallerPermissions caller,
+        JsonObject args,
+        bool english,
+        CancellationToken cancellationToken)
     {
         var emails = args.TryGetPropertyValue("emails", out var node) && node is JsonArray items
             ? items.OfType<JsonObject>().ToList()
@@ -552,7 +560,7 @@ public sealed partial class AiBusinessToolExecutor(
             if (cc.Count > 0)
                 lines.Add($"   Cc: {string.Join(", ", cc)}");
             lines.Add($"   {(english ? "Subject" : "Tiêu đề")}: {AiDocumentToolExecutor.GetString(email, "subject") ?? string.Empty}");
-            var attachments = DescribeAttachments(email);
+            var attachments = await DescribeAttachmentsAsync(caller, email, english, cancellationToken);
             if (attachments.Count > 0)
                 lines.Add($"   {(english ? "Attachments" : "Tệp đính kèm")}: {string.Join(", ", attachments)}");
             var body = HtmlToText(AiDocumentToolExecutor.GetString(email, "body") ?? string.Empty);
@@ -666,14 +674,41 @@ public sealed partial class AiBusinessToolExecutor(
             ? email.EndsWith(entry, StringComparison.OrdinalIgnoreCase)
             : string.Equals(email, entry, StringComparison.OrdinalIgnoreCase));
 
-    private static List<string> DescribeAttachments(JsonObject args)
+    /// <summary>The names of the files the user is about to approve. Ids mean nothing to them.</summary>
+    private async Task<List<string>> DescribeAttachmentsAsync(
+        McpCallerPermissions caller,
+        JsonObject args,
+        bool english,
+        CancellationToken cancellationToken)
     {
         if (!args.TryGetPropertyValue("attachments", out var node) || node is not JsonArray items)
             return [];
-        return items.OfType<JsonObject>()
-            .Select(i => AiDocumentToolExecutor.GetString(i, "attachmentId")
-                         ?? $"{AiDocumentToolExecutor.GetString(i, "source")}:{AiDocumentToolExecutor.GetUlong(i, "documentId")}")
-            .ToList();
+
+        var names = new List<string>();
+        foreach (var item in items.OfType<JsonObject>())
+        {
+            var attachmentId = AiDocumentToolExecutor.GetString(item, "attachmentId");
+            if (!string.IsNullOrWhiteSpace(attachmentId))
+            {
+                var generatedName = await db.AiChatGeneratedFiles.AsNoTracking()
+                    .Where(f => f.AttachmentId == attachmentId && (caller.IsSuperAdministrator || f.UserId == caller.UserId))
+                    .Select(f => f.FileName)
+                    .FirstOrDefaultAsync(cancellationToken);
+                names.Add(generatedName ?? (english ? "File created by the assistant" : "Tệp do trợ lý tạo"));
+                continue;
+            }
+
+            var sourceKey = AiDocumentToolExecutor.GetString(item, "source");
+            var documentId = AiDocumentToolExecutor.GetUlong(item, "documentId");
+            var source = documentSources.FirstOrDefault(s =>
+                string.Equals(s.SourceKey, sourceKey, StringComparison.OrdinalIgnoreCase) && s.CanAccess(caller));
+            var file = source is null || documentId is null or 0
+                ? null
+                : await source.GetFileMetadataAsync(caller, documentId.Value, cancellationToken);
+            names.Add(file?.FileName ?? (english ? $"Document {documentId}" : $"Tài liệu {documentId}"));
+        }
+
+        return names;
     }
 
     private static string? FileNameFromDisposition(string? disposition)

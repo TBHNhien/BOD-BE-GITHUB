@@ -65,7 +65,7 @@ public sealed class AiSalesToolExecutor(
         {
             yield return new AiToolDefinition(
                 GetCustomerProfileTool,
-                "Account Data of one customer (partnerId) or lead (leadId): profile, industries, contact, needs, the Mebisoft software already in use (SaaS products and subscriptions, delivered projects), opportunities with their stage, and scenarioHint: upsell when they already use Mebisoft software, roadmap otherwise.",
+                "Account Data of one customer (partnerId) or lead (leadId): profile, industries, contact, needs, the Mebisoft software already in use (SaaS products and subscriptions, delivered projects), opportunities with their stage, and scenarioHint: upsell when they already use Mebisoft software, roadmap otherwise. Either way the next step is a proposal; softwareInUse is also the starting point when the user asks for an upgrade path.",
                 new
                 {
                     type = "object",
@@ -82,7 +82,7 @@ public sealed class AiSalesToolExecutor(
 
         yield return new AiToolDefinition(
             GetSolutionCatalogTool,
-            "Mebisoft Solution Standards from the company document library synced from SharePoint: the folder tree by level (L1 = top folders, solution groups by industry; L2 = their subfolders, subsystems and how they connect; L3 = documents and deeper folders: features, product sheets, capability profiles, quotes), each document with its documentId for attachments, plus the subscription packages with prices. Call it once before matching needs to solutions.",
+            "Mebisoft Solution Standards from the company document library synced from SharePoint: the folder tree (solution groups by industry, their subsystems and how they connect, features, product sheets, capability profiles, quotes), each document with its documentId for attachments, plus the subscription packages with prices. A folder has no level: L1, L2 and L3 describe the proposal you make from it. Call it once before matching needs to solutions.",
             new
             {
                 type = "object",
@@ -354,8 +354,8 @@ public sealed class AiSalesToolExecutor(
                 revenue = customer.RevenueSummary,
                 scenarioHint = usesMebisoft ? "upsell" : "roadmap",
                 scenarioNote = usesMebisoft
-                    ? "Already uses Mebisoft software: recommend add-on subscription packages that connect to what they have."
-                    : "No Mebisoft software yet: propose a roadmap from L1 to L3."
+                    ? "Already uses Mebisoft software: make a proposal at the level that fits the need, connected to what they have. Give an upgrade path only if the user asks for one."
+                    : "No Mebisoft software yet: make a proposal at the level that fits the need."
             });
         }
 
@@ -420,7 +420,7 @@ public sealed class AiSalesToolExecutor(
                 convertedToPartnerId = lead.PartnerId,
                 scenarioHint = "roadmap",
                 scenarioNote = lead.PartnerId is null
-                    ? "A lead has no Mebisoft software on record: propose a roadmap from L1 to L3, unless the notes say what they already use."
+                    ? "A lead has no Mebisoft software on record: make a proposal at the level that fits the need. Check the notes for systems they already use."
                     : $"This lead became customer partnerId {lead.PartnerId}: call get_customer_profile with it to see the software they use."
             });
         }
@@ -453,11 +453,18 @@ public sealed class AiSalesToolExecutor(
             .ToDictionary(g => g.Key, g => g.ToList());
 
         var roots = library.Folders.Where(f => f.ParentId is null || !folderIds.Contains(f.ParentId.Value)).ToList();
+        string? note = null;
         if (!string.IsNullOrWhiteSpace(folderTerm))
         {
             var matches = library.Folders
                 .Where(f => f.Path.Contains(folderTerm, StringComparison.OrdinalIgnoreCase))
                 .ToList();
+            if (matches.Count == 0)
+            {
+                note = $"No folder is named like '{folderTerm}'. This does not mean the library is empty: it has {library.Documents.Count} documents. " +
+                       $"Call again without folder, or with one of: {string.Join("; ", roots.Select(f => f.Name).Take(30))}.";
+            }
+
             var matchIds = matches.Select(f => f.Id).ToHashSet();
             roots = matches.Where(f => f.ParentId is null || !matchIds.Contains(f.ParentId.Value)).ToList();
         }
@@ -475,7 +482,7 @@ public sealed class AiSalesToolExecutor(
 
         var listed = 0;
         var truncated = false;
-        object Node(LibraryFolder folder, int depth)
+        object Node(LibraryFolder folder)
         {
             object[]? documents = null;
             if (includeDocuments)
@@ -500,18 +507,15 @@ public sealed class AiSalesToolExecutor(
             {
                 folderId = folder.Id,
                 folder.Name,
-                level = depth <= 2 ? $"L{depth}" : "L3",
                 folder.Path,
                 folder.Description,
                 documentCount = CountDocuments(folder),
                 documents,
-                subfolders = (childrenByParent.GetValueOrDefault(folder.Id) ?? []).Select(child => Node(child, depth + 1)).ToArray()
+                subfolders = (childrenByParent.GetValueOrDefault(folder.Id) ?? []).Select(Node).ToArray()
             };
         }
 
-        var tree = roots
-            .Select(root => Node(root, root.Path.Split(" / ", StringSplitOptions.RemoveEmptyEntries).Length))
-            .ToList();
+        var tree = roots.Select(Node).ToList();
 
         object? subscriptionPackages = null;
         if (caller.Has(Permissions.SaasCategory.ReadAll) || caller.Has(Permissions.Product.ReadAll))
@@ -550,8 +554,10 @@ public sealed class AiSalesToolExecutor(
 
         return Ok(new
         {
-            levels = "L1 = top folders (solution groups by industry), L2 = their subfolders (subsystems and how they connect), L3 = documents and deeper folders (features, product documents, profiles, quotes).",
+            levels = "A folder or product has no level. The level belongs to the proposal: L1 = whole solution of several subsystems, L2 = subsystems added to the customer's existing system, L3 = one custom feature.",
             folders = tree,
+            note,
+            totalDocuments = library.Documents.Count,
             documentsListed = listed,
             truncated,
             subscriptionPackages,

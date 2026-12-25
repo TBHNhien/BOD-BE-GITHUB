@@ -23,7 +23,11 @@ public interface IAiDocumentToolExecutor
         CancellationToken cancellationToken);
 
     /// <summary>Text for the approval card shown before a tool marked <see cref="AiToolDefinition.RequiresApproval"/> runs.</summary>
-    AiApprovalPrompt DescribeApproval(string toolName, string? argumentsJson);
+    Task<AiApprovalPrompt> DescribeApprovalAsync(
+        McpCallerPermissions caller,
+        string toolName,
+        string? argumentsJson,
+        CancellationToken cancellationToken);
 }
 
 /// <param name="RequiresApproval">When true the chat never runs the tool directly: it asks the user first (HITL).</param>

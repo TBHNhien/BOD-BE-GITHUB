@@ -128,8 +128,12 @@ public sealed class AiDocumentToolExecutor(
         CancellationToken cancellationToken) =>
         businessTools.FindProblemBeforeApprovalAsync(caller, toolName, argumentsJson, cancellationToken);
 
-    public AiApprovalPrompt DescribeApproval(string toolName, string? argumentsJson) =>
-        businessTools.DescribeApproval(toolName, argumentsJson);
+    public Task<AiApprovalPrompt> DescribeApprovalAsync(
+        McpCallerPermissions caller,
+        string toolName,
+        string? argumentsJson,
+        CancellationToken cancellationToken) =>
+        businessTools.DescribeApprovalAsync(caller, toolName, argumentsJson, cancellationToken);
 
     public async Task<AiToolExecutionResult> ExecuteAsync(
         McpCallerPermissions caller,

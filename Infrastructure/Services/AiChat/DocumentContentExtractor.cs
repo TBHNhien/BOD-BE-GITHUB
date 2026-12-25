@@ -33,6 +33,10 @@ internal static partial class DocumentContentExtractor
         var ext = Path.GetExtension(fileName ?? string.Empty).ToLowerInvariant();
         var mime = (contentType ?? string.Empty).Split(';')[0].Trim().ToLowerInvariant();
 
+        // Past the attachment limit the model gets the text of the PDF instead of the file.
+        if ((ext == ".pdf" || mime == "application/pdf") && reportedSizeBytes > MaxPdfAttachBytes)
+            return await ExtractToTextAsync(stream, reportedSizeBytes, ExtractLargePdfText, "PDF", cancellationToken);
+
         if (ext == ".pdf" || mime == "application/pdf")
             return await ReadAsOpenAiFileAsync(stream, fileName ?? "document.pdf", "application/pdf", isImage: false, MaxPdfAttachBytes, reportedSizeBytes, cancellationToken);
 
@@ -63,13 +67,13 @@ internal static partial class DocumentContentExtractor
         }
 
         if (ext == ".docx" || mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-            return await ExtractOfficeAsync(stream, reportedSizeBytes, ExtractDocxText, cancellationToken);
+            return await ExtractToTextAsync(stream, reportedSizeBytes, ExtractDocxText, "Office", cancellationToken);
 
         if (ext == ".pptx" || mime == "application/vnd.openxmlformats-officedocument.presentationml.presentation")
-            return await ExtractOfficeAsync(stream, reportedSizeBytes, ExtractPptxText, cancellationToken);
+            return await ExtractToTextAsync(stream, reportedSizeBytes, ExtractPptxText, "Office", cancellationToken);
 
         if (ext == ".xlsx" || mime == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-            return await ExtractOfficeAsync(stream, reportedSizeBytes, ExtractXlsxText, cancellationToken);
+            return await ExtractToTextAsync(stream, reportedSizeBytes, ExtractXlsxText, "Office", cancellationToken);
 
         return new ExtractedDocumentResult(
             "unsupported",
@@ -110,17 +114,18 @@ internal static partial class DocumentContentExtractor
                 : "PDF file attached in the follow-up user message using OpenAI file format.");
     }
 
-    private static async Task<ExtractedDocumentResult> ExtractOfficeAsync(
+    private static async Task<ExtractedDocumentResult> ExtractToTextAsync(
         Stream stream,
         long reportedSizeBytes,
         Func<Stream, string> extractor,
+        string kind,
         CancellationToken cancellationToken)
     {
         if (reportedSizeBytes > MaxOfficeReadBytes)
         {
             return new ExtractedDocumentResult(
                 "too_large",
-                Note: $"Office document ({reportedSizeBytes} bytes) exceeds the {MaxOfficeReadBytes / (1024 * 1024)} MiB extraction limit.");
+                Note: $"{kind} document ({reportedSizeBytes} bytes) exceeds the {MaxOfficeReadBytes / (1024 * 1024)} MiB extraction limit.");
         }
 
         var tempPath = Path.Combine(Path.GetTempPath(), $"bod-ai-office-{Guid.NewGuid():N}.tmp");
@@ -139,17 +144,24 @@ internal static partial class DocumentContentExtractor
             {
                 return new ExtractedDocumentResult(
                     "too_large",
-                    Note: $"Office document exceeds the {MaxOfficeReadBytes / (1024 * 1024)} MiB extraction limit.");
+                    Note: $"{kind} document exceeds the {MaxOfficeReadBytes / (1024 * 1024)} MiB extraction limit.");
             }
 
             tempStream.Position = 0;
             var rawText = extractor(tempStream);
+            if (string.IsNullOrWhiteSpace(rawText))
+            {
+                return new ExtractedDocumentResult(
+                    "no_text",
+                    Note: $"This {kind} document has no readable text; it probably holds only scanned pages or pictures. Tell the user its content could not be read.");
+            }
+
             var (clipped, truncated) = ClipText(rawText);
             return new ExtractedDocumentResult("text", ExtractedText: clipped, Truncated: truncated);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return new ExtractedDocumentResult("error", Note: $"Unable to parse Office document content: {ex.Message}");
+            return new ExtractedDocumentResult("error", Note: $"Unable to parse {kind} document content: {ex.Message}");
         }
     }
 
@@ -361,7 +373,12 @@ internal static partial class DocumentContentExtractor
     private static string MimeOf(string? contentType) =>
         (contentType ?? string.Empty).Split(';')[0].Trim().ToLowerInvariant();
 
-    private static string ExtractPdfText(Stream stream)
+    private static string ExtractPdfText(Stream stream) => ExtractPdfText(stream, MaxIndexTextChars);
+
+    // One character past the limit is enough for ClipText to report that the text was cut.
+    private static string ExtractLargePdfText(Stream stream) => ExtractPdfText(stream, MaxTextChars);
+
+    private static string ExtractPdfText(Stream stream, int maxChars)
     {
         using var document = UglyToad.PdfPig.PdfDocument.Open(stream);
         var sb = new StringBuilder();
@@ -369,7 +386,7 @@ internal static partial class DocumentContentExtractor
         {
             sb.AppendLine(UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor.GetText(page));
             sb.AppendLine();
-            if (sb.Length > MaxIndexTextChars)
+            if (sb.Length > maxChars)
                 break;
         }
 
