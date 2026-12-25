@@ -52,6 +52,13 @@ public sealed class CompanyMcpDocumentSource(
                 .ToList();
         }
 
+        if (filter.Kind == McpDocumentKind.Template)
+        {
+            accessibleFolderIds = accessibleFolderIds
+                .Where(id => McpDocumentKinds.IsTemplateFolder(folderPaths.GetValueOrDefault(id)))
+                .ToList();
+        }
+
         if (accessibleFolderIds.Count == 0)
             return [];
 
@@ -66,6 +73,12 @@ public sealed class CompanyMcpDocumentSource(
         {
             var ft = filter.FileType.Trim().TrimStart('.').ToUpperInvariant();
             query = query.Where(d => d.FileType.ToUpper() == ft);
+        }
+
+        if (filter.Kind is { } kind)
+        {
+            var endings = McpDocumentKinds.ExtensionsOf(kind).Select(e => "%" + e).ToArray();
+            query = query.Where(d => endings.Any(e => EF.Functions.ILike(d.FileName, e)));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
@@ -133,7 +146,9 @@ public sealed class CompanyMcpDocumentSource(
             : (doc.FileAttachment?.ContentType ?? "application/octet-stream");
         var size = doc.FileSize > 0 ? doc.FileSize : (doc.FileAttachment?.Size ?? 0);
 
-        return new McpDocumentFileMetadata(SourceKey, doc.Id, fileName, contentType, size);
+        var folderPath = BuildFolderPaths(allFolders, allFolders.ToDictionary(f => f.Id)).GetValueOrDefault(doc.FolderId);
+
+        return new McpDocumentFileMetadata(SourceKey, doc.Id, fileName, contentType, size, McpDocumentKinds.Of(fileName, folderPath));
     }
 
     public async Task<McpDocumentStreamResult?> OpenFileStreamAsync(

@@ -80,6 +80,25 @@ internal static partial class DocumentContentExtractor
             Note: $"File type '{(string.IsNullOrWhiteSpace(ext) ? mime : ext)}' is not supported for direct text extraction or OpenAI file attachment.");
     }
 
+    /// <summary>The file itself, unread, for a script that fills it in: a template of any Office kind or a PDF.</summary>
+    public static Task<ExtractedDocumentResult> AttachOriginalAsync(
+        Stream stream,
+        string fileName,
+        string contentType,
+        long reportedSizeBytes,
+        CancellationToken cancellationToken)
+    {
+        var mime = Path.GetExtension(fileName).ToLowerInvariant() switch
+        {
+            ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".pdf" => "application/pdf",
+            _ => contentType.Split(';')[0].Trim()
+        };
+        return ReadAsOpenAiFileAsync(stream, fileName, mime, isImage: false, MaxPdfAttachBytes, reportedSizeBytes, cancellationToken);
+    }
+
     private static async Task<ExtractedDocumentResult> ReadAsOpenAiFileAsync(
         Stream stream,
         string fileName,

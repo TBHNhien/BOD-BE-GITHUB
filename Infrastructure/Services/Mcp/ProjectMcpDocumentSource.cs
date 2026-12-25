@@ -25,7 +25,7 @@ public sealed class ProjectMcpDocumentSource(
         McpDocumentListFilter filter,
         CancellationToken cancellationToken)
     {
-        if (!CanAccess(caller))
+        if (!CanAccess(caller) || filter.Kind.HasValue)
             return [];
 
         var allowedTypes = GetAllowedTypes(caller);

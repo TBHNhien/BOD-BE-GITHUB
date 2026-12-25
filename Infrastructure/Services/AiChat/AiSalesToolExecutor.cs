@@ -14,7 +14,7 @@ namespace Infrastructure.Services.AiChat;
 
 /// <summary>
 /// BOD Sales tools ("AI hỗ trợ BOD Sales"): a customer's Account Data from CRM, the Mebisoft Solution Standards from the
-/// company library synced from SharePoint (L1/L2/L3 by folder depth) with the subscription packages, and passage search
+/// company library synced from SharePoint (its folder tree) with the subscription packages, and passage search
 /// in that library. Each tool re-checks the caller's policies.
 /// </summary>
 public sealed class AiSalesToolExecutor(
@@ -65,7 +65,7 @@ public sealed class AiSalesToolExecutor(
         {
             yield return new AiToolDefinition(
                 GetCustomerProfileTool,
-                "Account Data of one customer (partnerId) or lead (leadId): profile, industries, contact, needs, the Mebisoft software already in use (SaaS products and subscriptions, delivered projects), opportunities with their stage, and scenarioHint: upsell when they already use Mebisoft software, roadmap otherwise. Either way the next step is a proposal; softwareInUse is also the starting point when the user asks for an upgrade path.",
+                "Account Data of one customer (partnerId) or lead (leadId): profile, industries, contact, needs, the Mebisoft software already in use (SaaS products and subscriptions, delivered projects), opportunities with their stage, and scenarioHint: upsell when they already use Mebisoft software, roadmap otherwise. Either way the next thing to do is a solution in steps. softwareInUse is never proposed again: the steps connect to it.",
                 new
                 {
                     type = "object",
@@ -82,7 +82,7 @@ public sealed class AiSalesToolExecutor(
 
         yield return new AiToolDefinition(
             GetSolutionCatalogTool,
-            "Mebisoft Solution Standards from the company document library synced from SharePoint: the folder tree (solution groups by industry, their subsystems and how they connect, features, product sheets, capability profiles, quotes), each document with its documentId for attachments, plus the subscription packages with prices. A folder has no level: L1, L2 and L3 describe the proposal you make from it. Call it once before matching needs to solutions.",
+            "Mebisoft Solution Standards from the company document library synced from SharePoint: the folder tree (solution groups by industry, their subsystems and how they connect, features, product sheets, capability profiles, quotes), each document with its documentId for attachments, plus the subscription packages with prices. A folder or product has no step of its own: the steps belong to the solution you make from it. Call it once before matching needs to solutions.",
             new
             {
                 type = "object",
@@ -354,8 +354,8 @@ public sealed class AiSalesToolExecutor(
                 revenue = customer.RevenueSummary,
                 scenarioHint = usesMebisoft ? "upsell" : "roadmap",
                 scenarioNote = usesMebisoft
-                    ? "Already uses Mebisoft software: make a proposal at the level that fits the need, connected to what they have. Give an upgrade path only if the user asks for one."
-                    : "No Mebisoft software yet: make a proposal at the level that fits the need."
+                    ? "Already uses Mebisoft software: Step 1 answers the need and connects to what they have; never propose that software again. Steps 2 and 3 only when something fits."
+                    : "No Mebisoft software yet: Step 1 covers the needs with the subsystems they require. Steps 2 and 3 only when something fits."
             });
         }
 
@@ -420,7 +420,7 @@ public sealed class AiSalesToolExecutor(
                 convertedToPartnerId = lead.PartnerId,
                 scenarioHint = "roadmap",
                 scenarioNote = lead.PartnerId is null
-                    ? "A lead has no Mebisoft software on record: make a proposal at the level that fits the need. Check the notes for systems they already use."
+                    ? "A lead has no Mebisoft software on record: Step 1 covers the needs with the subsystems they require. Check the notes for systems they already use, which the steps connect to."
                     : $"This lead became customer partnerId {lead.PartnerId}: call get_customer_profile with it to see the software they use."
             });
         }
@@ -554,7 +554,7 @@ public sealed class AiSalesToolExecutor(
 
         return Ok(new
         {
-            levels = "A folder or product has no level. The level belongs to the proposal: L1 = whole solution of several subsystems, L2 = subsystems added to the customer's existing system, L3 = one custom feature.",
+            steps = "A folder or product has no step of its own. The steps belong to one customer's solution: Step 1 = the subsystems that meet their requirements and the role of each; Step 2 = the first expansion after it, with its benefits; Step 3 = the next one. Steps 2 and 3 only when something here fits.",
             folders = tree,
             note,
             totalDocuments = library.Documents.Count,

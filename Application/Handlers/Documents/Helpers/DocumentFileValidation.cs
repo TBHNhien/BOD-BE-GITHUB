@@ -15,6 +15,7 @@ public static class DocumentFileValidation
             ".pdf" => "application/pdf",
             ".png" => "image/png",
             ".jpg" or ".jpeg" => "image/jpeg",
+            ".webp" => "image/webp",
             ".txt" => "text/plain",
             ".md" => "text/markdown",
             _ => OfficeUploadValidation.GetContentType(fileName.Trim(), includePresentations: true)
@@ -47,7 +48,7 @@ public static class DocumentFileValidation
         return GetContentType(file.FileName) switch
         {
             "application/pdf" => OfficeUploadValidation.HasSignature(file, "%PDF-"u8),
-            "image/png" or "image/jpeg" => FileSecurityHelper.ValidateFile(file) == null,
+            "image/png" or "image/jpeg" or "image/webp" => FileSecurityHelper.ValidateFile(file) == null,
             "text/plain" or "text/markdown" => IsSafePlainText(file),
             null => false,
             _ => OfficeUploadValidation.HasValidContent(file, includePresentations: true)

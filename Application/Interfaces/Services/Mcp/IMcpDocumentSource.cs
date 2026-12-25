@@ -33,13 +33,24 @@ public sealed record McpCallerPermissions(
         IsSuperAdministrator || Policies.Contains(permission);
 }
 
+/// <summary>A document the AI tools offer for more than reading.</summary>
+public enum McpDocumentKind
+{
+    /// <summary>A Word, PowerPoint, Excel or PDF file in a template folder of the company library.</summary>
+    Template,
+
+    /// <summary>A PNG, JPG or WebP picture of the company library.</summary>
+    Image
+}
+
 public sealed record McpDocumentListFilter(
     string? Search = null,
     string? Folder = null,
     string? FileType = null,
     int? Year = null,
     ulong? ProjectId = null,
-    int Limit = 20);
+    int Limit = 20,
+    McpDocumentKind? Kind = null);
 
 public sealed record McpDocumentSummary(
     string Source,
@@ -59,7 +70,8 @@ public sealed record McpDocumentFileMetadata(
     ulong DocumentId,
     string FileName,
     string ContentType,
-    long SizeBytes);
+    long SizeBytes,
+    McpDocumentKind? Kind = null);
 
 public sealed record McpDocumentStreamResult(
     Stream Stream,

@@ -13,6 +13,7 @@ public class McpEndpoint : IEndpoint
     private const string ProtocolVersion = "2025-03-26";
     private const long MaxInlineBase64Bytes = 2 * 1024 * 1024;
     private const int DownloadExpiresInSeconds = 180;
+    private const string LibrarySourceKey = "company";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -129,12 +130,22 @@ public class McpEndpoint : IEndpoint
             if (string.IsNullOrWhiteSpace(toolName))
                 return Results.Json(JsonRpcError(idNode, -32602, "Invalid params: missing tool name."), JsonOptions);
 
-            if (toolName == "list_documents")
-                return await ExecuteListDocumentsAsync(idNode, caller, accessibleSources, args, logger, cancellationToken);
+            // Templates and images are documents of the company library, listed and fetched the same way.
+            var kind = toolName switch
+            {
+                "list_templates" or "get_template" => McpDocumentKind.Template,
+                "list_images" or "get_image" => McpDocumentKind.Image,
+                _ => (McpDocumentKind?)null
+            };
+            if (kind is not null)
+                args["source"] = LibrarySourceKey;
 
-            if (toolName == "get_document_file")
+            if (toolName is "list_documents" or "list_templates" or "list_images")
+                return await ExecuteListDocumentsAsync(idNode, toolName, kind, caller, accessibleSources, args, logger, cancellationToken);
+
+            if (toolName is "get_document_file" or "get_template" or "get_image")
                 return await ExecuteGetDocumentFileAsync(
-                    idNode, caller, accessibleSources, args, httpContext, tokenService, appConfigOptions.Value, logger, cancellationToken);
+                    idNode, toolName, kind, caller, accessibleSources, args, httpContext, tokenService, appConfigOptions.Value, logger, cancellationToken);
 
             return Results.Json(JsonRpcError(idNode, -32602, $"Unknown tool: {toolName}"), JsonOptions);
         }
@@ -144,6 +155,8 @@ public class McpEndpoint : IEndpoint
 
     private static async Task<IResult> ExecuteListDocumentsAsync(
         JsonNode? idNode,
+        string toolName,
+        McpDocumentKind? kind,
         McpCallerPermissions caller,
         Dictionary<string, IMcpDocumentSource> accessibleSources,
         JsonObject args,
@@ -161,7 +174,8 @@ public class McpEndpoint : IEndpoint
             FileType: GetString(args, "fileType"),
             Year: GetInt(args, "year"),
             ProjectId: GetUlong(args, "projectId"),
-            Limit: limit);
+            Limit: limit,
+            Kind: kind);
 
         List<IMcpDocumentSource> targetSources;
         if (!string.IsNullOrWhiteSpace(requestedSource))
@@ -189,8 +203,8 @@ public class McpEndpoint : IEndpoint
             .ToList();
 
         logger.LogInformation(
-            "MCP list_documents by User={UserId} Source={Source} Returned={Count}",
-            caller.UserId, requestedSource ?? "all", ordered.Count);
+            "MCP {Tool} by User={UserId} Source={Source} Returned={Count}",
+            toolName, caller.UserId, requestedSource ?? "all", ordered.Count);
 
         var payload = new
         {
@@ -212,6 +226,8 @@ public class McpEndpoint : IEndpoint
 
     private static async Task<IResult> ExecuteGetDocumentFileAsync(
         JsonNode? idNode,
+        string toolName,
+        McpDocumentKind? kind,
         McpCallerPermissions caller,
         Dictionary<string, IMcpDocumentSource> accessibleSources,
         JsonObject args,
@@ -230,17 +246,25 @@ public class McpEndpoint : IEndpoint
 
         if (!accessibleSources.TryGetValue(sourceKey, out var source))
         {
-            logger.LogWarning("MCP get_document_file denied for User={UserId} Source={Source} DocumentId={DocumentId}",
-                caller.UserId, sourceKey, documentId);
+            logger.LogWarning("MCP {Tool} denied for User={UserId} Source={Source} DocumentId={DocumentId}",
+                toolName, caller.UserId, sourceKey, documentId);
             return Results.Json(JsonRpcResult(idNode, ToolError($"Access denied or unknown source '{sourceKey}'.")), JsonOptions);
         }
 
         var metadata = await source.GetFileMetadataAsync(caller, documentId.Value, cancellationToken);
         if (metadata is null)
         {
-            logger.LogWarning("MCP get_document_file not found/denied for User={UserId} Source={Source} DocumentId={DocumentId}",
-                caller.UserId, sourceKey, documentId);
+            logger.LogWarning("MCP {Tool} not found/denied for User={UserId} Source={Source} DocumentId={DocumentId}",
+                toolName, caller.UserId, sourceKey, documentId);
             return Results.Json(JsonRpcResult(idNode, ToolError("Document not found, disabled for AI reading, or access denied.")), JsonOptions);
+        }
+
+        if (kind is not null && metadata.Kind != kind)
+        {
+            var expected = kind == McpDocumentKind.Template
+                ? "a template (a Word, PowerPoint, Excel or PDF file in a template folder)"
+                : "an image (PNG, JPG or WebP)";
+            return Results.Json(JsonRpcResult(idNode, ToolError($"\"{metadata.FileName}\" is not {expected}. Use get_document_file for other documents.")), JsonOptions);
         }
 
         var downloadToken = tokenService.CreateFileDownloadToken(
@@ -277,8 +301,8 @@ public class McpEndpoint : IEndpoint
         }
 
         logger.LogInformation(
-            "MCP get_document_file granted for User={UserId} Source={Source} DocumentId={DocumentId} File={FileName} InlineBase64={HasBase64}",
-            caller.UserId, metadata.Source, metadata.DocumentId, metadata.FileName, base64Data != null);
+            "MCP {Tool} granted for User={UserId} Source={Source} DocumentId={DocumentId} File={FileName} InlineBase64={HasBase64}",
+            toolName, caller.UserId, metadata.Source, metadata.DocumentId, metadata.FileName, base64Data != null);
 
         var payload = new
         {
@@ -351,6 +375,61 @@ public class McpEndpoint : IEndpoint
     }
 
     private static object[] BuildToolDefinitions(string[] allowedSources) =>
+        allowedSources.Contains(LibrarySourceKey, StringComparer.OrdinalIgnoreCase)
+            ? [.. DocumentTools(allowedSources), .. LibraryFileTools()]
+            : DocumentTools(allowedSources);
+
+    private static object[] LibraryFileTools()
+    {
+        return
+        [
+            List("list_templates",
+                "List the document templates (Word, PowerPoint, Excel, PDF) in the template folders of the company library synced from SharePoint. Use it to find the documentId for get_template."),
+            Get("get_template",
+                "Get a short-lived download URL (180s) for the original file of a template. Optionally set includeBase64=true to embed files <= 2 MiB inline as an MCP resource.",
+                "Template documentId returned by list_templates."),
+            List("list_images",
+                "List the images (PNG, JPG, WebP) of the company library synced from SharePoint: product screenshots, photos, logos, diagrams. Use it to find the documentId for get_image."),
+            Get("get_image",
+                "Get a short-lived download URL (180s) for an image of the company library. Optionally set includeBase64=true to embed files <= 2 MiB inline as an MCP resource.",
+                "Image documentId returned by list_images.")
+        ];
+
+        static object List(string name, string description) => new
+        {
+            name,
+            description,
+            inputSchema = new
+            {
+                type = "object",
+                properties = new Dictionary<string, object>
+                {
+                    ["search"] = new { type = "string", description = "Optional keyword matching title, summary, or file name." },
+                    ["folder"] = new { type = "string", description = "Optional folder name filter." },
+                    ["fileType"] = new { type = "string", description = "Optional file extension." },
+                    ["limit"] = new { type = "integer", minimum = 1, maximum = 50, description = "Maximum number of files to return (default 20, max 50)." }
+                }
+            }
+        };
+
+        static object Get(string name, string description, string idDescription) => new
+        {
+            name,
+            description,
+            inputSchema = new
+            {
+                type = "object",
+                required = new[] { "documentId" },
+                properties = new Dictionary<string, object>
+                {
+                    ["documentId"] = new { type = "integer", description = idDescription },
+                    ["includeBase64"] = new { type = "boolean", description = "Optional. If true and file size <= 2 MiB, embeds the file as base64 in an MCP resource block in addition to downloadUrl." }
+                }
+            }
+        };
+    }
+
+    private static object[] DocumentTools(string[] allowedSources) =>
     [
         new
         {

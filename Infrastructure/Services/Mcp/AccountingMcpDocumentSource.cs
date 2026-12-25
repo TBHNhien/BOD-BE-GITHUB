@@ -24,7 +24,7 @@ public sealed class AccountingMcpDocumentSource(
         McpDocumentListFilter filter,
         CancellationToken cancellationToken)
     {
-        if (!CanAccess(caller) || filter.ProjectId.HasValue)
+        if (!CanAccess(caller) || filter.ProjectId.HasValue || filter.Kind.HasValue)
             return [];
 
         var query = db.AccountingDocuments.AsNoTracking()

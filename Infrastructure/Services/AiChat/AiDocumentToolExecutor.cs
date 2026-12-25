@@ -16,6 +16,9 @@ public sealed class AiDocumentToolExecutor(
     ILogger<AiDocumentToolExecutor> logger)
     : IAiDocumentToolExecutor
 {
+    /// <summary>Templates and images come from the company library alone.</summary>
+    private const string LibrarySourceKey = "company";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
@@ -116,9 +119,53 @@ public sealed class AiDocumentToolExecutor(
                 }
             }));
 
+        if (allowedSourceKeys.Contains(LibrarySourceKey, StringComparer.OrdinalIgnoreCase))
+            tools.AddRange(LibraryFileTools());
+
         tools.AddRange(businessTools.GetToolDefinitions(caller));
         tools.AddRange(salesTools.GetToolDefinitions(caller));
         return tools;
+    }
+
+    private static IEnumerable<AiToolDefinition> LibraryFileTools()
+    {
+        var search = new { type = "string", description = "Optional keyword matching title, summary, or file name." };
+        var folder = new { type = "string", description = "Optional folder name filter." };
+        var limit = new { type = "integer", minimum = 1, maximum = 50, description = "Maximum number of files to return (default 20)." };
+
+        yield return new AiToolDefinition(
+            "list_templates",
+            "List the document templates (Word, PowerPoint, Excel, PDF) in the template folders of the company library synced from SharePoint. Call it before you write a document or a deck; take a fitting one with get_template.",
+            new
+            {
+                type = "object",
+                properties = new
+                {
+                    search,
+                    folder,
+                    fileType = new { type = "string", @enum = new[] { "DOCX", "PPTX", "XLSX", "PDF" }, description = "Optional file type filter." },
+                    limit
+                }
+            });
+        yield return new AiToolDefinition(
+            "get_template",
+            "Get the original file of a template, to fill in with the matching document skill. The file is attached to the conversation right after this call, under a line that gives its attachment id for a script. Up to 10 MB. Use get_document_file instead when you only want to read a document.",
+            FileParameters("Template documentId returned by list_templates."));
+        yield return new AiToolDefinition(
+            "list_images",
+            "List the images (PNG, JPG, WebP) of the company library synced from SharePoint: product screenshots, photos, logos, diagrams. Names, summaries and folders say what they show.",
+            new { type = "object", properties = new { search, folder, limit } });
+        yield return new AiToolDefinition(
+            "get_image",
+            "Get an image of the company library: you see it, and it is attached to the conversation right after this call, under a line that gives its attachment id, so that a script can place it in a Word, PDF or PowerPoint file. Up to 5 MB.",
+            FileParameters("Image documentId returned by list_images."));
+
+        static object FileParameters(string description) => new
+        {
+            type = "object",
+            required = new[] { "documentId" },
+            properties = new { documentId = new { type = "integer", description } }
+        };
     }
 
     public Task<string?> FindProblemBeforeApprovalAsync(
@@ -171,8 +218,12 @@ public sealed class AiDocumentToolExecutor(
 
         return toolName switch
         {
-            "list_documents" => await ExecuteListDocumentsAsync(caller, accessibleSources, args, cancellationToken),
-            "get_document_file" => await ExecuteGetDocumentFileAsync(caller, accessibleSources, args, cancellationToken),
+            "list_documents" => await ExecuteListDocumentsAsync(caller, accessibleSources, args, kind: null, cancellationToken),
+            "list_templates" => await ExecuteListDocumentsAsync(caller, accessibleSources, args, McpDocumentKind.Template, cancellationToken),
+            "list_images" => await ExecuteListDocumentsAsync(caller, accessibleSources, args, McpDocumentKind.Image, cancellationToken),
+            "get_document_file" => await ExecuteGetDocumentFileAsync(caller, accessibleSources, args, kind: null, cancellationToken),
+            "get_template" => await ExecuteGetDocumentFileAsync(caller, accessibleSources, args, McpDocumentKind.Template, cancellationToken),
+            "get_image" => await ExecuteGetDocumentFileAsync(caller, accessibleSources, args, McpDocumentKind.Image, cancellationToken),
             _ => ErrorResult($"Unknown tool: {toolName}")
         };
     }
@@ -220,9 +271,10 @@ public sealed class AiDocumentToolExecutor(
         McpCallerPermissions caller,
         Dictionary<string, IMcpDocumentSource> accessibleSources,
         JsonObject args,
+        McpDocumentKind? kind,
         CancellationToken cancellationToken)
     {
-        var requestedSource = GetString(args, "source")?.ToLowerInvariant();
+        var requestedSource = kind is null ? GetString(args, "source")?.ToLowerInvariant() : LibrarySourceKey;
         var limit = Math.Clamp(GetInt(args, "limit") ?? 20, 1, 50);
         var filter = new McpDocumentListFilter(
             Search: GetString(args, "search"),
@@ -230,7 +282,8 @@ public sealed class AiDocumentToolExecutor(
             FileType: GetString(args, "fileType"),
             Year: GetInt(args, "year"),
             ProjectId: GetUlong(args, "projectId"),
-            Limit: limit);
+            Limit: limit,
+            Kind: kind);
 
         IEnumerable<IMcpDocumentSource> targetSources;
         if (!string.IsNullOrWhiteSpace(requestedSource))
@@ -269,19 +322,28 @@ public sealed class AiDocumentToolExecutor(
         {
             totalReturned = ordered.Count,
             availableSources = accessibleSources.Keys.Order().ToArray(),
-            documents = ordered
+            documents = ordered,
+            note = ordered.Count > 0 ? null : EmptyListNote(kind)
         };
 
         return new AiToolExecutionResult(JsonSerializer.Serialize(payload, JsonOptions));
     }
 
+    private static string? EmptyListNote(McpDocumentKind? kind) => kind switch
+    {
+        McpDocumentKind.Template => "No template matches, among those this user may read. Templates are the files of a SharePoint folder whose name contains \"Template\" or \"Mẫu\", after a sync. Go on without a template.",
+        McpDocumentKind.Image => "No image matches, among those this user may read. Try another word or no search, or create the picture yourself.",
+        _ => null
+    };
+
     private async Task<AiToolExecutionResult> ExecuteGetDocumentFileAsync(
         McpCallerPermissions caller,
         Dictionary<string, IMcpDocumentSource> accessibleSources,
         JsonObject args,
+        McpDocumentKind? kind,
         CancellationToken cancellationToken)
     {
-        var sourceKey = GetString(args, "source")?.ToLowerInvariant();
+        var sourceKey = kind is null ? GetString(args, "source")?.ToLowerInvariant() : LibrarySourceKey;
         var documentId = GetUlong(args, "documentId");
 
         if (string.IsNullOrWhiteSpace(sourceKey) || documentId is null or 0)
@@ -295,6 +357,9 @@ public sealed class AiDocumentToolExecutor(
             return FileErrorResult("not_found", $"Document '{sourceKey}:{documentId.Value}' not found or not accessible to this user.",
                 sourceKey, documentId.Value);
 
+        if (kind is not null && metadata.Kind != kind)
+            return FileErrorResult("wrong_kind", WrongKindError(metadata), sourceKey, documentId.Value, metadata.FileName);
+
         McpDocumentStreamResult? fileStreamResult;
         try
         {
@@ -302,7 +367,7 @@ public sealed class AiDocumentToolExecutor(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "AI tool get_document_file failed to stream {Source}:{DocumentId} for user {UserId}",
+            logger.LogWarning(ex, "AI file tool failed to stream {Source}:{DocumentId} for user {UserId}",
                 sourceKey, documentId.Value, caller.UserId);
             return FileErrorResult("read_failed", "Failed to read file content from storage.",
                 sourceKey, documentId.Value, metadata.FileName);
@@ -313,12 +378,13 @@ public sealed class AiDocumentToolExecutor(
                 sourceKey, documentId.Value, metadata.FileName);
 
         await using var stream = fileStreamResult.Stream;
-        var extracted = await DocumentContentExtractor.ExtractAsync(
-            stream,
-            fileStreamResult.FileName,
-            fileStreamResult.ContentType,
-            fileStreamResult.SizeBytes,
-            cancellationToken);
+        var extracted = kind == McpDocumentKind.Template
+            ? await DocumentContentExtractor.AttachOriginalAsync(
+                stream, fileStreamResult.FileName, fileStreamResult.ContentType, fileStreamResult.SizeBytes, cancellationToken)
+            : await DocumentContentExtractor.ExtractAsync(
+                stream, fileStreamResult.FileName, fileStreamResult.ContentType, fileStreamResult.SizeBytes, cancellationToken);
+        if (kind is not null && extracted.FileAttachment is null)
+            return FileErrorResult(extracted.Mode, extracted.Note ?? "The file cannot be attached.", sourceKey, documentId.Value, metadata.FileName);
 
         var payload = new
         {
@@ -330,13 +396,22 @@ public sealed class AiDocumentToolExecutor(
             deliveryMode = extracted.Mode,
             truncated = extracted.Truncated,
             content = extracted.ExtractedText,
-            note = extracted.Note
+            note = kind is null
+                ? extracted.Note
+                : "The file is attached to the conversation in the next message, where a line in brackets gives its attachment id for a script."
         };
 
         return new AiToolExecutionResult(
             JsonSerializer.Serialize(payload, JsonOptions),
             extracted.FileAttachment);
     }
+
+    private static string WrongKindError(McpDocumentFileMetadata file) => file.Kind switch
+    {
+        McpDocumentKind.Image => $"\"{file.FileName}\" is an image, not a template; use get_image.",
+        McpDocumentKind.Template => $"\"{file.FileName}\" is a template, not an image; use get_template.",
+        _ => $"\"{file.FileName}\" is neither an image nor in a template folder; use get_document_file to read it."
+    };
 
     private static AiToolExecutionResult ErrorResult(string error) =>
         new(JsonSerializer.Serialize(new { error }, JsonOptions));
