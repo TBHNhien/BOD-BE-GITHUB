@@ -54,7 +54,7 @@ public partial class ProjectEndpoint : IEndpoint
             .RequireAuthorization(Permissions.Project.ReadAll)
             .WithName("Project.GetLookups")
             .WithSummary("Get project form options")
-            .WithDescription("Optionally filter customer options by isDigitalTransformation and provinceId. Other form options are unchanged; omit both filters to list all customers.")
+            .WithDescription("Filter customer options by isDigitalTransformation, provinceId, status, and excludeDraft. Set excludeDraft=true to exclude DRAFT customers.")
             .Produces<AppResponse<ProjectLookupsResponse>>()
             .ProducesValidationProblem();
 
@@ -319,12 +319,16 @@ public partial class ProjectEndpoint : IEndpoint
     private static async Task<IResult> GetProjectLookupsAsync(
         IMediator mediator, CancellationToken cancellationToken,
         [FromQuery] bool? isDigitalTransformation = null,
-        [FromQuery] ulong? provinceId = null)
+        [FromQuery] ulong? provinceId = null,
+        [FromQuery] string? status = null,
+        [FromQuery] bool? excludeDraft = null)
     {
         var response = await mediator.Send(new GetProjectLookupsQuery
         {
             IsDigitalTransformation = isDigitalTransformation,
-            ProvinceId = provinceId
+            ProvinceId = provinceId,
+            Status = status,
+            ExcludeDraft = excludeDraft
         }, cancellationToken);
         return response.ToResult();
     }

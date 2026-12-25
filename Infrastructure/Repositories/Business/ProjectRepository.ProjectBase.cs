@@ -14,20 +14,30 @@ public partial class ProjectRepository
         .FromSql($"SELECT * FROM partners WHERE id = {checked((long)id)} AND is_customer AND deleted_at IS NULL FOR SHARE")
         .Select(p => p.Id).FirstOrDefaultAsync(ct) != 0;
     public Task<List<ProjectCustomerResponse>> GetCustomerLookupsAsync(
-        bool? isDigitalTransformation, ulong? provinceId, CancellationToken ct) => GetDbContext().Partners.AsNoTracking()
-        .Where(p => p.IsCustomer &&
-            (!isDigitalTransformation.HasValue || p.IsDigitalTransformation == isDigitalTransformation.Value) &&
-            (!provinceId.HasValue || p.ProvinceId == provinceId.Value) &&
-            (isDigitalTransformation != true || p.Province != null))
-        .OrderBy(p => p.Name).ThenBy(p => p.Id)
-        .Select(p => new ProjectCustomerResponse(
-            p.Id,
-            p.Code,
-            p.Name,
-            p.IsDigitalTransformation,
-            p.ProvinceId,
-            p.Province != null ? p.Province.Name : null,
-            p.RepresentativeName)).ToListAsync(ct);
+        bool? isDigitalTransformation, ulong? provinceId, string? status, bool? excludeDraft, CancellationToken ct)
+    {
+        var customers = GetDbContext().Partners.AsNoTracking()
+            .Where(p => p.IsCustomer &&
+                (!isDigitalTransformation.HasValue || p.IsDigitalTransformation == isDigitalTransformation.Value) &&
+                (!provinceId.HasValue || p.ProvinceId == provinceId.Value) &&
+                (isDigitalTransformation != true || p.Province != null));
+
+        if (!string.IsNullOrWhiteSpace(status))
+            customers = customers.Where(p => p.Status == status.Trim());
+        if (excludeDraft == true)
+            customers = customers.Where(p => p.Status.ToUpper() != "DRAFT");
+
+        return customers
+            .OrderBy(p => p.Name).ThenBy(p => p.Id)
+            .Select(p => new ProjectCustomerResponse(
+                p.Id,
+                p.Code,
+                p.Name,
+                p.IsDigitalTransformation,
+                p.ProvinceId,
+                p.Province != null ? p.Province.Name : null,
+                p.RepresentativeName)).ToListAsync(ct);
+    }
     public Task<ProjectContract?> GetContractAsync(ulong projectId, CancellationToken ct, bool tracked = false) =>
         (tracked ? GetDbContext().ProjectContracts.AsTracking() : GetDbContext().ProjectContracts.AsNoTracking())
         .Include(c => c.ValueReports).Include(c => c.Project).FirstOrDefaultAsync(c => c.Id == projectId, ct);

@@ -8,6 +8,8 @@ public class GetProjectLookupsQuery : IRequest<AppResponse<ProjectLookupsRespons
 {
     public bool? IsDigitalTransformation { get; set; }
     public ulong? ProvinceId { get; set; }
+    public string? Status { get; set; }
+    public bool? ExcludeDraft { get; set; }
 }
 
 public record ProjectLookupsResponse(
