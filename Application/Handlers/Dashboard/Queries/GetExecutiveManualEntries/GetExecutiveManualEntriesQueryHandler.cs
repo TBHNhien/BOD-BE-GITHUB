@@ -64,8 +64,7 @@ public class GetExecutiveManualEntriesQueryHandler(
 
         var revenueByMonth = await ComputeRevenueByMonthAsync(sheets, request.From, request.To, cancellationToken);
         MonthlyRevenueTotal.Apply(sheets, revenueByMonth);
-        // Tạm thời comment tự tính thuế 20% — trả về đúng taxAmount nhập tay theo từng tháng (toàn bộ thuế công ty).
-        // MonthlyTaxAmount.Apply(sheets, revenueByMonth, costByMonth);
+        MonthlyTaxAmount.Apply(sheets);
 
         return AppResponse<ExecutiveManualEntriesResponse>.Success(new ExecutiveManualEntriesResponse
         {

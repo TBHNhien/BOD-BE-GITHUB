@@ -37,8 +37,9 @@ public static class MonthlyMetricCatalog
         Money(MonthlyMetricSection.FINANCE, "cogsSaas"),
         Money(MonthlyMetricSection.FINANCE, "cogsService"),
         Money(MonthlyMetricSection.FINANCE, "cogsOther"),
-        // Toàn bộ thuế của công ty nhập tay theo từng tháng (không chỉ riêng thuế TNDN).
-        Money(MonthlyMetricSection.FINANCE, "taxAmount"),
+        // Lợi nhuận tính thuế (PnL) nhập tay theo từng tháng (cho phép âm khi lỗ, dương khi lãi). Không hiển thị trực tiếp trên dashboard;
+        // BE tự tính thuế taxAmount = max(0, tổng taxableProfit trong kỳ * 20%) (xem MonthlyTaxAmount). Không còn nhập tay taxAmount.
+        new("taxableProfit", MonthlyMetricSection.FINANCE, MonthlyMetricKind.Flow, -MaxMoney, MaxMoney),
         // Chi phí tổng không nhập: BE lấy Chi phí doanh nghiệp của tháng (lưới Chi Phí Năm, không cộng giá vốn) khi đọc, trả dưới mã costTotal (xem MonthlyCostTotal).
         Money(MonthlyMetricSection.FINANCE, "revenueTotal"),
         Money(MonthlyMetricSection.FINANCE, "opportunityTotal"),

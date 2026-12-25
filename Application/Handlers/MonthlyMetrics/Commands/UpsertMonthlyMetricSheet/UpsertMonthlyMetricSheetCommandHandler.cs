@@ -131,6 +131,9 @@ public class UpsertMonthlyMetricSheetCommandHandler(
             return AppResponse<MonthlyMetricSheetResponse>.Success(response);
         }, cancellationToken: cancellationToken);
 
+        if (result.Result && result.Data != null && request.Section == MonthlyMetricSection.FINANCE)
+            MonthlyTaxAmount.ApplyToValues(result.Data.Values);
+
         if (result.Result && result.Data != null && request.Section == MonthlyMetricSection.PERSONNEL_COST)
         {
             var personnelExpenseByMonth = await MonthlyPersonnelCostTotal.LoadByMonthAsync(

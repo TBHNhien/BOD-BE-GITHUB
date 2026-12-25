@@ -19,6 +19,9 @@ public class GetMonthlyMetricSheetsQueryHandler(
             .Select(MonthlyMetricSheetResponse.From)
             .ToList();
 
+        if (request.Section is null or MonthlyMetricSection.FINANCE)
+            MonthlyTaxAmount.Apply(sheets);
+
         if (request.Section is null or MonthlyMetricSection.PERSONNEL_COST)
         {
             var personnelExpenseByMonth = await MonthlyPersonnelCostTotal.LoadByMonthAsync(

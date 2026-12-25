@@ -4,57 +4,42 @@ using Domain.Enums;
 namespace Application.Handlers.MonthlyMetrics;
 
 /// <summary>
-/// Monthly corporate income tax is never typed in. It is computed from the month's revenue and company cost as
-/// <c>max(0, (revenue - cost) * 20%)</c> and returned under FINANCE code <see cref="Code"/> so dashboards read one
-/// authoritative figure per month without client-side fallback calculations. It is not in the catalog and is never stored.
+/// Tax (<see cref="Code"/>) is never typed in directly. Users enter monthly taxable profit (<see cref="TaxableProfitCode"/>,
+/// which may be negative for a loss month or positive for a profit month). For a single month, tax is
+/// <c>max(0, taxableProfit * 20%)</c>. For a multi-month period (quarter/year), the period tax is computed on the
+/// summed <see cref="TaxableProfitCode"/> across all months in the period (<see cref="Compute"/>).
 /// </summary>
 public static class MonthlyTaxAmount
 {
+    public const string TaxableProfitCode = "taxableProfit";
     public const string Code = "taxAmount";
     public const decimal DefaultTaxRate = 0.2m;
 
-    /// <summary>
-    /// Sets or clears <see cref="Code"/> on the FINANCE sheet of every month based on <paramref name="revenueByMonth"/>
-    /// and <paramref name="costByMonth"/>, dropping any legacy manually-entered value left in the database.
-    /// </summary>
-    public static void Apply(
-        List<MonthlyMetricSheetResponse> sheets,
-        IReadOnlyDictionary<DateOnly, decimal> revenueByMonth,
-        IReadOnlyDictionary<DateOnly, decimal> costByMonth)
+    public static decimal Compute(decimal taxableProfit) =>
+        taxableProfit > 0m
+            ? Math.Round(taxableProfit * DefaultTaxRate, 2, MidpointRounding.AwayFromZero)
+            : 0m;
+
+    public static void ApplyToValues(Dictionary<string, decimal> values)
     {
-        var financeByMonth = sheets
-            .Where(x => x.Section == MonthlyMetricSection.FINANCE)
-            .ToDictionary(x => x.PeriodStart);
+        if (values.TryGetValue(TaxableProfitCode, out var taxableProfit))
+            values[Code] = Compute(taxableProfit);
+        else
+            values.Remove(Code);
+    }
 
-        var allMonths = financeByMonth.Keys
-            .Union(revenueByMonth.Keys)
-            .Union(costByMonth.Keys)
-            .ToList();
-
-        foreach (var month in allMonths)
+    /// <summary>
+    /// Computes <see cref="Code"/> from <see cref="TaxableProfitCode"/> on every FINANCE sheet,
+    /// clearing any legacy manually-entered <see cref="Code"/> left in the database.
+    /// </summary>
+    public static void Apply(List<MonthlyMetricSheetResponse> sheets)
+    {
+        foreach (var sheet in sheets)
         {
-            if (!financeByMonth.TryGetValue(month, out var finance))
-            {
-                finance = MonthlyMetricSheetResponse.Empty(month, MonthlyMetricSection.FINANCE);
-                sheets.Add(finance);
-            }
+            if (sheet.Section != MonthlyMetricSection.FINANCE)
+                continue;
 
-            var hasRevenue = revenueByMonth.TryGetValue(month, out var revenue);
-            var hasCost = costByMonth.TryGetValue(month, out var cost);
-            if (hasRevenue || hasCost)
-            {
-                var profitBeforeTax = revenue - cost;
-                finance.Values[Code] = profitBeforeTax > 0m
-                    ? Math.Round(profitBeforeTax * DefaultTaxRate, 2, MidpointRounding.AwayFromZero)
-                    : 0m;
-            }
-            else
-            {
-                finance.Values.Remove(Code);
-            }
+            ApplyToValues(sheet.Values);
         }
-
-        sheets.Sort((a, b) =>
-            a.PeriodStart != b.PeriodStart ? a.PeriodStart.CompareTo(b.PeriodStart) : a.Section.CompareTo(b.Section));
     }
 }
