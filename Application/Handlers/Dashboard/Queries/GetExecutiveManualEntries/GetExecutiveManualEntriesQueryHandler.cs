@@ -64,6 +64,7 @@ public class GetExecutiveManualEntriesQueryHandler(
 
         var revenueByMonth = await ComputeRevenueByMonthAsync(sheets, request.From, request.To, cancellationToken);
         MonthlyRevenueTotal.Apply(sheets, revenueByMonth);
+        MonthlyTaxAmount.Apply(sheets, revenueByMonth, costByMonth);
 
         return AppResponse<ExecutiveManualEntriesResponse>.Success(new ExecutiveManualEntriesResponse
         {
