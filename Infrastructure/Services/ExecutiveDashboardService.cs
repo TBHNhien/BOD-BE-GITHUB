@@ -1154,24 +1154,29 @@ public class ExecutiveDashboardService(
             .Where(x => x.Month >= fromMonth && x.Month <= toMonth)
             .Sum(x => x.Amount);
 
-        var opportunityRows = await context.MonthlyMetricSheets
+        var manualFinancePeriodRows = await context.MonthlyMetricSheets
             .AsNoTracking()
             .Where(s => s.Section == MonthlyMetricSection.FINANCE
                         && s.PeriodStart >= fromMonth
                         && s.PeriodStart <= toMonth)
             .SelectMany(s => s.Values
-                .Where(v => v.MetricCode == "opportunityTotal")
-                .Select(v => v.Value))
+                .Where(v => v.MetricCode == "opportunityTotal" || v.MetricCode == "taxAmount")
+                .Select(v => new { v.MetricCode, v.Value }))
             .ToListAsync(cancellationToken);
+
+        var opportunityRows = manualFinancePeriodRows.Where(v => v.MetricCode == "opportunityTotal").Select(v => v.Value).ToList();
         decimal? opportunityTotal = opportunityRows.Count > 0 ? opportunityRows.Sum() : null;
+        var enteredTaxTotal = manualFinancePeriodRows.Where(v => v.MetricCode == "taxAmount").Sum(v => v.Value);
 
         var totalRevenue = isMultiCurrency ? 0m : periodRevenue;
         var totalCost = isMultiCurrency ? 0m : expenseTotal + commissionTotal;
         var profitBeforeTax = totalRevenue - totalCost;
         var isProfit = profitBeforeTax >= 0m;
-        var taxAmount = profitBeforeTax > 0m
-            ? Math.Round(profitBeforeTax * 0.2m, 2, MidpointRounding.AwayFromZero)
-            : 0m;
+        // Tạm thời comment công thức tự tính thuế TNDN 20% — lấy tổng toàn bộ thuế công ty nhập tay theo tháng trong kỳ.
+        // var taxAmount = profitBeforeTax > 0m
+        //     ? Math.Round(profitBeforeTax * 0.2m, 2, MidpointRounding.AwayFromZero)
+        //     : 0m;
+        var taxAmount = isMultiCurrency ? 0m : enteredTaxTotal;
         var netProfit = profitBeforeTax - taxAmount;
 
         decimal revenuePercent;
@@ -1191,7 +1196,7 @@ public class ExecutiveDashboardService(
             var scaleTotal = totalRevenue + totalCost;
             revenuePercent = scaleTotal > 0m ? Math.Round(totalRevenue / scaleTotal * 100m, 1, MidpointRounding.AwayFromZero) : 0m;
             costPercent = scaleTotal > 0m ? Math.Round(totalCost / scaleTotal * 100m, 1, MidpointRounding.AwayFromZero) : 0m;
-            taxPercent = 0m;
+            taxPercent = scaleTotal > 0m ? Math.Round(taxAmount / scaleTotal * 100m, 1, MidpointRounding.AwayFromZero) : 0m;
             netProfitPercent = null;
         }
 
@@ -1200,7 +1205,7 @@ public class ExecutiveDashboardService(
             Revenue = totalRevenue,
             Cost = totalCost,
             ProfitBeforeTax = profitBeforeTax,
-            TaxRatePercent = 20.0m,
+            TaxRatePercent = 0m,
             TaxAmount = taxAmount,
             NetProfit = netProfit,
             IsProfit = isProfit,

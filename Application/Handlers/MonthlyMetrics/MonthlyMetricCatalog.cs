@@ -37,7 +37,8 @@ public static class MonthlyMetricCatalog
         Money(MonthlyMetricSection.FINANCE, "cogsSaas"),
         Money(MonthlyMetricSection.FINANCE, "cogsService"),
         Money(MonthlyMetricSection.FINANCE, "cogsOther"),
-        // Thuế (taxAmount) không nhập tay: BE tự tính = max(0, (revenueTotal - costTotal) * 20%) khi đọc (xem MonthlyTaxAmount).
+        // Toàn bộ thuế của công ty nhập tay theo từng tháng (không chỉ riêng thuế TNDN).
+        Money(MonthlyMetricSection.FINANCE, "taxAmount"),
         // Chi phí tổng không nhập: BE lấy Chi phí doanh nghiệp của tháng (lưới Chi Phí Năm, không cộng giá vốn) khi đọc, trả dưới mã costTotal (xem MonthlyCostTotal).
         Money(MonthlyMetricSection.FINANCE, "revenueTotal"),
         Money(MonthlyMetricSection.FINANCE, "opportunityTotal"),
