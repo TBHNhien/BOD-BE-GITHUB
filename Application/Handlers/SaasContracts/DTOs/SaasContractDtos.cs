@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Application.Common.Constants;
 using Application.Common.Models;
+using Application.Handlers.Partners.DTOs;
 using Domain.Entities.Business;
 using Domain.Enums;
 using FluentValidation;
@@ -117,6 +118,8 @@ public class SaasContractResponse
     public ulong PartnerId { get; set; }
     public string? PartnerCode { get; set; }
     public string? PartnerName { get; set; }
+    public string? RepresentativeName { get; set; }
+    public List<PartnerContactResponse> Contacts { get; set; } = [];
     public decimal ContractValue { get; set; }
     public DateOnly SignedAt { get; set; }
     public DateOnly? StartDate { get; set; }
@@ -157,6 +160,14 @@ public class SaasContractResponse
             PartnerId = c.PartnerId,
             PartnerCode = c.Partner?.Code,
             PartnerName = c.Partner?.Name ?? c.Subscription?.CustomerName,
+            RepresentativeName = c.Partner?.RepresentativeName,
+            Contacts = c.Partner?.Contacts
+                .Where(pc => pc.DeletedAt == null)
+                .OrderBy(pc => pc.Name)
+                .ThenBy(pc => pc.Id)
+                .Select(pc => new PartnerContactResponse(
+                    pc.Id, pc.PartnerId, pc.Name, pc.Title, pc.Phone, pc.Email, pc.Notes, pc.CreatedAt, pc.LastModifiedAt))
+                .ToList() ?? [],
             ContractValue = c.ContractValue,
             SignedAt = c.SignedAt,
             StartDate = c.StartDate,

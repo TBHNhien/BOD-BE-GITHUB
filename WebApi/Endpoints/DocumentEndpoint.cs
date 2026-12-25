@@ -11,6 +11,8 @@ using Application.Handlers.Documents.Commands.UpdateSharePointConfig;
 using Application.Handlers.Documents.DTOs;
 using Application.Handlers.Documents.Queries.DownloadDocumentFile;
 using Application.Handlers.Documents.Queries.GetDocumentDetails;
+using Application.Handlers.Documents.Queries.GetDocumentDownloadUrl;
+using Application.Handlers.Documents.Queries.GetDocumentPreview;
 using Application.Handlers.Documents.Queries.GetDocuments;
 using Application.Handlers.Documents.Queries.GetDocumentSyncLogs;
 using Application.Handlers.Documents.Queries.GetSharePointConfig;
@@ -100,6 +102,24 @@ public class DocumentEndpoint : IEndpoint
             .WithName("Document.GetDetails")
             .WithSummary("Get document details")
             .Produces<AppResponse<DocumentResponse>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id}/preview", GetPreviewAsync)
+            .RequireAuthorization($"{Permissions.Document.Read}|{Permissions.Document.ReadAll}")
+            .WithName("Document.GetPreview")
+            .WithSummary("Get document preview URL (SharePoint embed preview or file stream fallback)")
+            .WithDescription("Returns an embeddable SharePoint preview URL (Mode=EMBED_URL) when available so large files render directly in an iframe without proxying bytes through the server, or Mode=FILE_STREAM with fallbackFileUrl otherwise.")
+            .Produces<AppResponse<DocumentPreviewResponse>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id}/download-url", GetDownloadUrlAsync)
+            .RequireAuthorization($"{Permissions.Document.Read}|{Permissions.Document.ReadAll}")
+            .WithName("Document.GetDownloadUrl")
+            .WithSummary("Get direct document download URL (SharePoint CDN URL or file stream fallback)")
+            .WithDescription("Returns a short-lived pre-authenticated SharePoint download URL (Mode=DIRECT_URL) when available so browsers download large files directly without proxying through the server, or Mode=FILE_STREAM with fallbackFileUrl otherwise.")
+            .Produces<AppResponse<DocumentDownloadUrlResponse>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id}/file", DownloadFileAsync)
@@ -275,6 +295,28 @@ public class DocumentEndpoint : IEndpoint
         CancellationToken cancellationToken)
     {
         var response = await mediator.Send(new GetDocumentDetailsQuery(id), cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> GetPreviewAsync(
+        [FromRoute] ulong id,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        context.Response.Headers.CacheControl = "private, no-store";
+        var response = await mediator.Send(new GetDocumentPreviewQuery(id), cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> GetDownloadUrlAsync(
+        [FromRoute] ulong id,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        context.Response.Headers.CacheControl = "private, no-store";
+        var response = await mediator.Send(new GetDocumentDownloadUrlQuery(id), cancellationToken);
         return response.ToResult(context);
     }
 

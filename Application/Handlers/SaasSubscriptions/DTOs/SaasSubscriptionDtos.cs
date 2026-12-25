@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Application.Common.Constants;
+using Application.Handlers.Partners.DTOs;
 using Domain.Entities.Business;
 using Domain.Enums;
 using FluentValidation;
@@ -14,6 +15,8 @@ public class SaasSubscriptionResponse
     public ulong? PartnerId { get; set; }
     public string? PartnerCode { get; set; }
     public string? PartnerName { get; set; }
+    public string? RepresentativeName { get; set; }
+    public List<PartnerContactResponse> Contacts { get; set; } = [];
     public ulong? ProductId { get; set; }
     public string? ProductCode { get; set; }
     public string ProductName { get; set; } = string.Empty;
@@ -56,6 +59,7 @@ public class SaasSubscriptionResponse
         var response = subscription.Adapt<SaasSubscriptionResponse>();
         response.PartnerCode = resolvedPartner?.Code;
         response.PartnerName = resolvedPartner?.Name;
+        response.RepresentativeName = resolvedPartner?.RepresentativeName;
         response.ProductCode = resolvedProduct?.Code;
         response.SaasCategoryCode = resolvedCategory?.Code;
         response.SaasCategoryName = resolvedCategory?.Name;
@@ -72,6 +76,8 @@ public class SaasSubscriptionResponse
                 .Ignore(x => x.IsClosedWon)
                 .Ignore(x => x.PartnerCode!)
                 .Ignore(x => x.PartnerName!)
+                .Ignore(x => x.RepresentativeName!)
+                .Ignore(x => x.Contacts)
                 .Ignore(x => x.ProductCode!)
                 .Ignore(x => x.SaasCategoryCode!)
                 .Ignore(x => x.SaasCategoryName!)

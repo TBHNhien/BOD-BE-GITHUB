@@ -78,6 +78,26 @@ public class DocumentFileDownloadResult
     public long Size { get; set; }
 }
 
+public class DocumentPreviewResponse
+{
+    public string Mode { get; set; } = "FILE_STREAM";
+    public string? PreviewUrl { get; set; }
+    public string FallbackFileUrl { get; set; } = string.Empty;
+    public string FileName { get; set; } = string.Empty;
+    public string ContentType { get; set; } = "application/octet-stream";
+    public long Size { get; set; }
+}
+
+public class DocumentDownloadUrlResponse
+{
+    public string Mode { get; set; } = "FILE_STREAM";
+    public string? DownloadUrl { get; set; }
+    public string FallbackFileUrl { get; set; } = string.Empty;
+    public string FileName { get; set; } = string.Empty;
+    public string ContentType { get; set; } = "application/octet-stream";
+    public long Size { get; set; }
+}
+
 public class DocumentSyncResultDto
 {
     public ulong SyncLogId { get; set; }

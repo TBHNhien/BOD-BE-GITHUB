@@ -335,13 +335,27 @@ public class SaasPortfolioService(
                 .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken)
             : new Dictionary<ulong, int>();
 
+        var contactsByPartner = partnerIds.Count > 0
+            ? (await context.PartnerContacts
+                .AsNoTracking()
+                .Where(c => partnerIds.Contains(c.PartnerId))
+                .OrderBy(c => c.Name)
+                .ThenBy(c => c.Id)
+                .Select(c => new Application.Handlers.Partners.DTOs.PartnerContactResponse(
+                    c.Id, c.PartnerId, c.Name, c.Title, c.Phone, c.Email, c.Notes, c.CreatedAt, c.LastModifiedAt))
+                .ToListAsync(cancellationToken))
+                .GroupBy(c => c.PartnerId)
+                .ToDictionary(g => g.Key, g => g.ToList())
+            : new Dictionary<ulong, List<Application.Handlers.Partners.DTOs.PartnerContactResponse>>();
+
         var activeProductNamesByCustomer = BuildActiveProductNamesByCustomer(allSubscriptions, period.CutoffDate);
         var customers = BuildCustomerCards(
             productSubscriptions,
             product.Id,
             period,
             projectCountsByPartner,
-            activeProductNamesByCustomer);
+            activeProductNamesByCustomer,
+            contactsByPartner);
 
         var industryMix = BuildIndustryMix(activeSubscriptions);
 
@@ -838,7 +852,8 @@ public class SaasPortfolioService(
         ulong productId,
         ResolvedPeriod period,
         Dictionary<ulong, int> projectCountsByPartner,
-        Dictionary<ulong, string> activeProductNamesByCustomer)
+        Dictionary<ulong, string> activeProductNamesByCustomer,
+        Dictionary<ulong, List<Application.Handlers.Partners.DTOs.PartnerContactResponse>> contactsByPartner)
     {
         var renewalHorizon = period.CutoffDate.AddDays(RenewalWindowDays);
         var byCustomer = productSubscriptions
@@ -914,7 +929,8 @@ public class SaasPortfolioService(
                 Products = activeProductNamesByCustomer.GetValueOrDefault(partnerId),
                 Since = earliestStart,
                 ExpiryDate = expiryDate,
-                RepresentativeName = partner.RepresentativeName
+                RepresentativeName = partner.RepresentativeName,
+                Contacts = contactsByPartner.GetValueOrDefault(partnerId, [])
             });
         }
 

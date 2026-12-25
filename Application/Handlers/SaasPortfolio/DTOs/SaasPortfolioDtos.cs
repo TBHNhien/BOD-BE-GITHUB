@@ -1,3 +1,5 @@
+using Application.Handlers.Partners.DTOs;
+
 namespace Application.Handlers.SaasPortfolio.DTOs;
 
 public class SaasPortfolioResponse
@@ -174,6 +176,7 @@ public class SaasCustomerCardDto
     public DateOnly? Since { get; set; }
     public DateOnly? ExpiryDate { get; set; }
     public string? RepresentativeName { get; set; }
+    public List<PartnerContactResponse> Contacts { get; set; } = [];
 }
 
 public class SaasProductPnlDto

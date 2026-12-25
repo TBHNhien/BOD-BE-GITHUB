@@ -48,6 +48,11 @@ public sealed record SharePointTargetValidationResult(
     string RootItemId,
     string? RootFolderWebUrl);
 
+public sealed record SharePointPreviewInfo(
+    string? GetUrl,
+    string? PostUrl,
+    string? PostParameters);
+
 public interface ISharePointDocumentClient
 {
     bool IsConfigured();
@@ -63,5 +68,7 @@ public interface ISharePointDocumentClient
         CancellationToken cancellationToken = default);
     Task<SharePointLibrarySnapshot> FetchLibrarySnapshotAsync(CancellationToken cancellationToken = default);
     Task<Stream> OpenFileStreamAsync(string driveId, string itemId, CancellationToken cancellationToken = default);
+    Task<SharePointPreviewInfo?> CreatePreviewLinkAsync(string driveId, string itemId, CancellationToken cancellationToken = default);
+    Task<string?> GetDownloadUrlAsync(string driveId, string itemId, CancellationToken cancellationToken = default);
     Task<SharePointWebhookSubscriptionInfo> EnsureWebhookSubscriptionAsync(CancellationToken cancellationToken = default);
 }

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Graph;
+using Microsoft.Graph.Drives.Item.Items.Item.Preview;
 using Microsoft.Graph.Models;
 using Microsoft.Graph.Models.ODataErrors;
 
@@ -359,6 +360,93 @@ public sealed class SharePointDocumentClient(
             response.Headers["X-Storage-Backend"] = "sharepoint-graph";
 
         return stream;
+    }
+
+    public async Task<SharePointPreviewInfo?> CreatePreviewLinkAsync(
+        string driveId,
+        string itemId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var graphClient = CreateGraphClient();
+            var preview = await graphClient.Drives[driveId].Items[itemId].Preview
+                .PostAsync(new PreviewPostRequestBody(), cancellationToken: cancellationToken);
+
+            if (preview == null || string.IsNullOrWhiteSpace(preview.GetUrl))
+                return null;
+
+            return new SharePointPreviewInfo(
+                GetUrl: preview.GetUrl,
+                PostUrl: preview.PostUrl,
+                PostParameters: preview.PostParameters);
+        }
+        catch (ODataError odataError)
+        {
+            logger.LogWarning(
+                odataError,
+                "SharePoint preview is unavailable for drive {DriveId} item {ItemId} ({Code}): {Message}",
+                driveId,
+                itemId,
+                odataError.Error?.Code ?? "ODataError",
+                odataError.Error?.Message ?? odataError.Message);
+            return null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(
+                ex,
+                "Failed to create SharePoint preview URL for drive {DriveId} item {ItemId}.",
+                driveId,
+                itemId);
+            return null;
+        }
+    }
+
+    public async Task<string?> GetDownloadUrlAsync(
+        string driveId,
+        string itemId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var graphClient = CreateGraphClient();
+            var item = await graphClient.Drives[driveId].Items[itemId]
+                .GetAsync(config =>
+                {
+                    config.QueryParameters.Select = ["id", "name", "@microsoft.graph.downloadUrl"];
+                }, cancellationToken);
+
+            if (item?.AdditionalData != null
+                && item.AdditionalData.TryGetValue("@microsoft.graph.downloadUrl", out var rawUrl)
+                && rawUrl is string downloadUrl
+                && !string.IsNullOrWhiteSpace(downloadUrl))
+            {
+                return downloadUrl;
+            }
+
+            return null;
+        }
+        catch (ODataError odataError)
+        {
+            logger.LogWarning(
+                odataError,
+                "SharePoint direct download URL is unavailable for drive {DriveId} item {ItemId} ({Code}): {Message}",
+                driveId,
+                itemId,
+                odataError.Error?.Code ?? "ODataError",
+                odataError.Error?.Message ?? odataError.Message);
+            return null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(
+                ex,
+                "Failed to get SharePoint direct download URL for drive {DriveId} item {ItemId}.",
+                driveId,
+                itemId);
+            return null;
+        }
     }
 
     public async Task<SharePointWebhookSubscriptionInfo> EnsureWebhookSubscriptionAsync(

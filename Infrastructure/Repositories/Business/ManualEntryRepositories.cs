@@ -153,10 +153,31 @@ public class SaasSubscriptionRepository(IDbContextResolver dbContextResolver)
         List<SaasSubscription> subscriptions, CancellationToken cancellationToken)
     {
         var closedWonIds = await GetClosedWonIdsAsync(subscriptions.Select(s => s.Id).ToList(), cancellationToken);
+        var partnerIds = subscriptions
+            .Where(s => s.PartnerId.HasValue)
+            .Select(s => s.PartnerId!.Value)
+            .Distinct()
+            .ToList();
+
+        var contactsByPartner = partnerIds.Count > 0
+            ? (await GetDbContext().PartnerContacts
+                .AsNoTracking()
+                .Where(c => partnerIds.Contains(c.PartnerId) && c.DeletedAt == null)
+                .OrderBy(c => c.Name)
+                .ThenBy(c => c.Id)
+                .Select(c => new Application.Handlers.Partners.DTOs.PartnerContactResponse(
+                    c.Id, c.PartnerId, c.Name, c.Title, c.Phone, c.Email, c.Notes, c.CreatedAt, c.LastModifiedAt))
+                .ToListAsync(cancellationToken))
+                .GroupBy(c => c.PartnerId)
+                .ToDictionary(g => g.Key, g => g.ToList())
+            : new Dictionary<ulong, List<Application.Handlers.Partners.DTOs.PartnerContactResponse>>();
+
         return subscriptions.Select(s =>
         {
             var response = SaasSubscriptionResponse.FromEntity(s);
             response.IsClosedWon = closedWonIds.Contains(s.Id);
+            if (s.PartnerId.HasValue && contactsByPartner.TryGetValue(s.PartnerId.Value, out var contacts))
+                response.Contacts = contacts;
             return response;
         }).ToList();
     }
