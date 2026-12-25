@@ -40,6 +40,7 @@ public class GetCrmOpportunitiesQueryHandler(ICrmOpportunityRepository opportuni
                 PartnerId = x.PartnerId,
                 PartnerCode = x.Partner != null ? x.Partner.Code : null,
                 PartnerName = x.Partner != null ? x.Partner.Name : null,
+                RepresentativeName = x.Partner != null ? x.Partner.RepresentativeName : null,
                 ProjectId = x.ProjectId,
                 ProjectCode = x.Project != null ? x.Project.Code : null,
                 ProjectName = x.Project != null ? x.Project.Name : null,

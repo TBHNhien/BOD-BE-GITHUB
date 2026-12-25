@@ -8,6 +8,7 @@ public class ExecutiveOverviewResponse
     public FinancialPerformanceDto FinancialPerformance { get; set; } = new();
     public ProfitMarginDto ProfitMargin { get; set; } = new();
     public ExecutiveRevenueBySegmentDto RevenueBySegment { get; set; } = new();
+    public ExecutiveFinancialEfficiencyDto FinancialEfficiency { get; set; } = new();
     public List<FinancialTrendPointDto> MonthlyTrend { get; set; } = [];
     public ProjectKpiDto ProjectsKpi { get; set; } = new();
     public SaasProductKpiDto SaasProductsKpi { get; set; } = new();
@@ -67,6 +68,28 @@ public class ExecutiveRevenueSegmentItemDto
     public string Key { get; set; } = string.Empty;
     public decimal Revenue { get; set; }
     public decimal Percentage { get; set; }
+}
+
+/// <summary>
+/// Period-filtered financial efficiency summary (Chart 3 — Hiệu Quả Tài Chính):
+/// revenue matches <see cref="ExecutiveRevenueBySegmentDto.TotalRevenue"/>, cost matches company expenses + commissions
+/// for the filtered period, tax = max(0, (revenue - cost) * 20%) computed on the full period, and netProfit = revenue - cost - tax.
+/// </summary>
+public class ExecutiveFinancialEfficiencyDto
+{
+    public decimal Revenue { get; set; }
+    public decimal Cost { get; set; }
+    public decimal ProfitBeforeTax { get; set; }
+    public decimal TaxRatePercent { get; set; } = 20.0m;
+    public decimal TaxAmount { get; set; }
+    public decimal NetProfit { get; set; }
+    public bool IsProfit { get; set; }
+    public decimal RevenuePercent { get; set; }
+    public decimal CostPercent { get; set; }
+    public decimal TaxPercent { get; set; }
+    public decimal? NetProfitPercent { get; set; }
+    public decimal? OpportunityTotal { get; set; }
+    public string Currency { get; set; } = "VND";
 }
 
 public class FinancialTrendPointDto

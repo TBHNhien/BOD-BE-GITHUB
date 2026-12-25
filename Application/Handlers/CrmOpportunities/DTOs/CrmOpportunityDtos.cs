@@ -1,3 +1,5 @@
+using Application.Handlers.Partners.DTOs;
+
 namespace Application.Handlers.CrmOpportunities.DTOs;
 
 public class CrmOpportunityListItemResponse
@@ -12,6 +14,7 @@ public class CrmOpportunityListItemResponse
     public ulong? PartnerId { get; set; }
     public string? PartnerCode { get; set; }
     public string? PartnerName { get; set; }
+    public string? RepresentativeName { get; set; }
     public ulong? ProjectId { get; set; }
     public string? ProjectCode { get; set; }
     public string? ProjectName { get; set; }
@@ -57,6 +60,7 @@ public class CrmOpportunityDetailResponse : CrmOpportunityListItemResponse
 {
     public string? LostReason { get; set; }
     public string? Notes { get; set; }
+    public List<PartnerContactResponse> Contacts { get; set; } = [];
     public List<CrmOpportunityStageHistoryResponse> StageHistories { get; set; } = [];
 }
 
@@ -127,6 +131,7 @@ public class UpdateCrmOpportunityStageResultDto
     public ulong? PartnerId { get; set; }
     public string? PartnerCode { get; set; }
     public string? PartnerName { get; set; }
+    public string? RepresentativeName { get; set; }
     public string? PartnerStatus { get; set; }
     public bool PartnerCreated { get; set; }
     public bool PartnerActivated { get; set; }

@@ -1,6 +1,7 @@
 using System.Net;
 using Application.Common.Models;
 using Application.Handlers.CrmOpportunities.DTOs;
+using Application.Handlers.Partners.DTOs;
 using Application.Interfaces.Repositories.Business;
 using Domain.Enums;
 using MediatR;
@@ -9,7 +10,8 @@ namespace Application.Handlers.CrmOpportunities.Queries.GetCrmOpportunityDetails
 
 public class GetCrmOpportunityDetailsQueryHandler(
     ICrmOpportunityRepository opportunityRepository,
-    ICrmOpportunityStageHistoryRepository stageHistoryRepository
+    ICrmOpportunityStageHistoryRepository stageHistoryRepository,
+    IPartnerContactRepository partnerContactRepository
 ) : IRequestHandler<GetCrmOpportunityDetailsQuery, AppResponse<CrmOpportunityDetailResponse>>
 {
     public async Task<AppResponse<CrmOpportunityDetailResponse>> Handle(
@@ -29,6 +31,7 @@ public class GetCrmOpportunityDetailsQueryHandler(
                 PartnerId = x.PartnerId,
                 PartnerCode = x.Partner != null ? x.Partner.Code : null,
                 PartnerName = x.Partner != null ? x.Partner.Name : null,
+                RepresentativeName = x.Partner != null ? x.Partner.RepresentativeName : null,
                 ProjectId = x.ProjectId,
                 ProjectCode = x.Project != null ? x.Project.Code : null,
                 ProjectName = x.Project != null ? x.Project.Name : null,
@@ -75,6 +78,15 @@ public class GetCrmOpportunityDetailsQueryHandler(
             detail.Stage = normalizedStage.ToString();
             detail.StageLabel = normalizedStage.GetDisplayLabel();
             detail.WorkflowStep = normalizedStage.ToWorkflowStep().ToString();
+        }
+
+        if (detail.PartnerId.HasValue)
+        {
+            var partnerContacts = await partnerContactRepository.GetByPartnerIdAsync(detail.PartnerId.Value, cancellationToken);
+            detail.Contacts = partnerContacts
+                .Select(c => new PartnerContactResponse(
+                    c.Id, c.PartnerId, c.Name, c.Title, c.Phone, c.Email, c.Notes, c.CreatedAt, c.LastModifiedAt))
+                .ToList();
         }
 
         detail.StageHistories = await stageHistoryRepository.GetAllAsync(

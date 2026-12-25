@@ -1,3 +1,4 @@
+using Application.Handlers.CompanyExpenses;
 using Application.Handlers.Projects.Services;
 using Application.Handlers.Dashboard.DTOs;
 using Application.Handlers.Dashboard.Queries.GetExecutivePortfolio;
@@ -267,6 +268,13 @@ public class ExecutiveDashboardService(
             Items = segmentItems
         };
 
+        var financialEfficiency = await BuildFinancialEfficiencyAsync(
+            period,
+            revenueBySegment.TotalRevenue,
+            resolvedCurrency,
+            isMultiCurrency,
+            cancellationToken);
+
         // 3. Financial trend data points use the same revenue basis as FinancialPerformance.
         var monthlyTrend = GenerateTrendPoints(
             period,
@@ -360,6 +368,7 @@ public class ExecutiveDashboardService(
                 Currency = resolvedCurrency
             },
             RevenueBySegment = revenueBySegment,
+            FinancialEfficiency = financialEfficiency,
             MonthlyTrend = monthlyTrend,
             ProjectsKpi = new ProjectKpiDto
             {
@@ -1092,6 +1101,116 @@ public class ExecutiveDashboardService(
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
         var effectiveDate = date > today ? today : date;
         return ProjectFinancials.Project(p, effectiveDate, suggestedCostContext?.ResolveForProject(p, effectiveDate));
+    }
+
+    private async Task<ExecutiveFinancialEfficiencyDto> BuildFinancialEfficiencyAsync(
+        ResolvedPeriod period,
+        decimal periodRevenue,
+        string currency,
+        bool isMultiCurrency,
+        CancellationToken cancellationToken)
+    {
+        var fromMonth = new DateOnly(period.FromDate.Year, period.FromDate.Month, 1);
+        var toMonth = new DateOnly(period.ToDate.Year, period.ToDate.Month, 1);
+        var lastFullYear = period.ToDate.Year - (period.ToDate is { Month: 12, Day: 31 } ? 0 : 1);
+
+        var allCategories = await context.CompanyExpenseCategories
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        var commissionCategoryIds = allCategories
+            .Where(CompanyCommission.IsCategory)
+            .Select(c => c.Id)
+            .ToHashSet();
+
+        var expenseTotal = await context.CompanyExpenses
+            .AsNoTracking()
+            .Where(x => x.DeletedAt == null
+                        && x.Amount.HasValue
+                        && !commissionCategoryIds.Contains(x.CategoryId)
+                        && x.PeriodStart >= period.FromDate
+                        && x.PeriodStart <= period.ToDate
+                        && (x.PeriodType != ExpensePeriodType.YEAR || x.PeriodStart.Year <= lastFullYear))
+            .SumAsync(x => x.Amount ?? 0m, cancellationToken);
+
+        var projectCommissions = await context.Projects
+            .AsNoTracking()
+            .Where(x => x.DeletedAt == null && x.CommissionAmount > 0m && x.Currency == "VND")
+            .Select(x => new { StartDate = x.ActualStartDate ?? x.StartDate, x.CommissionAmount })
+            .ToListAsync(cancellationToken);
+        var subscriptionCommissions = await context.SaasSubscriptions
+            .AsNoTracking()
+            .Where(x => x.DeletedAt == null && x.CommissionAmount > 0m)
+            .Select(x => new { StartDate = (DateOnly?)x.StartDate, x.CommissionAmount })
+            .ToListAsync(cancellationToken);
+
+        var commissionTotal = projectCommissions.Concat(subscriptionCommissions)
+            .Where(x => x.StartDate.HasValue)
+            .Select(x => new
+            {
+                Month = new DateOnly(x.StartDate!.Value.Year, x.StartDate.Value.Month, 1),
+                Amount = x.CommissionAmount ?? 0m
+            })
+            .Where(x => x.Month >= fromMonth && x.Month <= toMonth)
+            .Sum(x => x.Amount);
+
+        var opportunityRows = await context.MonthlyMetricSheets
+            .AsNoTracking()
+            .Where(s => s.Section == MonthlyMetricSection.FINANCE
+                        && s.PeriodStart >= fromMonth
+                        && s.PeriodStart <= toMonth)
+            .SelectMany(s => s.Values
+                .Where(v => v.MetricCode == "opportunityTotal")
+                .Select(v => v.Value))
+            .ToListAsync(cancellationToken);
+        decimal? opportunityTotal = opportunityRows.Count > 0 ? opportunityRows.Sum() : null;
+
+        var totalRevenue = isMultiCurrency ? 0m : periodRevenue;
+        var totalCost = isMultiCurrency ? 0m : expenseTotal + commissionTotal;
+        var profitBeforeTax = totalRevenue - totalCost;
+        var isProfit = profitBeforeTax >= 0m;
+        var taxAmount = profitBeforeTax > 0m
+            ? Math.Round(profitBeforeTax * 0.2m, 2, MidpointRounding.AwayFromZero)
+            : 0m;
+        var netProfit = profitBeforeTax - taxAmount;
+
+        decimal revenuePercent;
+        decimal costPercent;
+        decimal taxPercent;
+        decimal? netProfitPercent;
+
+        if (isProfit)
+        {
+            revenuePercent = totalRevenue > 0m ? 100m : 0m;
+            costPercent = totalRevenue > 0m ? Math.Round(totalCost / totalRevenue * 100m, 1, MidpointRounding.AwayFromZero) : 0m;
+            taxPercent = totalRevenue > 0m ? Math.Round(taxAmount / totalRevenue * 100m, 1, MidpointRounding.AwayFromZero) : 0m;
+            netProfitPercent = totalRevenue > 0m ? Math.Round(netProfit / totalRevenue * 100m, 1, MidpointRounding.AwayFromZero) : 0m;
+        }
+        else
+        {
+            var scaleTotal = totalRevenue + totalCost;
+            revenuePercent = scaleTotal > 0m ? Math.Round(totalRevenue / scaleTotal * 100m, 1, MidpointRounding.AwayFromZero) : 0m;
+            costPercent = scaleTotal > 0m ? Math.Round(totalCost / scaleTotal * 100m, 1, MidpointRounding.AwayFromZero) : 0m;
+            taxPercent = 0m;
+            netProfitPercent = null;
+        }
+
+        return new ExecutiveFinancialEfficiencyDto
+        {
+            Revenue = totalRevenue,
+            Cost = totalCost,
+            ProfitBeforeTax = profitBeforeTax,
+            TaxRatePercent = 20.0m,
+            TaxAmount = taxAmount,
+            NetProfit = netProfit,
+            IsProfit = isProfit,
+            RevenuePercent = revenuePercent,
+            CostPercent = costPercent,
+            TaxPercent = taxPercent,
+            NetProfitPercent = netProfitPercent,
+            OpportunityTotal = opportunityTotal,
+            Currency = currency
+        };
     }
 
     private static decimal ComputeSaasSegmentRevenue(
