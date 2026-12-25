@@ -26,7 +26,8 @@ public partial class ProjectRepository
             p.Name,
             p.IsDigitalTransformation,
             p.ProvinceId,
-            p.Province != null ? p.Province.Name : null)).ToListAsync(ct);
+            p.Province != null ? p.Province.Name : null,
+            p.RepresentativeName)).ToListAsync(ct);
     public Task<ProjectContract?> GetContractAsync(ulong projectId, CancellationToken ct, bool tracked = false) =>
         (tracked ? GetDbContext().ProjectContracts.AsTracking() : GetDbContext().ProjectContracts.AsNoTracking())
         .Include(c => c.ValueReports).Include(c => c.Project).FirstOrDefaultAsync(c => c.Id == projectId, ct);

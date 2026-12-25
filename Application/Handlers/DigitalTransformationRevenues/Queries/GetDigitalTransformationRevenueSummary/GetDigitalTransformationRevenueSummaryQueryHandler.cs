@@ -132,13 +132,13 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
             }
         }
 
-        var defaultProvinces = await provinceRepository.GetAllAsync(
-            predicate: p => ProjectReportingScope.DefaultDigitalTransformationProvinceCodes.Contains(p.Code) &&
+        var featuredProvinces = await provinceRepository.GetAllAsync(
+            predicate: p => p.IsDigitalTransformationFeatured &&
                             (!request.ProvinceId.HasValue || p.Id == request.ProvinceId.Value),
             asNoTracking: true,
             cancellationToken: cancellationToken);
 
-        foreach (var province in defaultProvinces)
+        foreach (var province in featuredProvinces)
         {
             if (existingProvinceIds.Add(province.Id))
             {

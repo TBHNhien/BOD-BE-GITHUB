@@ -58,14 +58,14 @@ public class GetProjectDashboardQueryHandler(
                     && (!r.ProvinceId.HasValue || p.ProvinceId == r.ProvinceId.Value),
                 asNoTracking: true,
                 cancellationToken: ct);
-            var defaultProvinces = await provinceRepository.GetAllAsync(
+            var featuredProvinces = await provinceRepository.GetAllAsync(
                 selector: p => new { p.Id, p.Name },
-                predicate: p => ProjectReportingScope.DefaultDigitalTransformationProvinceCodes.Contains(p.Code)
+                predicate: p => p.IsDigitalTransformationFeatured
                     && (!r.ProvinceId.HasValue || p.Id == r.ProvinceId.Value),
                 asNoTracking: true,
                 cancellationToken: ct);
             var extraProvinces = dtCustomerProvinces
-                .Concat(defaultProvinces)
+                .Concat(featuredProvinces)
                 .DistinctBy(p => p.Id)
                 .Select(p => (p.Id, p.Name))
                 .ToList();

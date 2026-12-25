@@ -17,6 +17,7 @@ public class ProjectDossierRepository(MebiCoreDbContext db) : IProjectDossierRep
         .Include(p => p.ProjectIndustries).ThenInclude(p => p.Industry)
         .Include(p => p.ProjectProducts).ThenInclude(p => p.Product)
         .Include(p => p.Configuration).Include(p => p.ProjectPartners).ThenInclude(x => x.Partner)
+        .Include(p => p.ProjectContacts).ThenInclude(x => x.PartnerContact)
         .Include(p => p.CustomerPartner).ThenInclude(c => c!.Province).Include(p => p.ManagerUser)
         .Include(p => p.CostBreakdowns).Include(p => p.ARReports)
         .Include(p => p.Documents).ThenInclude(d => d.File)
@@ -108,6 +109,54 @@ public class ProjectDossierRepository(MebiCoreDbContext db) : IProjectDossierRep
         foreach (var id in ids.Except(old.Select(x => x.UserId)))
             project.SalesAccounts.Add(new() { UserId = id, CreatedAt = DateTime.UtcNow });
         return true;
+    }
+
+    public async Task<(bool Success, string? Error)> SyncContactsAsync(Project project, ulong[] ids, CancellationToken ct)
+    {
+        if (ids.Length > 0)
+        {
+            if (!project.CustomerPartnerId.HasValue)
+                return (false, "Vui lòng chọn khách hàng cho dự án trước khi gắn người liên hệ.");
+
+            var numericIds = ids.Select(x => checked((long)x)).Distinct().Order().ToArray();
+            var customerId = checked((long)project.CustomerPartnerId.Value);
+            var validIds = await db.PartnerContacts
+                .FromSql($"SELECT * FROM partner_contacts WHERE id = ANY ({numericIds}) AND partner_id = {customerId} AND deleted_at IS NULL ORDER BY id FOR SHARE")
+                .Select(x => x.Id)
+                .ToListAsync(ct);
+
+            if (validIds.Count != numericIds.Length)
+                return (false, "Một hoặc nhiều người liên hệ không tồn tại hoặc không thuộc khách hàng của dự án.");
+        }
+
+        var existing = await db.ProjectContacts
+            .Where(x => x.ProjectId == project.Id)
+            .ToListAsync(ct);
+
+        var wanted = ids.ToHashSet();
+        var toRemove = existing.Where(x => !wanted.Contains(x.PartnerContactId)).ToList();
+        if (toRemove.Count > 0)
+        {
+            db.ProjectContacts.RemoveRange(toRemove);
+            foreach (var rem in toRemove)
+                project.ProjectContacts.Remove(rem);
+        }
+
+        var existingIds = existing.Select(x => x.PartnerContactId).ToHashSet();
+        foreach (var id in wanted.Except(existingIds))
+        {
+            var created = new ProjectContact
+            {
+                ProjectId = project.Id,
+                PartnerContactId = id,
+                CreatedAt = DateTime.UtcNow
+            };
+            db.ProjectContacts.Add(created);
+            if (!project.ProjectContacts.Contains(created))
+                project.ProjectContacts.Add(created);
+        }
+
+        return (true, null);
     }
     public async Task<(bool Success, string? Error)> SyncResourcesAsync(
         Project project,

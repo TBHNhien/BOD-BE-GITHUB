@@ -15,7 +15,8 @@ public static class HrWorkforceCalculator
 
     /// <summary>
     /// Figures of the HR_METRICS entries (first day of month → values). Null when the period has nothing entered.
-    /// Hires and leavers are summed over the period; headcount and level breakdowns take the latest entered month up to the period end.
+    /// Hires and leavers are summed over the period; headcount takes the latest entered month up to the period end
+    /// and the official staff figure is that of the same month, so an older split is never mixed with a newer headcount.
     /// </summary>
     public static HrWorkforceDto? FromEntries(
         IReadOnlyDictionary<DateOnly, Dictionary<string, decimal>> entries,
@@ -53,15 +54,17 @@ public static class HrWorkforceCalculator
     {
         var attrition = Attrition(current);
         var previousAttrition = Attrition(previous);
+        decimal? classified = current.EmployeeCount is null && current.NonEmployeeCount is null
+            ? null
+            : (current.EmployeeCount ?? 0m) + (current.NonEmployeeCount ?? 0m);
+        var existing = current.Headcount ?? classified;
 
         return new HrWorkforceDto
         {
             IsEntered = isEntered,
             Headcount = current.Headcount,
-            // Tổng nhân sự hiện hữu = Employee + Non-Employee (từ khối Cấp Bậc).
-            ExistingHeadcount = current.EmployeeCount is not null || current.NonEmployeeCount is not null
-                ? (current.EmployeeCount ?? 0m) + (current.NonEmployeeCount ?? 0m)
-                : null,
+            ExistingHeadcount = existing,
+            UnclassifiedCount = existing is null ? null : Math.Max(0m, existing.Value - (classified ?? 0m)),
             EmployeeCount = current.EmployeeCount,
             NonEmployeeCount = current.NonEmployeeCount,
             NewHires = current.NewHires,
@@ -89,32 +92,24 @@ public static class HrWorkforceCalculator
             .OrderByDescending(x => x.Key)
             .Select(x => x.Value)
             .FirstOrDefault();
-        var latestLevels = entries
-            .Where(x => x.Key <= to && HasAnyLevel(x.Value))
+        var source = latest ?? entries
+            .Where(x => x.Key <= to && x.Value.ContainsKey(MonthlyHeadcount.OfficialCode))
             .OrderByDescending(x => x.Key)
             .Select(x => x.Value)
             .FirstOrDefault();
-
-        decimal? employeeCount = latestLevels is null
-            ? null
-            : SumCodes(latestLevels, MonthlyHeadcount.EmployeeLevelCodes);
-        decimal? nonEmployeeCount = latestLevels is null
-            ? null
-            : SumCodes(latestLevels, MonthlyHeadcount.NonEmployeeLevelCodes);
+        decimal? headcount = latest?[MonthlyHeadcount.Code];
+        decimal? official = source is not null && source.TryGetValue(MonthlyHeadcount.OfficialCode, out var entered)
+            ? entered
+            : null;
 
         return new Figures(
-            latest?[MonthlyHeadcount.Code],
+            headcount,
             Sum(inPeriod, MonthlyHeadcount.HiresCode),
             Sum(inPeriod, MonthlyHeadcount.LeaversCode),
-            employeeCount,
-            nonEmployeeCount);
+            official,
+            // Không chính thức = Hiện hữu − Chính thức; tháng cũ có thể còn chính thức lớn hơn hiện hữu.
+            headcount is null || official is null ? null : Math.Max(0m, headcount.Value - official.Value));
     }
-
-    private static bool HasAnyLevel(Dictionary<string, decimal> values) =>
-        MonthlyHeadcount.AllLevelCodes.Any(values.ContainsKey);
-
-    private static decimal SumCodes(Dictionary<string, decimal> values, string[] codes) =>
-        codes.Sum(code => values.GetValueOrDefault(code));
 
     private static decimal? Sum(List<Dictionary<string, decimal>> months, string code)
     {

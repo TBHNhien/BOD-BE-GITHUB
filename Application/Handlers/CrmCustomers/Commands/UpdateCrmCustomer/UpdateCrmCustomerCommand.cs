@@ -13,7 +13,7 @@ public class UpdateCrmCustomerCommand : IRequest<AppResponse>
     public string Name { get; set; } = string.Empty;
     public string? PartnerType { get; set; }
     public string? TaxCode { get; set; }
-    public string? ContactName { get; set; }
+    public string? RepresentativeName { get; set; }
     public string? Email { get; set; }
     public string? Phone { get; set; }
     public string? Address { get; set; }

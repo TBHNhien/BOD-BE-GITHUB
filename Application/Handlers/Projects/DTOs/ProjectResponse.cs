@@ -15,10 +15,10 @@ public class ProjectResponse
     public ulong? ManagerUserId { get; set; }
     public string? ManagerName { get; set; }
     public ulong? CustomerPartnerId { get; set; }
-    public string? CustomerRepresentativeName { get; set; }
     public ulong? LogoFileId { get; set; }
     public ulong? CustomerLogoFileId { get; set; }
     public ProjectCustomerResponse? Customer { get; set; }
+    public List<ProjectContactResponse> Contacts { get; set; } = [];
     public ProjectContractSummaryResponse? Contract { get; set; }
     public string ArchitectureType { get; set; } = "";
     public string TechnologyStack { get; set; } = "";
@@ -43,7 +43,6 @@ public class ProjectResponse
     {
         dto.Id = p.Id; dto.ProjectRevision = p.Revision; dto.Code = p.Code; dto.Name = p.Name; dto.Description = p.Description;
         dto.ManagerUserId = p.ManagerUserId; dto.ManagerName = p.ManagerUser?.FullName; dto.CustomerPartnerId = p.CustomerPartnerId;
-        dto.CustomerRepresentativeName = p.CustomerRepresentativeName;
         dto.LogoFileId = p.LogoFileId; dto.CustomerLogoFileId = p.CustomerPartner?.LogoFileId;
         dto.Customer = p.CustomerPartner == null ? null : new(
             p.CustomerPartner.Id,
@@ -51,7 +50,19 @@ public class ProjectResponse
             p.CustomerPartner.Name,
             p.CustomerPartner.IsDigitalTransformation,
             p.CustomerPartner.ProvinceId,
-            p.CustomerPartner.Province?.Name);
+            p.CustomerPartner.Province?.Name,
+            p.CustomerPartner.RepresentativeName);
+        dto.Contacts = p.ProjectContacts
+            .Where(x => x.PartnerContact != null)
+            .OrderBy(x => x.PartnerContact.Name)
+            .ThenBy(x => x.PartnerContactId)
+            .Select(x => new ProjectContactResponse(
+                x.PartnerContactId,
+                x.PartnerContact.Name,
+                x.PartnerContact.Title,
+                x.PartnerContact.Phone,
+                x.PartnerContact.Email))
+            .ToList();
         var terms = p.Contract == null ? null : ProjectContractTerms.Resolve(p.Contract, date);
         dto.Contract = p.Contract == null ? null : new(p.Contract.ContractNumber, p.Contract.Name, terms?.ContractValue, terms?.TaxAmount, p.Currency, p.Contract.Status);
         dto.ArchitectureType = p.ArchitectureType; dto.TechnologyStack = p.TechnologyStack; dto.Headcount = p.Headcount; dto.EstimatedManMonths = p.EstimatedManMonths;
@@ -105,5 +116,12 @@ public record ProjectCustomerResponse(
     string Name,
     bool IsDigitalTransformation = false,
     ulong? ProvinceId = null,
-    string? ProvinceName = null);
+    string? ProvinceName = null,
+    string? RepresentativeName = null);
+public record ProjectContactResponse(
+    ulong Id,
+    string Name,
+    string? Title,
+    string? Phone,
+    string? Email);
 public record ProjectConfigurationResponse(string ProgressMethod, int DelayWarningDays, bool NotificationEnabled, JsonElement? ExtraSettings);

@@ -6,22 +6,6 @@ namespace Application.Handlers.Projects.Services;
 
 public static class ProjectReportingScope
 {
-    public static readonly string[] DefaultDigitalTransformationProvinceCodes =
-    [
-        "15", // Cần Thơ
-        "44", // Vĩnh Long
-        "24", // Đồng Tháp
-        "17", // An Giang
-        "19", // Cà Mau
-        "40", // Tây Ninh
-        "23", // Đồng Nai
-        "28", // Khánh Hòa
-        "21", // Đắk Lắk
-        "25", // Gia Lai
-        "30", // Lâm Đồng
-        "12"  // Hồ Chí Minh
-    ];
-
     public static Expression<Func<Project, bool>> InPeriod(DateOnly? from, DateOnly? to) => p =>
         ((to == null || (p.ActualStartDate ?? p.StartDate) == null || (p.ActualStartDate ?? p.StartDate) <= to) &&
          (from == null || p.ActualEndDate == null || p.ActualEndDate >= from || p.Status == "IN_PROGRESS" || p.Status == "ON_HOLD")) ||

@@ -397,7 +397,19 @@ public class ProjectDossierReader(
                 p.ActualStartDate,
                 p.ActualEndDate,
                 p.CustomerPartnerId,
-                p.CustomerRepresentativeName,
+                contacts = p.ProjectContacts
+                    .Where(x => x.PartnerContact != null)
+                    .OrderBy(x => x.PartnerContact.Name)
+                    .ThenBy(x => x.PartnerContactId)
+                    .Select(x => new
+                    {
+                        id = x.PartnerContactId,
+                        x.PartnerContact.Name,
+                        x.PartnerContact.Title,
+                        x.PartnerContact.Phone,
+                        x.PartnerContact.Email
+                    })
+                    .ToList(),
                 industry,
                 p.LogoFileId,
                 customerLogoFileId = customer?.LogoFileId
@@ -424,7 +436,7 @@ public class ProjectDossierReader(
                 customer.IsDigitalTransformation,
                 customer.ProvinceId,
                 provinceName = customer.Province?.Name,
-                customer.ContactName,
+                customer.RepresentativeName,
                 customer.Email,
                 customer.Phone,
                 customer.Address,

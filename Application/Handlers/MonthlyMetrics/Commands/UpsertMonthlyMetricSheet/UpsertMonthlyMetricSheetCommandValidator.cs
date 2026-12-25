@@ -55,6 +55,13 @@ public class UpsertMonthlyMetricSheetCommandValidator : AbstractValidator<Upsert
                     context.AddFailure(field, $"'{code}' accepts at most 2 decimal places.");
             }
 
+            // Non-official staff = existing - official, so official can never exceed existing.
+            if (command.Section == MonthlyMetricSection.HR_METRICS &&
+                command.Values.GetValueOrDefault(MonthlyHeadcount.OfficialCode) is { } official &&
+                !(official <= command.Values.GetValueOrDefault(MonthlyHeadcount.ExistingCode)))
+                context.AddFailure($"Values.{MonthlyHeadcount.OfficialCode}",
+                    "officialHeadcount requires existingHeadcount and must not exceed it.");
+
             // Money booked under "other" needs an explanation, as company expenses do.
             if (command.Section == MonthlyMetricSection.FINANCE && command.Notes == null &&
                 (IsPositive(command, "revenueOther") || IsPositive(command, "cogsOther")))

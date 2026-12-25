@@ -914,7 +914,7 @@ public class SaasPortfolioService(
                 Products = activeProductNamesByCustomer.GetValueOrDefault(partnerId),
                 Since = earliestStart,
                 ExpiryDate = expiryDate,
-                ContactName = partner.ContactName
+                RepresentativeName = partner.RepresentativeName
             });
         }
 

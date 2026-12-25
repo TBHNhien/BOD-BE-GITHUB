@@ -39,10 +39,10 @@ public class UpdateCrmCustomerCommandValidator : AbstractValidator<UpdateCrmCust
             .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("TaxCode"))
             .When(x => x.TaxCode != null);
 
-        RuleFor(x => x.ContactName)
+        RuleFor(x => x.RepresentativeName)
             .MaximumLength(200)
-            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("ContactName"))
-            .When(x => x.ContactName != null);
+            .Must(HasNoNullCharacter).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("RepresentativeName"))
+            .When(x => x.RepresentativeName != null);
 
         RuleFor(x => x.Email)
             .MaximumLength(254)

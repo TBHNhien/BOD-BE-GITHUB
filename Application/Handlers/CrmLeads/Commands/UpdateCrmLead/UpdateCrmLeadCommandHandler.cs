@@ -109,7 +109,7 @@ public class UpdateCrmLeadCommandHandler(
         {
             lead.Name = request.Name;
             lead.CompanyName = resolvedCompanyName;
-            lead.ContactName = request.ContactName ?? partner?.ContactName;
+            lead.ContactName = request.ContactName ?? partner?.RepresentativeName;
             lead.Email = request.Email ?? partner?.Email;
             lead.Phone = request.Phone ?? partner?.Phone;
             lead.Source = request.Source;
@@ -136,7 +136,6 @@ public class UpdateCrmLeadCommandHandler(
                 {
                     if (!partner.IsDigitalTransformation)
                         partner.Name = resolvedCompanyName;
-                    partner.ContactName = lead.ContactName;
                     partner.Email = lead.Email;
                     partner.Phone = lead.Phone;
                     partner.IndustryId = lead.IndustryId;

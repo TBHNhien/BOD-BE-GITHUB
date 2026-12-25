@@ -1,6 +1,8 @@
 using Application.Common.Constants;
 using Application.Common.Models;
+using Application.Handlers.DigitalTransformationRevenues.Commands.UpdateDigitalTransformationProvinces;
 using Application.Handlers.DigitalTransformationRevenues.DTOs;
+using Application.Handlers.DigitalTransformationRevenues.Queries.GetDigitalTransformationProvinces;
 using Application.Handlers.DigitalTransformationRevenues.Queries.GetDigitalTransformationRevenues;
 using Application.Handlers.DigitalTransformationRevenues.Queries.GetDigitalTransformationRevenueSummary;
 using MediatR;
@@ -35,6 +37,22 @@ public class DigitalTransformationRevenueEndpoint : IEndpoint
             .WithSummary("List digital transformation projects")
             .WithDescription("Filter digital transformation projects by province, period, currency, and keyword.")
             .Produces<AppResponse<List<DigitalTransformationProjectItemDto>>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem();
+
+        group.MapGet("/provinces", GetProvincesAsync)
+            .RequireAuthorization(Permissions.DigitalTransformationRevenue.Read)
+            .WithName("DigitalTransformation.GetProvinces")
+            .WithSummary("Get provinces with digital transformation display configuration")
+            .WithDescription("Returns provinces with isSelected indicating whether each province is configured to always appear in digital transformation summaries and dashboards. Pass selectedOnly=true to return only configured provinces.")
+            .Produces<AppResponse<List<DigitalTransformationProvinceConfigItemDto>>>(StatusCodes.Status200OK);
+
+        group.MapPut("/provinces", UpdateProvincesAsync)
+            .RequireAuthorization(Permissions.DigitalTransformationRevenue.Update)
+            .WithName("DigitalTransformation.UpdateProvinces")
+            .WithSummary("Update provinces configured to always appear in digital transformation")
+            .WithDescription("Replaces the system-wide list of provinces configured to always appear in digital transformation summaries and dashboards, even without projects or customers.")
+            .Accepts<UpdateDigitalTransformationProvincesCommand>("application/json")
+            .Produces<AppResponse<List<DigitalTransformationProvinceConfigItemDto>>>(StatusCodes.Status200OK)
             .ProducesValidationProblem();
 
         return endpoint;
@@ -91,6 +109,30 @@ public class DigitalTransformationRevenueEndpoint : IEndpoint
             Q = q
         }, cancellationToken);
 
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> GetProvincesAsync(
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken,
+        [FromQuery] bool? selectedOnly = null)
+    {
+        var response = await mediator.Send(new GetDigitalTransformationProvincesQuery
+        {
+            SelectedOnly = selectedOnly
+        }, cancellationToken);
+
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> UpdateProvincesAsync(
+        [FromBody] UpdateDigitalTransformationProvincesCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(request, cancellationToken);
         return response.ToResult(context);
     }
 }

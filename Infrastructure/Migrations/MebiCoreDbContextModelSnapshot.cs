@@ -1967,11 +1967,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("code");
 
-                    b.Property<string>("ContactName")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("contact_name");
-
                     b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -2055,6 +2050,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("province_id");
 
+                    b.Property<string>("RepresentativeName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("representative_name");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -2098,6 +2098,81 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_partners_dt_province", "NOT is_digital_transformation OR province_id IS NOT NULL");
 
                             t.HasCheckConstraint("ck_partners_type_status", "partner_type ~ '[^[:space:]]' AND status ~ '[^[:space:]]'");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.PartnerContact", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeleterId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleter_id");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<long>("PartnerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("partner_id");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_partner_contacts");
+
+                    b.HasIndex("PartnerId")
+                        .HasDatabaseName("ix_partner_contacts_partner_id");
+
+                    b.ToTable("partner_contacts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_partner_contacts_name", "name ~ '[^[:space:]]'");
                         });
                 });
 
@@ -2684,11 +2759,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("customer_partner_id");
 
-                    b.Property<string>("CustomerRepresentativeName")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("customer_representative_name");
-
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deleted_at");
@@ -2985,6 +3055,29 @@ namespace Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_project_configurations_progress_method", "progress_method ~ '[^[:space:]]'");
                         });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectContact", b =>
+                {
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_id");
+
+                    b.Property<long>("PartnerContactId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("partner_contact_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("ProjectId", "PartnerContactId")
+                        .HasName("pk_project_contacts");
+
+                    b.HasIndex("PartnerContactId")
+                        .HasDatabaseName("ix_project_contacts_partner_contact_id");
+
+                    b.ToTable("project_contacts", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.ProjectContract", b =>
@@ -5991,6 +6084,12 @@ namespace Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("code");
 
+                    b.Property<bool>("IsDigitalTransformationFeatured")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_digital_transformation_featured");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text")
@@ -6752,6 +6851,18 @@ namespace Infrastructure.Migrations
                     b.Navigation("Province");
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.PartnerContact", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.Partner", "Partner")
+                        .WithMany("Contacts")
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_partner_contacts_partners_partner_id");
+
+                    b.Navigation("Partner");
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.PartnerIndustry", b =>
                 {
                     b.HasOne("Domain.Entities.Business.Industry", "Industry")
@@ -6949,6 +7060,27 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.ClientNoAction)
                         .IsRequired()
                         .HasConstraintName("fk_project_configurations_projects_project_id");
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.ProjectContact", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.PartnerContact", "PartnerContact")
+                        .WithMany("ProjectContacts")
+                        .HasForeignKey("PartnerContactId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_contacts_partner_contacts_partner_contact_id");
+
+                    b.HasOne("Domain.Entities.Business.Project", "Project")
+                        .WithMany("ProjectContacts")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_contacts_projects_project_id");
+
+                    b.Navigation("PartnerContact");
 
                     b.Navigation("Project");
                 });
@@ -7815,6 +7947,8 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Business.Partner", b =>
                 {
+                    b.Navigation("Contacts");
+
                     b.Navigation("Leads");
 
                     b.Navigation("Opportunities");
@@ -7826,6 +7960,11 @@ namespace Infrastructure.Migrations
                     b.Navigation("ProjectPartners");
 
                     b.Navigation("SaasSubscriptions");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.PartnerContact", b =>
+                {
+                    b.Navigation("ProjectContacts");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.Product", b =>
@@ -7862,6 +8001,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("Phases");
 
                     b.Navigation("ProgressHistories");
+
+                    b.Navigation("ProjectContacts");
 
                     b.Navigation("ProjectIndustries");
 

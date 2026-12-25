@@ -22,14 +22,19 @@ public class HrWorkforceDto
 {
     /// <summary>True when the figures come from the monthly entries instead of HRM.</summary>
     public bool IsEntered { get; set; }
-    /// <summary>Headcount at period end from HR_METRICS headcount (existingHeadcount + hires) or HRM.</summary>
+    /// <summary>Headcount at period end from HR_METRICS headcount (= existingHeadcount) or HRM.</summary>
     public decimal? Headcount { get; set; }
-    /// <summary>Total existing headcount = <see cref="EmployeeCount"/> + <see cref="NonEmployeeCount"/>.</summary>
+    /// <summary>
+    /// Everyone employed at period end = <see cref="Headcount"/>. Only when no headcount was ever entered:
+    /// <see cref="EmployeeCount"/> + <see cref="NonEmployeeCount"/>.
+    /// </summary>
     public decimal? ExistingHeadcount { get; set; }
-    /// <summary>Employee count from level entries: BĐH + Leader + Member (or HRM headcount on fallback).</summary>
+    /// <summary>Official employees from officialHeadcount (or HRM headcount on fallback).</summary>
     public decimal? EmployeeCount { get; set; }
-    /// <summary>Non-employee count from level entries: CTV + Intern (0 on HRM fallback).</summary>
+    /// <summary>Non-official staff = <see cref="Headcount"/> - <see cref="EmployeeCount"/> (0 on HRM fallback).</summary>
     public decimal? NonEmployeeCount { get; set; }
+    /// <summary>Existing headcount not split yet because officialHeadcount was not entered; 0 once it is.</summary>
+    public decimal? UnclassifiedCount { get; set; }
     public decimal? NewHires { get; set; }
     public decimal? Resignations { get; set; }
     /// <summary>Resignations / headcount at period end (%).</summary>

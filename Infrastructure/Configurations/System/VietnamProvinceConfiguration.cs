@@ -13,6 +13,11 @@ public class VietnamProvinceConfiguration : IEntityTypeConfiguration<VietnamProv
             .HasMaxLength(500)
             .IsRequired();
 
+        builder.Property(x => x.IsDigitalTransformationFeatured)
+            .HasColumnName("is_digital_transformation_featured")
+            .HasDefaultValue(false)
+            .IsRequired();
+
         builder.HasIndex(x => x.NameSearchNormalized);
     }
 }

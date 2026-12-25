@@ -36,7 +36,6 @@ public class ProjectEntityConfiguration : IEntityTypeConfiguration<Project>
         builder.Property(e => e.Code).HasMaxLength(100).IsRequired();
         builder.Property(e => e.Name).HasMaxLength(200).IsRequired();
         builder.Property(e => e.Description).HasMaxLength(2000);
-        builder.Property(e => e.CustomerRepresentativeName).HasMaxLength(200);
         builder.Property(e => e.ArchitectureType).HasMaxLength(100).IsRequired();
         builder.Property(e => e.TechnologyStack).HasMaxLength(1000).IsRequired();
         builder.Property(e => e.Objective).HasMaxLength(2000).IsRequired();

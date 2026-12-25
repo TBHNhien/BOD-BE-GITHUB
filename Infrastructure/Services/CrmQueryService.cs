@@ -552,7 +552,7 @@ public class CrmQueryService(
                 ProvinceCode = p.Province != null ? p.Province.Code : null,
                 ProvinceName = p.Province != null ? p.Province.Name : null,
                 TaxCode = p.TaxCode,
-                ContactName = p.ContactName,
+                RepresentativeName = p.RepresentativeName,
                 Email = p.Email,
                 Phone = p.Phone,
                 Status = p.Status,
@@ -676,7 +676,7 @@ public class CrmQueryService(
                 ProvinceCode = p.Province != null ? p.Province.Code : null,
                 ProvinceName = p.Province != null ? p.Province.Name : null,
                 TaxCode = p.TaxCode,
-                ContactName = p.ContactName,
+                RepresentativeName = p.RepresentativeName,
                 Email = p.Email,
                 Phone = p.Phone,
                 Address = p.Address,
@@ -715,6 +715,16 @@ public class CrmQueryService(
             if (!string.IsNullOrEmpty(customer.IndustryName))
                 customer.Industries = [new CrmIndustryItemDto(customer.IndustryId.Value, string.Empty, customer.IndustryName)];
         }
+
+        var customerContacts = await dbContext.PartnerContacts
+            .AsNoTracking()
+            .Where(c => c.PartnerId == customerId)
+            .OrderBy(c => c.Name)
+            .ThenBy(c => c.Id)
+            .Select(c => new Application.Handlers.Partners.DTOs.PartnerContactResponse(
+                c.Id, c.PartnerId, c.Name, c.Title, c.Phone, c.Email, c.Notes, c.CreatedAt, c.LastModifiedAt))
+            .ToListAsync(cancellationToken);
+        customer.Contacts = customerContacts;
 
         var primaryProjects = await dbContext.Projects
             .AsNoTracking()

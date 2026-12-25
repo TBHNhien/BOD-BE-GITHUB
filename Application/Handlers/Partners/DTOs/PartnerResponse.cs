@@ -9,7 +9,7 @@ public class PartnerResponse
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string PartnerType { get; set; } = string.Empty;
-    public string? ContactName { get; set; }
+    public string? RepresentativeName { get; set; }
     public string? Email { get; set; }
     public string? Phone { get; set; }
     public string? Address { get; set; }
@@ -51,6 +51,11 @@ public class PartnerResponse
                     .OrderBy(link => link.ProjectId).ThenBy(link => link.RelationType)
                     .Select(link => new PartnerProjectDetailResponse(
                         link.ProjectId, link.Project.Code, link.Project.Name, link.Project.Status, link.RelationType))
+                    .ToList())
+                .Map(dest => dest.Contacts, src => src.Contacts
+                    .OrderBy(c => c.Name).ThenBy(c => c.Id)
+                    .Select(c => new PartnerContactResponse(
+                        c.Id, c.PartnerId, c.Name, c.Title, c.Phone, c.Email, c.Notes, c.CreatedAt, c.LastModifiedAt))
                     .ToList());
         }
     }
@@ -68,6 +73,7 @@ public class PartnerDetailResponse : PartnerResponse
 {
     public List<PartnerProductDetailResponse> Products { get; set; } = [];
     public List<PartnerProjectDetailResponse> Projects { get; set; } = [];
+    public List<PartnerContactResponse> Contacts { get; set; } = [];
     public string? Notes { get; set; }
     public ulong? CreatorId { get; set; }
     public ulong? LastModifierId { get; set; }

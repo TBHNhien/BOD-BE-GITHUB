@@ -528,9 +528,9 @@ public class ExecutiveDashboardService(
     {
         string[] codes =
         [
-            MonthlyHeadcount.Code, MonthlyHeadcount.ExistingCode,
+            MonthlyHeadcount.Code, MonthlyHeadcount.ExistingCode, MonthlyHeadcount.OfficialCode,
             MonthlyHeadcount.HiresCode, MonthlyHeadcount.LeaversCode,
-            .. MonthlyHeadcount.AllLevelCodes
+            .. MonthlyHeadcount.LegacyEmployeeLevelCodes
         ];
         var from = new DateOnly(to.Year - 1, 1, 1);
         var rows = await context.MonthlyMetricSheets

@@ -77,7 +77,7 @@ public class UpdateCrmCustomerCommandHandler(
             if (!string.IsNullOrWhiteSpace(request.PartnerType))
                 customer.PartnerType = request.PartnerType.Trim().ToUpperInvariant();
             customer.TaxCode = TrimOptional(request.TaxCode);
-            customer.ContactName = TrimOptional(request.ContactName);
+            customer.RepresentativeName = TrimOptional(request.RepresentativeName);
             customer.Email = TrimOptional(request.Email);
             customer.Phone = TrimOptional(request.Phone);
             customer.Address = TrimOptional(request.Address);

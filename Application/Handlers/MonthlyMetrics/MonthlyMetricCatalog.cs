@@ -56,9 +56,11 @@ public static class MonthlyMetricCatalog
         Balance(MonthlyMetricSection.CASH_FUND, "fundLoan"),
 
         // Giờ đào tạo, % đào tạo bắt buộc, eNPS và kế hoạch tuyển (HIRING_PLAN) đã bỏ 07/12/2026: không màn nào hiển thị.
-        // headcount is computed from existingHeadcount + hires on save and read (see MonthlyHeadcount).
+        // headcount is copied from existingHeadcount on save and read (see MonthlyHeadcount).
         new("headcount", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("existingHeadcount", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
+        // Thay khối Cấp Bậc (levelExecutive … levelIntern) từ 25/12/2026; cấp bậc đã lưu vẫn đọc được (xem MonthlyHeadcount).
+        new("officialHeadcount", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("hires", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Flow, 0m, 100_000m),
         new("leavers", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Flow, 0m, 100_000m),
         // 4 mốc thâm niên theo họp BOD 04/12/2026. Mốc cũ và số theo phòng ban đã bỏ; số đã lưu vẫn đọc được vì đọc không qua danh mục.
@@ -66,11 +68,6 @@ public static class MonthlyMetricCatalog
         new("tenure3To6Months", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("tenure6To12Months", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
         new("tenureOver1Year", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("levelExecutive", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("levelManager", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("levelStaff", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("levelContractor", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
-        new("levelIntern", MonthlyMetricSection.HR_METRICS, MonthlyMetricKind.Stock, 0m, 1_000_000m),
 
         // Total personnel cost is not typed in: BE reads monthly company expenses under category PERSONNEL
         // and returns it under code personnelCostTotal (see MonthlyPersonnelCostTotal).

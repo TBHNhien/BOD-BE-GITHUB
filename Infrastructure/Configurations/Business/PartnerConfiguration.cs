@@ -18,7 +18,7 @@ public class PartnerConfiguration : IEntityTypeConfiguration<Partner>
         builder.Property(e => e.Code).HasMaxLength(100).IsRequired();
         builder.Property(e => e.Name).HasMaxLength(200).IsRequired();
         builder.Property(e => e.PartnerType).HasMaxLength(50).IsRequired();
-        builder.Property(e => e.ContactName).HasMaxLength(200);
+        builder.Property(e => e.RepresentativeName).HasMaxLength(200);
         builder.Property(e => e.Email).HasMaxLength(254);
         builder.Property(e => e.Phone).HasMaxLength(32);
         builder.Property(e => e.Address).HasMaxLength(500);

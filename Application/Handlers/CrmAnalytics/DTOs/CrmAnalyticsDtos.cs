@@ -1,3 +1,4 @@
+using Application.Handlers.Partners.DTOs;
 using Application.Interfaces.Paginate;
 
 namespace Application.Handlers.CrmAnalytics.DTOs;
@@ -93,7 +94,7 @@ public class CrmCustomerPortfolioItemDto
     public string? ProvinceCode { get; set; }
     public string? ProvinceName { get; set; }
     public string? TaxCode { get; set; }
-    public string? ContactName { get; set; }
+    public string? RepresentativeName { get; set; }
     public string? Email { get; set; }
     public string? Phone { get; set; }
     public string Status { get; set; } = string.Empty;
@@ -123,7 +124,7 @@ public class CrmCustomer360Response
     public string? ProvinceCode { get; set; }
     public string? ProvinceName { get; set; }
     public string? TaxCode { get; set; }
-    public string? ContactName { get; set; }
+    public string? RepresentativeName { get; set; }
     public string? Email { get; set; }
     public string? Phone { get; set; }
     public string? Address { get; set; }
@@ -137,6 +138,7 @@ public class CrmCustomer360Response
     public ulong? OwnerUserId { get; set; }
     public string? OwnerName { get; set; }
     public CrmCustomerRevenueSummaryDto RevenueSummary { get; set; } = new();
+    public List<PartnerContactResponse> Contacts { get; set; } = [];
     public List<CrmCustomerProjectDto> Projects { get; set; } = [];
     public List<CrmCustomerSaasProductDto> SaasProducts { get; set; } = [];
     public List<CrmCustomerOpportunityDto> Opportunities { get; set; } = [];

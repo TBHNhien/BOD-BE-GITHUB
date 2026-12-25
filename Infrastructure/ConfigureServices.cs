@@ -150,6 +150,7 @@ public static class ConfigureServices
         services.AddScoped<ISaasPaymentScheduleRepository, SaasPaymentScheduleRepository>();
         services.AddScoped<ISaasReceiptRepository, SaasReceiptRepository>();
         services.AddScoped<IPartnerRepository, PartnerRepository>();
+        services.AddScoped<IPartnerContactRepository, PartnerContactRepository>();
         services.AddScoped<IIndustryRepository, IndustryRepository>();
         services.AddScoped<IHrDepartmentRepository, HrDepartmentRepository>();
         services.AddScoped<IHrEmployeeRepository, HrEmployeeRepository>();

@@ -173,7 +173,7 @@ public class SaasCustomerCardDto
     public string? Products { get; set; }
     public DateOnly? Since { get; set; }
     public DateOnly? ExpiryDate { get; set; }
-    public string? ContactName { get; set; }
+    public string? RepresentativeName { get; set; }
 }
 
 public class SaasProductPnlDto

@@ -67,3 +67,12 @@ public class DigitalTransformationProvinceSummaryDto
     public int ProjectCount { get; set; }
     public List<DigitalTransformationProjectItemDto> Projects { get; set; } = [];
 }
+
+public class DigitalTransformationProvinceConfigItemDto
+{
+    public ulong ProvinceId { get; set; }
+    public string ProvinceCode { get; set; } = string.Empty;
+    public string ProvinceName { get; set; } = string.Empty;
+    public string ProvinceType { get; set; } = string.Empty;
+    public bool IsSelected { get; set; }
+}

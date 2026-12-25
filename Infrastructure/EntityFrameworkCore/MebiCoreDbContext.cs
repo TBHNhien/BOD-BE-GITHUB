@@ -196,8 +196,10 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<ProjectIndustry> ProjectIndustries { get; set; }
     public DbSet<ProductIndustry> ProductIndustries { get; set; }
     public DbSet<Partner> Partners { get; set; }
+    public DbSet<PartnerContact> PartnerContacts { get; set; }
     public DbSet<PartnerIndustry> PartnerIndustries { get; set; }
     public DbSet<ProjectPartner> ProjectPartners { get; set; }
+    public DbSet<ProjectContact> ProjectContacts { get; set; }
     public DbSet<ProductPartner> ProductPartners { get; set; }
     public DbSet<CompanyExpense> CompanyExpenses { get; set; }
     public DbSet<CompanyExpenseCategory> CompanyExpenseCategories { get; set; }

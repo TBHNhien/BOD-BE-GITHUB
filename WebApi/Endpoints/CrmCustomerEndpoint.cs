@@ -9,6 +9,11 @@ using Application.Handlers.CrmCustomers.Commands.UpdateCrmCustomerCode;
 using Application.Handlers.CrmCustomers.Queries.GetCrmCustomer360;
 using Application.Handlers.CrmCustomers.Queries.GetCrmCustomerPortfolio;
 using Application.Handlers.CrmOpportunities.DTOs;
+using Application.Handlers.Partners.Commands.CreatePartnerContact;
+using Application.Handlers.Partners.Commands.DeletePartnerContact;
+using Application.Handlers.Partners.Commands.UpdatePartnerContact;
+using Application.Handlers.Partners.DTOs;
+using Application.Handlers.Partners.Queries.GetPartnerContacts;
 using Application.Interfaces.Services;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -90,6 +95,38 @@ public class CrmCustomerEndpoint : IEndpoint
             .Accepts<CreateCrmCrossSellCommand>("application/json")
             .Produces<AppResponse<CrmOpportunityCreatedResponse>>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id}/contacts", GetContactsAsync)
+            .RequireAuthorization(Permissions.CrmCustomer.Read)
+            .WithName("CrmCustomer.GetContacts")
+            .WithSummary("Get contact list of a CRM customer")
+            .Produces<AppResponse<List<PartnerContactResponse>>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id}/contacts", CreateContactAsync)
+            .RequireAuthorization(Permissions.CrmCustomer.Update)
+            .WithName("CrmCustomer.CreateContact")
+            .WithSummary("Add a contact person to a CRM customer")
+            .Accepts<CreatePartnerContactCommand>("application/json")
+            .Produces<AppResponse<PartnerContactResponse>>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPut("/{id}/contacts/{contactId}", UpdateContactAsync)
+            .RequireAuthorization(Permissions.CrmCustomer.Update)
+            .WithName("CrmCustomer.UpdateContact")
+            .WithSummary("Update a contact person of a CRM customer")
+            .Accepts<UpdatePartnerContactCommand>("application/json")
+            .Produces<AppResponse<PartnerContactResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapDelete("/{id}/contacts/{contactId}", DeleteContactAsync)
+            .RequireAuthorization(Permissions.CrmCustomer.Update)
+            .WithName("CrmCustomer.DeleteContact")
+            .WithSummary("Soft-delete a contact person from a CRM customer (hides everywhere)")
+            .Produces(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/{id}/logo", async (ulong id, IFormFile file, IEntityLogoService logoService, CancellationToken ct) =>
@@ -221,6 +258,59 @@ public class CrmCustomerEndpoint : IEndpoint
     {
         request.CustomerId = id;
         var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> GetContactsAsync(
+        [FromRoute] ulong id,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(
+            new GetPartnerContactsQuery { PartnerId = id, CustomerOnly = true },
+            cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> CreateContactAsync(
+        [FromRoute] ulong id,
+        [FromBody] CreatePartnerContactCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        request.PartnerId = id;
+        request.CustomerOnly = true;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> UpdateContactAsync(
+        [FromRoute] ulong id,
+        [FromRoute] ulong contactId,
+        [FromBody] UpdatePartnerContactCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        request.PartnerId = id;
+        request.ContactId = contactId;
+        request.CustomerOnly = true;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> DeleteContactAsync(
+        [FromRoute] ulong id,
+        [FromRoute] ulong contactId,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(
+            new DeletePartnerContactCommand { PartnerId = id, ContactId = contactId, CustomerOnly = true },
+            cancellationToken);
         return response.ToResult(context);
     }
 }

@@ -32,7 +32,10 @@ public class UpdateProjectCommandHandler(
                 await service.RequirePermissionAsync(Permissions.Project.DocumentCorrect);
                 if (string.IsNullOrWhiteSpace(r.Reason)) throw new ProjectDossierException(400, MessageConstants.ProjectDossier.CorrectionReasonRequired);
             }
+            var previousCustomerPartnerId = p.CustomerPartnerId;
             r.ApplyTo(p);
+            if (r.CustomerPartnerIdSpecified && p.CustomerPartnerId != previousCustomerPartnerId && r.ContactIds == null)
+                r.ContactIds = [];
             if (!hasMoney && p.Contract != null) p.Contract.Currency = p.Currency;
             if (r.Configuration != null) { p.Configuration ??= new(); r.Configuration.ApplyTo(p.Configuration); }
             if (r.IndustryIds != null)

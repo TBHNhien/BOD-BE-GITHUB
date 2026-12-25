@@ -106,7 +106,7 @@ public class CreateCrmCustomerCommandHandler(
                 Name = resolvedName,
                 PartnerType = partnerType,
                 TaxCode = TrimOptional(request.TaxCode),
-                ContactName = TrimOptional(request.ContactName),
+                RepresentativeName = TrimOptional(request.RepresentativeName),
                 Email = TrimOptional(request.Email),
                 Phone = TrimOptional(request.Phone),
                 Address = TrimOptional(request.Address),

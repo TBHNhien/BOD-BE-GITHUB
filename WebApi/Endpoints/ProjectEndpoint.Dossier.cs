@@ -1,5 +1,7 @@
 using Application.Common.Constants;
 using Application.Common.Models;
+using Application.Handlers.Partners.DTOs;
+using Application.Handlers.Partners.Queries.GetPartnerContacts;
 using Application.Interfaces.Services;
 using Application.Handlers.Projects.Commands.SaveProjectDocument;
 using Application.Handlers.Projects.Commands.DeleteProjectDocument;
@@ -25,6 +27,12 @@ public partial class ProjectEndpoint
 {
     private static void MapProjectDossierRoutes(RouteGroupBuilder group)
     {
+        group.MapGet("/customers/{customerId}/contacts", async (ulong customerId, IMediator m, CancellationToken ct) =>
+            (await m.Send(new GetPartnerContactsQuery { PartnerId = customerId, CustomerOnly = true }, ct)).ToResult())
+            .RequireAuthorization(Permissions.Project.Read)
+            .WithName("Project.GetCustomerContacts")
+            .WithSummary("Get contact list of a customer for project contact multiselect")
+            .Produces<AppResponse<List<PartnerContactResponse>>>();
         group.MapGet("/{id}/overview", async (ulong id, IMediator m, CancellationToken ct, DateOnly? asOfDate = null, int? year = null) =>
             (await m.Send(new GetProjectDossierOverviewQuery { ProjectId = id, AsOfDate = asOfDate, Year = year }, ct)).ToResult())
             .RequireAuthorization(Permissions.Project.Read).WithName("Project.GetOverview");

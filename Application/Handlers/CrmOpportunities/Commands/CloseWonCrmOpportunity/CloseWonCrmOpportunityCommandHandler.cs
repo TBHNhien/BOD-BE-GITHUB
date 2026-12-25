@@ -19,6 +19,7 @@ public class CloseWonCrmOpportunityCommandHandler(
     ICrmOpportunityStageHistoryRepository stageHistoryRepository,
     ICrmLeadRepository leadRepository,
     IPartnerRepository partnerRepository,
+    IPartnerContactRepository partnerContactRepository,
     IVietnamProvinceRepository provinceRepository,
     IProjectRepository projectRepository,
     IProductRepository productRepository,
@@ -152,6 +153,7 @@ public class CloseWonCrmOpportunityCommandHandler(
             var partnerCreated = false;
             var partnerActivated = false;
             var partner = existingPartner;
+            PartnerContact? createdLeadContact = null;
             SaasSubscription? linkedSubscription = null;
             Product? saasProduct = null;
             SaasCategory? saasCategory = null;
@@ -252,7 +254,6 @@ public class CloseWonCrmOpportunityCommandHandler(
                     Code = partnerCode,
                     Name = customerName,
                     PartnerType = isNewDtPartner ? "GOVERNMENT" : "CUSTOMER",
-                    ContactName = sourceLead?.ContactName,
                     Email = sourceLead?.Email,
                     Phone = sourceLead?.Phone,
                     TaxCode = request.TaxCode,
@@ -271,6 +272,18 @@ public class CloseWonCrmOpportunityCommandHandler(
                 {
                     await partnerRepository.SyncIndustriesAsync(partner.Id, sourceLeadIndustryIds, ct);
                     await partnerRepository.SaveChangesAsync(ct);
+                }
+                if (!string.IsNullOrWhiteSpace(sourceLead?.ContactName))
+                {
+                    createdLeadContact = new PartnerContact
+                    {
+                        PartnerId = partner.Id,
+                        Name = sourceLead.ContactName.Trim(),
+                        Email = string.IsNullOrWhiteSpace(sourceLead.Email) ? null : sourceLead.Email.Trim(),
+                        Phone = string.IsNullOrWhiteSpace(sourceLead.Phone) ? null : sourceLead.Phone.Trim()
+                    };
+                    partnerContactRepository.Add(createdLeadContact);
+                    await partnerContactRepository.SaveChangesAsync(ct);
                 }
                 partnerCreated = true;
             }
@@ -381,6 +394,9 @@ public class CloseWonCrmOpportunityCommandHandler(
 
                     if (opportunity.OwnerUserId.HasValue)
                         newProject.SalesAccounts.Add(new ProjectSalesAccount { UserId = opportunity.OwnerUserId.Value });
+
+                    if (createdLeadContact != null)
+                        newProject.ProjectContacts.Add(new ProjectContact { PartnerContactId = createdLeadContact.Id, CreatedAt = now });
 
                     projectRepository.Add(newProject);
                     await projectRepository.SaveChangesAsync(ct);

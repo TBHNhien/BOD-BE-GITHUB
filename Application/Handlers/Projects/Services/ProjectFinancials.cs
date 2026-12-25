@@ -235,32 +235,64 @@ public static class ProjectFinancials
             output.ExpectedPhaseCounts[key] = scoped.Count;
             if (IsCash(name) && from.HasValue)
             {
+                var isReceived = name == nameof(ProjectPhaseFinance.ReceivedAmountCumulative);
                 var periodValues = scoped.Select(v =>
                 {
                     if (v.phase.UsesReceiptFinance)
                     {
                         var inPeriod = AllocationDate(v.phase) >= from && AllocationDate(v.phase) <= date;
-                        return (included: inPeriod, value: inPeriod && v.finance != null ? get(v.finance) : null,
+                        return (included: inPeriod, isLegacy: false, value: inPeriod && v.finance != null ? get(v.finance) : null,
                             currency: v.finance?.Currency, sourceDate: AllocationDate(v.phase));
                     }
                     var rows = ProjectPhaseMonthlyCash.Active(v.phase, date)
                         .Where(row => row.ReportDate >= ProjectPhaseMonthlyCash.MonthStart(from.Value)).ToList();
                     var value = SumComplete(rows.Select(get));
                     // Legacy gross receipts cannot be added to the new net receipt series.
-                    if (name == nameof(ProjectPhaseFinance.ReceivedAmountCumulative) && p.ReceiptsIncludeVat) value = null;
-                    return (included: rows.Count > 0, value, currency: rows.FirstOrDefault()?.Currency,
+                    if (isReceived && p.ReceiptsIncludeVat) value = null;
+                    return (included: rows.Count > 0, isLegacy: true, value, currency: rows.FirstOrDefault()?.Currency,
                         sourceDate: rows.Select(row => (DateOnly?)row.ReportDate).Max());
                 }).Where(v => v.included).ToList();
                 output.KnownPhaseCounts[key] = periodValues.Count(v => v.value.HasValue);
-                totals[name] = periodValues.Any(v => v.currency != p.Currency) ? null : SumComplete(periodValues.Select(v => v.value));
+                if (isReceived)
+                {
+                    if (p.ReceiptsIncludeVat && periodValues.Any(v => v.isLegacy))
+                    {
+                        totals[name] = null;
+                        output.SourceDates[key] = null;
+                    }
+                    else
+                    {
+                        var knownPeriod = periodValues.Where(v => v.value.HasValue).ToList();
+                        totals[name] = knownPeriod.Count == 0 || knownPeriod.Any(v => v.currency != p.Currency)
+                            ? null
+                            : knownPeriod.Sum(v => v.value!.Value);
+                        output.SourceDates[key] = knownPeriod.Select(v => v.sourceDate).Max();
+                    }
+                }
+                else
+                {
+                    totals[name] = periodValues.Any(v => v.currency != p.Currency) ? null : SumComplete(periodValues.Select(v => v.value));
+                    output.SourceDates[key] = periodValues.Select(v => v.sourceDate).Max();
+                }
                 CheckTotal(totals[name]);
-                output.SourceDates[key] = periodValues.Select(v => v.sourceDate).Max();
                 continue;
             }
-            if (name == nameof(ProjectPhaseFinance.ReceivedAmountCumulative) && p.ReceiptsIncludeVat && scoped.Any(v => !v.phase.UsesReceiptFinance))
+            if (name == nameof(ProjectPhaseFinance.ReceivedAmountCumulative))
             {
-                output.KnownPhaseCounts[key] = scoped.Count(v => v.phase.UsesReceiptFinance && v.finance?.ReceivedAmountCumulative != null);
-                totals[name] = null;
+                if (p.ReceiptsIncludeVat && scoped.Any(v => !v.phase.UsesReceiptFinance))
+                {
+                    output.KnownPhaseCounts[key] = scoped.Count(v => v.phase.UsesReceiptFinance && v.finance?.ReceivedAmountCumulative != null);
+                    totals[name] = null;
+                    continue;
+                }
+                var known = scoped.Where(v => v.finance != null && get(v.finance).HasValue).ToList();
+                output.KnownPhaseCounts[key] = known.Count;
+                var mixedReceived = known.Any(v => v.finance!.Currency != p.Currency);
+                decimal? receivedTotal = known.Count > 0 && !mixedReceived
+                    ? known.Sum(v => get(v.finance!)!.Value) : null;
+                CheckTotal(receivedTotal);
+                totals[name] = receivedTotal;
+                output.SourceDates[key] = known.Select(v => v.finance!.SourceDates.GetValueOrDefault(key)).Min();
                 continue;
             }
             output.KnownPhaseCounts[key] = scoped.Count(v => v.finance != null && get(v.finance).HasValue);

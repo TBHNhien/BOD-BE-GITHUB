@@ -19,6 +19,7 @@ public class CreateCrmLeadCommandHandler(
     ICrmLeadRepository leadRepository,
     IIndustryRepository industryRepository,
     IPartnerRepository partnerRepository,
+    IPartnerContactRepository partnerContactRepository,
     IVietnamProvinceRepository provinceRepository,
     IUserRepository userRepository,
     ICurrentUserService currentUserService,
@@ -157,7 +158,6 @@ public class CreateCrmLeadCommandHandler(
                     Code = generatedPartnerCode,
                     Name = companyName,
                     PartnerType = createDtPartner ? "GOVERNMENT" : "CUSTOMER",
-                    ContactName = request.ContactName,
                     Email = request.Email,
                     Phone = request.Phone,
                     Notes = request.Notes,
@@ -177,6 +177,18 @@ public class CreateCrmLeadCommandHandler(
                 {
                     await partnerRepository.SyncIndustriesAsync(draftPartner.Id, resolvedIndustryIds, ct);
                     await partnerRepository.SaveChangesAsync(ct);
+                }
+
+                if (!string.IsNullOrWhiteSpace(request.ContactName))
+                {
+                    partnerContactRepository.Add(new PartnerContact
+                    {
+                        PartnerId = draftPartner.Id,
+                        Name = request.ContactName.Trim(),
+                        Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim(),
+                        Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim()
+                    });
+                    await partnerContactRepository.SaveChangesAsync(ct);
                 }
 
                 partnerId = draftPartner.Id;
@@ -204,7 +216,7 @@ public class CreateCrmLeadCommandHandler(
                 Code = leadCode,
                 Name = request.Name,
                 CompanyName = companyName,
-                ContactName = request.ContactName ?? existingPartner?.ContactName,
+                ContactName = request.ContactName ?? existingPartner?.RepresentativeName,
                 Email = request.Email ?? existingPartner?.Email,
                 Phone = request.Phone ?? existingPartner?.Phone,
                 Source = request.Source,

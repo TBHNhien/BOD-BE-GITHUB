@@ -28,18 +28,8 @@ public class ProjectWriteRequest
     [JsonIgnore]
     public bool CustomerPartnerIdSpecified { get; private set; }
 
-    /// <summary>On update, omit to keep the existing name or send null to clear it.</summary>
-    public string? CustomerRepresentativeName
-    {
-        get;
-        set
-        {
-            field = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-            CustomerRepresentativeNameSpecified = true;
-        }
-    }
-    [JsonIgnore]
-    public bool CustomerRepresentativeNameSpecified { get; private set; }
+    /// <summary>Contact person IDs belonging to CustomerPartnerId. On update, omit/null to keep existing links or send [] to clear.</summary>
+    public ulong[]? ContactIds { get; set; }
 
     public string ArchitectureType { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
     public string TechnologyStack { get; set => field = value?.Trim() ?? string.Empty; } = string.Empty;
@@ -95,8 +85,6 @@ public class ProjectWriteRequest
         project.ManagerUserId = ManagerUserId;
         if (CustomerPartnerIdSpecified)
             project.CustomerPartnerId = CustomerPartnerId;
-        if (CustomerRepresentativeNameSpecified)
-            project.CustomerRepresentativeName = CustomerRepresentativeName;
         project.ArchitectureType = ArchitectureType;
         project.TechnologyStack = TechnologyStack;
         project.Objective = Objective;
@@ -147,7 +135,8 @@ internal class ProjectWriteRequestValidator : AbstractValidator<ProjectWriteRequ
             .When(x => x.ManagerUserId.HasValue);
         RuleFor(x => x.CustomerPartnerId).InclusiveBetween(1UL, (ulong)long.MaxValue)
             .When(x => x.CustomerPartnerId.HasValue);
-        RuleFor(x => x.CustomerRepresentativeName).ProjectText(200);
+        RuleFor(x => x.ContactIds).Must(x => x == null || x.Distinct().Count() == x.Length);
+        RuleForEach(x => x.ContactIds).InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.ArchitectureType).MaximumLength(100);
         RuleFor(x => x.TechnologyStack).MaximumLength(1000);
         RuleFor(x => x.Objective).MaximumLength(2000);

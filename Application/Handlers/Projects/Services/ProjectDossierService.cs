@@ -67,6 +67,12 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
         }
         if (r.SalesUserIds != null && !await dossier.SyncSalesAsync(project, r.SalesUserIds, ct))
             throw Invalid(MessageConstants.User.NotFound);
+        if (r.ContactIds != null)
+        {
+            var (contactsOk, contactsError) = await dossier.SyncContactsAsync(project, r.ContactIds, ct);
+            if (!contactsOk)
+                throw Invalid(contactsError ?? "Danh sách người liên hệ không hợp lệ.");
+        }
         if (r.Contract != null) await ApplyContractAsync(project, r.Contract, ct);
         if (r.CommissionPercentSpecified && r.CommissionPercent.HasValue)
         {

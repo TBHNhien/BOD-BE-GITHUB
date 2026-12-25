@@ -12,7 +12,6 @@ public class Project : DeletionAuditedEntity
     public string? Description { get; set; }
     public ulong? ManagerUserId { get; set; }
     public ulong? CustomerPartnerId { get; set; }
-    public string? CustomerRepresentativeName { get; set; }
     public ulong? LogoFileId { get; set; }
     public string ArchitectureType { get; set; } = string.Empty;
     public string TechnologyStack { get; set; } = string.Empty;
@@ -59,6 +58,7 @@ public class Project : DeletionAuditedEntity
     public IList<SaasSubscription> SaasSubscriptions { get; set; } = [];
     public IList<ProjectIndustry> ProjectIndustries { get; set; } = [];
     public IList<ProjectPartner> ProjectPartners { get; set; } = [];
+    public IList<ProjectContact> ProjectContacts { get; set; } = [];
     public IList<ProjectSalesAccount> SalesAccounts { get; set; } = [];
     public IList<ProjectCostBreakdown> CostBreakdowns { get; set; } = [];
     public IList<ProjectARReport> ARReports { get; set; } = [];

@@ -17,6 +17,7 @@ public class ConvertCrmLeadToCustomerCommandHandler(
     ICrmOpportunityRepository opportunityRepository,
     ICrmOpportunityStageHistoryRepository stageHistoryRepository,
     IPartnerRepository partnerRepository,
+    IPartnerContactRepository partnerContactRepository,
     IProjectRepository projectRepository,
     IUserRepository userRepository,
     ICurrentUserService currentUserService,
@@ -108,7 +109,6 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                     Name = customerName,
                     PartnerType = "CUSTOMER",
                     TaxCode = TrimOptional(request.TaxCode),
-                    ContactName = lead.ContactName,
                     Email = lead.Email,
                     Phone = lead.Phone,
                     Address = TrimOptional(request.Address),
@@ -126,6 +126,17 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                 {
                     await partnerRepository.SyncIndustriesAsync(partner.Id, leadIndustryIds, ct);
                     await partnerRepository.SaveChangesAsync(ct);
+                }
+                if (!string.IsNullOrWhiteSpace(lead.ContactName))
+                {
+                    partnerContactRepository.Add(new PartnerContact
+                    {
+                        PartnerId = partner.Id,
+                        Name = lead.ContactName.Trim(),
+                        Email = TrimOptional(lead.Email),
+                        Phone = TrimOptional(lead.Phone)
+                    });
+                    await partnerContactRepository.SaveChangesAsync(ct);
                 }
                 partnerCreated = true;
             }

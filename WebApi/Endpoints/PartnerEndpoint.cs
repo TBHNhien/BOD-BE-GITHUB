@@ -3,10 +3,14 @@ using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Partners.Commands.CreatePartner;
+using Application.Handlers.Partners.Commands.CreatePartnerContact;
 using Application.Handlers.Partners.Commands.DeletePartner;
+using Application.Handlers.Partners.Commands.DeletePartnerContact;
 using Application.Handlers.Partners.Commands.UpdatePartner;
+using Application.Handlers.Partners.Commands.UpdatePartnerContact;
 using Application.Handlers.Partners.DTOs;
 using Application.Handlers.Partners.Queries.GetAllPartners;
+using Application.Handlers.Partners.Queries.GetPartnerContacts;
 using Application.Handlers.Partners.Queries.GetPartnerDetails;
 using Application.Handlers.Partners.Queries.GetPartnerProducts;
 using Application.Handlers.Partners.Queries.GetPartners;
@@ -93,6 +97,38 @@ public class PartnerEndpoint : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapGet("/{id}/contacts", GetPartnerContactsAsync)
+            .RequireAuthorization(Permissions.Partner.Read)
+            .WithName("Partner.GetContacts")
+            .WithSummary("Get contact list of a partner")
+            .Produces<AppResponse<List<PartnerContactResponse>>>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id}/contacts", CreatePartnerContactAsync)
+            .RequireAuthorization(Permissions.Partner.Update)
+            .WithName("Partner.CreateContact")
+            .WithSummary("Add a contact person to a partner")
+            .Accepts<CreatePartnerContactCommand>("application/json")
+            .Produces<AppResponse<PartnerContactResponse>>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPut("/{id}/contacts/{contactId}", UpdatePartnerContactAsync)
+            .RequireAuthorization(Permissions.Partner.Update)
+            .WithName("Partner.UpdateContact")
+            .WithSummary("Update a contact person of a partner")
+            .Accepts<UpdatePartnerContactCommand>("application/json")
+            .Produces<AppResponse<PartnerContactResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapDelete("/{id}/contacts/{contactId}", DeletePartnerContactAsync)
+            .RequireAuthorization(Permissions.Partner.Update)
+            .WithName("Partner.DeleteContact")
+            .WithSummary("Soft-delete a contact person from a partner (hides everywhere)")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return endpoint;
     }
@@ -198,6 +234,32 @@ public class PartnerEndpoint : IEndpoint
         var response = await mediator.Send(new DeletePartnerCommand { Id = id }, cancellationToken);
         return response.ToResult();
     }
+
+    private static async Task<IResult> GetPartnerContactsAsync(
+        [FromRoute] ulong id, IMediator mediator, CancellationToken cancellationToken) =>
+        (await mediator.Send(new GetPartnerContactsQuery { PartnerId = id }, cancellationToken)).ToResult();
+
+    private static async Task<IResult> CreatePartnerContactAsync(
+        [FromRoute] ulong id, [FromBody] CreatePartnerContactCommand request,
+        IMediator mediator, CancellationToken cancellationToken)
+    {
+        request.PartnerId = id;
+        return (await mediator.Send(request, cancellationToken)).ToResult();
+    }
+
+    private static async Task<IResult> UpdatePartnerContactAsync(
+        [FromRoute] ulong id, [FromRoute] ulong contactId, [FromBody] UpdatePartnerContactCommand request,
+        IMediator mediator, CancellationToken cancellationToken)
+    {
+        request.PartnerId = id;
+        request.ContactId = contactId;
+        return (await mediator.Send(request, cancellationToken)).ToResult();
+    }
+
+    private static async Task<IResult> DeletePartnerContactAsync(
+        [FromRoute] ulong id, [FromRoute] ulong contactId,
+        IMediator mediator, CancellationToken cancellationToken) =>
+        (await mediator.Send(new DeletePartnerContactCommand { PartnerId = id, ContactId = contactId }, cancellationToken)).ToResult();
 
     private static async ValueTask<object?> HandlePersistenceErrorsAsync(
         EndpointFilterInvocationContext context, EndpointFilterDelegate next)

@@ -12,6 +12,7 @@ public interface IProjectDossierRepository
     Task<List<Project>> LoadCustomerProjectsAsync(ulong customerId, CancellationToken ct);
     Task<bool> UserExistsAsync(ulong userId, CancellationToken ct);
     Task<bool> SyncSalesAsync(Project project, ulong[] ids, CancellationToken ct);
+    Task<(bool Success, string? Error)> SyncContactsAsync(Project project, ulong[] ids, CancellationToken ct);
     Task<(bool Success, string? Error)> SyncResourcesAsync(
         Project project,
         IReadOnlyList<(ulong ResourceRoleId, int Quantity, decimal? UnitCostOverride, string? Notes)> items,
