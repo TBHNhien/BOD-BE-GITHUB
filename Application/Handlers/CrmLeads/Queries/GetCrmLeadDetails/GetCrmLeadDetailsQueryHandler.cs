@@ -3,6 +3,7 @@ using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Handlers.CrmLeads.DTOs;
+using Application.Handlers.Partners.DTOs;
 using Application.Interfaces.Repositories.Business;
 using Domain.Enums;
 using MediatR;
@@ -11,7 +12,8 @@ namespace Application.Handlers.CrmLeads.Queries.GetCrmLeadDetails;
 
 public class GetCrmLeadDetailsQueryHandler(
     ICrmLeadRepository leadRepository,
-    ICrmOpportunityRepository opportunityRepository
+    ICrmOpportunityRepository opportunityRepository,
+    IPartnerContactRepository partnerContactRepository
 ) : IRequestHandler<GetCrmLeadDetailsQuery, AppResponse<CrmLeadDetailResponse>>
 {
     public async Task<AppResponse<CrmLeadDetailResponse>> Handle(
@@ -44,6 +46,7 @@ public class GetCrmLeadDetailsQueryHandler(
                 PartnerCode = x.Partner != null ? x.Partner.Code : null,
                 PartnerName = x.Partner != null ? x.Partner.Name : null,
                 PartnerStatus = x.Partner != null ? x.Partner.Status : null,
+                RepresentativeName = x.Partner != null ? x.Partner.RepresentativeName : null,
                 Notes = x.Notes,
                 ConvertedAt = x.ConvertedAt,
                 CreatedAt = x.CreatedAt,
@@ -69,6 +72,15 @@ public class GetCrmLeadDetailsQueryHandler(
             detail.IndustryIds = [detail.IndustryId.Value];
             if (!string.IsNullOrEmpty(detail.IndustryName))
                 detail.Industries = [new CrmIndustryItemDto(detail.IndustryId.Value, string.Empty, detail.IndustryName)];
+        }
+
+        if (detail.PartnerId.HasValue)
+        {
+            var partnerContacts = await partnerContactRepository.GetByPartnerIdAsync(detail.PartnerId.Value, cancellationToken);
+            detail.Contacts = partnerContacts
+                .Select(c => new PartnerContactResponse(
+                    c.Id, c.PartnerId, c.Name, c.Title, c.Phone, c.Email, c.Notes, c.CreatedAt, c.LastModifiedAt))
+                .ToList();
         }
 
         var opportunities = await opportunityRepository.GetAllAsync(

@@ -55,6 +55,7 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
                 PartnerCode = x.Partner != null ? x.Partner.Code : null,
                 PartnerName = x.Partner != null ? x.Partner.Name : null,
                 PartnerStatus = x.Partner != null ? x.Partner.Status : null,
+                RepresentativeName = x.Partner != null ? x.Partner.RepresentativeName : null,
                 TotalExpectedValue = x.Opportunities
                     .Where(o => o.DeletedAt == null)
                     .Sum(o => (decimal?)o.ExpectedValue) ?? 0m,

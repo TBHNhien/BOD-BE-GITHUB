@@ -13,6 +13,8 @@ public class ExecutiveOverviewResponse
     public SaasProductKpiDto SaasProductsKpi { get; set; } = new();
     public PartnerKpiDto PartnersKpi { get; set; } = new();
     public HrKpiDto HrKpi { get; set; } = new();
+    /// <summary>Total expected value (VND) of every opportunity still open right now, regardless of the selected period.</summary>
+    public decimal OpenOpportunityValue { get; set; }
 }
 
 public class DashboardPeriodInfoDto

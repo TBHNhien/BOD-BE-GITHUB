@@ -320,6 +320,12 @@ public class ExecutiveDashboardService(
             .Select(l => l.CompletedAt)
             .FirstOrDefaultAsync(cancellationToken);
 
+        var openStages = CrmPipelineStageExtensions.OpenStagesWithLegacy;
+        var openOpportunityValue = await context.CrmOpportunities
+            .AsNoTracking()
+            .Where(o => openStages.Contains(o.Stage))
+            .SumAsync(o => o.ExpectedValue, cancellationToken);
+
         return new ExecutiveOverviewResponse
         {
             PeriodInfo = new DashboardPeriodInfoDto
@@ -379,7 +385,8 @@ public class ExecutiveDashboardService(
                 NewHiresInPeriod = newHiresInPeriod,
                 ResignationsInPeriod = resignationsInPeriod,
                 LastSyncedAt = lastHrSyncedAt
-            }
+            },
+            OpenOpportunityValue = openOpportunityValue
         };
     }
 
