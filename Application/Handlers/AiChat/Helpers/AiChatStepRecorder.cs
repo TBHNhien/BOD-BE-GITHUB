@@ -1,16 +1,17 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Application.Interfaces.Services.AiChat;
 
 namespace Application.Handlers.AiChat.Helpers;
 
 /// <summary>
 /// Follows the AG-UI events sent to the dashboard and keeps the reply as the user saw it, so a reloaded chat shows the same
-/// texts, charts and cards. Cards (ui_*) are kept whole. Of the other tools only what their status line shows is kept,
+/// texts, charts and cards. Cards (ui_* calls, and ```openui blocks in the text) are kept whole. Of the other tools only what their status line shows is kept,
 /// plus the documents a card can link to: customer, user and revenue data the AI looked up is not stored here.
 /// </summary>
-public sealed class AiChatStepRecorder
+public sealed partial class AiChatStepRecorder
 {
     private const string CardPrefix = "ui_";
     private const string ListDocumentsTool = "list_documents";
@@ -58,6 +59,8 @@ public sealed class AiChatStepRecorder
         var mentioned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var card in _entries.Where(e => e.IsCard))
             CollectValues(TryParse(card.Content.ToString()), mentioned);
+        foreach (var text in _entries.Where(e => e.ToolCallId is null))
+            CollectOpenUiValues(text.Content.ToString(), mentioned);
 
         var steps = new List<AiChatStep>(_entries.Count);
         foreach (var entry in _entries)
@@ -144,6 +147,27 @@ public sealed class AiChatStepRecorder
                 break;
         }
     }
+
+    /// <summary>The texts and numbers in the ```openui blocks of a reply: the cards the AI wrote without a tool call.</summary>
+    private static void CollectOpenUiValues(string text, HashSet<string> values)
+    {
+        foreach (Match block in OpenUiBlockRegex().Matches(text))
+        {
+            foreach (Match value in OpenUiValueRegex().Matches(block.Groups[1].Value))
+            {
+                // An OpenUI Lang string is written as a JSON string.
+                var literal = value.Value.StartsWith('"') ? (TryParse(value.Value) as JsonValue)?.ToString() : value.Value;
+                if (!string.IsNullOrWhiteSpace(literal))
+                    values.Add(literal.Trim());
+            }
+        }
+    }
+
+    [GeneratedRegex(@"```openui(?:-lang)?[ \t]*\r?\n(.*?)(?:^```|\z)", RegexOptions.Singleline | RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    private static partial Regex OpenUiBlockRegex();
+
+    [GeneratedRegex(@"""(?:\\.|[^""\\])*""|\b\d+\b", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
+    private static partial Regex OpenUiValueRegex();
 
     private static JsonObject Pick(JsonObject? from, IEnumerable<string> names)
     {

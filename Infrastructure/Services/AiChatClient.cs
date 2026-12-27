@@ -46,6 +46,26 @@ public partial class AiChatClient(
     private const int MaxToolFileCharsPerStep = 24 * 1024 * 1024;
     // The dashboard still offers it, to draw the cards of old chats; the steps of ui_bod_view replaced it.
     private const string RetiredUpgradePathToolName = "ui_upgrade_path";
+    // The dashboard sends its OpenUI Lang prompt as a context item with this description. The AI then writes these cards in
+    // its reply text, so the tools they replace are not offered. Without the item, every card stays a tool call.
+    private const string OpenUiContextDescription = "openui-lang";
+    private const int MaxOpenUiPromptChars = 20_000;
+    private static readonly Dictionary<string, string> OpenUiCardsByTool = new(StringComparer.Ordinal)
+    {
+        ["ui_table"] = "Table",
+        ["ui_list"] = "List",
+        ["ui_card"] = "Card",
+        ["ui_product_card"] = "ProductCard",
+        ["ui_chart"] = "Chart",
+        ["ui_stats"] = "Stats",
+        ["ui_compare"] = "Compare",
+        ["ui_steps"] = "Steps",
+        ["ui_timeline"] = "Timeline",
+        ["ui_workflow"] = "Workflow",
+        ["ui_markdown"] = "Markdown",
+        ["ui_consultation_plan"] = "ConsultationPlan",
+        ["ui_bod_view"] = "BodView"
+    };
 
     private static readonly HashSet<string> AllowedInputFileMimeTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -270,10 +290,12 @@ public partial class AiChatClient(
         foreach (var def in backendToolDefs)
             combinedTools.Add(new ChatTool("function", new ChatToolFunction(def.Name, def.Description, def.ParametersSchema)));
 
+        var usesOpenUi = FindOpenUiPrompt(input.Context) is not null;
         foreach (var feTool in input.Tools)
         {
             if (string.IsNullOrWhiteSpace(feTool.Name) || backendToolNames.Contains(feTool.Name) ||
-                feTool.Name.Trim() == RetiredUpgradePathToolName)
+                feTool.Name.Trim() == RetiredUpgradePathToolName ||
+                (usesOpenUi && OpenUiCardsByTool.ContainsKey(feTool.Name.Trim())))
                 continue;
 
             object parameters = feTool.Parameters is { ValueKind: JsonValueKind.Object } p
@@ -918,16 +940,44 @@ public partial class AiChatClient(
         - Your plain-text reply supports only **bold**, "- " bullets, links written as [source name](https://…), and one ```mermaid block, which is drawn as a diagram: use "flowchart LR", put every label in double quotes (A["Kho WMS"] -->|"phiếu xuất"| B["SAP"]), at most 10 boxes. Never write markdown tables or headings there; put tables in ui_table and long formatted text in ui_markdown.
         """;
 
+    /// <summary>The same guidance for a dashboard that takes cards as OpenUI Lang: card names instead of tool names.</summary>
+    private static readonly string OpenUiChatGuidance = BuildOpenUiChatGuidance();
+
+    private static string BuildOpenUiChatGuidance()
+    {
+        // Cards are part of the reply text here, so the AI can read them again later: no plain-text copy of the steps.
+        const string stepsAgainInText = "After the card, write one short line of plain text per step,";
+        var lines = BodChatGuidance.ReplaceLineEndings("\n").Split('\n')
+            .Where(line => !line.TrimStart().StartsWith(stepsAgainInText, StringComparison.Ordinal));
+        var guidance = string.Join('\n', lines)
+            .Replace("with the ui_* components (", "with OpenUI cards (", StringComparison.Ordinal)
+            .Replace("call several cards in the same step instead of one per step", "put several cards in the same reply", StringComparison.Ordinal)
+            .Replace("and one ```mermaid block", "```openui blocks for cards, and one ```mermaid block", StringComparison.Ordinal);
+        return ToolNameRegex().Replace(guidance, match => OpenUiCardsByTool.GetValueOrDefault(match.Value, match.Value));
+    }
+
+    [GeneratedRegex(@"\bui_[a-z_]+\b", RegexOptions.CultureInvariant)]
+    private static partial Regex ToolNameRegex();
+
+    private static string? FindOpenUiPrompt(IReadOnlyList<AgUiContextItem>? context) =>
+        context?.FirstOrDefault(item => item.Description == OpenUiContextDescription)?.Value is { Length: > 0 and <= MaxOpenUiPromptChars } prompt
+            ? prompt
+            : null;
+
     private static List<ChatUserMessage> BuildInstructions(IReadOnlyList<AgUiContextItem>? context)
     {
-        var instructions = new List<ChatUserMessage> { new("system", BodChatGuidance) };
+        var openUiPrompt = FindOpenUiPrompt(context);
+        var instructions = new List<ChatUserMessage> { new("system", openUiPrompt is null ? BodChatGuidance : OpenUiChatGuidance) };
+        if (openUiPrompt is not null)
+            instructions.Add(new ChatUserMessage("system", openUiPrompt));
         if (context is not { Count: > 0 })
             return instructions;
 
         var sb = new StringBuilder("Current UI context from BOD Dashboard:\n");
         foreach (var ctx in context)
         {
-            if (string.IsNullOrWhiteSpace(ctx.Description) && string.IsNullOrWhiteSpace(ctx.Value))
+            if ((string.IsNullOrWhiteSpace(ctx.Description) && string.IsNullOrWhiteSpace(ctx.Value)) ||
+                ctx.Description == OpenUiContextDescription)
                 continue;
             sb.Append("- ").Append(ctx.Description).Append(": ").AppendLine(ctx.Value);
             if (sb.Length >= 8000)
