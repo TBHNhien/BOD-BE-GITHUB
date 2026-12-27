@@ -61,4 +61,5 @@ public sealed record AiGeneratedFileDownload(
     string? ContentType = null,
     string? ContentDisposition = null,
     string? ErrorMessage = null,
-    IDisposable? ResponseOwner = null);
+    IDisposable? ResponseOwner = null,
+    long? SizeBytes = null);

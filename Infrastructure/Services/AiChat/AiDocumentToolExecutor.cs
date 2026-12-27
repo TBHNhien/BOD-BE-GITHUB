@@ -19,6 +19,9 @@ public sealed class AiDocumentToolExecutor(
     /// <summary>Templates and images come from the company library alone.</summary>
     private const string LibrarySourceKey = "company";
 
+    private const int MaxCoverTitleLength = 120;
+    private const int MaxCoverSubtitleLength = 160;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
@@ -35,6 +38,19 @@ public sealed class AiDocumentToolExecutor(
                 {
                     type = "object",
                     properties = new { }
+                }),
+            new(
+                Name: "create_cover",
+                Description: "Create the first page of a customer document as a picture (PNG): the Mebisoft logo, the title and the subtitle, centered on a transparent background, nothing else. The picture is attached to the conversation right after this call, under a line that gives its attachment id, so that a script can place it in a Word or PDF file.",
+                ParametersSchema: new
+                {
+                    type = "object",
+                    required = new[] { "title", "subtitle" },
+                    properties = new
+                    {
+                        title = new { type = "string", maxLength = MaxCoverTitleLength, description = "Name of the solution or document, at most about 10 words." },
+                        subtitle = new { type = "string", maxLength = MaxCoverSubtitleLength, description = "One line below it, e.g. \"Giải pháp cho Công ty An Nhiên\"." }
+                    }
                 })
         };
 
@@ -49,7 +65,7 @@ public sealed class AiDocumentToolExecutor(
 
         tools.Add(new AiToolDefinition(
             Name: "list_documents",
-            Description: "Search and list BOD documents that the current user is authorized to read (company library, project documents, accounting documents). Call this first to find matching documentId and source before calling get_document_file.",
+            Description: "Search and list BOD documents that the current user is authorized to read (company library, product documents, project documents, accounting documents). Call this first to find matching documentId and source before calling get_document_file.",
             ParametersSchema: new
             {
                 type = "object",
@@ -201,9 +217,6 @@ public sealed class AiDocumentToolExecutor(
         if (salesTools.Handles(toolName))
             return await salesTools.ExecuteAsync(caller, toolName, argumentsJson, cancellationToken);
 
-        if (accessibleSources.Count == 0)
-            return ErrorResult("Access denied: user has no AI document read permissions.");
-
         JsonObject args;
         try
         {
@@ -216,6 +229,12 @@ public sealed class AiDocumentToolExecutor(
             return ErrorResult("Invalid tool arguments JSON.");
         }
 
+        if (toolName == "create_cover")
+            return CreateCover(args);
+
+        if (accessibleSources.Count == 0)
+            return ErrorResult("Access denied: user has no AI document read permissions.");
+
         return toolName switch
         {
             "list_documents" => await ExecuteListDocumentsAsync(caller, accessibleSources, args, kind: null, cancellationToken),
@@ -226,6 +245,42 @@ public sealed class AiDocumentToolExecutor(
             "get_image" => await ExecuteGetDocumentFileAsync(caller, accessibleSources, args, McpDocumentKind.Image, cancellationToken),
             _ => ErrorResult($"Unknown tool: {toolName}")
         };
+    }
+
+    private AiToolExecutionResult CreateCover(JsonObject args)
+    {
+        var title = CoverImage.Clean(GetString(args, "title"));
+        var subtitle = CoverImage.Clean(GetString(args, "subtitle"));
+        if (title.Length == 0)
+            return ErrorResult("'title' is required.");
+        if (title.Length > MaxCoverTitleLength || subtitle.Length > MaxCoverSubtitleLength)
+            return ErrorResult($"Shorten the text: the title takes at most {MaxCoverTitleLength} characters, the subtitle {MaxCoverSubtitleLength}.");
+
+        byte[] png;
+        try
+        {
+            if (CoverImage.MissingCharacters(title + subtitle) is { Length: > 0 } missing)
+                return ErrorResult($"The cover cannot show these characters: {missing}. Write the text in Latin letters, without emoji.");
+            png = CoverImage.DrawPng(title, subtitle);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Drawing a document cover failed");
+            return ErrorResult("The cover could not be drawn. Make the file without it: put the title and the subtitle on the first page as text.");
+        }
+
+        const string fileName = "trang-bia.png";
+        return new AiToolExecutionResult(
+            JsonSerializer.Serialize(new
+            {
+                fileName,
+                title,
+                subtitle,
+                width = CoverImage.Width,
+                height = CoverImage.Height,
+                note = "The cover is attached to the conversation in the next message, where a line in brackets gives its attachment id for a script."
+            }, JsonOptions),
+            new AiToolFileAttachment(fileName, "image/png", $"data:image/png;base64,{Convert.ToBase64String(png)}", IsImage: true));
     }
 
     private async Task<AiToolExecutionResult> ExecuteGetCurrentUserAsync(

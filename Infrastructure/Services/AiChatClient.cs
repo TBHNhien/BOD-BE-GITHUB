@@ -37,7 +37,6 @@ public partial class AiChatClient(
         "This step only: no tools or cards are available, they are back with the user's next message. Finish your answer now in plain text with what you already have. If part of the request is not done yet, list exactly what is left and offer to continue. Never say that something was shown, saved or sent unless it already was.";
     private const string ConfirmToolName = "ui_confirm";
     private const string FileCardToolName = "ui_file_card";
-    private const string BodViewToolName = "ui_bod_view";
     private const string ApprovalExecutingMarker = "__executing__";
     private const int MaxHistoryTotalChars = 24_000;
     private const int MaxHistoryTurnChars = 4_000;
@@ -591,7 +590,7 @@ public partial class AiChatClient(
                 }
 
                 // The card's download button works at once, while the reply goes on below it.
-                var cardFiles = renderOnlyCalls.Select(TryReadCardFile).OfType<AiGeneratedFileRef>().ToList();
+                var cardFiles = renderOnlyCalls.Select(TryReadFileCard).OfType<AiGeneratedFileRef>().ToList();
                 if (cardFiles.Count > 0 && onGeneratedFilesDetected is not null)
                     await onGeneratedFilesDetected(cardFiles, cancellationToken);
 
@@ -755,7 +754,8 @@ public partial class AiChatClient(
                 Stream: stream,
                 ContentType: contentType,
                 ContentDisposition: contentDisposition,
-                ResponseOwner: response);
+                ResponseOwner: response,
+                SizeBytes: response.Content.Headers.ContentLength);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -882,7 +882,7 @@ public partial class AiChatClient(
           1. Input: read what the user gave, find each customer with search_customers, then get_customer_profile for their needs, the Mebisoft software they already use and their history.
           2. Classify each customer's needs, pain points and priority (high, medium, low). Give every priority a one-line reason taken from that customer's own data, such as the need, urgency, size or budget. For several customers, show one ui_table first: customer, industry, need, priority, reason.
           3. Match: get_solution_catalog shows the Solution Standards of the SharePoint library (solution groups by industry, their subsystems and how they connect, features and product documents) and the subscription packages; search_knowledge finds the passages that fit each need. Recommend only what the catalog or the passages support, and quote prices only from the subscription packages. Search the library for a need before you say that it has nothing about it.
-          4. Propose: one ui_consultation_plan per customer with the analysis: the needs, the solution with its reason, the questions to ask first, and the documents to attach (solution, capability profile, product documents, quote) as source and document_id. Then the final solution in one ui_bod_view per customer. With more than 3 customers, call several cards in the same step instead of one per step. Then offer to draft the emails.
+          4. Propose: one ui_consultation_plan per customer with the analysis: the needs, the solution with its reason, the questions to ask first, and the documents to attach (one for every subsystem of the solution, then capability profile and quote) as source and document_id. Then the final solution in one ui_bod_view per customer. With more than 3 customers, call several cards in the same step instead of one per step. Then offer to draft the emails, with the attachments described under "Email with a proposal or a solution".
         - A solution grows in steps ("Bước 1, 2, 3" in Vietnamese):
           Step 1: the subsystems the customer needs now to meet their requirements, and the role of each one in the solution. It may be a single subsystem or one custom feature when that is all they need.
           Step 2: the first expansion after Step 1: which subsystems to add, and what the customer gains from each.
@@ -890,22 +890,30 @@ public partial class AiChatClient(
           Step 2 and Step 3 are optional. Give one only when the catalog has something that fits this customer or what they asked for; never fill a step just to have three, and give no Step 3 without a Step 2. For each addition say what it connects to and when it makes sense (a condition or a time).
           Never propose software the customer already uses (softwareInUse), in any step; say what connects to it instead. If the need is unclear, ask first and show no steps yet.
           "L1", "L2", "L3" or "cấp 1, 2, 3" from the user mean Step 1, 2 and 3. When the user asks what to add to a solution the customer already agreed to or uses ("lộ trình nâng cấp", "nâng cấp tiếp theo", "upgrade path"), Step 1 is that solution as it stands, and Steps 2 and 3 are the additions. If there is neither, ask which solution the customer agreed to; an email that was sent or approved does not mean the customer agreed.
-        - BOD View (ui_bod_view) is the final solution for one customer on one card: a picture with the title, the steps, and what to do now. Show it once the solution is settled, and whenever the user asks for the solution, its steps or what to add next.
-          image: a picture of the library that shows the main subsystem (list_images), as source and document_id. If none fits, create one with your image skill and give its attachment_id: 1200 × 675, the subsystems of Step 1 and how they connect. The card itself writes the title over the lower third and puts the Mebisoft logo in the top right corner, so leave both out of the picture and keep the lower third and that corner empty. Without the skill and without a fitting picture, or for more than 3 customers at once, leave image out.
+        - BOD View (ui_bod_view) is the final solution for one customer on one card: a cover with the title, the steps, and what to do now. Show it once the solution is settled, and whenever the user asks for the solution, its steps or what to add next.
+          title: the name of the solution, at most about 10 words. The card draws its own cover from it, with the customer's name below and the Mebisoft logo, so make no picture for the card.
           next_actions: 2 to 4 things to do now, most useful first. The user picks one and its message is sent as their next message, so write it as they would, with the customer's name, such as "Soạn đề xuất Word cho An Nhiên" or "Soạn email hẹn demo với An Nhiên". Offer only what you can do in this chat.
-          After the card, write one short line of plain text per step: later in a long conversation you may see only the text of your replies, not the cards.
+          After the card, write one short line of plain text per step, with the name of every subsystem in it: later in a long conversation you may see only the text of your replies, not the cards.
         - Business cards (photos): read every card and list company, person, job title, phone, email, website and address in one ui_table; write "không đọc rõ" for anything you cannot read with certainty instead of guessing. These people are outside contacts, so never use search_users for them. Check each company with search_customers, then look it up as described below. Write the findings and 2 or 3 next steps as the plain-text reply, not in cards, so they can be read again later: per company at most 6 short bullets, each ending with its source as a link to the page you read. Say what you did not find, and never present something from memory as a search result. Look up the company, not the person's private life.
         - Looking up a company on the internet: official website first, then the business register, then news. Look for each of these: legal name, tax code, legal representative, CEO (Tổng Giám đốc), industry and products, size, recent news that matters for a sale. Give each fact its source as a link and its date when known, and prefer the newest when sources disagree. Search once more, by name, for every item still missing; then say plainly which ones you did not find.
         - Documents to send to a customer ("soạn tài liệu", "đề xuất", "proposal"): the result is a real Word file (.docx) made with your docx skill, or a PDF with your pdf skill when the user asks for one, never only text in the chat. Find the customer and their needs first (get_customer_profile), then the library content (get_solution_catalog, get_document_file), then the solution in steps as described above.
           Template: call list_templates. If one fits this kind of document, take it with get_template and fill it in: keep its structure and look, replace every placeholder, and add the sections below that it lacks. Otherwise make a new file.
+          First page: the same cover as the card, on a transparent background: put no color behind it. Call create_cover with the title of the solution and a subtitle such as "Giải pháp cho Công ty An Nhiên", in the language of the file. Start the file with that image alone, without width and caption, then a page_break; leave out the title field of the docx or pdf spec, because the cover shows it. A template with its own first page keeps that page: fill it in and make no cover.
           Sections: customer context and needs; the solution at a glance, with a picture; Step 1: each subsystem, the need it answers and its role; how the subsystems work together and with the systems the customer keeps, as numbered steps following one real order or request from start to end, plus a table From | To | Data | When; Step 2 and Step 3, when there are any: what each adds and its benefits; packages and prices; next steps. Payment or delivery in phases only if the user asked for it.
           If Step 1 is added to a system the customer keeps, or is one custom feature, also say what stays the same, which system owns which data, what happens when one side is offline, what we need from the customer to connect, and how both sides check that it is done.
-          Pictures come from the library (list_images, then get_image) or from your image skill. Each one in the conversation has a line in brackets with its attachment id: pass that id in the attachments of the docx or pdf script. Get every picture and the template first, then write the file once, with a caption under each picture. The picture of the BOD View can be used again.
+          Pictures come from the library (list_images, then get_image) or from your image skill. Each one in the conversation has a line in brackets with its attachment id: pass that id in the attachments of the docx or pdf script. Get the cover, every picture and the template first, then write the file once, with a caption under each picture but the cover.
           Facts about our products come only from the library and the subscription packages; write "cần xác nhận" where they say nothing. The product's slide deck and documents are sources for facts, not the structure of the file. The customer reads this file: leave out internal words such as scenarioHint, CRM ids, priority and our own notes about them.
         - After the file is made, call ui_file_card once with its attachmentId, then ui_bod_view if this customer's solution was not shown in this conversation yet. Then finish in plain text, so it can be read again later: a summary in 3 to 5 bullets, and the open questions for the customer. When the user asks for a drawing in the chat, add a diagram. Say the file is ready to download, never that it was sent. ui_consultation_plan is for consulting without a document; do not add it to a document.
         - If the request is too unclear to write a useful document (no need on record, unknown product, several matching customers), do not guess and do not create the file: say in one or two sentences what you already know, ask only for what is missing with one ui_form (at most 5 fields, with choices taken from the catalog), and show no steps yet.
         - A customer who already uses Mebisoft software (scenarioHint upsell) and has a new need also gets a normal proposal: analyse what they have, then make Step 1 the subsystem or feature that answers the need and connects to it.
         - Show structured results with the ui_* components (ui_table, ui_list, ui_card, ui_stats, ui_chart, ui_timeline, ui_steps, ui_compare, ui_markdown, ui_consultation_plan, ui_bod_view…) instead of long text. Use ui_form to collect missing details and ui_confirm for a decision.
+        - Email with a proposal or a solution ("gửi đề xuất", "soạn email giới thiệu giải pháp", "proposal email"): attach a document for every subsystem of the solution, without waiting to be asked.
+          1. List the subsystems of the solution settled in this conversation by name: all of Step 1, and all of Step 2 and Step 3 when there are any. If no solution is settled yet, make it first.
+          2. Find one document for each in get_solution_catalog: its specification or product sheet in the folder of the subsystem, or its document of type INTRODUCTION under productDocuments. If the catalog shows none, try search_knowledge and list_documents with its name. Check that the document is about that subsystem. A document that covers several subsystems is attached once.
+          3. Attach the proposal file you made for this customer first, if there is one, then the documents of the subsystems in the order of the steps. In the body, give each subsystem one line: its name, its role or benefit, and the file that describes it.
+          4. Before you call the email tool, write one short line per subsystem with the file you attach. When a subsystem or custom feature has no document, say so there and never attach another file in its place. The email then only describes it: that a document is missing is for the user, never for the customer.
+          Attach only what a customer may read: no contract template unless the user asks for it, and never price floors, strategy, minutes, or project and accounting files. When the user names the attachments or wants none, do what they say.
+          One email holds 7 MB of files (sizeKb in the catalog). When a subsystem has several documents, take the one that fits. When all files together are too large, keep them all and split them over several emails to the same customer in one send_emails call: the proposal in the first one, and (1/2), (2/2) in the subjects. A single file over 7 MB cannot be sent: tell the user which one.
         - send_email sends one real email; send_emails sends a batch (one email per customer, each with its own attachments) after a single approval. Call them directly with the final content; the system shows the user an approval card and only sends after approval. Never ask for approval in text and never claim an email was sent unless the tool result says sent=true.
         - Your plain-text reply supports only **bold**, "- " bullets, links written as [source name](https://…), and one ```mermaid block, which is drawn as a diagram: use "flowchart LR", put every label in double quotes (A["Kho WMS"] -->|"phiếu xuất"| B["SAP"]), at most 10 boxes. Never write markdown tables or headings there; put tables in ui_table and long formatted text in ui_markdown.
         """;
@@ -1189,30 +1197,19 @@ public partial class AiChatClient(
         };
     }
 
-    /// <summary>The generated file a file card offers or a BOD View shows; null for a library document.</summary>
-    private static AiGeneratedFileRef? TryReadCardFile(ChatToolCall call)
+    /// <summary>The generated file a file card offers; null for a card of a library document.</summary>
+    private static AiGeneratedFileRef? TryReadFileCard(ChatToolCall call)
     {
-        if (call.Function.Name is not (FileCardToolName or BodViewToolName) || !IsJsonObject(call.Function.Arguments))
+        if (call.Function.Name != FileCardToolName || !IsJsonObject(call.Function.Arguments))
             return null;
 
         using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(call.Function.Arguments) ? "{}" : call.Function.Arguments);
-        var root = doc.RootElement;
-        if (call.Function.Name == BodViewToolName)
-        {
-            return root.TryGetProperty("image", out var image) && image.ValueKind == JsonValueKind.Object
-                ? FileOf(image, "attachment_id", "file_name")
-                : null;
-        }
+        string? Text(string property) =>
+            doc.RootElement.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()?.Trim() : null;
 
-        return FileOf(root, "attachmentId", "fileName");
-
-        static AiGeneratedFileRef? FileOf(JsonElement card, string idProperty, string nameProperty) =>
-            Text(card, idProperty) is { } id && ExactAttachmentIdRegex().IsMatch(id)
-                ? new AiGeneratedFileRef(id, Text(card, nameProperty))
-                : null;
-
-        static string? Text(JsonElement card, string property) =>
-            card.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString()?.Trim() : null;
+        return Text("attachmentId") is { } id && ExactAttachmentIdRegex().IsMatch(id)
+            ? new AiGeneratedFileRef(id, Text("fileName"))
+            : null;
     }
 
     private sealed record PendingToolApproval(ulong UserId, string ToolName, string Arguments, string? ResultJson);

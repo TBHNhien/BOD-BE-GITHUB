@@ -8,6 +8,7 @@ using Application.Interfaces.Services;
 using Application.Interfaces.Services.AiChat;
 using Application.Interfaces.Services.Mcp;
 using Infrastructure.EntityFrameworkCore;
+using Infrastructure.Services.Mcp;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Services.AiChat;
@@ -82,7 +83,7 @@ public sealed class AiSalesToolExecutor(
 
         yield return new AiToolDefinition(
             GetSolutionCatalogTool,
-            "Mebisoft Solution Standards from the company document library synced from SharePoint: the folder tree (solution groups by industry, their subsystems and how they connect, features, product sheets, capability profiles, quotes), each document with its documentId for attachments, plus the subscription packages with prices. A folder or product has no step of its own: the steps belong to the solution you make from it. Call it once before matching needs to solutions.",
+            "Mebisoft Solution Standards from the company document library synced from SharePoint: the folder tree (solution groups by industry, their subsystems and how they connect, features, product sheets, capability profiles, quotes), each document with its documentId for attachments, plus the documents uploaded to each product (productDocuments) and the subscription packages with prices. A folder or product has no step of its own: the steps belong to the solution you make from it. Call it once before matching needs to solutions.",
             new
             {
                 type = "object",
@@ -497,6 +498,7 @@ public sealed class AiSalesToolExecutor(
                     documentId = d.Id,
                     d.Title,
                     d.FileType,
+                    sizeKb = SizeKb(d.SizeBytes),
                     summary = Clip(d.Summary, 200),
                     d.UpdatedAt,
                     webUrl = d.WebUrl
@@ -516,6 +518,9 @@ public sealed class AiSalesToolExecutor(
         }
 
         var tree = roots.Select(Node).ToList();
+        var productDocuments = includeDocuments && ProductMcpDocumentSource.MayRead(caller)
+            ? await LoadProductDocumentsAsync(cancellationToken)
+            : null;
 
         object? subscriptionPackages = null;
         if (caller.Has(Permissions.SaasCategory.ReadAll) || caller.Has(Permissions.Product.ReadAll))
@@ -560,6 +565,7 @@ public sealed class AiSalesToolExecutor(
             totalDocuments = library.Documents.Count,
             documentsListed = listed,
             truncated,
+            productDocuments,
             subscriptionPackages,
             knowledgeSearch = new
             {
@@ -568,6 +574,49 @@ public sealed class AiSalesToolExecutor(
                 totalDocuments = library.Documents.Count
             }
         });
+    }
+
+    /// <summary>The documents uploaded to each product. A subsystem sold as a product often has its specification only here.</summary>
+    private async Task<object> LoadProductDocumentsAsync(CancellationToken cancellationToken)
+    {
+        var rows = await ProductMcpDocumentSource.OpenToAi(db)
+            .OrderBy(d => d.Product.Name).ThenBy(d => d.Type).ThenByDescending(d => d.DocumentDate).ThenByDescending(d => d.Id)
+            .Take(MaxCatalogDocuments)
+            .Select(d => new
+            {
+                d.Id,
+                d.ProductId,
+                ProductCode = d.Product.Code,
+                ProductName = d.Product.Name,
+                d.DisplayName,
+                d.Type,
+                d.Notes,
+                d.FileAttachmentId,
+                d.File.FileName,
+                d.File.Size
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(d => new { d.ProductId, d.ProductCode, d.ProductName })
+            .Select(g => new
+            {
+                productId = g.Key.ProductId,
+                product = g.Key.ProductName,
+                code = g.Key.ProductCode,
+                documents = g.Select(d => new
+                {
+                    source = ProductMcpDocumentSource.Key,
+                    documentId = d.Id,
+                    title = d.DisplayName,
+                    type = d.Type,
+                    fileType = ProductMcpDocumentSource.FileTypeOf(d.FileName),
+                    sizeKb = SizeKb(d.Size),
+                    summary = Clip(d.Notes, 200),
+                    webUrl = ProductMcpDocumentSource.DownloadPath(d.ProductId, d.FileAttachmentId)
+                })
+            })
+            .ToList();
     }
 
     private async Task<AiToolExecutionResult> SearchKnowledgeAsync(
@@ -615,6 +664,9 @@ public sealed class AiSalesToolExecutor(
 
     private static string? Clip(string? text, int max) =>
         text is null || text.Length <= max ? text : text[..max] + "…";
+
+    /// <summary>Rounded up, or null when the size is not on record.</summary>
+    private static long? SizeKb(long bytes) => bytes > 0 ? (bytes + 1023) / 1024 : null;
 
     private static string? FullName(string? lastName, string? firstName) =>
         $"{lastName} {firstName}".Trim() is { Length: > 0 } name ? name : null;

@@ -44,7 +44,8 @@ public sealed partial class AiBusinessToolExecutor(
     private const int MaxRevenuePeriods = 24;
     private const int MaxRecipients = 10;
     private const int MaxBatchEmails = 10;
-    private const int MaxAttachments = 5;
+    // A solution has up to 20 subsystems in its three steps, and one document each. The proposal, profile and quote come on top.
+    private const int MaxAttachments = 25;
     // Postmark accepts 10 MB per message after base64 encoding, which is about 7 MB of files.
     private const long MaxAttachmentBytes = 7 * 1024 * 1024;
     private const long MaxTotalAttachmentBytes = 7 * 1024 * 1024;
@@ -93,7 +94,7 @@ public sealed partial class AiBusinessToolExecutor(
 
         yield return new AiToolDefinition(
             SendEmailTool,
-            "Send a real email on behalf of the current user. Call it directly with the final content: the system automatically shows the user an approval card and only sends after they approve. Never ask for approval in text, and never say an email was sent unless the result has sent=true. Attach files you generated (attachmentId att_...) or BOD documents (source + documentId from list_documents, get_solution_catalog or search_knowledge).",
+            "Send a real email on behalf of the current user. Call it directly with the final content: the system automatically shows the user an approval card and only sends after they approve. Never ask for approval in text, and never say an email was sent unless the result has sent=true. Attach files you generated (attachmentId att_...) or BOD documents (source + documentId from list_documents, get_solution_catalog or search_knowledge), at most 7 MB of files per email. An email with a solution or a proposal carries one document for every subsystem of the solution.",
             EmailSchema(),
             RequiresApproval: true);
 
@@ -126,14 +127,15 @@ public sealed partial class AiBusinessToolExecutor(
             {
                 type = "array",
                 maxItems = MaxAttachments,
+                description = "Files to attach, at most 7 MB together. For a solution or a proposal: the proposal file, then one document per subsystem.",
                 items = new
                 {
                     type = "object",
                     properties = new
                     {
                         attachmentId = new { type = "string", description = "A file you generated: att_<uuid>." },
-                        source = new { type = "string", description = "BOD document source from list_documents." },
-                        documentId = new { type = "integer", description = "BOD document id from list_documents." }
+                        source = new { type = "string", description = "BOD document source as the tools return it, e.g. company or product." },
+                        documentId = new { type = "integer", description = "BOD document id as the tools return it, with its source." }
                     }
                 }
             }
@@ -141,8 +143,9 @@ public sealed partial class AiBusinessToolExecutor(
     };
 
     /// <summary>
-    /// Checks the BOD documents attached to an email from their stored size, without downloading them. Files the assistant
-    /// generated, and documents without a stored size, are only checked when the email is sent.
+    /// Checks the files attached to an email from their size, without downloading them: the stored size of a BOD document,
+    /// and the size Diwus states for a file the assistant generated. A file of unknown size is only checked when the email
+    /// is sent.
     /// </summary>
     public async Task<string?> FindProblemBeforeApprovalAsync(
         McpCallerPermissions caller,
@@ -170,7 +173,9 @@ public sealed partial class AiBusinessToolExecutor(
 
         return problems.Count == 0
             ? null
-            : $"{string.Join(" ", problems)} Nothing was sent and the user was not asked to approve. Call {toolName} again without these files (or with smaller documents), and tell the user which files were left out and why.";
+            : $"{string.Join(" ", problems)} Nothing was sent and the user was not asked to approve. Correct the attachments and call the tool again. " +
+              "Replace a file that is too large or not accessible with a smaller document about the same subsystem; leave it out only when there is none, and tell the user which one and why. " +
+              "Files that are only too large together all stay: split them over several emails to the same recipients in one send_emails call, the proposal in the first, with (1/2), (2/2) in the subjects.";
     }
 
     private async Task<List<string>> FindAttachmentProblemsAsync(
@@ -178,17 +183,23 @@ public sealed partial class AiBusinessToolExecutor(
         JsonObject email,
         CancellationToken cancellationToken)
     {
-        if (email["attachments"] is not JsonArray items)
-            return [];
+        var items = GetAttachmentItems(email);
         if (items.Count > MaxAttachments)
             return [$"At most {MaxAttachments} attachments."];
 
         var problems = new List<string>();
-        long total = 0;
-        foreach (var item in items.OfType<JsonObject>())
+        var files = new List<(string Name, long Bytes)>();
+        foreach (var item in items)
         {
-            if (!string.IsNullOrWhiteSpace(AiDocumentToolExecutor.GetString(item, "attachmentId")))
+            if (AiDocumentToolExecutor.GetString(item, "attachmentId") is { Length: > 0 } attachmentId)
+            {
+                var size = await GetGeneratedFileSizeAsync(caller, attachmentId, cancellationToken);
+                if (size > MaxAttachmentBytes)
+                    problems.Add($"Attachment {attachmentId} is larger than 7 MB.");
+                else if (size is not null)
+                    files.Add((attachmentId, size.Value));
                 continue;
+            }
 
             var sourceKey = AiDocumentToolExecutor.GetString(item, "source");
             var documentId = AiDocumentToolExecutor.GetUlong(item, "documentId");
@@ -206,13 +217,50 @@ public sealed partial class AiBusinessToolExecutor(
             else if (file.SizeBytes > MaxAttachmentBytes)
                 problems.Add($"Document {sourceKey}:{documentId} ({file.FileName}) is larger than 7 MB.");
             else
-                total += file.SizeBytes;
+                files.Add(($"{sourceKey}:{documentId} ({file.FileName})", file.SizeBytes));
         }
 
-        if (total > MaxTotalAttachmentBytes)
-            problems.Add("Attachments exceed 7 MB in total.");
+        if (files.Sum(f => f.Bytes) > MaxTotalAttachmentBytes)
+        {
+            var sizes = files.Select(f => string.Create(CultureInfo.InvariantCulture, $"{f.Name} {f.Bytes / 1048576d:0.0} MB"));
+            problems.Add($"Attachments exceed 7 MB in total: {string.Join("; ", sizes)}.");
+        }
+
         return problems;
     }
+
+    /// <summary>
+    /// The size of a file the assistant generated, or null when it is not known: Diwus did not state it, or the file is
+    /// not on record for this user yet, as in the turn that made it.
+    /// </summary>
+    private async Task<long?> GetGeneratedFileSizeAsync(
+        McpCallerPermissions caller,
+        string attachmentId,
+        CancellationToken cancellationToken)
+    {
+        if (!caller.IsSuperAdministrator &&
+            !await exchangeRepository.CanUserAccessGeneratedFileAsync(caller.UserId, attachmentId, cancellationToken))
+            return null;
+
+        // Only the response headers are read; disposing drops the content.
+        var download = await serviceProvider.GetRequiredService<IAiChatClient>()
+            .DownloadGeneratedFileAsync(attachmentId, cancellationToken);
+        using var owner = download.ResponseOwner;
+        return download.StatusCode == HttpStatusCode.OK ? download.SizeBytes : null;
+    }
+
+    /// <summary>The attachments of an email, each once: one document may cover several subsystems.</summary>
+    private static List<JsonObject> GetAttachmentItems(JsonObject email) =>
+        email["attachments"] is JsonArray items
+            ? items.OfType<JsonObject>()
+                .DistinctBy(AttachmentKey)
+                .ToList()
+            : [];
+
+    private static string AttachmentKey(JsonObject item) =>
+        AiDocumentToolExecutor.GetString(item, "attachmentId") is { Length: > 0 } attachmentId
+            ? attachmentId
+            : $"{AiDocumentToolExecutor.GetString(item, "source")?.ToLowerInvariant()}:{AiDocumentToolExecutor.GetUlong(item, "documentId")}";
 
     public async Task<AiApprovalPrompt> DescribeApprovalAsync(
         McpCallerPermissions caller,
@@ -592,8 +640,7 @@ public sealed partial class AiBusinessToolExecutor(
         CancellationToken cancellationToken)
     {
         var result = new List<EmailAttachment>();
-        if (!args.TryGetPropertyValue("attachments", out var node) || node is not JsonArray items)
-            return (result, null);
+        var items = GetAttachmentItems(args);
         if (items.Count > MaxAttachments)
             return (result, $"At most {MaxAttachments} attachments.");
 
@@ -601,50 +648,23 @@ public sealed partial class AiBusinessToolExecutor(
         var accessibleSources = documentSources.Where(s => s.CanAccess(caller))
             .ToDictionary(s => s.SourceKey, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var item in items.OfType<JsonObject>())
+        foreach (var item in items)
         {
-            var attachmentId = AiDocumentToolExecutor.GetString(item, "attachmentId");
             EmailAttachment? attachment;
-            if (!string.IsNullOrWhiteSpace(attachmentId))
+            string? error;
+            try
             {
-                if (!caller.IsSuperAdministrator &&
-                    !await exchangeRepository.CanUserAccessGeneratedFileAsync(caller.UserId, attachmentId, cancellationToken))
-                    return (result, $"Attachment {attachmentId} not found or not yours.");
-
-                var download = await serviceProvider.GetRequiredService<IAiChatClient>()
-                    .DownloadGeneratedFileAsync(attachmentId, cancellationToken);
-                using var owner = download.ResponseOwner;
-                if (download.StatusCode != HttpStatusCode.OK || download.Stream is null)
-                    return (result, $"Attachment {attachmentId} could not be downloaded.");
-
-                var bytes = await ReadLimitedAsync(download.Stream, cancellationToken);
-                if (bytes is null)
-                    return (result, $"Attachment {attachmentId} is larger than 7 MB.");
-                attachment = new EmailAttachment
-                {
-                    FileName = FileNameFromDisposition(download.ContentDisposition) ?? $"{attachmentId}.bin",
-                    ContentType = download.ContentType ?? "application/octet-stream",
-                    Content = bytes
-                };
+                (attachment, error) = await LoadAttachmentAsync(caller, item, accessibleSources, cancellationToken);
             }
-            else
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
-                var sourceKey = AiDocumentToolExecutor.GetString(item, "source");
-                var documentId = AiDocumentToolExecutor.GetUlong(item, "documentId");
-                if (sourceKey is null || documentId is null or 0 || !accessibleSources.TryGetValue(sourceKey, out var source))
-                    return (result, "Each attachment needs attachmentId, or an accessible source and documentId.");
-
-                var metadata = await source.GetFileMetadataAsync(caller, documentId.Value, cancellationToken);
-                var file = metadata is null ? null : await source.OpenFileStreamAsync(documentId.Value, cancellationToken);
-                if (file is null)
-                    return (result, $"Document {sourceKey}:{documentId} not found or not accessible.");
-
-                await using var stream = file.Stream;
-                var bytes = await ReadLimitedAsync(stream, cancellationToken);
-                if (bytes is null)
-                    return (result, $"Document {sourceKey}:{documentId} is larger than 7 MB.");
-                attachment = new EmailAttachment { FileName = file.FileName, ContentType = file.ContentType, Content = bytes };
+                // Reported, not thrown: a batch would lose which of its emails were already sent, and send them again.
+                logger.LogWarning(ex, "AI email attachment {Attachment} could not be read", AttachmentKey(item));
+                return (result, $"Attachment {AttachmentKey(item)} could not be read from storage.");
             }
+
+            if (attachment is null)
+                return (result, error);
 
             total += attachment.Content.Length;
             if (total > MaxTotalAttachmentBytes)
@@ -653,6 +673,53 @@ public sealed partial class AiBusinessToolExecutor(
         }
 
         return (result, null);
+    }
+
+    private async Task<(EmailAttachment? Attachment, string? Error)> LoadAttachmentAsync(
+        McpCallerPermissions caller,
+        JsonObject item,
+        Dictionary<string, IMcpDocumentSource> accessibleSources,
+        CancellationToken cancellationToken)
+    {
+        var attachmentId = AiDocumentToolExecutor.GetString(item, "attachmentId");
+        if (!string.IsNullOrWhiteSpace(attachmentId))
+        {
+            if (!caller.IsSuperAdministrator &&
+                !await exchangeRepository.CanUserAccessGeneratedFileAsync(caller.UserId, attachmentId, cancellationToken))
+                return (null, $"Attachment {attachmentId} not found or not yours.");
+
+            var download = await serviceProvider.GetRequiredService<IAiChatClient>()
+                .DownloadGeneratedFileAsync(attachmentId, cancellationToken);
+            using var owner = download.ResponseOwner;
+            if (download.StatusCode != HttpStatusCode.OK || download.Stream is null)
+                return (null, $"Attachment {attachmentId} could not be downloaded.");
+
+            var content = await ReadLimitedAsync(download.Stream, cancellationToken);
+            return content is null
+                ? (null, $"Attachment {attachmentId} is larger than 7 MB.")
+                : (new EmailAttachment
+                {
+                    FileName = FileNameFromDisposition(download.ContentDisposition) ?? $"{attachmentId}.bin",
+                    ContentType = download.ContentType ?? "application/octet-stream",
+                    Content = content
+                }, null);
+        }
+
+        var sourceKey = AiDocumentToolExecutor.GetString(item, "source");
+        var documentId = AiDocumentToolExecutor.GetUlong(item, "documentId");
+        if (sourceKey is null || documentId is null or 0 || !accessibleSources.TryGetValue(sourceKey, out var source))
+            return (null, "Each attachment needs attachmentId, or an accessible source and documentId.");
+
+        var metadata = await source.GetFileMetadataAsync(caller, documentId.Value, cancellationToken);
+        var file = metadata is null ? null : await source.OpenFileStreamAsync(documentId.Value, cancellationToken);
+        if (file is null)
+            return (null, $"Document {sourceKey}:{documentId} not found or not accessible.");
+
+        await using var stream = file.Stream;
+        var bytes = await ReadLimitedAsync(stream, cancellationToken);
+        return bytes is null
+            ? (null, $"Document {sourceKey}:{documentId} is larger than 7 MB.")
+            : (new EmailAttachment { FileName = file.FileName, ContentType = file.ContentType, Content = bytes }, null);
     }
 
     private static async Task<byte[]?> ReadLimitedAsync(Stream stream, CancellationToken cancellationToken)
@@ -681,11 +748,8 @@ public sealed partial class AiBusinessToolExecutor(
         bool english,
         CancellationToken cancellationToken)
     {
-        if (!args.TryGetPropertyValue("attachments", out var node) || node is not JsonArray items)
-            return [];
-
         var names = new List<string>();
-        foreach (var item in items.OfType<JsonObject>())
+        foreach (var item in GetAttachmentItems(args))
         {
             var attachmentId = AiDocumentToolExecutor.GetString(item, "attachmentId");
             if (!string.IsNullOrWhiteSpace(attachmentId))

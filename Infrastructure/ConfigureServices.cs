@@ -105,6 +105,7 @@ public static class ConfigureServices
         services.AddScoped<IMcpDocumentSource, CompanyMcpDocumentSource>();
         services.AddScoped<IMcpDocumentSource, ProjectMcpDocumentSource>();
         services.AddScoped<IMcpDocumentSource, AccountingMcpDocumentSource>();
+        services.AddScoped<IMcpDocumentSource, ProductMcpDocumentSource>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IExcelService, ExcelService>();
         services.AddScoped<IUserAccountService, UserAccountService>();
