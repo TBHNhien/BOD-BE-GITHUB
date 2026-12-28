@@ -29,7 +29,9 @@ public class FileService(
             return $"/api/projects/{file.OwnerProjectId}/document-files/{file.Id}/download";
         if (file.AccessScope == FileAccessScope.PRODUCT_PRIVATE)
             return $"/api/products/{file.OwnerProductId}/document-files/{file.Id}/download";
-        if (file.AccessScope == FileAccessScope.ACCOUNTING_PRIVATE || file.AccessScope == FileAccessScope.DOCUMENT_PRIVATE)
+        if (file.AccessScope == FileAccessScope.ACCOUNTING_PRIVATE
+            || file.AccessScope == FileAccessScope.DOCUMENT_PRIVATE
+            || file.AccessScope == FileAccessScope.AOP_PRIVATE)
             return string.Empty;
 
         var path = preferThumbnail && !string.IsNullOrWhiteSpace(file.ThumbnailPath)
@@ -252,7 +254,8 @@ public class FileService(
             or StorageTypeEnum.AccountingPrivate
             or StorageTypeEnum.DocumentPrivate
             or StorageTypeEnum.ProductPrivate
-            or StorageTypeEnum.AiChatPrivate;
+            or StorageTypeEnum.AiChatPrivate
+            or StorageTypeEnum.AopPrivate;
 
     private IStorageService GetStorage(StorageTypeEnum storageType)
     {

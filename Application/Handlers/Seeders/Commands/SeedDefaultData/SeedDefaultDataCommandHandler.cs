@@ -21,6 +21,7 @@ public class SeedDefaultDataCommandHandler(
     IRolePolicyRepository rolePolicyRepository,
     IOrgUnitRepository orgUnitRepository,
     IResourceRoleRepository resourceRoleRepository,
+    ICompanyExpenseCategoryRepository companyExpenseCategoryRepository,
     ILookupNormalizer normalizer,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<SeedDefaultDataCommand>
@@ -48,6 +49,8 @@ public class SeedDefaultDataCommandHandler(
         await SeedDefaultOrgUnits(cancellationToken);
 
         await SeedDefaultResourceRoles(cancellationToken);
+
+        await SeedDefaultCompanyExpenseCategories(cancellationToken);
 
         await unitOfWork.ExecuteInTransactionAsync(SeedAdminUserAsync, cancellationToken: cancellationToken);
     }
@@ -503,6 +506,28 @@ public class SeedDefaultDataCommandHandler(
             ]);
 
             await resourceRoleRepository.SaveChangesAsync(token);
+        }, cancellationToken: ct);
+    }
+    #endregion
+
+    #region COMPANY EXPENSE CATEGORIES
+    private async Task SeedDefaultCompanyExpenseCategories(CancellationToken ct)
+    {
+        if (await companyExpenseCategoryRepository.AnyAsync(cancellationToken: ct))
+            return;
+
+        await unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            companyExpenseCategoryRepository.AddRange(
+            [
+                new CompanyExpenseCategory { Code = "salary", Name = "Lương / Nhân sự", SortOrder = 1, IsActive = true },
+                new CompanyExpenseCategory { Code = "operations", Name = "Vận hành", SortOrder = 2, IsActive = true },
+                new CompanyExpenseCategory { Code = "infrastructure", Name = "Hạ tầng", SortOrder = 3, IsActive = true },
+                new CompanyExpenseCategory { Code = "commission", Name = "Hoa hồng", SortOrder = 4, IsActive = true },
+                new CompanyExpenseCategory { Code = "other", Name = "Khác", SortOrder = 5, IsActive = true }
+            ]);
+
+            await companyExpenseCategoryRepository.SaveChangesAsync(token);
         }, cancellationToken: ct);
     }
     #endregion

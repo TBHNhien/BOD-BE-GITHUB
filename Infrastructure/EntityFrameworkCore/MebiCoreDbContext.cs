@@ -226,6 +226,12 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<CrmOpportunity> CrmOpportunities { get; set; }
     public DbSet<CrmOpportunityStageHistory> CrmOpportunityStageHistories { get; set; }
     public DbSet<OrgUnit> OrgUnits { get; set; }
+    public DbSet<AopPlan> AopPlans { get; set; }
+    public DbSet<AopPlanMonth> AopPlanMonths { get; set; }
+    public DbSet<AopPlanRevenue> AopPlanRevenues { get; set; }
+    public DbSet<AopPlanExpense> AopPlanExpenses { get; set; }
+    public DbSet<AopPlanDocument> AopPlanDocuments { get; set; }
+    public DbSet<AopDocumentUploadBatch> AopDocumentUploadBatches { get; set; }
 
     #endregion
 }

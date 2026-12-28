@@ -241,6 +241,13 @@ public static class Permissions
         public const string ExecutiveRead = "Dashboard.ExecutiveRead";
     }
 
+    public static class Aop
+    {
+        public const string ReportRead = "Aop.ReportRead";
+        public const string Read = "Aop.Read";
+        public const string Update = "Aop.Update";
+    }
+
     public static class Ai
     {
         public const string Chat = "Ai.Chat";
@@ -360,6 +367,7 @@ public static class Permissions
                 "Industry" => ("Lĩnh vực", "Industries", 90),
                 "Partner" => ("Đối tác", "Partners", 100),
                 "Dashboard" => ("Tổng quan", "Dashboard", 110),
+                "Aop" => ("Kế hoạch AOP", "Annual operating plan (AOP)", 112),
                 "Ai" => ("Trợ lý AI", "AI assistant", 115),
                 "Hr" => ("Nhân sự", "Human resources", 120),
                 "CrmLead" => ("Lead CRM", "CRM leads", 130),
@@ -489,6 +497,9 @@ public static class Permissions
    
 
             Define(Dashboard.ExecutiveRead, "Xem tổng quan Dashboard", "View dashboard overview", "Dashboard"),
+            Define(Aop.ReportRead, "Xem báo cáo kế hoạch AOP", "View AOP report", "Aop"),
+            Define(Aop.Read, "Xem kế hoạch AOP và danh mục nhập liệu", "View AOP plan and lookups", "Aop"),
+            Define(Aop.Update, "Cập nhật kế hoạch và hồ sơ AOP", "Update AOP plan and documents", "Aop"),
             Define(Ai.Chat, "Chat với trợ lý AI", "Chat with the AI assistant", "Ai"),
             Define(Ai.ReadCompanyDocument, "AI đọc Kho Tài Liệu Công Ty", "Allow AI to read company documents", "Ai"),
             Define(Ai.ReadProjectContract, "AI đọc Hợp đồng & Phụ lục dự án", "Allow AI to read project contracts and addenda", "Ai"),

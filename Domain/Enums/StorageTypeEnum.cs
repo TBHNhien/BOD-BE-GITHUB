@@ -11,5 +11,6 @@ public enum StorageTypeEnum
     AccountingPrivate,
     AiChatPrivate,
     DocumentPrivate,
-    ProductPrivate
+    ProductPrivate,
+    AopPrivate
 }

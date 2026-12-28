@@ -402,6 +402,292 @@ namespace Infrastructure.Migrations
                     b.ToTable("ai_chat_generated_files", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Business.AopDocumentUploadBatch", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CompanyCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("company_code");
+
+                    b.Property<long>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.PrimitiveCollection<long[]>("FileIds")
+                        .IsRequired()
+                        .HasColumnType("bigint[]")
+                        .HasColumnName("file_ids");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer")
+                        .HasColumnName("month");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("payload_hash");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id")
+                        .HasName("pk_aop_document_upload_batches");
+
+                    b.HasIndex("CompanyCode", "Year", "Month", "OperationId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_aop_document_upload_batches_scope_operation_id");
+
+                    b.ToTable("aop_document_upload_batches", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_aop_document_upload_batches_company_code", "company_code ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_aop_document_upload_batches_month", "month >= 1 AND month <= 12");
+
+                            t.HasCheckConstraint("ck_aop_document_upload_batches_year", "year >= 2020 AND year <= 2100");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AopPlan", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CompanyCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("company_code");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("VND")
+                        .HasColumnName("currency");
+
+                    b.Property<DateTime?>("LastModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<long?>("LastModifierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_modifier_id");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("version");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id")
+                        .HasName("pk_aop_plans");
+
+                    b.HasIndex("CompanyCode", "Year")
+                        .IsUnique()
+                        .HasDatabaseName("ix_aop_plans_company_code_year");
+
+                    b.ToTable("aop_plans", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_aop_plans_company_code", "company_code ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_aop_plans_year", "year >= 2020 AND year <= 2100");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AopPlanDocument", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<long>("FileAttachmentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("file_attachment_id");
+
+                    b.Property<string>("Group")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("group");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer")
+                        .HasColumnName("month");
+
+                    b.Property<long>("PlanId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("plan_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_aop_plan_documents");
+
+                    b.HasIndex("FileAttachmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_aop_plan_documents_file_attachment_id");
+
+                    b.HasIndex("PlanId", "Month")
+                        .HasDatabaseName("ix_aop_plan_documents_plan_id_month");
+
+                    b.ToTable("aop_plan_documents", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_aop_plan_documents_month", "month >= 1 AND month <= 12");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AopPlanExpense", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("AmountVnd")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount_vnd");
+
+                    b.Property<long>("CategoryId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("category_id");
+
+                    b.Property<long>("PlanMonthId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("plan_month_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_aop_plan_expenses");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_aop_plan_expenses_category_id");
+
+                    b.HasIndex("PlanMonthId", "CategoryId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_aop_plan_expenses_plan_month_id_category_id");
+
+                    b.ToTable("aop_plan_expenses", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_aop_plan_expenses_amount", "amount_vnd IS NULL OR amount_vnd >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AopPlanMonth", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer")
+                        .HasColumnName("month");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("note");
+
+                    b.Property<long>("PlanId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("plan_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_aop_plan_months");
+
+                    b.HasIndex("PlanId", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ix_aop_plan_months_plan_id_month");
+
+                    b.ToTable("aop_plan_months", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_aop_plan_months_month", "month >= 1 AND month <= 12");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AopPlanRevenue", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("AmountVnd")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount_vnd");
+
+                    b.Property<long>("PlanMonthId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("plan_month_id");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("source");
+
+                    b.HasKey("Id")
+                        .HasName("pk_aop_plan_revenues");
+
+                    b.HasIndex("PlanMonthId", "Source")
+                        .IsUnique()
+                        .HasDatabaseName("ix_aop_plan_revenues_plan_month_id_source");
+
+                    b.ToTable("aop_plan_revenues", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_aop_plan_revenues_amount", "amount_vnd IS NULL OR amount_vnd >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.Business.CompanyDocument", b =>
                 {
                     b.Property<long>("Id")
@@ -5580,7 +5866,7 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("file_attachments", null, t =>
                         {
-                            t.HasCheckConstraint("ck_file_attachments_scope", "(access_scope = 'SHARED' AND owner_project_id IS NULL AND owner_product_id IS NULL) OR (access_scope = 'PROJECT_PRIVATE' AND owner_project_id IS NOT NULL AND owner_product_id IS NULL AND storage_type = 'ProjectPrivate') OR (access_scope = 'ACCOUNTING_PRIVATE' AND owner_project_id IS NULL AND owner_product_id IS NULL AND storage_type = 'AccountingPrivate') OR (access_scope = 'DOCUMENT_PRIVATE' AND owner_project_id IS NULL AND owner_product_id IS NULL AND storage_type = 'DocumentPrivate') OR (access_scope = 'PRODUCT_PRIVATE' AND owner_product_id IS NOT NULL AND owner_project_id IS NULL AND storage_type = 'ProductPrivate')");
+                            t.HasCheckConstraint("ck_file_attachments_scope", "(access_scope = 'SHARED' AND owner_project_id IS NULL AND owner_product_id IS NULL) OR (access_scope = 'PROJECT_PRIVATE' AND owner_project_id IS NOT NULL AND owner_product_id IS NULL AND storage_type = 'ProjectPrivate') OR (access_scope = 'ACCOUNTING_PRIVATE' AND owner_project_id IS NULL AND owner_product_id IS NULL AND storage_type = 'AccountingPrivate') OR (access_scope = 'DOCUMENT_PRIVATE' AND owner_project_id IS NULL AND owner_product_id IS NULL AND storage_type = 'DocumentPrivate') OR (access_scope = 'PRODUCT_PRIVATE' AND owner_product_id IS NOT NULL AND owner_project_id IS NULL AND storage_type = 'ProductPrivate') OR (access_scope = 'AOP_PRIVATE' AND owner_project_id IS NULL AND owner_product_id IS NULL AND storage_type = 'AopPrivate')");
                         });
                 });
 
@@ -6627,6 +6913,72 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_ai_chat_generated_files_asp_net_users_user_id");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AopPlanDocument", b =>
+                {
+                    b.HasOne("Domain.Entities.System.FileAttachment", "FileAttachment")
+                        .WithMany()
+                        .HasForeignKey("FileAttachmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_aop_plan_documents_file_attachments_file_attachment_id");
+
+                    b.HasOne("Domain.Entities.Business.AopPlan", "Plan")
+                        .WithMany("Documents")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_aop_plan_documents_aop_plans_plan_id");
+
+                    b.Navigation("FileAttachment");
+
+                    b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AopPlanExpense", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.CompanyExpenseCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_aop_plan_expenses_company_expense_categories_category_id");
+
+                    b.HasOne("Domain.Entities.Business.AopPlanMonth", "PlanMonth")
+                        .WithMany("Expenses")
+                        .HasForeignKey("PlanMonthId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_aop_plan_expenses_aop_plan_months_plan_month_id");
+
+                    b.Navigation("Category");
+
+                    b.Navigation("PlanMonth");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AopPlanMonth", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.AopPlan", "Plan")
+                        .WithMany("Months")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_aop_plan_months_aop_plans_plan_id");
+
+                    b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AopPlanRevenue", b =>
+                {
+                    b.HasOne("Domain.Entities.Business.AopPlanMonth", "PlanMonth")
+                        .WithMany("Revenues")
+                        .HasForeignKey("PlanMonthId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_aop_plan_revenues_aop_plan_months_plan_month_id");
+
+                    b.Navigation("PlanMonth");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.CompanyDocument", b =>
@@ -7891,6 +8243,20 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.Business.AiChatExchange", b =>
                 {
                     b.Navigation("Images");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AopPlan", b =>
+                {
+                    b.Navigation("Documents");
+
+                    b.Navigation("Months");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Business.AopPlanMonth", b =>
+                {
+                    b.Navigation("Expenses");
+
+                    b.Navigation("Revenues");
                 });
 
             modelBuilder.Entity("Domain.Entities.Business.CompanyExpenseCategory", b =>

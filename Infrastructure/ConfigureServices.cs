@@ -93,6 +93,7 @@ public static class ConfigureServices
         services.AddSingleton<IStorageService, DocumentPrivateStorageService>();
         services.AddSingleton<IStorageService, ProductPrivateStorageService>();
         services.AddSingleton<IStorageService, AiChatPrivateStorageService>();
+        services.AddSingleton<IStorageService, AopPrivateStorageService>();
         services.AddSingleton<IStorageService, ExternalStorageService>();
         services.AddSingleton<IStorageService, AzureBlobStorageService>();
         services.AddSingleton<IFileService, FileService>();
@@ -160,6 +161,7 @@ public static class ConfigureServices
         services.AddScoped<ICrmOpportunityRepository, CrmOpportunityRepository>();
         services.AddScoped<ICrmOpportunityStageHistoryRepository, CrmOpportunityStageHistoryRepository>();
         services.AddScoped<IOrgUnitRepository, OrgUnitRepository>();
+        services.AddScoped<IAopPlanRepository, AopPlanRepository>();
         services.AddScoped<IFileAttachmentRepository, FileAttachmentRepository>();
         services.AddScoped<IJwtRefreshTokenRepository, JwtRefreshTokenRepository>();
         services.AddScoped<IOtpTokenRepository, OtpTokenRepository>();
