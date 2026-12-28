@@ -24,6 +24,8 @@ public class CrmLeadListItemResponse
     public string Status { get; set; } = string.Empty;
     public ulong? OwnerUserId { get; set; }
     public string? OwnerName { get; set; }
+    /// <summary>Id file ảnh của người phụ trách; xem ảnh qua GET /users/{ownerUserId}/avatar.</summary>
+    public ulong? OwnerAvatarFileId { get; set; }
     public ulong? PartnerId { get; set; }
     public string? PartnerCode { get; set; }
     public string? PartnerName { get; set; }

@@ -29,4 +29,11 @@ public interface IEntityLogoService
         ulong productId, CancellationToken cancellationToken = default);
     Task<EntityLogoStreamResult?> GetProductLogoStreamAsync(
         ulong productId, CancellationToken cancellationToken = default);
+
+    Task<AppResponse<EntityLogoUploadResult>> UploadUserAvatarAsync(
+        ulong userId, IFormFile? file, CancellationToken cancellationToken = default);
+    Task<AppResponse> DeleteUserAvatarAsync(
+        ulong userId, CancellationToken cancellationToken = default);
+    Task<EntityLogoStreamResult?> GetUserAvatarStreamAsync(
+        ulong userId, CancellationToken cancellationToken = default);
 }

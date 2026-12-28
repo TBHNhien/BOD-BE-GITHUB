@@ -169,6 +169,54 @@ public class EntityLogoService(
         return await OpenStreamAsync(logoFile, cancellationToken);
     }
 
+    // AvatarId có thể do client tự gán (PATCH /users/me) nên trỏ tới file bất kỳ:
+    // không xoá file cũ khi thay/xoá ảnh, và chỉ stream ảnh SHARED.
+    // shortcut: ảnh cũ nằm lại trên storage, dọn khi có job quét file mồ côi.
+    public Task<AppResponse<EntityLogoUploadResult>> UploadUserAvatarAsync(
+        ulong userId, IFormFile? file, CancellationToken cancellationToken = default) =>
+        UploadLogoCoreAsync(
+            file,
+            ct => dbContext.Users.AsNoTracking().AnyAsync(u => u.Id == userId, ct),
+            async ct =>
+            {
+                var user = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+                return user == null
+                    ? null
+                    : (null, (Action<ulong>)(fileId => user.AvatarId = fileId));
+            },
+            MessageConstants.User.NotFound,
+            cancellationToken);
+
+    public Task<AppResponse> DeleteUserAvatarAsync(
+        ulong userId, CancellationToken cancellationToken = default) =>
+        DeleteLogoCoreAsync(
+            async ct =>
+            {
+                var user = await dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+                return user == null
+                    ? null
+                    : (null, (Action)(() => user.AvatarId = null));
+            },
+            MessageConstants.User.NotFound,
+            cancellationToken);
+
+    public async Task<EntityLogoStreamResult?> GetUserAvatarStreamAsync(
+        ulong userId, CancellationToken cancellationToken = default)
+    {
+        var avatar = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId && u.AvatarId != null)
+            .Select(u => u.Avatar)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (avatar?.ContentType == null
+            || avatar.AccessScope != FileAccessScope.SHARED
+            || !AllowedImageContentTypes.ContainsValue(avatar.ContentType))
+            return null;
+
+        return await OpenStreamAsync(avatar, cancellationToken);
+    }
+
     private async Task<AppResponse<EntityLogoUploadResult>> UploadLogoCoreAsync(
         IFormFile? file,
         Func<CancellationToken, Task<bool>> targetExistsAsync,
@@ -178,11 +226,11 @@ public class EntityLogoService(
     {
         if (file == null || file.Length <= 0)
             return AppResponse<EntityLogoUploadResult>.Fail(
-                "Vui lòng chọn file ảnh logo.", statusCode: HttpStatusCode.BadRequest);
+                "Vui lòng chọn file ảnh.", statusCode: HttpStatusCode.BadRequest);
 
         if (file.Length > MaxLogoBytes)
             return AppResponse<EntityLogoUploadResult>.Fail(
-                "Ảnh logo tối đa 5 MB.", statusCode: HttpStatusCode.BadRequest);
+                "Ảnh tối đa 5 MB.", statusCode: HttpStatusCode.BadRequest);
 
         var fileName = Path.GetFileName(file.FileName);
         var ext = Path.GetExtension(fileName);

@@ -58,6 +58,7 @@ public class GetCrmOpportunityDetailsQueryHandler(
                         ? ((x.OwnerUser.LastName ?? "") + " " + (x.OwnerUser.FirstName ?? "")).Trim()
                         : (x.OwnerUser.UserName ?? x.OwnerUser.Email))
                     : null,
+                OwnerAvatarFileId = x.OwnerUser != null ? x.OwnerUser.AvatarId : null,
                 Notes = x.Notes,
                 CreatedAt = x.CreatedAt,
                 UpdatedAt = x.LastModifiedAt

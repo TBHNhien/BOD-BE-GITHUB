@@ -8,6 +8,7 @@ using Application.Handlers.Users.Commands.UpdateCurrentUserProfile;
 using Application.Handlers.Users.Commands.UpdateUserCommand;
 using Application.Handlers.Users.Queries;
 using Application.Interfaces.Paginate;
+using Application.Interfaces.Services;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -81,6 +82,32 @@ public class UserEndpoint : IEndpoint
             .Accepts<UpdateUserCommand>("application/json")
             .Produces<AppResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest);
+
+        group.MapPost("/{id}/avatar", async (ulong id, IFormFile file, IEntityLogoService logoService, CancellationToken ct) =>
+            (await logoService.UploadUserAvatarAsync(id, file, ct)).ToResult())
+            .RequireAuthorization(Permissions.User.Update)
+            .DisableAntiforgery()
+            .WithName("UploadUserAvatar")
+            .WithSummary("Upload or replace a user's avatar image (PNG/JPG/WEBP/GIF, max 5MB)")
+            .Produces<AppResponse<EntityLogoUploadResult>>(StatusCodes.Status200OK);
+
+        group.MapDelete("/{id}/avatar", async (ulong id, IEntityLogoService logoService, CancellationToken ct) =>
+            (await logoService.DeleteUserAvatarAsync(id, ct)).ToResult())
+            .RequireAuthorization(Permissions.User.Update)
+            .WithName("DeleteUserAvatar")
+            .WithSummary("Remove the avatar of a user")
+            .Produces<AppResponse>(StatusCodes.Status200OK);
+
+        // Chỉ cần đăng nhập: người xem danh sách CRM thường không có quyền User.Read.
+        group.MapGet("/{id}/avatar", async (ulong id, IEntityLogoService logoService, HttpContext httpContext, CancellationToken ct) =>
+        {
+            var file = await logoService.GetUserAvatarStreamAsync(id, ct);
+            if (file == null) return Results.NotFound();
+            httpContext.Response.Headers.CacheControl = "private, max-age=3600";
+            return Results.File(file.Stream, file.ContentType, enableRangeProcessing: true);
+        })
+            .WithName("GetUserAvatar")
+            .WithSummary("Stream the avatar image of a user");
 
         group.MapPatch("/me", UpdateCurrentUserAsync)
             .WithName("UpdateCurrentUser")

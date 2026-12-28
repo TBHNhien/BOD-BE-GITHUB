@@ -39,6 +39,8 @@ public class CrmOpportunityListItemResponse
     public DateOnly? ClosedAt { get; set; }
     public ulong? OwnerUserId { get; set; }
     public string? OwnerName { get; set; }
+    /// <summary>Id file ảnh của người phụ trách; xem ảnh qua GET /users/{ownerUserId}/avatar.</summary>
+    public ulong? OwnerAvatarFileId { get; set; }
     public DateTime? CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 }

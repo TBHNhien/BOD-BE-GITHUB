@@ -51,6 +51,7 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
                         ? ((x.OwnerUser.LastName ?? "") + " " + (x.OwnerUser.FirstName ?? "")).Trim()
                         : (x.OwnerUser.UserName ?? x.OwnerUser.Email))
                     : null,
+                OwnerAvatarFileId = x.OwnerUser != null ? x.OwnerUser.AvatarId : null,
                 PartnerId = x.PartnerId,
                 PartnerCode = x.Partner != null ? x.Partner.Code : null,
                 PartnerName = x.Partner != null ? x.Partner.Name : null,

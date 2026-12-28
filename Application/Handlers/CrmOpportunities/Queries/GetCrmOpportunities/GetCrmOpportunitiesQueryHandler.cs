@@ -66,6 +66,7 @@ public class GetCrmOpportunitiesQueryHandler(ICrmOpportunityRepository opportuni
                         ? ((x.OwnerUser.LastName ?? "") + " " + (x.OwnerUser.FirstName ?? "")).Trim()
                         : (x.OwnerUser.UserName ?? x.OwnerUser.Email))
                     : null,
+                OwnerAvatarFileId = x.OwnerUser != null ? x.OwnerUser.AvatarId : null,
                 CreatedAt = x.CreatedAt,
                 UpdatedAt = x.LastModifiedAt
             },
