@@ -19,6 +19,7 @@ public class AzureConfig
         public string? AccountingDocumentsContainerName { get; set; }
         public string? CompanyDocumentsContainerName { get; set; }
         public string? ProductDocumentsContainerName { get; set; }
+        public string? AopDocumentsContainerName { get; set; }
         public string? AiChatImagesContainerName { get; set; }
     }
 

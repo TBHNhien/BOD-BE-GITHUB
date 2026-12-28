@@ -23,16 +23,19 @@ public sealed class AopPrivateStorageService(
             ? new BlobServiceClient(azureOptions.Value.BlobStorage.ConnectionString)
             : null;
 
-    private readonly string _containerName = DefaultContainerName;
+    private readonly string _containerName =
+        string.IsNullOrWhiteSpace(azureOptions.Value?.BlobStorage?.AopDocumentsContainerName)
+            ? DefaultContainerName
+            : azureOptions.Value.BlobStorage.AopDocumentsContainerName.Trim();
 
     private volatile bool _containerReady;
 
     public StorageTypeEnum StorageType => StorageTypeEnum.AopPrivate;
 
     private string Root => Path.GetFullPath(
-        string.IsNullOrWhiteSpace(options.Value.DataFolderPath)
+        string.IsNullOrWhiteSpace(options.Value.AopDocumentsPath)
             ? Path.Combine(AppContext.BaseDirectory, "aop-documents")
-            : Path.Combine(options.Value.DataFolderPath.Trim(), "aop-documents"));
+            : options.Value.AopDocumentsPath.Trim());
 
     public string GetFileUrl(string filePath) =>
         throw new InvalidOperationException("Private AOP documents have no public storage URL.");

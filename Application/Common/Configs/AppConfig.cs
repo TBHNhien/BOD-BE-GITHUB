@@ -12,6 +12,7 @@ public class AppConfig
     public string? AccountingDocumentsPath { get; set; }
     public string? CompanyDocumentsPath { get; set; }
     public string? ProductDocumentsPath { get; set; }
+    public string? AopDocumentsPath { get; set; }
     public string? AiChatImagesPath { get; set; }
     public required string BackupDbPath { get; set; }
     public required List<string> BackupDbToEmails { get; set; }
