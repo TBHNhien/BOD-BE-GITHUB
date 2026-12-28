@@ -64,10 +64,15 @@ public sealed class CreateAopDocumentCommandHandler(
                     $"Tổng số hồ sơ của kế hoạch năm không được vượt quá {AopConstants.MaxFilesPerPlan} file.",
                     statusCode: HttpStatusCode.BadRequest);
 
+            var displayName = string.IsNullOrWhiteSpace(request.DisplayName)
+                ? file.FileName
+                : request.DisplayName.Trim();
+
             var document = new AopPlanDocument
             {
                 Month = request.Month,
                 Group = group,
+                DisplayName = displayName,
                 FileAttachmentId = file.Id
             };
             plan.Documents.Add(document);

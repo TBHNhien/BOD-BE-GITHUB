@@ -38,6 +38,9 @@ public sealed class UpdateAopDocumentCommandHandler(
             if (!string.IsNullOrWhiteSpace(request.Group) && AopConstants.TryParseGroup(request.Group, out var group))
                 document.Group = group;
 
+            if (!string.IsNullOrWhiteSpace(request.DisplayName))
+                document.DisplayName = request.DisplayName.Trim();
+
             FileAttachment? newFile = null;
             if (request.FileId.HasValue && request.FileId.Value != document.FileAttachmentId)
             {

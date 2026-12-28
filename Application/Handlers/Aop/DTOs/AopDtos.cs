@@ -65,6 +65,7 @@ public sealed record AopDocumentDto(
     ulong PlanId,
     int Month,
     string Group,
+    string DisplayName,
     ulong FileId,
     string OriginalFileName,
     string ContentType,

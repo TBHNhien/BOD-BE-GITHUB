@@ -105,6 +105,8 @@ public class AopPlanDocumentConfiguration : IEntityTypeConfiguration<AopPlanDocu
             table.HasCheckConstraint("ck_aop_plan_documents_month", "month >= 1 AND month <= 12");
         });
 
+        builder.Property(x => x.DisplayName).HasMaxLength(255).IsRequired();
+
         builder.HasIndex(x => new { x.PlanId, x.Month })
             .HasDatabaseName("ix_aop_plan_documents_plan_id_month");
 

@@ -23,5 +23,11 @@ public sealed class CreateAopDocumentCommandValidator : AbstractValidator<Create
             .NotEmpty()
             .Must(g => AopConstants.TryParseGroup(g, out _))
             .WithMessage("Nhóm hồ sơ phải thuộc: plan, quotation, voucher, other.");
+
+        RuleFor(x => x.DisplayName)
+            .MaximumLength(255)
+            .Must(x => x == null || !x.Contains('\0'))
+            .When(x => x.DisplayName != null)
+            .WithMessage("Tên hiển thị hồ sơ không hợp lệ (tối đa 255 ký tự).");
     }
 }

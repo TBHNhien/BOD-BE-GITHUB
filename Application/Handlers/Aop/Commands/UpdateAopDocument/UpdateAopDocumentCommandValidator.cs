@@ -25,6 +25,13 @@ public sealed class UpdateAopDocumentCommandValidator : AbstractValidator<Update
             .When(x => !string.IsNullOrWhiteSpace(x.Group))
             .WithMessage("Nhóm hồ sơ phải thuộc: plan, quotation, voucher, other.");
 
+        RuleFor(x => x.DisplayName)
+            .NotEmpty()
+            .MaximumLength(255)
+            .Must(x => !x!.Contains('\0'))
+            .When(x => x.DisplayName != null)
+            .WithMessage("Tên hiển thị hồ sơ không hợp lệ (không được rỗng, tối đa 255 ký tự).");
+
         RuleFor(x => x.FileId)
             .GreaterThan(0UL)
             .When(x => x.FileId.HasValue)

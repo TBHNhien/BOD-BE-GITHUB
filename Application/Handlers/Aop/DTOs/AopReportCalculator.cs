@@ -204,6 +204,9 @@ internal static class AopReportCalculator
             document.PlanId,
             document.Month,
             AopConstants.ToApiGroup(document.Group),
+            string.IsNullOrWhiteSpace(document.DisplayName)
+                ? (document.FileAttachment?.FileName ?? string.Empty)
+                : document.DisplayName,
             document.FileAttachmentId,
             document.FileAttachment?.FileName ?? string.Empty,
             document.FileAttachment?.ContentType ?? "application/octet-stream",

@@ -12,6 +12,7 @@ public sealed class UpdateAopDocumentCommand : IRequest<AppResponse<AopDocumentD
 
     public int? Month { get; set; }
     public string? Group { get; set; }
+    public string? DisplayName { get; set; }
 
     [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
     public ulong? FileId { get; set; }

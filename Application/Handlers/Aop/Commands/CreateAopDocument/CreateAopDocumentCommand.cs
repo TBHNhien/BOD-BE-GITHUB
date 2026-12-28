@@ -14,4 +14,5 @@ public sealed class CreateAopDocumentCommand : IRequest<AppResponse<AopDocumentD
     public ulong FileId { get; set; }
 
     public string Group { get; set; } = string.Empty;
+    public string? DisplayName { get; set; }
 }

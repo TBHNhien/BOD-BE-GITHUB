@@ -546,6 +546,12 @@ namespace Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("creator_id");
 
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("display_name");
+
                     b.Property<long>("FileAttachmentId")
                         .HasColumnType("bigint")
                         .HasColumnName("file_attachment_id");

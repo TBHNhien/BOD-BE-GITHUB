@@ -54,6 +54,7 @@ public class AopPlanDocument : CreationAuditedEntity
     public ulong PlanId { get; set; }
     public int Month { get; set; }
     public AopDocumentGroup Group { get; set; }
+    public string DisplayName { get; set; } = string.Empty;
     public ulong FileAttachmentId { get; set; }
 
     public AopPlan Plan { get; set; } = null!;
