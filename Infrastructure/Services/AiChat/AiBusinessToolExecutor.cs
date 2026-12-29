@@ -80,7 +80,7 @@ public sealed partial class AiBusinessToolExecutor(
         {
             yield return new AiToolDefinition(
                 SearchUsersTool,
-                "Search BOD users (colleagues) by name, nickname, username or email. Returns profile, roles, manager and HR info (employee code, department, job title, join date). Use it when the user asks about another person.",
+                "Search BOD users (colleagues) by name, nickname, username or email. Returns profile, roles, manager and HR info (employee code, department, job title, join date). Only for people who work at Mebisoft: for a customer or another outside contact use search_customers, then the internet.",
                 new
                 {
                     type = "object",
@@ -425,6 +425,16 @@ public sealed partial class AiBusinessToolExecutor(
                 Roles = u.UserRoles.Where(r => r.Role.IsActive).Select(r => r.Role.Name).ToList()
             })
             .ToListAsync(cancellationToken);
+
+        if (users.Count == 0 && !string.IsNullOrWhiteSpace(term))
+        {
+            return Ok(new
+            {
+                totalReturned = 0,
+                users = Array.Empty<object>(),
+                note = "No colleague matches. If this is someone outside Mebisoft, use search_customers, then look them up on the internet."
+            });
+        }
 
         var emails = users
             .Where(u => !string.IsNullOrWhiteSpace(u.Email))

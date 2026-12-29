@@ -48,13 +48,13 @@ public sealed class AiSalesToolExecutor(
         {
             yield return new AiToolDefinition(
                 SearchCustomersTool,
-                "Find BOD customers (CRM partners) and leads by company or contact name, email, tax code or need, optionally by industry. Returns partnerId and leadId for get_customer_profile. Use it first when the user names customers or uploads a customer list.",
+                "Find BOD customers (CRM partners) and leads by company name, contact person, phone, email, tax code or need, optionally by industry. Returns partnerId and leadId for get_customer_profile. Use it first when the user names customers or uploads a customer list.",
                 new
                 {
                     type = "object",
                     properties = new
                     {
-                        query = new { type = "string", description = "Part of the company or contact name, email, tax code or need. Omit to list recent ones." },
+                        query = new { type = "string", description = "One of: part of the company name, of the contact person's name, phone, email, tax code or need. Omit to list recent ones." },
                         industry = new { type = "string", description = "Optional industry name or code." },
                         type = new { type = "string", @enum = new[] { "all", "customer", "lead" }, description = "Default all." },
                         limit = new { type = "integer", minimum = 1, maximum = 20, description = "Maximum results per type (default 10)." }
@@ -167,6 +167,7 @@ public sealed class AiSalesToolExecutor(
                 return Ok(new { customers = Array.Empty<object>(), leads = Array.Empty<object>(), note = $"No industry matches '{industry}'." });
         }
 
+        var found = 0;
         object? customers = null;
         if (wantCustomers && caller.Has(Permissions.CrmCustomer.ReadAll))
         {
@@ -176,8 +177,9 @@ public sealed class AiSalesToolExecutor(
                 IndustryId = industryIds?.FirstOrDefault(),
                 Page = 1,
                 PageSize = limit
-            }, cancellationToken);
+            }, searchContacts: true, cancellationToken);
 
+            found += portfolio.Customers.Items.Count;
             customers = portfolio.Customers.Items.Select(c => new
             {
                 partnerId = c.Id,
@@ -211,7 +213,8 @@ public sealed class AiSalesToolExecutor(
                     EF.Functions.ILike(l.NeedDescription, pattern) ||
                     (l.Name != null && EF.Functions.ILike(l.Name, pattern)) ||
                     (l.ContactName != null && EF.Functions.ILike(l.ContactName, pattern)) ||
-                    (l.Email != null && EF.Functions.ILike(l.Email, pattern)));
+                    (l.Email != null && EF.Functions.ILike(l.Email, pattern)) ||
+                    (l.Phone != null && EF.Functions.ILike(l.Phone, pattern)));
             }
 
             if (industryIds is not null)
@@ -244,6 +247,7 @@ public sealed class AiSalesToolExecutor(
                 })
                 .ToListAsync(cancellationToken);
 
+            found += rows.Count;
             leads = rows.Select(l => new
             {
                 leadId = l.Id,
@@ -261,6 +265,16 @@ public sealed class AiSalesToolExecutor(
                 convertedToPartnerId = l.PartnerId,
                 owner = FullName(l.OwnerLastName, l.OwnerFirstName)
             }).ToList();
+        }
+
+        if (found == 0 && !string.IsNullOrWhiteSpace(term))
+        {
+            return Ok(new
+            {
+                customers,
+                leads,
+                note = "No match in the CRM. Try the company name and the person's name if you have not yet. If the user's message is about a person or company outside Mebisoft, then look them up on the internet in this same turn."
+            });
         }
 
         return Ok(new { customers, leads });

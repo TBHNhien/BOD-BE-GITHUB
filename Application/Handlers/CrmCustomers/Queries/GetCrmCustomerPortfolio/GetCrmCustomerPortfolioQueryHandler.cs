@@ -12,7 +12,7 @@ public class GetCrmCustomerPortfolioQueryHandler(ICrmQueryService crmQueryServic
         GetCrmCustomerPortfolioQuery request,
         CancellationToken cancellationToken)
     {
-        var result = await crmQueryService.GetCustomerPortfolioAsync(request, cancellationToken);
+        var result = await crmQueryService.GetCustomerPortfolioAsync(request, cancellationToken: cancellationToken);
         return AppResponse<CrmCustomerPortfolioResponse>.Success(result);
     }
 }

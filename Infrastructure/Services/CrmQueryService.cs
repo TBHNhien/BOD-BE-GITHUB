@@ -1,4 +1,5 @@
 using Application.Handlers.Projects.Services;
+using Application.Common.Extensions;
 using Application.Common.Helpers;
 using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Handlers.CrmAnalytics.Queries.GetCrmFunnel;
@@ -430,6 +431,7 @@ public class CrmQueryService(
 
     public async Task<CrmCustomerPortfolioResponse> GetCustomerPortfolioAsync(
         GetCrmCustomerPortfolioQuery query,
+        bool searchContacts = false,
         CancellationToken cancellationToken = default)
     {
         var year = query.Year ?? dateTimeService.UtcNow.Year;
@@ -460,6 +462,19 @@ public class CrmQueryService(
             p => p.Name,
             p => p.TaxCode,
             p => p.Email);
+        if (searchContacts && !string.IsNullOrWhiteSpace(query.Q))
+        {
+            var contactSearch = SearchNormalizer.BuildVietnameseTextSearchPredicate<PartnerContact>(
+                query.Q,
+                c => c.Name,
+                c => c.Phone,
+                c => c.Email);
+            search = ExpressionExtensions.OrElse(search, SearchNormalizer.BuildVietnameseTextSearchPredicate<Partner>(
+                query.Q,
+                p => p.RepresentativeName,
+                p => p.Phone));
+            search = ExpressionExtensions.OrElse(search, p => p.Contacts.AsQueryable().Any(contactSearch));
+        }
         baseQuery = baseQuery.Where(search);
 
         var allFilteredCustomerIds = await baseQuery.Select(p => p.Id).ToListAsync(cancellationToken);
