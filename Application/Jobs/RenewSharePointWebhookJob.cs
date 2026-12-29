@@ -22,6 +22,12 @@ public class RenewSharePointWebhookJob(
             return;
         }
 
+        if (!await sharePointClient.IsUserEnabledAsync(context.CancellationToken))
+        {
+            logger.LogDebug("RenewSharePointWebhookJob skipped because SharePoint sync is disabled by user.");
+            return;
+        }
+
         if (!await sharePointClient.IsWebhookConfiguredAsync(context.CancellationToken))
         {
             logger.LogWarning("RenewSharePointWebhookJob skipped because SharePointSync webhook configuration is incomplete.");

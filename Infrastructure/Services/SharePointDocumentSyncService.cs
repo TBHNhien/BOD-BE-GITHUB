@@ -99,6 +99,13 @@ public class SharePointDocumentSyncService(
         ulong? triggeredByUserId,
         CancellationToken cancellationToken = default)
     {
+        if (!await sharePointClient.IsUserEnabledAsync(cancellationToken))
+        {
+            return AppResponse<DocumentSyncResultDto>.Fail(
+                "Đồng bộ SharePoint đang tắt.",
+                statusCode: HttpStatusCode.BadRequest);
+        }
+
         if (!await sharePointClient.IsConfiguredAsync(cancellationToken))
         {
             return AppResponse<DocumentSyncResultDto>.Fail(

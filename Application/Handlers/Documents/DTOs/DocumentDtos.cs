@@ -153,6 +153,8 @@ public class DocumentSyncLogResponse
 public class SharePointConfigResponse
 {
     public bool Enabled { get; set; }
+    public bool ServerEnabled { get; set; }
+    public bool UserEnabled { get; set; } = true;
     public bool IsConfigured { get; set; }
     public string Source { get; set; } = "NONE";
     public string? SharePointUrl { get; set; }

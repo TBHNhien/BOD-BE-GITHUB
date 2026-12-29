@@ -30,7 +30,10 @@ public sealed class CompanyMcpDocumentSource(
         if (!CanAccess(caller) || filter.ProjectId.HasValue)
             return [];
 
+        var isSharePointEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
+
         var allFolders = await db.DocumentFolders.AsNoTracking()
+            .Where(f => isSharePointEnabled || f.Source != DocumentSource.SHAREPOINT)
             .OrderBy(f => f.SortOrder).ThenBy(f => f.Name)
             .ToListAsync(cancellationToken);
 
@@ -66,6 +69,7 @@ public sealed class CompanyMcpDocumentSource(
         var query = db.CompanyDocuments.AsNoTracking()
             .Where(d => d.IsActive
                 && d.AllowAiRead
+                && (isSharePointEnabled || d.Source != DocumentSource.SHAREPOINT)
                 && accessibleFolderIds.Contains(d.FolderId)
                 && allowedLevels.Contains(d.AccessLevel));
 
@@ -130,6 +134,9 @@ public sealed class CompanyMcpDocumentSource(
         if (doc is null)
             return null;
 
+        if (doc.Source == DocumentSource.SHAREPOINT && !await sharePointClient.IsUserEnabledAsync(cancellationToken))
+            return null;
+
         var allFolders = await db.DocumentFolders.AsNoTracking().ToListAsync(cancellationToken);
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
         var folderEffective = effectiveLevels.GetValueOrDefault(doc.FolderId, DocumentAccessLevel.ALL);
@@ -167,6 +174,12 @@ public sealed class CompanyMcpDocumentSource(
         Stream stream;
         if (doc.Source == DocumentSource.SHAREPOINT)
         {
+            if (!await sharePointClient.IsUserEnabledAsync(cancellationToken))
+            {
+                logger.LogFileUnavailable(SourceKey, documentId, "SharePoint sync is disabled by user");
+                return null;
+            }
+
             if (string.IsNullOrWhiteSpace(doc.ExternalDriveId) || string.IsNullOrWhiteSpace(doc.ExternalItemId))
             {
                 logger.LogFileUnavailable(SourceKey, documentId, "the SharePoint drive or item ID is missing");

@@ -195,11 +195,14 @@ public class UpdateSharePointConfigCommandHandler(
 
         var effective = await sharePointClient.GetEffectiveTargetAsync(cancellationToken);
         var isConfigured = await sharePointClient.IsConfiguredAsync(cancellationToken);
+        var userEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
 
         return AppResponse<SharePointConfigResponse>.Success(
             new SharePointConfigResponse
             {
-                Enabled = config.Enabled,
+                Enabled = config.Enabled && userEnabled,
+                ServerEnabled = config.Enabled,
+                UserEnabled = userEnabled,
                 IsConfigured = isConfigured,
                 Source = effective?.Source ?? "DATABASE",
                 SharePointUrl = effective?.SharePointUrl ?? parsed.SharePointUrl,
@@ -209,7 +212,7 @@ public class UpdateSharePointConfigCommandHandler(
                 RootFolderPath = effective?.RootFolderPath ?? parsed.RootFolderPath,
                 CronExpression = config.CronExpression,
                 TimeZoneId = config.TimeZoneId,
-                WebhookEnabled = config.WebhookEnabled,
+                WebhookEnabled = config.WebhookEnabled && userEnabled,
                 UpdatedAt = effective?.UpdatedAt,
                 UpdatedByUserId = effective?.UpdatedByUserId,
                 SyncResult = syncResult,

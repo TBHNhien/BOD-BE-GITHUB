@@ -12,7 +12,8 @@ namespace Application.Handlers.Documents.Queries.GetDocuments;
 public class GetDocumentsQueryHandler(
     ICompanyDocumentRepository documentRepository,
     IDocumentFolderRepository folderRepository,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    ISharePointDocumentClient sharePointClient)
     : IRequestHandler<GetDocumentsQuery, AppResponse<IPaginate<DocumentResponse>>>
 {
     public async Task<AppResponse<IPaginate<DocumentResponse>>> Handle(
@@ -21,8 +22,11 @@ public class GetDocumentsQueryHandler(
     {
         var userMaxLevel = DocumentAccessHelper.GetUserMaxLevel(currentUserService);
         var allowedLevels = userMaxLevel.GetAllowedLevels();
+        var isSharePointEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
 
         var allFolders = await folderRepository.GetAllOrderedAsync(cancellationToken);
+        if (!isSharePointEnabled)
+            allFolders = allFolders.Where(f => f.Source != DocumentSource.SHAREPOINT).ToList();
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
         var accessibleFolderIds = DocumentAccessHelper.GetAccessibleFolderIds(
             allFolders,
@@ -56,7 +60,8 @@ public class GetDocumentsQueryHandler(
             request.PageSize,
             request.SortBy,
             request.SortDir,
-            cancellationToken);
+            excludeSharePoint: !isSharePointEnabled,
+            cancellationToken: cancellationToken);
 
         var mapped = new MappedPaginate<DocumentResponse>
         {

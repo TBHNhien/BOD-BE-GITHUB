@@ -5377,6 +5377,12 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
+                    b.Property<bool>("IsEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_enabled");
+
                     b.Property<DateTime?>("LastModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_modified_at");
@@ -5420,9 +5426,9 @@ namespace Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("ck_sharepoint_sync_settings_drive", "drive_name ~ '[^[:space:]]'");
 
-                            t.HasCheckConstraint("ck_sharepoint_sync_settings_site", "site_hostname ~ '[^[:space:]]' AND site_path ~ '[^[:space:]]'");
+                            t.HasCheckConstraint("ck_sharepoint_sync_settings_site", "(site_hostname = '' AND site_path = '') OR (site_hostname ~ '[^[:space:]]' AND site_path ~ '[^[:space:]]')");
 
-                            t.HasCheckConstraint("ck_sharepoint_sync_settings_url", "share_point_url ~ '[^[:space:]]'");
+                            t.HasCheckConstraint("ck_sharepoint_sync_settings_url", "share_point_url = '' OR share_point_url ~ '[^[:space:]]'");
                         });
                 });
 

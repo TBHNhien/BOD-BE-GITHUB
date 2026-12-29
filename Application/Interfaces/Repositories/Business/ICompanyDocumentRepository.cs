@@ -13,6 +13,7 @@ public interface ICompanyDocumentRepository : IBaseRepository<CompanyDocument>
     Task<Dictionary<ulong, int>> GetAccessibleDocumentCountsByFolderAsync(
         DocumentAccessLevel[] allowedLevels,
         bool? isActive,
+        bool excludeSharePoint = false,
         CancellationToken cancellationToken = default);
     Task<IPaginate<CompanyDocument>> GetPagedAsync(
         IReadOnlyCollection<ulong> accessibleFolderIds,
@@ -27,5 +28,6 @@ public interface ICompanyDocumentRepository : IBaseRepository<CompanyDocument>
         int pageSize,
         string sortBy,
         string sortDir,
+        bool excludeSharePoint = false,
         CancellationToken cancellationToken = default);
 }

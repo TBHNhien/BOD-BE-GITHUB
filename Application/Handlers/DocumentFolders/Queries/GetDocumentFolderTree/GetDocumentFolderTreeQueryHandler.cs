@@ -11,7 +11,8 @@ namespace Application.Handlers.DocumentFolders.Queries.GetDocumentFolderTree;
 public class GetDocumentFolderTreeQueryHandler(
     IDocumentFolderRepository folderRepository,
     ICompanyDocumentRepository documentRepository,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    ISharePointDocumentClient sharePointClient)
     : IRequestHandler<GetDocumentFolderTreeQuery, AppResponse<List<DocumentFolderTreeNodeResponse>>>
 {
     public async Task<AppResponse<List<DocumentFolderTreeNodeResponse>>> Handle(
@@ -20,8 +21,11 @@ public class GetDocumentFolderTreeQueryHandler(
     {
         var userMaxLevel = DocumentAccessHelper.GetUserMaxLevel(currentUserService);
         var allowedLevels = userMaxLevel.GetAllowedLevels();
+        var isSharePointEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
 
         var allFolders = await folderRepository.GetAllOrderedAsync(cancellationToken);
+        if (!isSharePointEnabled)
+            allFolders = allFolders.Where(f => f.Source != DocumentSource.SHAREPOINT).ToList();
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
         var accessibleIds = DocumentAccessHelper.GetAccessibleFolderIds(
             allFolders,
@@ -35,7 +39,8 @@ public class GetDocumentFolderTreeQueryHandler(
         var countsByFolder = await documentRepository.GetAccessibleDocumentCountsByFolderAsync(
             allowedLevels,
             request.IsActive,
-            cancellationToken);
+            excludeSharePoint: !isSharePointEnabled,
+            cancellationToken: cancellationToken);
 
         var byId = visibleFolders.ToDictionary(f => f.Id);
         var nodesById = visibleFolders.ToDictionary(

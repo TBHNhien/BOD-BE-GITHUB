@@ -13,7 +13,7 @@ public class SharePointSyncConfig
     public string DriveName { get; set; } = "Documents";
     public string? RootFolderPath { get; set; }
     public int TimeoutSeconds { get; set; } = 60;
-    public string CronExpression { get; set; } = "0 0 8 * * ?";
+    public string CronExpression { get; set; } = "0 0 2 * * ?";
     public string TimeZoneId { get; set; } = "Asia/Ho_Chi_Minh";
     public bool WebhookEnabled { get; set; }
     public string? WebhookNotificationUrl { get; set; }

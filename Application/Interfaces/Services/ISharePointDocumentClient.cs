@@ -67,6 +67,8 @@ public interface ISharePointDocumentClient
 {
     bool IsConfigured();
     Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default);
+    Task<bool> IsUserEnabledAsync(CancellationToken cancellationToken = default);
+    void InvalidateUserEnabledCache();
     bool IsWebhookConfigured();
     Task<bool> IsWebhookConfiguredAsync(CancellationToken cancellationToken = default);
     Task<SharePointTargetLocation?> GetEffectiveTargetAsync(CancellationToken cancellationToken = default);
@@ -85,4 +87,5 @@ public interface ISharePointDocumentClient
     Task<SharePointPreviewInfo?> CreatePreviewLinkAsync(string driveId, string itemId, CancellationToken cancellationToken = default);
     Task<string?> GetDownloadUrlAsync(string driveId, string itemId, CancellationToken cancellationToken = default);
     Task<SharePointWebhookSubscriptionInfo> EnsureWebhookSubscriptionAsync(CancellationToken cancellationToken = default);
+    Task<int> DeleteWebhookSubscriptionsAsync(CancellationToken cancellationToken = default);
 }

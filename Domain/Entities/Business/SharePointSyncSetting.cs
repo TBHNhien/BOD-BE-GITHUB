@@ -9,5 +9,6 @@ public class SharePointSyncSetting : ModificationAuditedEntity
     public string SitePath { get; set; } = string.Empty;
     public string DriveName { get; set; } = "Documents";
     public string? RootFolderPath { get; set; }
+    public bool IsEnabled { get; set; } = true;
     public bool IsActive { get; set; } = true;
 }

@@ -82,7 +82,7 @@ public static class ConfigureServices
         var sharePointSection = configuration.GetSection(SharePointSyncConfig.SectionName);
         var sharePointCron = sharePointSection.GetValue<string>(nameof(SharePointSyncConfig.CronExpression));
         if (string.IsNullOrWhiteSpace(sharePointCron))
-            sharePointCron = "0 0 8 * * ?";
+            sharePointCron = "0 0 2 * * ?";
 
         var sharePointTimeZone = ResolveTimeZone(
             sharePointSection.GetValue<string>(nameof(SharePointSyncConfig.TimeZoneId)));

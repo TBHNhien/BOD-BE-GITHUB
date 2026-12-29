@@ -36,20 +36,24 @@ public class SharePointWebhookEndpoint : IEndpoint
     private static async Task<IResult> ReceiveNotificationAsync(
         HttpContext context,
         IOptions<SharePointSyncConfig> options,
+        ISharePointDocumentClient sharePointClient,
         ISharePointWebhookSyncCoordinator coordinator,
         ILogger<SharePointWebhookEndpoint> logger,
         CancellationToken cancellationToken)
     {
         var config = options.Value;
-        if (!config.Enabled || !config.WebhookEnabled)
-        {
-            logger.LogDebug("Ignored SharePoint webhook request because webhook sync is disabled.");
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        }
+        var isServerWebhookEnabled = config.Enabled && config.WebhookEnabled;
+        var isUserEnabled = isServerWebhookEnabled && await sharePointClient.IsUserEnabledAsync(cancellationToken);
 
         // Microsoft Graph subscription validation handshake sends ?validationToken=... and expects raw text/plain 200 OK.
         if (context.Request.Query.TryGetValue("validationToken", out var tokenValues))
         {
+            if (!isUserEnabled)
+            {
+                logger.LogDebug("Rejected SharePoint webhook validation handshake because SharePoint sync or webhook is disabled.");
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+
             var token = tokenValues.FirstOrDefault();
             if (!string.IsNullOrEmpty(token) && token.Length <= 2048)
             {
@@ -58,6 +62,18 @@ public class SharePointWebhookEndpoint : IEndpoint
             }
 
             return Results.BadRequest();
+        }
+
+        if (!isServerWebhookEnabled)
+        {
+            logger.LogDebug("Ignored SharePoint webhook request because webhook sync is disabled on server.");
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        if (!isUserEnabled)
+        {
+            logger.LogDebug("Ignored SharePoint webhook notification because SharePoint sync is disabled by user.");
+            return Results.Accepted();
         }
 
         SharePointWebhookPayload? payload;

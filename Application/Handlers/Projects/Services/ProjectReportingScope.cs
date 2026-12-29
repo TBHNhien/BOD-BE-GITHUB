@@ -52,6 +52,12 @@ public static class ProjectReportingScope
                     && (!p.CustomerPartner.IsDigitalTransformation || p.CustomerPartner.ProvinceId != null))
         };
 
+    public static Expression<Func<Partner, bool>> DigitalTransformationProvinceCustomers(ulong? provinceId) =>
+        p => p.IsDigitalTransformation
+            && p.Status.ToUpper() == "ACTIVE"
+            && p.Province != null
+            && (!provinceId.HasValue || p.ProvinceId == provinceId.Value);
+
     public static bool IsDigitalTransformation(Project p) =>
         p.CustomerPartner != null
         && p.CustomerPartner.DeletedAt == null

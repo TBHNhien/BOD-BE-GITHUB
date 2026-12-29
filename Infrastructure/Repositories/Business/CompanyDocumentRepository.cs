@@ -51,12 +51,16 @@ public class CompanyDocumentRepository(IDbContextResolver dbContextResolver)
     public async Task<Dictionary<ulong, int>> GetAccessibleDocumentCountsByFolderAsync(
         DocumentAccessLevel[] allowedLevels,
         bool? isActive,
+        bool excludeSharePoint = false,
         CancellationToken cancellationToken = default)
     {
         var dbContext = GetDbContext();
         var query = dbContext.CompanyDocuments
             .AsNoTracking()
             .Where(x => allowedLevels.Contains(x.AccessLevel));
+
+        if (excludeSharePoint)
+            query = query.Where(x => x.Source != DocumentSource.SHAREPOINT);
 
         if (isActive.HasValue)
             query = query.Where(x => x.IsActive == isActive.Value);
@@ -80,9 +84,10 @@ public class CompanyDocumentRepository(IDbContextResolver dbContextResolver)
         int pageSize,
         string sortBy,
         string sortDir,
+        bool excludeSharePoint = false,
         CancellationToken cancellationToken = default)
     {
-        if (accessibleFolderIds.Count == 0)
+        if (accessibleFolderIds.Count == 0 || (excludeSharePoint && source == DocumentSource.SHAREPOINT))
         {
             return new Paginate<CompanyDocument>
             {
@@ -100,6 +105,9 @@ public class CompanyDocumentRepository(IDbContextResolver dbContextResolver)
             .Include(x => x.Folder)
             .Include(x => x.FileAttachment)
             .Where(x => accessibleFolderIds.Contains(x.FolderId) && allowedLevels.Contains(x.AccessLevel));
+
+        if (excludeSharePoint)
+            query = query.Where(x => x.Source != DocumentSource.SHAREPOINT);
 
         if (!string.IsNullOrWhiteSpace(fileType))
         {

@@ -71,6 +71,19 @@ public sealed class SharePointWebhookSyncCoordinator(
         }
     }
 
+    public void ClearPendingNotifications()
+    {
+        lock (_gate)
+        {
+            _syncPending = false;
+            _renewPending = false;
+            _conflictRetries = 0;
+            _syncReadyAtUtc = DateTime.MinValue;
+        }
+
+        logger.LogInformation("Cleared pending SharePoint webhook sync and renewal notifications.");
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         // Recover any RUNNING sync logs left behind if the server restarted mid-sync.
@@ -196,6 +209,13 @@ public sealed class SharePointWebhookSyncCoordinator(
     private async Task ExecuteWebhookSyncAsync(CancellationToken cancellationToken)
     {
         using var scope = scopeFactory.CreateScope();
+        var client = scope.ServiceProvider.GetRequiredService<ISharePointDocumentClient>();
+        if (!await client.IsUserEnabledAsync(cancellationToken))
+        {
+            logger.LogDebug("Skipped pending SharePoint webhook sync because SharePoint sync is disabled by user.");
+            return;
+        }
+
         var syncService = scope.ServiceProvider.GetRequiredService<ISharePointDocumentSyncService>();
         var response = await syncService.SyncAsync("WEBHOOK", triggeredByUserId: null, cancellationToken);
 

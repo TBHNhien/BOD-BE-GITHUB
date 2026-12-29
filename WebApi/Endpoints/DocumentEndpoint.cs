@@ -6,6 +6,7 @@ using Application.Handlers.Documents.Commands.CreateDocument;
 using Application.Handlers.Documents.Commands.DeleteDocument;
 using Application.Handlers.Documents.Commands.ResetSharePointConfig;
 using Application.Handlers.Documents.Commands.SyncSharePointDocuments;
+using Application.Handlers.Documents.Commands.ToggleSharePointSync;
 using Application.Handlers.Documents.Commands.UpdateDocument;
 using Application.Handlers.Documents.Commands.UpdateSharePointConfig;
 using Application.Handlers.Documents.DTOs;
@@ -84,6 +85,13 @@ public class DocumentEndpoint : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status502BadGateway);
+
+        group.MapPatch("/sharepoint-config/toggle", ToggleSharePointSyncAsync)
+            .RequireAuthorization(Permissions.Document.Sync)
+            .WithName("Document.ToggleSharePointSync")
+            .WithSummary("Enable or disable SharePoint document sync and visibility")
+            .WithDescription("When disabled, hides all SharePoint folders and documents from BOD and AI chat, cancels running syncs, clears pending webhook notifications, and deletes Microsoft Graph webhook subscriptions. When enabled, restores visibility, re-registers webhook subscriptions, and runs sync immediately.")
+            .Produces<AppResponse<SharePointConfigResponse>>(StatusCodes.Status200OK);
 
         group.MapDelete("/sharepoint-config", ResetSharePointConfigAsync)
             .RequireAuthorization(Permissions.Document.Sync)
@@ -260,6 +268,16 @@ public class DocumentEndpoint : IEndpoint
 
     private static async Task<IResult> UpdateSharePointConfigAsync(
         [FromBody] UpdateSharePointConfigCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> ToggleSharePointSyncAsync(
+        [FromBody] ToggleSharePointSyncCommand request,
         IMediator mediator,
         HttpContext context,
         CancellationToken cancellationToken)

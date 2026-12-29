@@ -13,6 +13,8 @@ public class ProjectDashboardResponse
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<ProjectProvinceRevenueDto>? ProvinceRevenueBreakdown { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ProjectProvinceBreakdownTotalsDto? ProvinceBreakdownTotals { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<ProjectIndustryRevenueDto>? IndustryRevenueBreakdown { get; set; }
     public ProjectOverallProgressDto OverallProgress { get; set; } = new();
     public ProjectPortfolioFinancialOverviewDto FinancialOverview { get; set; } = new();
@@ -63,6 +65,10 @@ public record ProjectProvinceRevenueDto(ulong ProvinceId, string ProvinceName, i
     decimal ProjectPercentage, decimal? Revenue, decimal? Percentage, List<ProjectProvinceCurrencyRevenueDto> ByCurrency);
 
 public record ProjectProvinceCurrencyRevenueDto(string Currency, decimal? Revenue, decimal? Percentage);
+
+public record ProjectProvinceBreakdownTotalsDto(int ProjectCount, List<ProjectProvinceCurrencyTotalDto> ByCurrency);
+
+public record ProjectProvinceCurrencyTotalDto(string Currency, decimal? Revenue);
 
 public record ProjectIndustryRevenueDto(ulong? IndustryId, string Code, string Name, int ProjectCount,
     decimal? Revenue, decimal? Percentage, List<ProjectProvinceCurrencyRevenueDto> ByCurrency);

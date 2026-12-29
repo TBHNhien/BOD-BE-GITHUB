@@ -29,6 +29,7 @@ namespace Infrastructure.Services.AiChat;
 public sealed partial class AiKnowledgeService(
     MebiCoreDbContext db,
     IEnumerable<IMcpDocumentSource> documentSources,
+    ISharePointDocumentClient sharePointClient,
     IContextHubClient contextHub,
     IDateTimeService dateTimeService,
     IOptions<AiKnowledgeConfig> options,
@@ -180,8 +181,11 @@ public sealed partial class AiKnowledgeService(
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
         var paths = CompanyMcpDocumentSource.BuildFolderPaths(allFolders, allFolders.ToDictionary(f => f.Id));
 
+        var isSharePointEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
         var folders = allFolders
-            .Where(f => f.IsActive && caller.MaxAccessLevel.CanAccess(effectiveLevels.GetValueOrDefault(f.Id, DocumentAccessLevel.ALL)))
+            .Where(f => f.IsActive
+                && (isSharePointEnabled || f.Source != DocumentSource.SHAREPOINT)
+                && caller.MaxAccessLevel.CanAccess(effectiveLevels.GetValueOrDefault(f.Id, DocumentAccessLevel.ALL)))
             .Select(f => new LibraryFolder(f.Id, f.ParentId, f.Name, f.Description, paths.GetValueOrDefault(f.Id, f.Name)))
             .ToList();
         if (folders.Count == 0)
@@ -192,6 +196,7 @@ public sealed partial class AiKnowledgeService(
         var rows = await db.CompanyDocuments.AsNoTracking()
             .Where(d => d.IsActive
                 && d.AllowAiRead
+                && (isSharePointEnabled || d.Source != DocumentSource.SHAREPOINT)
                 && folderIds.Contains(d.FolderId)
                 && allowedLevels.Contains(d.AccessLevel))
             .OrderBy(d => d.SortOrder).ThenBy(d => d.Title)
@@ -230,12 +235,13 @@ public sealed partial class AiKnowledgeService(
     /// <summary>Every document the AI may read, and every one ContextHub still holds something of.</summary>
     private async Task<List<IndexDocument>> LoadIndexDocumentsAsync(string organizationId, CancellationToken cancellationToken)
     {
+        var isSharePointEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
         var folders = await db.DocumentFolders.AsNoTracking().ToListAsync(cancellationToken);
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(folders);
         var paths = CompanyMcpDocumentSource.BuildFolderPaths(folders, folders.ToDictionary(f => f.Id));
 
         var rows = await db.CompanyDocuments.IgnoreQueryFilters().AsNoTracking()
-            .Where(d => (d.IsActive && d.AllowAiRead && d.DeletedAt == null)
+            .Where(d => (d.IsActive && d.AllowAiRead && d.DeletedAt == null && (isSharePointEnabled || d.Source != DocumentSource.SHAREPOINT))
                 || d.AiIndexedVersion != null || d.AiIndexDocumentId != null)
             .Select(d => new
             {
@@ -249,7 +255,7 @@ public sealed partial class AiKnowledgeService(
                 d.ExternalLastModifiedAt,
                 d.FileAttachmentId,
                 d.AccessLevel,
-                MayRead = d.IsActive && d.AllowAiRead && d.DeletedAt == null,
+                MayRead = d.IsActive && d.AllowAiRead && d.DeletedAt == null && (isSharePointEnabled || d.Source != DocumentSource.SHAREPOINT),
                 UpdatedAt = d.ExternalLastModifiedAt ?? d.LastModifiedAt ?? d.CreatedAt,
                 d.AiIndexedVersion,
                 d.AiIndexDocumentId,

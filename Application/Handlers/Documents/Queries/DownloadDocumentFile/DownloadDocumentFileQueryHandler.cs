@@ -26,6 +26,9 @@ public class DownloadDocumentFileQueryHandler(
         if (document == null)
             return AppResponse<DocumentFileDownloadResult>.Fail(MessageConstants.Document.NotFound, statusCode: HttpStatusCode.NotFound);
 
+        if (document.Source == DocumentSource.SHAREPOINT && !await sharePointClient.IsUserEnabledAsync(cancellationToken))
+            return AppResponse<DocumentFileDownloadResult>.Fail(MessageConstants.Document.NotFound, statusCode: HttpStatusCode.NotFound);
+
         var userMaxLevel = DocumentAccessHelper.GetUserMaxLevel(currentUserService);
         var allFolders = await folderRepository.GetAllOrderedAsync(cancellationToken);
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);

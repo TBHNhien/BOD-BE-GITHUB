@@ -18,9 +18,11 @@ public sealed class SharePointDocumentClient(
     IOptions<SharePointSyncConfig> options,
     IConfiguration configuration,
     ISharePointSyncSettingRepository syncSettingRepository,
+    IMemoryCachingService memoryCachingService,
     IHttpContextAccessor httpContextAccessor,
     ILogger<SharePointDocumentClient> logger) : ISharePointDocumentClient
 {
+    private const string UserEnabledCacheKey = "SharePointSync:UserEnabled";
     private readonly SharePointSyncConfig _config = options.Value;
 
     public bool IsConfigured()
@@ -39,6 +41,23 @@ public sealed class SharePointDocumentClient(
         return target != null;
     }
 
+    public async Task<bool> IsUserEnabledAsync(CancellationToken cancellationToken = default)
+    {
+        var cached = memoryCachingService.GetData<bool?>(UserEnabledCacheKey);
+        if (cached.HasValue)
+            return cached.Value;
+
+        var dbSetting = await syncSettingRepository.GetActiveAsync(asNoTracking: true, cancellationToken);
+        var isEnabled = dbSetting?.IsEnabled ?? true;
+        memoryCachingService.SetData<bool?>(UserEnabledCacheKey, isEnabled);
+        return isEnabled;
+    }
+
+    public void InvalidateUserEnabledCache()
+    {
+        memoryCachingService.ClearData(UserEnabledCacheKey);
+    }
+
     public bool IsWebhookConfigured()
     {
         if (!_config.Enabled || !_config.WebhookEnabled || !IsConfigured())
@@ -50,6 +69,9 @@ public sealed class SharePointDocumentClient(
     public async Task<bool> IsWebhookConfiguredAsync(CancellationToken cancellationToken = default)
     {
         if (!_config.Enabled || !_config.WebhookEnabled || !HasValidWebhookUrl())
+            return false;
+
+        if (!await IsUserEnabledAsync(cancellationToken))
             return false;
 
         return await IsConfiguredAsync(cancellationToken);
@@ -714,6 +736,43 @@ public sealed class SharePointDocumentClient(
             ExpirationDateTimeUtc: created.ExpirationDateTime ?? targetExpiry,
             CreatedNew: true,
             Renewed: false);
+    }
+
+    public async Task<int> DeleteWebhookSubscriptionsAsync(CancellationToken cancellationToken = default)
+    {
+        if (!HasCredentials() || !HasValidWebhookUrl())
+            return 0;
+
+        var normalizedNotificationUrl = _config.WebhookNotificationUrl!.Trim().TrimEnd('/');
+        var graphClient = CreateGraphClient();
+        var subscriptions = await ListSubscriptionsForUrlAsync(graphClient, normalizedNotificationUrl, cancellationToken);
+
+        var deletedCount = 0;
+        foreach (var sub in subscriptions)
+        {
+            if (string.IsNullOrWhiteSpace(sub.Id))
+                continue;
+
+            try
+            {
+                await graphClient.Subscriptions[sub.Id].DeleteAsync(cancellationToken: cancellationToken);
+                deletedCount++;
+                logger.LogInformation(
+                    "Deleted SharePoint webhook subscription {SubscriptionId} for resource {Resource}.",
+                    sub.Id,
+                    sub.Resource ?? "-");
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Failed to delete SharePoint webhook subscription {SubscriptionId} for resource {Resource}.",
+                    sub.Id,
+                    sub.Resource ?? "-");
+            }
+        }
+
+        return deletedCount;
     }
 
     private static async Task<List<Subscription>> ListSubscriptionsForUrlAsync(

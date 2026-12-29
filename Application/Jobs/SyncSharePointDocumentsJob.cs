@@ -25,6 +25,12 @@ public class SyncSharePointDocumentsJob(
             return;
         }
 
+        if (!await sharePointClient.IsUserEnabledAsync(context.CancellationToken))
+        {
+            logger.LogDebug("SyncSharePointDocumentsJob skipped because SharePoint sync is disabled by user.");
+            return;
+        }
+
         if (!await sharePointClient.IsConfiguredAsync(context.CancellationToken))
         {
             logger.LogWarning("SyncSharePointDocumentsJob skipped because SharePointSync configuration is incomplete.");

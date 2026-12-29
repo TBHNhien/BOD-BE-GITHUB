@@ -61,7 +61,27 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
         var totalCollectedAmount = items.Sum(x => x.CollectedAmount);
         var totalActualCost = items.Sum(x => x.ActualCost);
 
-        var provinces = items
+        var dtCustomers = await partnerRepository.GetAllAsync(
+            selector: p => new
+            {
+                PartnerId = p.Id,
+                PartnerCode = p.Code,
+                PartnerName = p.Name,
+                ProvinceId = p.Province!.Id,
+                ProvinceCode = p.Province.Code,
+                ProvinceName = p.Province.Name
+            },
+            predicate: ProjectReportingScope.DigitalTransformationProvinceCustomers(request.ProvinceId),
+            asNoTracking: true,
+            cancellationToken: cancellationToken);
+        var visibleCustomerIds = dtCustomers.Select(customer => customer.PartnerId).ToHashSet();
+
+        var visibleProvinceItems = items
+            .Where(item => visibleCustomerIds.Contains(item.PartnerId))
+            .ToList();
+        var visibleProvinceTotalRevenue = visibleProvinceItems.Sum(x => x.Revenue);
+
+        var provinces = visibleProvinceItems
             .GroupBy(x => x.ProvinceId)
             .Select(g =>
             {
@@ -80,31 +100,14 @@ public class GetDigitalTransformationRevenueSummaryQueryHandler(
                     ContractValue = g.Sum(x => x.ContractValue),
                     CollectedAmount = g.Sum(x => x.CollectedAmount),
                     ActualCost = g.Sum(x => x.ActualCost),
-                    Percentage = totalRevenue > 0m
-                        ? Math.Round(provinceRevenue / totalRevenue * 100m, 1)
+                    Percentage = visibleProvinceTotalRevenue > 0m
+                        ? Math.Round(provinceRevenue / visibleProvinceTotalRevenue * 100m, 1)
                         : 0m,
                     ProjectCount = g.Count(),
                     Projects = g.ToList()
                 };
             })
             .ToList();
-
-        var dtCustomers = await partnerRepository.GetAllAsync(
-            selector: p => new
-            {
-                PartnerId = p.Id,
-                PartnerCode = p.Code,
-                PartnerName = p.Name,
-                ProvinceId = p.Province!.Id,
-                ProvinceCode = p.Province.Code,
-                ProvinceName = p.Province.Name
-            },
-            predicate: p => p.IsDigitalTransformation
-                && p.Status.ToUpper() != "DRAFT"
-                && p.Province != null
-                && (!request.ProvinceId.HasValue || p.ProvinceId == request.ProvinceId.Value),
-            asNoTracking: true,
-            cancellationToken: cancellationToken);
 
         var existingProvinceIds = provinces.Select(p => p.ProvinceId).ToHashSet();
         foreach (var group in dtCustomers.GroupBy(c => c.ProvinceId))

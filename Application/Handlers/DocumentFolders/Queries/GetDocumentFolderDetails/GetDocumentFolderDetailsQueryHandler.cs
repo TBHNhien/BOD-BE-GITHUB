@@ -13,7 +13,8 @@ namespace Application.Handlers.DocumentFolders.Queries.GetDocumentFolderDetails;
 public class GetDocumentFolderDetailsQueryHandler(
     IDocumentFolderRepository folderRepository,
     ICompanyDocumentRepository documentRepository,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    ISharePointDocumentClient sharePointClient)
     : IRequestHandler<GetDocumentFolderDetailsQuery, AppResponse<DocumentFolderResponse>>
 {
     public async Task<AppResponse<DocumentFolderResponse>> Handle(
@@ -21,7 +22,10 @@ public class GetDocumentFolderDetailsQueryHandler(
         CancellationToken cancellationToken)
     {
         var userMaxLevel = DocumentAccessHelper.GetUserMaxLevel(currentUserService);
+        var isSharePointEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
         var allFolders = await folderRepository.GetAllOrderedAsync(cancellationToken);
+        if (!isSharePointEnabled)
+            allFolders = allFolders.Where(f => f.Source != DocumentSource.SHAREPOINT).ToList();
         var folder = allFolders.FirstOrDefault(f => f.Id == request.Id);
 
         if (folder == null)
@@ -37,7 +41,8 @@ public class GetDocumentFolderDetailsQueryHandler(
         var countsByFolder = await documentRepository.GetAccessibleDocumentCountsByFolderAsync(
             userMaxLevel.GetAllowedLevels(),
             isActive: null,
-            cancellationToken);
+            excludeSharePoint: !isSharePointEnabled,
+            cancellationToken: cancellationToken);
 
         var parentName = folder.ParentId.HasValue
             ? allFolders.FirstOrDefault(f => f.Id == folder.ParentId.Value)?.Name

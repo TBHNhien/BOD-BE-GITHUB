@@ -23,7 +23,22 @@ public class ResetSharePointConfigCommandHandler(
         ResetSharePointConfigCommand request,
         CancellationToken cancellationToken)
     {
-        await syncSettingRepository.DeleteAllAsync(cancellationToken);
+        var existing = await syncSettingRepository.GetActiveAsync(asNoTracking: false, cancellationToken);
+        if (existing != null && !existing.IsEnabled)
+        {
+            existing.SharePointUrl = string.Empty;
+            existing.SiteHostname = string.Empty;
+            existing.SitePath = string.Empty;
+            existing.DriveName = "Documents";
+            existing.RootFolderPath = null;
+            await syncSettingRepository.SaveChangesAsync(cancellationToken);
+        }
+        else
+        {
+            await syncSettingRepository.DeleteAllAsync(cancellationToken);
+        }
+
+        sharePointClient.InvalidateUserEnabledCache();
 
         if (await sharePointClient.IsWebhookConfiguredAsync(cancellationToken))
         {
@@ -40,13 +55,16 @@ public class ResetSharePointConfigCommandHandler(
         }
 
         var config = options.Value;
+        var userEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
         var effective = await sharePointClient.GetEffectiveTargetAsync(cancellationToken);
         var isConfigured = await sharePointClient.IsConfiguredAsync(cancellationToken);
 
         return AppResponse<SharePointConfigResponse>.Success(
             new SharePointConfigResponse
             {
-                Enabled = config.Enabled,
+                Enabled = config.Enabled && userEnabled,
+                ServerEnabled = config.Enabled,
+                UserEnabled = userEnabled,
                 IsConfigured = isConfigured,
                 Source = effective?.Source ?? "NONE",
                 SharePointUrl = effective?.SharePointUrl,
@@ -56,7 +74,7 @@ public class ResetSharePointConfigCommandHandler(
                 RootFolderPath = effective?.RootFolderPath,
                 CronExpression = config.CronExpression,
                 TimeZoneId = config.TimeZoneId,
-                WebhookEnabled = config.WebhookEnabled,
+                WebhookEnabled = config.WebhookEnabled && userEnabled,
                 UpdatedAt = effective?.UpdatedAt,
                 UpdatedByUserId = effective?.UpdatedByUserId
             },

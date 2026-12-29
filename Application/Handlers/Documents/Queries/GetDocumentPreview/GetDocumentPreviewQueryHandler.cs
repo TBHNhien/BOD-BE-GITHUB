@@ -25,6 +25,9 @@ public class GetDocumentPreviewQueryHandler(
         if (document == null)
             return AppResponse<DocumentPreviewResponse>.Fail(MessageConstants.Document.NotFound, statusCode: HttpStatusCode.NotFound);
 
+        if (document.Source == DocumentSource.SHAREPOINT && !await sharePointClient.IsUserEnabledAsync(cancellationToken))
+            return AppResponse<DocumentPreviewResponse>.Fail(MessageConstants.Document.NotFound, statusCode: HttpStatusCode.NotFound);
+
         var userMaxLevel = DocumentAccessHelper.GetUserMaxLevel(currentUserService);
         var allFolders = await folderRepository.GetAllOrderedAsync(cancellationToken);
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);

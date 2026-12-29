@@ -12,7 +12,8 @@ namespace Application.Handlers.DocumentFolders.Queries.GetDocumentFolders;
 public class GetDocumentFoldersQueryHandler(
     IDocumentFolderRepository folderRepository,
     ICompanyDocumentRepository documentRepository,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    ISharePointDocumentClient sharePointClient)
     : IRequestHandler<GetDocumentFoldersQuery, AppResponse<List<DocumentFolderResponse>>>
 {
     public async Task<AppResponse<List<DocumentFolderResponse>>> Handle(
@@ -21,8 +22,11 @@ public class GetDocumentFoldersQueryHandler(
     {
         var userMaxLevel = DocumentAccessHelper.GetUserMaxLevel(currentUserService);
         var allowedLevels = userMaxLevel.GetAllowedLevels();
+        var isSharePointEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
 
         var allFolders = await folderRepository.GetAllOrderedAsync(cancellationToken);
+        if (!isSharePointEnabled)
+            allFolders = allFolders.Where(f => f.Source != DocumentSource.SHAREPOINT).ToList();
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
         var accessibleIds = DocumentAccessHelper.GetAccessibleFolderIds(
             allFolders,
@@ -32,7 +36,8 @@ public class GetDocumentFoldersQueryHandler(
         var countsByFolder = await documentRepository.GetAccessibleDocumentCountsByFolderAsync(
             allowedLevels,
             request.IsActive,
-            cancellationToken);
+            excludeSharePoint: !isSharePointEnabled,
+            cancellationToken: cancellationToken);
 
         var byId = allFolders.ToDictionary(f => f.Id);
         var searchNorm = SearchNormalizer.Normalize(request.Q);

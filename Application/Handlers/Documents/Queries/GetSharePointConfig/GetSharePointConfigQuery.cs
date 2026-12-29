@@ -20,12 +20,15 @@ public class GetSharePointConfigQueryHandler(
         CancellationToken cancellationToken)
     {
         var config = options.Value;
+        var userEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
         var target = await sharePointClient.GetEffectiveTargetAsync(cancellationToken);
         var isConfigured = await sharePointClient.IsConfiguredAsync(cancellationToken);
 
         var dto = new SharePointConfigResponse
         {
-            Enabled = config.Enabled,
+            Enabled = config.Enabled && userEnabled,
+            ServerEnabled = config.Enabled,
+            UserEnabled = userEnabled,
             IsConfigured = isConfigured,
             Source = target?.Source ?? "NONE",
             SharePointUrl = target?.SharePointUrl,
@@ -35,7 +38,7 @@ public class GetSharePointConfigQueryHandler(
             RootFolderPath = target?.RootFolderPath,
             CronExpression = config.CronExpression,
             TimeZoneId = config.TimeZoneId,
-            WebhookEnabled = config.WebhookEnabled,
+            WebhookEnabled = config.WebhookEnabled && userEnabled,
             UpdatedAt = target?.UpdatedAt,
             UpdatedByUserId = target?.UpdatedByUserId
         };
