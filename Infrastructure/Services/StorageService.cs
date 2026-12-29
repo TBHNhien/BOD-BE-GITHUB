@@ -246,13 +246,16 @@ public class AzureBlobStorageService(
     IOptions<AzureConfig> azureConfigOptions
 ) : IStorageService
 {
-    private readonly AzureConfig? _azureConfig = azureConfigOptions.Value;
-
     private readonly BlobServiceClient? _blobServiceClient =
         !string.IsNullOrWhiteSpace(azureConfigOptions.Value?.BlobStorage?.ConnectionString)
             ? new BlobServiceClient(azureConfigOptions.Value.BlobStorage.ConnectionString)
             : null;
-    // private readonly BlobServiceClient _blobServiceClient = new(azureConfigOptions.Value.BlobStorage.ConnectionString);
+
+    private readonly string _containerName =
+        string.IsNullOrWhiteSpace(azureConfigOptions.Value?.BlobStorage?.ContainerName)
+            ? AppConstants.StoragePathName
+            : azureConfigOptions.Value.BlobStorage.ContainerName.Trim();
+
     public StorageTypeEnum StorageType => StorageTypeEnum.Azure;
 
     public string GetFileUrl(string filePath)
@@ -261,14 +264,14 @@ public class AzureBlobStorageService(
             return string.Empty;
         try
         {
-            var containerClient = _blobServiceClient.GetBlobContainerClient(AppConstants.StoragePathName);
+            var containerClient = _blobServiceClient.GetBlobContainerClient(_containerName);
             var blobClient = containerClient.GetBlobClient(filePath);
 
             if (!blobClient.CanGenerateSasUri) return blobClient.Uri.AbsoluteUri;
 
             var sasBuilder = new BlobSasBuilder
             {
-                BlobContainerName = AppConstants.StoragePathName,
+                BlobContainerName = _containerName,
                 BlobName = filePath,
                 Resource = "b",
                 ExpiresOn = DateTimeOffset.UtcNow.AddHours(56)
@@ -289,7 +292,7 @@ public class AzureBlobStorageService(
         if (_blobServiceClient == null) return Stream.Null;
         try
         {
-            var containerClient = _blobServiceClient.GetBlobContainerClient(AppConstants.StoragePathName);
+            var containerClient = _blobServiceClient.GetBlobContainerClient(_containerName);
             var blobClient = containerClient.GetBlobClient(filePath);
 
             if (!await blobClient.ExistsAsync(cancellationToken)) return Stream.Null;
@@ -326,7 +329,7 @@ public class AzureBlobStorageService(
             var utcNow = dateTimeService.UtcNow;
             var blobName = $"{utcNow:yyyy}/{utcNow:MM}/{helperService.GetRandomString()}_{fileName}";
 
-            var containerClient = _blobServiceClient.GetBlobContainerClient(AppConstants.StoragePathName);
+            var containerClient = _blobServiceClient.GetBlobContainerClient(_containerName);
             await containerClient.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
 
             var blobClient = containerClient.GetBlobClient(blobName);
@@ -359,7 +362,7 @@ public class AzureBlobStorageService(
         if (_blobServiceClient == null) return;
         try
         {
-            var containerClient = _blobServiceClient.GetBlobContainerClient(AppConstants.StoragePathName);
+            var containerClient = _blobServiceClient.GetBlobContainerClient(_containerName);
             var blobClient = containerClient.GetBlobClient(filePath);
             await blobClient.DeleteIfExistsAsync(DeleteSnapshotsOption.IncludeSnapshots,
                 cancellationToken: cancellationToken);

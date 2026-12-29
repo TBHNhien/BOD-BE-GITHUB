@@ -319,8 +319,16 @@ public class SaasPortfolioService(
         var ytdStatus = ComputeCustomerStatus(productSubscriptions, ytdStart, period.CutoffDate);
         var prevYtdStatus = ComputeCustomerStatus(productSubscriptions, prevYtdStart, prevPeriod.CutoffDate);
 
-        // 3. Package mix (revenue-weighted for the selected period; fallback to subscription count when revenue is 0)
-        var packageMix = BuildPackageMix(productSubscriptions, product.Id, period);
+        // 3. Package mix (all packages of the product; revenue-weighted, 0 when no revenue)
+        var productCategories = await context.SaasCategories
+            .AsNoTracking()
+            .Where(c => c.ProductId == product.Id)
+            .OrderBy(c => c.SortOrder)
+            .ThenBy(c => c.Name)
+            .ThenBy(c => c.Id)
+            .ToListAsync(cancellationToken);
+
+        var packageMix = BuildPackageMix(productCategories, productSubscriptions, product.Id, period);
 
         // 4. Customer cards + Industry mix
         var partnerIds = productSubscriptions
@@ -358,7 +366,13 @@ public class SaasPortfolioService(
             activeProductNamesByCustomer,
             contactsByPartner);
 
-        var industryMix = BuildIndustryMix(activeSubscriptions);
+        var allIndustries = await context.Industries
+            .AsNoTracking()
+            .OrderBy(i => i.Name)
+            .ThenBy(i => i.Id)
+            .ToListAsync(cancellationToken);
+
+        var industryMix = BuildIndustryMix(allIndustries, activeSubscriptions);
 
         // 5. Financials (cumulative + period) & real contracts summary
         var productFinancials = ComputeFinancials(
@@ -955,45 +969,50 @@ public class SaasPortfolioService(
                     .OrderBy(name => name)));
 
     private static List<SaasMixItemDto> BuildPackageMix(
+        List<SaasCategory> productCategories,
         List<SaasSubscription> productSubscriptions,
         ulong productId,
         ResolvedPeriod period)
     {
-        var items = productSubscriptions
+        if (productCategories.Count == 0)
+            return [];
+
+        var statsByCategoryId = productSubscriptions
             .Select(s => (
                 Subscription: s,
                 Revenue: ComputeSubscriptionPeriodRevenue(s, productId, period),
                 IsActive: IsActiveAt(s, period.CutoffDate)))
             .Where(x => (x.Revenue ?? 0m) > 0m || x.IsActive)
-            .ToList();
+            .GroupBy(x => x.Subscription.SaasCategoryId!.Value)
+            .ToDictionary(
+                g => g.Key,
+                g => (
+                    Amount: g.Sum(x => x.Revenue ?? 0m),
+                    Count: g.Count()));
 
-        if (items.Count == 0)
-            return [];
+        var totalAmount = productCategories.Sum(c => statsByCategoryId.GetValueOrDefault(c.Id).Amount);
 
-        var groups = items
-            .GroupBy(x => x.Subscription.SaasCategory!.Name)
-            .Select(g => (
-                Label: g.Key,
-                Amount: g.Sum(x => x.Revenue ?? 0m),
-                Count: g.Count()))
-            .ToList();
-
-        var totalAmount = groups.Sum(g => g.Amount);
-        var totalCount = groups.Sum(g => g.Count);
-
-        return groups
-            .Select(g => new SaasMixItemDto
+        return productCategories
+            .Select(c =>
             {
-                Label = g.Label,
-                Value = totalAmount > 0m
-                    ? Math.Round(g.Amount / totalAmount * 100m, 1)
-                    : Math.Round((decimal)g.Count / totalCount * 100m, 1),
-                Amount = g.Amount,
-                Count = g.Count
+                var (amount, count) = statsByCategoryId.GetValueOrDefault(c.Id);
+                return (
+                    Category: c,
+                    Item: new SaasMixItemDto
+                    {
+                        Label = c.Name,
+                        Value = totalAmount > 0m
+                            ? Math.Round(amount / totalAmount * 100m, 1)
+                            : 0m,
+                        Amount = amount,
+                        Count = count
+                    });
             })
-            .OrderByDescending(x => x.Amount ?? 0m)
-            .ThenByDescending(x => x.Value)
-            .ThenBy(x => x.Label)
+            .OrderByDescending(x => x.Item.Amount ?? 0m)
+            .ThenByDescending(x => x.Item.Value)
+            .ThenBy(x => x.Category.SortOrder)
+            .ThenBy(x => x.Item.Label)
+            .Select(x => x.Item)
             .ToList();
     }
 
@@ -1016,26 +1035,51 @@ public class SaasPortfolioService(
         return total;
     }
 
-    private static List<SaasMixItemDto> BuildIndustryMix(List<SaasSubscription> activeSubscriptions)
+    private static List<SaasMixItemDto> BuildIndustryMix(
+        List<Industry> allIndustries,
+        List<SaasSubscription> activeSubscriptions)
     {
-        var customerIndustries = activeSubscriptions
-            .GroupBy(s => s.PartnerId!.Value)
-            .Select(g => g.First().Partner!.Industry?.Name ?? L.Get("Common_Uncategorized"))
+        var industryIds = allIndustries.Select(i => i.Id).ToHashSet();
+        var countByIndustryId = new Dictionary<ulong, int>();
+        var uncategorizedCount = 0;
+
+        foreach (var customerGroup in activeSubscriptions.GroupBy(s => s.PartnerId!.Value))
+        {
+            var industry = customerGroup.First().Partner!.Industry;
+            if (industry != null && industry.DeletedAt == null && industryIds.Contains(industry.Id))
+                countByIndustryId[industry.Id] = countByIndustryId.GetValueOrDefault(industry.Id) + 1;
+            else
+                uncategorizedCount++;
+        }
+
+        var total = countByIndustryId.Values.Sum() + uncategorizedCount;
+
+        var items = allIndustries
+            .Select(i =>
+            {
+                var count = countByIndustryId.GetValueOrDefault(i.Id);
+                return new SaasMixItemDto
+                {
+                    Label = i.Name,
+                    Value = total > 0 ? Math.Round((decimal)count / total * 100m, 1) : 0m,
+                    Amount = null,
+                    Count = count
+                };
+            })
             .ToList();
 
-        if (customerIndustries.Count == 0)
-            return [];
-
-        var total = customerIndustries.Count;
-        return customerIndustries
-            .GroupBy(name => name)
-            .Select(g => new SaasMixItemDto
+        if (uncategorizedCount > 0)
+        {
+            items.Add(new SaasMixItemDto
             {
-                Label = g.Key,
-                Value = Math.Round((decimal)g.Count() / total * 100m, 1),
+                Label = L.Get("Common_Uncategorized"),
+                Value = Math.Round((decimal)uncategorizedCount / total * 100m, 1),
                 Amount = null,
-                Count = g.Count()
-            })
+                Count = uncategorizedCount
+            });
+        }
+
+        return items
             .OrderByDescending(x => x.Count ?? 0)
             .ThenByDescending(x => x.Value)
             .ThenBy(x => x.Label)

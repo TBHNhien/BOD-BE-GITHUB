@@ -15,12 +15,17 @@ public class FileService(
     ILogger<FileService> logger,
     IEnumerable<IStorageService> storageServices,
     IHttpContextAccessor httpContextAccessor,
-    IOptions<Application.Common.Configs.AppConfig> appConfig
+    IOptions<Application.Common.Configs.AppConfig> appConfig,
+    IOptions<Application.Common.Configs.AzureConfig> azureConfig
 ) : IFileService
 {
     private readonly Dictionary<StorageTypeEnum, IStorageService> _storageMap =
         storageServices.ToDictionary(s => s.StorageType);
     private readonly Application.Common.Configs.AppConfig _appConfig = appConfig.Value;
+    private readonly string _azureContainerName =
+        string.IsNullOrWhiteSpace(azureConfig.Value?.BlobStorage?.ContainerName)
+            ? Application.Common.Constants.AppConstants.StoragePathName
+            : azureConfig.Value.BlobStorage.ContainerName.Trim();
 
     public string GetFileUrl(FileAttachment? file, bool preferThumbnail = true)
     {
@@ -87,7 +92,7 @@ public class FileService(
         {
             response.Headers["X-Storage-Backend"] = storageType switch
             {
-                StorageTypeEnum.Azure => $"azure-blob:{Application.Common.Constants.AppConstants.StoragePathName}",
+                StorageTypeEnum.Azure => $"azure-blob:{_azureContainerName}",
                 StorageTypeEnum.Local => "local-fallback",
                 _ => storageType.ToString().ToLowerInvariant()
             };
