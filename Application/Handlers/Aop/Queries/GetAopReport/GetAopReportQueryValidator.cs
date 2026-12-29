@@ -1,3 +1,4 @@
+using Application.Common.Localization;
 using Application.Handlers.Aop.DTOs;
 using Domain.Enums;
 using FluentValidation;
@@ -10,27 +11,27 @@ public sealed class GetAopReportQueryValidator : AbstractValidator<GetAopReportQ
     {
         RuleFor(x => x.Year)
             .InclusiveBetween(AopConstants.MinYear, AopConstants.MaxYear)
-            .WithMessage($"Năm kế hoạch phải nằm trong khoảng {AopConstants.MinYear}–{AopConstants.MaxYear}.");
+            .WithMessage(_ => L.Get("Aop_YearRange", AopConstants.MinYear, AopConstants.MaxYear));
 
         RuleFor(x => x.Period)
             .NotEmpty()
             .Must(p => AopConstants.TryParsePeriod(p, out _))
-            .WithMessage("Kỳ báo cáo phải là 'year' hoặc 'month'.");
+            .WithMessage(_ => L.Get("Aop_ReportPeriodInvalid"));
 
         When(x => AopConstants.TryParsePeriod(x.Period, out var p) && p == AopReportPeriod.Month, () =>
         {
             RuleFor(x => x.Month)
                 .NotNull()
-                .WithMessage("Tháng bắt buộc khi period=month.")
+                .WithMessage(_ => L.Get("Aop_ReportMonthRequired"))
                 .InclusiveBetween(1, 12)
-                .WithMessage("Tháng phải nằm trong khoảng 1–12.");
+                .WithMessage(_ => L.Get("Aop_MonthRange"));
         });
 
         When(x => AopConstants.TryParsePeriod(x.Period, out var p) && p == AopReportPeriod.Year, () =>
         {
             RuleFor(x => x.Month)
                 .Null()
-                .WithMessage("Không truyền tham số month khi period=year.");
+                .WithMessage(_ => L.Get("Aop_ReportMonthNotAllowedForYear"));
         });
     }
 }

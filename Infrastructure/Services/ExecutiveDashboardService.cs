@@ -1,3 +1,4 @@
+using Application.Common.Localization;
 using Application.Handlers.CompanyExpenses;
 using Application.Handlers.Projects.Services;
 using Application.Handlers.Dashboard.DTOs;
@@ -485,7 +486,7 @@ public class ExecutiveDashboardService(
                 DepartmentId = null,
                 ExternalId = null,
                 Code = "UNASSIGNED",
-                Name = "Chưa phân phòng ban",
+                Name = L.Get("Common_UnassignedDepartment"),
                 EmployeeCount = unassignedEmployees.Count(e => e.Status.CountsTowardHeadcount()),
                 NewHiresInPeriod = unassignedEmployees.Count(e => e.JoinDate >= period.FromDate && e.JoinDate <= period.ToDate),
                 ResignationsInPeriod = unassignedEmployees.Count(e =>
@@ -1479,7 +1480,7 @@ public class ExecutiveDashboardService(
                 new ExecutiveCustomerSegmentItemDto
                 {
                     Segment = "PROJECT",
-                    Label = "Dự án",
+                    Label = L.Get("Aop_RevenueSource_Project"),
                     Count = projectCount,
                     Percentage = CalcPercent(projectCount, totalCount),
                     Unit = "CUSTOMER"
@@ -1495,7 +1496,7 @@ public class ExecutiveDashboardService(
                 new ExecutiveCustomerSegmentItemDto
                 {
                     Segment = "DIGITAL_TRANSFORMATION",
-                    Label = "Chuyển đổi số",
+                    Label = L.Get("Aop_RevenueSource_DigitalTransformation"),
                     Count = digitalTransformationCount,
                     Percentage = CalcPercent(digitalTransformationCount, totalCount),
                     Unit = "PROVINCE"
@@ -1562,7 +1563,7 @@ public class ExecutiveDashboardService(
                         compareFromDate = fromDate.AddYears(-1);
                         compareToDate = toDate.AddYears(-1);
                     }
-                    displayText = $"Quý {quarter}/{year}";
+                    displayText = L.Get("Common_Period_Quarter", quarter, year);
                     break;
                 }
 
@@ -1573,7 +1574,7 @@ public class ExecutiveDashboardService(
                     toDate = new DateOnly(year, 12, 31);
                     compareFromDate = fromDate.AddYears(-1);
                     compareToDate = toDate.AddYears(-1);
-                    displayText = $"Năm {year}";
+                    displayText = L.Get("Common_Period_Year", year);
                     break;
                 }
 
@@ -1613,7 +1614,7 @@ public class ExecutiveDashboardService(
                         compareFromDate = new DateOnly(year - 1, month, 1);
                         compareToDate = new DateOnly(year - 1, month, DateTime.DaysInMonth(year - 1, month));
                     }
-                    displayText = $"Tháng {month:D2}/{year}";
+                    displayText = L.Get("Common_Period_Month", month, year);
                     break;
                 }
         }

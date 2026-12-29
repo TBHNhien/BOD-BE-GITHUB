@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Helpers;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.CrmOpportunities.DTOs;
 using Application.Interfaces.Persistence;
@@ -32,13 +33,13 @@ public class CreateCrmCrossSellCommandHandler(
             cancellationToken: cancellationToken);
 
         if (customer == null)
-            return AppResponse<CrmOpportunityCreatedResponse>.Fail("Không tìm thấy Khách hàng/Đối tác.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse<CrmOpportunityCreatedResponse>.Fail(L.Get("Crm_CustomerOrPartnerNotFound"), statusCode: HttpStatusCode.NotFound);
 
         var ownerUserId = request.OwnerUserId ?? customer.OwnerUserId ?? currentUserService.UserId;
         if (ownerUserId.HasValue &&
             !await userRepository.AnyAsync(u => u.Id == ownerUserId.Value, cancellationToken))
         {
-            return AppResponse<CrmOpportunityCreatedResponse>.Fail("OwnerUserId không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+            return AppResponse<CrmOpportunityCreatedResponse>.Fail(L.Get("Crm_OwnerUserNotFound"), statusCode: HttpStatusCode.BadRequest);
         }
 
         var initialStage = CrmPipelineStage.DISCOVERY;
@@ -55,7 +56,7 @@ public class CreateCrmCrossSellCommandHandler(
             if (code == null)
             {
                 return AppResponse<CrmOpportunityCreatedResponse>.Fail(
-                    "Không thể sinh mã Opportunity duy nhất.",
+                    L.Get("Crm_CannotGenerateOpportunityCode"),
                     statusCode: HttpStatusCode.Conflict);
             }
 
@@ -85,14 +86,14 @@ public class CreateCrmCrossSellCommandHandler(
                 Probability = opportunity.Probability,
                 ChangedByUserId = currentUserService.UserId,
                 ChangedAt = dateTimeService.UtcNow,
-                Notes = $"Tạo cơ hội {request.OpportunityType} từ Customer 360 ({customer.Code})"
+                Notes = L.Get("Crm_CrossSellNote", request.OpportunityType, customer.Code)
             });
 
             await opportunityRepository.SaveChangesAsync(ct);
 
             return AppResponse<CrmOpportunityCreatedResponse>.Success(
                 new CrmOpportunityCreatedResponse { Id = opportunity.Id, Code = opportunity.Code },
-                "Tạo cơ hội Cross-sell/Upsell thành công.");
+                L.Get("Crm_CrossSellCreatedSuccess"));
         }, cancellationToken: cancellationToken);
     }
 }

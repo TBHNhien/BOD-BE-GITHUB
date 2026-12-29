@@ -1,3 +1,4 @@
+using Application.Common.Localization;
 using FluentValidation;
 
 namespace Application.Handlers.OrgUnits.Commands.DeleteOrgUnit;
@@ -7,6 +8,6 @@ public class DeleteOrgUnitCommandValidator : AbstractValidator<DeleteOrgUnitComm
     public DeleteOrgUnitCommandValidator()
     {
         RuleFor(x => x.Id)
-            .GreaterThan(0UL).WithMessage("ID đơn vị không hợp lệ.");
+            .GreaterThan(0UL).WithMessage(_ => L.Get("OrgUnit_InvalidId"));
     }
 }

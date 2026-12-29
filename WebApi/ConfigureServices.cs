@@ -79,7 +79,7 @@ public static class ConfigureServices
         services.AddLocalization(options => options.ResourcesPath = "");
         services.Configure<RequestLocalizationOptions>(options =>
         {
-            string[] supportedCultures = ["vi", "en"];
+            string[] supportedCultures = ["vi", "en", "zh", "zh-Hans", "zh-CN"];
             options.SetDefaultCulture("vi")
                 .AddSupportedCultures(supportedCultures)
                 .AddSupportedUICultures(supportedCultures);

@@ -1,6 +1,7 @@
 using System.Net;
 using Application.Common.Constants;
 using Application.Common.Helpers;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Interfaces.Persistence;
@@ -131,7 +132,7 @@ public class CreateCrmCustomerCommandHandler(
 
             return AppResponse<CrmCustomerCreatedResponse>.Success(
                 new CrmCustomerCreatedResponse { Id = customer.Id, Code = customer.Code },
-                "Tạo khách hàng CRM thành công.");
+                L.Get("Crm_CustomerCreatedSuccess"));
         }, cancellationToken: cancellationToken);
     }
 

@@ -1,6 +1,8 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Extensions;
 using Application.Common.Helpers;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.CrmOpportunities.DTOs;
 using Application.Interfaces.Persistence;
@@ -101,7 +103,7 @@ public class CloseWonCrmOpportunityCommandHandler(
         if (!shouldFulfillSaas && (request.Cost.HasValue || request.CommissionAmount.HasValue || !string.IsNullOrWhiteSpace(request.CostNote)))
         {
             return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
-                "Chi phí và hoa hồng (cost/costNote/commissionAmount) chỉ áp dụng cho cơ hội MebiOS/SaaS.",
+                L.Get("Crm_CostOnlyForSaas"),
                 statusCode: HttpStatusCode.BadRequest);
         }
 
@@ -170,7 +172,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                         (expectedPartnerId.HasValue && expectedPartnerId.Value != linkedPartnerId))
                     {
                         return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
-                            "Thuê bao SaaS được chọn phải gắn với khách hàng của cơ hội này.",
+                            L.Get("Crm_SaasSubscriptionCustomerMismatch"),
                             statusCode: HttpStatusCode.BadRequest);
                     }
 
@@ -182,7 +184,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                         (request.SaasCategoryId.HasValue && request.SaasCategoryId != linkedSubscription.SaasCategoryId))
                     {
                         return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
-                            "Sản phẩm và gói SaaS phải khớp với thuê bao đã chọn.",
+                            L.Get("Crm_SaasProductPackageMismatch"),
                             statusCode: HttpStatusCode.BadRequest);
                     }
                 }
@@ -520,10 +522,10 @@ public class CloseWonCrmOpportunityCommandHandler(
             opportunityRepository.Update(opportunity);
 
             var defaultHistoryNote = projectId.HasValue
-                ? (projectCreated ? $"Chốt thắng & khởi tạo dự án {projectCode}" : $"Chốt thắng & liên kết dự án {projectCode}")
+                ? (projectCreated ? L.Get("Crm_CloseWonCreatedProjectNote", projectCode ?? string.Empty) : L.Get("Crm_CloseWonLinkedProjectNote", projectCode ?? string.Empty))
                 : saasSubscriptionId.HasValue
-                    ? (saasSubscriptionCreated ? $"Chốt thắng & khởi tạo thuê bao SaaS ({saasProductName})" : $"Chốt thắng & liên kết thuê bao SaaS ({saasProductName})")
-                    : "Chốt thắng cơ hội";
+                    ? (saasSubscriptionCreated ? L.Get("Crm_CloseWonCreatedSaasNote", saasProductName ?? string.Empty) : L.Get("Crm_CloseWonLinkedSaasNote", saasProductName ?? string.Empty))
+                    : L.Get("Crm_CloseWonGenericNote");
 
             stageHistoryRepository.Add(new CrmOpportunityStageHistory
             {
@@ -554,7 +556,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                 ProjectName = projectName,
                 ProjectCreated = projectCreated,
                 NeedDescription = effectiveNeed,
-                NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(effectiveNeed),
+                NeedDescriptionLabel = LocalizedEnumExtensions.GetLocalizedDisplayLabel(effectiveNeed),
                 SaasSubscriptionId = saasSubscriptionId,
                 SaasProductId = saasProductId,
                 SaasProductName = saasProductName,
@@ -603,7 +605,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                 if (newFinalValue < scheduled)
                 {
                     return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
-                        $"Giá trị hợp đồng ({newFinalValue:N0}) không được nhỏ hơn tổng lịch thu đã lập ({scheduled:N0}).",
+                        L.Get("Crm_ContractValueLessThanScheduled", newFinalValue, scheduled),
                         statusCode: HttpStatusCode.Conflict);
                 }
 
@@ -611,7 +613,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                 if (newFinalValue < collected)
                 {
                     return AppResponse<CloseWonCrmOpportunityResultDto>.Fail(
-                        $"Giá trị hợp đồng ({newFinalValue:N0}) không được nhỏ hơn tổng tiền đã thu ({collected:N0}).",
+                        L.Get("Crm_ContractValueLessThanCollected", newFinalValue, collected),
                         statusCode: HttpStatusCode.Conflict);
                 }
             }
@@ -651,7 +653,7 @@ public class CloseWonCrmOpportunityCommandHandler(
                 PartnerCreated = false,
                 PartnerActivated = false,
                 NeedDescription = effectiveNeed,
-                NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(effectiveNeed),
+                NeedDescriptionLabel = LocalizedEnumExtensions.GetLocalizedDisplayLabel(effectiveNeed),
                 SaasSubscriptionId = opportunity.SaasSubscriptionId,
                 SaasProductId = subscription?.ProductId,
                 SaasProductName = subscription?.ProductName,

@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -17,10 +18,10 @@ public class UpdateOrgUnitHeadcountCommandHandler(IOrgUnitRepository orgUnitRepo
                 cancellationToken: ct);
 
             if (unit == null)
-                return AppResponse.Fail("Không tìm thấy đơn vị tổ chức.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("OrgUnit_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             unit.Headcount = request.Headcount;
 
-            return AppResponse.Success("Cập nhật số lượng nhân sự thành công.");
+            return AppResponse.Success(L.Get("OrgUnit_HeadcountUpdatedSuccess"));
         }, cancellationToken: cancellationToken);
 }

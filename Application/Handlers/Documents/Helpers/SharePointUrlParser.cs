@@ -1,4 +1,5 @@
 using System.Text;
+using Application.Common.Localization;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Application.Handlers.Documents.Helpers;
@@ -39,34 +40,34 @@ public static class SharePointUrlParser
 
         if (string.IsNullOrWhiteSpace(rawUrl))
         {
-            errorMessage = "Vui lòng nhập đường dẫn SharePoint.";
+            errorMessage = L.Get("SharePoint_UrlRequired");
             return false;
         }
 
         var trimmedUrl = rawUrl.Trim();
         if (trimmedUrl.Length > 2000)
         {
-            errorMessage = "Đường dẫn SharePoint không được vượt quá 2000 ký tự.";
+            errorMessage = L.Get("SharePoint_UrlMaxLength");
             return false;
         }
 
         if (!Uri.TryCreate(trimmedUrl, UriKind.Absolute, out var parsedUri)
             || !string.Equals(parsedUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
         {
-            errorMessage = "Đường dẫn SharePoint phải là URL HTTPS hợp lệ.";
+            errorMessage = L.Get("SharePoint_UrlMustBeHttps");
             return false;
         }
 
         if (!parsedUri.Host.EndsWith(".sharepoint.com", StringComparison.OrdinalIgnoreCase))
         {
-            errorMessage = "Đường dẫn phải thuộc tên miền *.sharepoint.com.";
+            errorMessage = L.Get("SharePoint_UrlMustBeSharePointDomain");
             return false;
         }
 
         if (!string.IsNullOrWhiteSpace(allowedHostname)
             && !string.Equals(parsedUri.Host, allowedHostname.Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            errorMessage = $"Đường dẫn SharePoint phải thuộc tenant '{allowedHostname.Trim()}'.";
+            errorMessage = L.Get("SharePoint_UrlTenantMismatch", allowedHostname.Trim());
             return false;
         }
 
@@ -116,7 +117,7 @@ public static class SharePointUrlParser
         var rawPathSegments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (rawPathSegments.Any(s => SharingShortcutSegments.Contains(s, StringComparer.OrdinalIgnoreCase)))
         {
-            errorMessage = "Link chia sẻ rút gọn (:f:/s/...) cần được giải mã qua Microsoft Graph trước khi phân tích đường dẫn.";
+            errorMessage = L.Get("SharePoint_ShortLinkNeedsGraphResolve");
             return false;
         }
 
@@ -140,7 +141,7 @@ public static class SharePointUrlParser
 
         if (segments.Any(s => s is "." or ".."))
         {
-            errorMessage = "Đường dẫn SharePoint chứa ký tự không hợp lệ.";
+            errorMessage = L.Get("SharePoint_UrlInvalidCharacters");
             return false;
         }
 
@@ -156,7 +157,7 @@ public static class SharePointUrlParser
         else if (segments.Length == 1 && (segments[0].Equals("sites", StringComparison.OrdinalIgnoreCase)
             || segments[0].Equals("teams", StringComparison.OrdinalIgnoreCase)))
         {
-            errorMessage = "Đường dẫn SharePoint thiếu tên site sau '/sites/'.";
+            errorMessage = L.Get("SharePoint_UrlMissingSiteName");
             return false;
         }
         else

@@ -1,6 +1,7 @@
 using Application.Handlers.Projects.Services;
 using Application.Common.Extensions;
 using Application.Common.Helpers;
+using Application.Common.Localization;
 using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Handlers.CrmAnalytics.Queries.GetCrmFunnel;
 using Application.Handlers.CrmAnalytics.Queries.GetCrmStatusBreakdown;
@@ -103,7 +104,7 @@ public class CrmQueryService(
                 return new CrmFunnelStageDto
                 {
                     Stage = stage.ToString(),
-                    StageLabel = stage.GetDisplayLabel(),
+                    StageLabel = stage.GetLocalizedDisplayLabel(),
                     WorkflowStep = stage.ToWorkflowStep().ToString(),
                     Count = stageOptys.Count,
                     TotalValue = stageOptys.Sum(o => o.ExpectedValue),
@@ -281,11 +282,11 @@ public class CrmQueryService(
         var totalLeads = leadCountsByStatus.Values.Sum();
         var orderedLeadStatuses = new[]
         {
-            (CrmLeadStatus.NEW, "Mới Tiếp Nhận"),
-            (CrmLeadStatus.CONTACTED, "Đã Liên Hệ"),
-            (CrmLeadStatus.QUALIFIED, "Đủ Điều Kiện"),
-            (CrmLeadStatus.DISQUALIFIED, "Không Phù Hợp"),
-            (CrmLeadStatus.CONVERTED, "Đã Chuyển Đổi")
+            (CrmLeadStatus.NEW, L.Get("CrmLeadStatus_New")),
+            (CrmLeadStatus.CONTACTED, L.Get("CrmLeadStatus_Contacted")),
+            (CrmLeadStatus.QUALIFIED, L.Get("CrmLeadStatus_Qualified")),
+            (CrmLeadStatus.DISQUALIFIED, L.Get("CrmLeadStatus_Disqualified")),
+            (CrmLeadStatus.CONVERTED, L.Get("CrmLeadStatus_Converted"))
         };
 
         var leadItems = orderedLeadStatuses
@@ -345,7 +346,7 @@ public class CrmQueryService(
                 return new CrmOpportunityStageCountItemDto
                 {
                     Status = stage.ToString(),
-                    Label = stage.GetDisplayLabel(),
+                    Label = stage.GetLocalizedDisplayLabel(),
                     Count = count,
                     Percentage = CalculatePercentage(count, totalOpportunities),
                     TotalValue = stat?.TotalValue ?? 0m
@@ -379,8 +380,8 @@ public class CrmQueryService(
         var totalCustomers = normalizedCustomerCounts.Values.Sum();
         var customerItems = new List<CrmStatusCountItemDto>
         {
-            BuildCustomerStatusItem("ACTIVE", "Đang Hoạt Động", normalizedCustomerCounts.GetValueOrDefault("ACTIVE"), totalCustomers),
-            BuildCustomerStatusItem("INACTIVE", "Ngưng Hoạt Động", normalizedCustomerCounts.GetValueOrDefault("INACTIVE"), totalCustomers)
+            BuildCustomerStatusItem("ACTIVE", L.Get("CrmCustomerStatus_Active"), normalizedCustomerCounts.GetValueOrDefault("ACTIVE"), totalCustomers),
+            BuildCustomerStatusItem("INACTIVE", L.Get("CrmCustomerStatus_Inactive"), normalizedCustomerCounts.GetValueOrDefault("INACTIVE"), totalCustomers)
         };
 
         var extraStatuses = normalizedCustomerCounts
@@ -855,12 +856,12 @@ public class CrmQueryService(
         foreach (var opty in opportunities)
         {
             opty.NeedDescription = CrmLeadNeedTypeExtensions.Normalize(opty.NeedDescription);
-            opty.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(opty.NeedDescription);
+            opty.NeedDescriptionLabel = LocalizedEnumExtensions.GetLocalizedDisplayLabel(opty.NeedDescription);
             if (Enum.TryParse<CrmPipelineStage>(opty.Stage, out var parsed))
             {
                 var normalizedStage = parsed.Normalize();
                 opty.Stage = normalizedStage.ToString();
-                opty.StageLabel = normalizedStage.GetDisplayLabel();
+                opty.StageLabel = normalizedStage.GetLocalizedDisplayLabel();
             }
         }
         customer.Opportunities = opportunities;

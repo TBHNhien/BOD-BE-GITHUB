@@ -1,4 +1,5 @@
 using Application.Common.Configs;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.Common;
 using Domain.Entities.System;
@@ -27,7 +28,7 @@ public class SendResetPasswordEmailEvent(
         var emailData = new EmailData
         {
             ToEmails = [request.User.Email!],
-            Subject = "[OTP] Mã xác thực đặt lại mật khẩu",
+            Subject = L.Get("Auth_ResetPasswordEmailSubject"),
             Template = OtpTokenTypeEnum.ResetPassword.ToString(),
             Data = new Dictionary<string, string>
             {

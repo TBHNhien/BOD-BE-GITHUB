@@ -1,6 +1,7 @@
 using System.Net;
 using Application.Common.Constants;
 using Application.Common.Helpers;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.Documents.DTOs;
 using Application.Handlers.Documents.Helpers;
@@ -81,7 +82,7 @@ public class SharePointDocumentSyncService(
         if (!signalledInProcess && updatedCount == 0)
         {
             return AppResponse.Fail(
-                "Không có phiên đồng bộ SharePoint nào đang chạy.",
+                L.Get("SharePoint_NoRunningSync"),
                 statusCode: HttpStatusCode.NotFound);
         }
 
@@ -102,7 +103,7 @@ public class SharePointDocumentSyncService(
         if (!await sharePointClient.IsUserEnabledAsync(cancellationToken))
         {
             return AppResponse<DocumentSyncResultDto>.Fail(
-                "Đồng bộ SharePoint đang tắt.",
+                L.Get("SharePoint_SyncDisabled"),
                 statusCode: HttpStatusCode.BadRequest);
         }
 

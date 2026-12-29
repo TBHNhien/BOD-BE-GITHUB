@@ -1,5 +1,6 @@
 using Application.Common.Extensions;
 using Application.Common.Helpers;
+using Application.Common.Localization;
 using Application.Handlers.Industries.DTOs;
 using Application.Handlers.Products.DTOs;
 using Application.Handlers.Products.Queries.GetProductAnalytics;
@@ -283,7 +284,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
             result.Add(new ProductIndustryChartDto(
                 null,
                 "UNASSIGNED",
-                "Chưa phân loại",
+                L.Get("Common_Uncategorized"),
                 unassigned.Count,
                 ContractTotal(unassigned.SelectMany(p => contractsByProduct[p.Id]), c => c.PeriodRevenue).Amount));
         }
@@ -331,7 +332,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                     toDate = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
                     compareFromDate = new DateOnly(year - 1, month, 1);
                     compareToDate = new DateOnly(year - 1, month, DateTime.DaysInMonth(year - 1, month));
-                    displayText = $"Tháng {month:D2}/{year}";
+                    displayText = L.Get("Common_Period_Month", month, year);
                     break;
                 }
             case DashboardPeriodType.Year:
@@ -341,7 +342,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                     toDate = new DateOnly(year, 12, 31);
                     compareFromDate = fromDate.AddYears(-1);
                     compareToDate = toDate.AddYears(-1);
-                    displayText = $"Năm {year}";
+                    displayText = L.Get("Common_Period_Year", year);
                     break;
                 }
             case DashboardPeriodType.Custom:
@@ -368,7 +369,7 @@ public class ProductRepository(IDbContextResolver dbContextResolver)
                     toDate = new DateOnly(year, endMonth, DateTime.DaysInMonth(year, endMonth));
                     compareFromDate = fromDate.AddYears(-1);
                     compareToDate = toDate.AddYears(-1);
-                    displayText = $"Quý {quarter}/{year}";
+                    displayText = L.Get("Common_Period_Quarter", quarter, year);
                     break;
                 }
         }

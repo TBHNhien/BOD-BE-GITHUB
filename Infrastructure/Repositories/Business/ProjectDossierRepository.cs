@@ -1,4 +1,5 @@
 using System.Data;
+using Application.Common.Localization;
 using Application.Interfaces.Repositories.Business;
 using Domain.Entities.Business;
 using Domain.Entities.System;
@@ -116,7 +117,7 @@ public class ProjectDossierRepository(MebiCoreDbContext db) : IProjectDossierRep
         if (ids.Length > 0)
         {
             if (!project.CustomerPartnerId.HasValue)
-                return (false, "Vui lòng chọn khách hàng cho dự án trước khi gắn người liên hệ.");
+                return (false, L.Get("Project_SelectCustomerBeforeContacts"));
 
             var numericIds = ids.Select(x => checked((long)x)).Distinct().Order().ToArray();
             var customerId = checked((long)project.CustomerPartnerId.Value);
@@ -126,7 +127,7 @@ public class ProjectDossierRepository(MebiCoreDbContext db) : IProjectDossierRep
                 .ToListAsync(ct);
 
             if (validIds.Count != numericIds.Length)
-                return (false, "Một hoặc nhiều người liên hệ không tồn tại hoặc không thuộc khách hàng của dự án.");
+                return (false, L.Get("Project_ContactsNotBelongToCustomer"));
         }
 
         var existing = await db.ProjectContacts
@@ -180,9 +181,9 @@ public class ProjectDossierRepository(MebiCoreDbContext db) : IProjectDossierRep
             foreach (var item in items)
             {
                 if (!rolesById.TryGetValue(item.ResourceRoleId, out var role))
-                    return (false, $"Vai trò nhân sự (ID {item.ResourceRoleId}) không tồn tại hoặc đã bị xóa.");
+                    return (false, L.Get("Project_ResourceRoleNotFoundOrDeleted", item.ResourceRoleId));
                 if (!role.IsActive && !existingByRole.ContainsKey(item.ResourceRoleId))
-                    return (false, $"Vai trò nhân sự '{role.Name}' đang tạm ngừng hoạt động.");
+                    return (false, L.Get("Project_ResourceRoleInactive", role.Name));
             }
         }
 

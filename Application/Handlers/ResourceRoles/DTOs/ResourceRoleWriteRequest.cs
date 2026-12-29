@@ -1,4 +1,5 @@
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Domain.Entities.Business;
 using FluentValidation;
 
@@ -32,7 +33,7 @@ internal class ResourceRoleWriteRequestValidator : AbstractValidator<ResourceRol
         RuleFor(x => x.Code)
             .MaximumLength(50)
             .Matches("^[A-Z0-9_\\-]+$")
-            .WithMessage("Mã vai trò chỉ được chứa chữ cái, chữ số, dấu gạch dưới (_) hoặc gạch nối (-).")
+            .WithMessage(_ => L.Get("ResourceRole_InvalidCodePattern"))
             .When(x => x.Code != null);
 
         RuleFor(x => x.Name)

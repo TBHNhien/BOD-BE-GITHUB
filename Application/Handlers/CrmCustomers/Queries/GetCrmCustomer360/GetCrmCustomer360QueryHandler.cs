@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Interfaces.Services;
@@ -15,7 +16,7 @@ public class GetCrmCustomer360QueryHandler(ICrmQueryService crmQueryService)
     {
         var result = await crmQueryService.GetCustomer360Async(request.Id, cancellationToken);
         if (result == null)
-            return AppResponse<CrmCustomer360Response>.Fail("Không tìm thấy Khách hàng/Đối tác.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse<CrmCustomer360Response>.Fail(L.Get("Crm_CustomerOrPartnerNotFound"), statusCode: HttpStatusCode.NotFound);
 
         return AppResponse<CrmCustomer360Response>.Success(result);
     }

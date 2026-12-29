@@ -1,3 +1,4 @@
+using Application.Common.Extensions;
 using Domain.Entities.Business;
 using Domain.Enums;
 
@@ -56,7 +57,7 @@ public class DocumentResponse
             ContentType = document.ContentType ?? document.FileAttachment?.ContentType,
             FileSize = document.FileSize > 0 ? document.FileSize : (document.FileAttachment?.Size ?? 0),
             AccessLevel = document.AccessLevel,
-            AccessLevelLabel = document.AccessLevel.GetDisplayLabel(),
+            AccessLevelLabel = document.AccessLevel.GetLocalizedDisplayLabel(),
             EffectiveAccessLevel = effectiveLevel,
             AllowAiRead = document.AllowAiRead,
             ExternalWebUrl = document.ExternalWebUrl,

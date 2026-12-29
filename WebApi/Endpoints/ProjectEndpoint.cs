@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.Projects.Commands.CreateProject;
 using Application.Handlers.Projects.Commands.CreateProjectProgressReport;
@@ -532,13 +533,13 @@ public partial class ProjectEndpoint : IEndpoint
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
         { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation })
         {
-            return AppResponse.Fail("Hồ sơ trùng số, đang được tham chiếu hoặc có liên kết không hợp lệ. Hãy tải lại dữ liệu trước khi lưu.",
+            return AppResponse.Fail(L.Get("Project_DossierConflict"),
                 statusCode: HttpStatusCode.Conflict).ToResult();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
         { SqlState: PostgresErrorCodes.CheckViolation })
         {
-            return AppResponse.Fail("Dữ liệu hồ sơ không đáp ứng ràng buộc nghiệp vụ.").ToResult();
+            return AppResponse.Fail(L.Get("Project_DossierBusinessConstraintViolation")).ToResult();
         }
     }
 }

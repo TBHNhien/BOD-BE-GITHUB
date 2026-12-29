@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.SaasContracts.DTOs;
 using Application.Interfaces.Persistence;
@@ -19,7 +20,7 @@ public class GetSaasReceiptsQueryHandler(
         GetSaasReceiptsQuery request, CancellationToken cancellationToken)
     {
         if (!await scheduleRepository.AnyAsync(s => s.Id == request.ScheduleId, cancellationToken))
-            return AppResponse<List<SaasReceiptResponse>>.Fail("Không tìm thấy kỳ phải thu.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse<List<SaasReceiptResponse>>.Fail(L.Get("SaasSchedule_NotFound"), statusCode: HttpStatusCode.NotFound);
 
         var receipts = await receiptRepository.GetByScheduleIdAsync(request.ScheduleId, request.IncludeVoided, cancellationToken);
         return AppResponse<List<SaasReceiptResponse>>.Success(
@@ -43,17 +44,17 @@ public class CreateSaasReceiptCommandHandler(
         {
             var schedule = await scheduleRepository.GetForUpdateAsync(request.PaymentScheduleId, ct);
             if (schedule == null)
-                return AppResponse.Fail("Không tìm thấy kỳ phải thu.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("SaasSchedule_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             var contract = await contractRepository.GetForUpdateAsync(schedule.ContractId, ct);
             if (contract == null || contract.Status != SaasContractStatus.CONFIRMED)
-                return AppResponse.Fail("Chỉ được ghi nhận thực thu cho hợp đồng đang xác nhận (CONFIRMED).", statusCode: HttpStatusCode.Conflict);
+                return AppResponse.Fail(L.Get("SaasReceipt_OnlyConfirmedContract"), statusCode: HttpStatusCode.Conflict);
 
             var alreadyCollected = await scheduleRepository.GetCollectedAmountAsync(schedule.Id, null, ct);
             if (alreadyCollected + request.Amount > schedule.Amount)
             {
                 return AppResponse.Fail(
-                    $"Tổng tiền thu cho kỳ ({alreadyCollected + request.Amount:N0}) vượt quá số phải thu của kỳ ({schedule.Amount:N0}).",
+                    L.Get("SaasReceipt_TotalExceedsScheduleAmount", alreadyCollected + request.Amount, schedule.Amount),
                     statusCode: HttpStatusCode.BadRequest);
             }
 
@@ -97,24 +98,24 @@ public class UpdateSaasReceiptCommandHandler(
         {
             var receipt = await receiptRepository.GetForUpdateAsync(request.Id, ct);
             if (receipt == null)
-                return AppResponse.Fail("Không tìm thấy giao dịch thực thu.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("SaasReceipt_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             if (receipt.IsVoided)
-                return AppResponse.Fail("Không thể sửa giao dịch đã void.", statusCode: HttpStatusCode.Conflict);
+                return AppResponse.Fail(L.Get("SaasReceipt_CannotEditVoided"), statusCode: HttpStatusCode.Conflict);
 
             var schedule = await scheduleRepository.GetForUpdateAsync(receipt.PaymentScheduleId, ct);
             if (schedule == null)
-                return AppResponse.Fail("Không tìm thấy kỳ phải thu.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("SaasSchedule_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             var contract = await contractRepository.GetForUpdateAsync(schedule.ContractId, ct);
             if (contract == null || contract.Status != SaasContractStatus.CONFIRMED)
-                return AppResponse.Fail("Không thể sửa giao dịch của hợp đồng đã hủy.", statusCode: HttpStatusCode.Conflict);
+                return AppResponse.Fail(L.Get("SaasReceipt_CannotEditCancelledContract"), statusCode: HttpStatusCode.Conflict);
 
             var otherCollected = await scheduleRepository.GetCollectedAmountAsync(schedule.Id, receipt.Id, ct);
             if (otherCollected + request.Amount > schedule.Amount)
             {
                 return AppResponse.Fail(
-                    $"Tổng tiền thu cho kỳ ({otherCollected + request.Amount:N0}) vượt quá số phải thu của kỳ ({schedule.Amount:N0}).",
+                    L.Get("SaasReceipt_TotalExceedsScheduleAmount", otherCollected + request.Amount, schedule.Amount),
                     statusCode: HttpStatusCode.BadRequest);
             }
 
@@ -151,7 +152,7 @@ public class VoidSaasReceiptCommandHandler(
         {
             var receipt = await receiptRepository.GetForUpdateAsync(request.Id, ct);
             if (receipt == null)
-                return AppResponse.Fail("Không tìm thấy giao dịch thực thu.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("SaasReceipt_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             if (receipt.IsVoided)
             {

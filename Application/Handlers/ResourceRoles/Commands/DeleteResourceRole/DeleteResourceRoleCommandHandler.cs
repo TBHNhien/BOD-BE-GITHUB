@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -22,7 +23,7 @@ public class DeleteResourceRoleCommandHandler(
 
             if (await repository.HasAssignedActiveProjectsAsync(role.Id, ct))
                 return AppResponse.Fail(
-                    "Không thể xóa vai trò đang được gán cho dự án. Hãy chuyển trạng thái sang ngừng hoạt động hoặc gỡ vai trò khỏi dự án trước.",
+                    L.Get("ResourceRole_CannotDeleteAssigned"),
                     statusCode: HttpStatusCode.Conflict);
 
             repository.Remove(role);

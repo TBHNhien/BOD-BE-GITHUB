@@ -96,7 +96,7 @@ public class GetCrmLeadsQueryHandler(ICrmLeadRepository leadRepository)
 
         foreach (var item in leads.Items)
         {
-            item.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(item.NeedDescription);
+            item.NeedDescriptionLabel = LocalizedEnumExtensions.GetLocalizedDisplayLabel(item.NeedDescription);
             if (industriesByLead.TryGetValue(item.Id, out var list) && list.Count > 0)
             {
                 item.Industries = list.Select(i => new CrmIndustryItemDto(i.Id, i.Code, i.Name)).ToList();

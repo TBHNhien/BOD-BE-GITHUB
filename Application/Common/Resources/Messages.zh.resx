@@ -1,0 +1,3239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Contact_ContactNotFound" xml:space="preserve">
+    <value>未找到联系人。</value>
+  </data>
+  <data name="Contact_ContactAlreadyExist" xml:space="preserve">
+    <value>该联系人已存在。</value>
+  </data>
+  <data name="Contact_CreateContactSuccessfully" xml:space="preserve">
+    <value>添加联系人成功。</value>
+  </data>
+  <data name="Contact_UpdateContactSuccessfully" xml:space="preserve">
+    <value>更新联系人信息成功。</value>
+  </data>
+  <data name="Contact_DeleteContactSuccessfully" xml:space="preserve">
+    <value>删除联系人成功。</value>
+  </data>
+  <data name="Contact_CreateContactFailed" xml:space="preserve">
+    <value>添加联系人失败。</value>
+  </data>
+  <data name="Contact_UpdateContactFailed" xml:space="preserve">
+    <value>更新联系人信息失败。</value>
+  </data>
+  <data name="Contact_DeleteContactFailed" xml:space="preserve">
+    <value>删除联系人失败。</value>
+  </data>
+  <data name="Contact_InvalidPhoneNumber" xml:space="preserve">
+    <value>电话号码无效。必须以 '+' 开头，且包含 8 至 15 位数字。</value>
+  </data>
+  <data name="Contact_FullNameLength" xml:space="preserve">
+    <value>联系人姓名长度必须在 3 至 59 个字符之间。</value>
+  </data>
+  <data name="Contact_PositionLength" xml:space="preserve">
+    <value>职位长度必须在 3 至 50 个字符之间。</value>
+  </data>
+  <data name="Contact_InvalidEmail" xml:space="preserve">
+    <value>电子邮箱格式无效。</value>
+  </data>
+  <data name="Contact_ContactExistDeal" xml:space="preserve">
+    <value>该联系人当前正负责相关商机。</value>
+  </data>
+  <data name="Customer_CustomerNotFound" xml:space="preserve">
+    <value>未找到客户。</value>
+  </data>
+  <data name="Customer_CustomerCreatedSuccessfully" xml:space="preserve">
+    <value>创建客户成功。</value>
+  </data>
+  <data name="Customer_AssignEmployeeSuccessfully" xml:space="preserve">
+    <value>分配负责人成功。</value>
+  </data>
+  <data name="Customer_CustomerUpdatedSuccessfully" xml:space="preserve">
+    <value>更新客户信息成功。</value>
+  </data>
+  <data name="Customer_CustomerDeletedSuccessfully" xml:space="preserve">
+    <value>删除客户成功。</value>
+  </data>
+  <data name="Customer_RemoveEmployeeSuccessfully" xml:space="preserve">
+    <value>已成功将员工从负责人列表中移除。</value>
+  </data>
+  <data name="Customer_CustomerCreatedFailed" xml:space="preserve">
+    <value>创建客户失败。</value>
+  </data>
+  <data name="Customer_AssignEmployeeFailed" xml:space="preserve">
+    <value>分配负责人失败。</value>
+  </data>
+  <data name="Customer_CustomerUpdatedFailed" xml:space="preserve">
+    <value>更新客户信息失败。</value>
+  </data>
+  <data name="Customer_CustomerDeletedFailed" xml:space="preserve">
+    <value>删除客户失败。</value>
+  </data>
+  <data name="Customer_RemoveEmployeeFailed" xml:space="preserve">
+    <value>从负责人列表中移除员工失败。</value>
+  </data>
+  <data name="Customer_CompanyNameOrTaxCodeAlreadyExists" xml:space="preserve">
+    <value>公司名称或税号已存在。</value>
+  </data>
+  <data name="Customer_CannotDeleteWithActiveDeals" xml:space="preserve">
+    <value>仍有进行中的商机，无法删除客户。</value>
+  </data>
+  <data name="Customer_CannotDeleteWithActiveContracts" xml:space="preserve">
+    <value>仍有生效中的合同，无法删除客户。</value>
+  </data>
+  <data name="Customer_CannotDeleteWithActiveProjects" xml:space="preserve">
+    <value>仍有进行中的项目，无法删除客户。</value>
+  </data>
+  <data name="Customer_CustomerDateRule" xml:space="preserve">
+    <value>结束日期必须晚于开始日期。</value>
+  </data>
+  <data name="Customer_CustomerNameRule" xml:space="preserve">
+    <value>公司名称长度必须在 3 至 100 个字符之间。</value>
+  </data>
+  <data name="Customer_NoPermissionOrNotFound" xml:space="preserve">
+    <value>该公司不存在或您无权管理。</value>
+  </data>
+  <data name="Customer_EmployeeAssigned" xml:space="preserve">
+    <value>该员工此前已添加到负责人列表中。</value>
+  </data>
+  <data name="Customer_EmployeeNotAssigned" xml:space="preserve">
+    <value>该员工尚未添加到负责人列表中。</value>
+  </data>
+  <data name="Customer_EmployeeDealExist" xml:space="preserve">
+    <value>该员工正在负责其他商机。</value>
+  </data>
+  <data name="Deal_DealNameRequired" xml:space="preserve">
+    <value>商机名称不能为空。</value>
+  </data>
+  <data name="Deal_DealNameLength" xml:space="preserve">
+    <value>商机名称长度必须在 3 至 150 个字符之间。</value>
+  </data>
+  <data name="Deal_DealNameInvalidCharacters" xml:space="preserve">
+    <value>商机名称不能包含 Emoji 表情或无效的特殊字符。</value>
+  </data>
+  <data name="Deal_DealNotFound" xml:space="preserve">
+    <value>未找到商机。</value>
+  </data>
+  <data name="Deal_DealCreatedSuccessfully" xml:space="preserve">
+    <value>创建商机成功。</value>
+  </data>
+  <data name="Deal_DealUpdatedSuccessfully" xml:space="preserve">
+    <value>更新商机成功。</value>
+  </data>
+  <data name="Deal_DealDeletedSuccessfully" xml:space="preserve">
+    <value>删除商机成功。</value>
+  </data>
+  <data name="Deal_DealCreatedFailed" xml:space="preserve">
+    <value>创建商机失败。</value>
+  </data>
+  <data name="Deal_DealUpdatedFailed" xml:space="preserve">
+    <value>更新商机失败。</value>
+  </data>
+  <data name="Deal_DealDeletedFailed" xml:space="preserve">
+    <value>删除商机失败。</value>
+  </data>
+  <data name="Deal_CannotTransitionFromWon" xml:space="preserve">
+    <value>处于“成功”状态的商机仅可转为“已归档”状态。</value>
+  </data>
+  <data name="Deal_RequireAttachmentForWon" xml:space="preserve">
+    <value>转为“成功”状态前，至少需要附带一份文件或合同。</value>
+  </data>
+  <data name="Deal_RequireDealForWon" xml:space="preserve">
+    <value>交易必须处于“成功”状态。</value>
+  </data>
+  <data name="Deal_CannotAddActivityToArchived" xml:space="preserve">
+    <value>无法为处于“已归档”状态的商机添加新活动。</value>
+  </data>
+  <data name="Deal_CannotAddAttachmentToArchived" xml:space="preserve">
+    <value>无法为处于“已归档”状态的商机添加文档。</value>
+  </data>
+  <data name="Deal_ExpectedCloseDateMustBeLessThan5YearsLater" xml:space="preserve">
+    <value>预计成交日期必须在当前时间起的 5 年以内。</value>
+  </data>
+  <data name="Deal_DealEditNotAllowedWhenSuccess" xml:space="preserve">
+    <value>商机标记为“成功”后，无法再编辑商机信息。</value>
+  </data>
+  <data name="Deal_DealArchiveReasonRequired" xml:space="preserve">
+    <value>请输入归档商机的原因。</value>
+  </data>
+  <data name="Deal_DealDateRule" xml:space="preserve">
+    <value>结束日期必须晚于开始日期。</value>
+  </data>
+  <data name="Deal_AssignValidCustomer" xml:space="preserve">
+    <value>该员工不在该客户的负责人列表中。</value>
+  </data>
+  <data name="Deal_NotAllowed" xml:space="preserve">
+    <value>您无权访问此商机。</value>
+  </data>
+  <data name="Role_AlreadyExists" xml:space="preserve">
+    <value>系统角色已存在。</value>
+  </data>
+  <data name="Role_NotFound" xml:space="preserve">
+    <value>未找到系统角色。</value>
+  </data>
+  <data name="DealAttachment_NotFound" xml:space="preserve">
+    <value>未找到商机附件。</value>
+  </data>
+  <data name="DealAttachment_AlreadyExists" xml:space="preserve">
+    <value>该文件已附加到此商机。</value>
+  </data>
+  <data name="DealAttachment_CreatedSuccessfully" xml:space="preserve">
+    <value>创建附件成功。</value>
+  </data>
+  <data name="DealAttachment_DeletedSuccessfully" xml:space="preserve">
+    <value>删除附件成功。</value>
+  </data>
+  <data name="DealAttachment_CreatedFailed" xml:space="preserve">
+    <value>创建附件失败。</value>
+  </data>
+  <data name="DealAttachment_DeletedFailed" xml:space="preserve">
+    <value>删除附件失败。</value>
+  </data>
+  <data name="Notification_Success" xml:space="preserve">
+    <value>成功。</value>
+  </data>
+  <data name="Notification_Fail" xml:space="preserve">
+    <value>失败。</value>
+  </data>
+  <data name="Notification_NotFound" xml:space="preserve">
+    <value>未找到通知。</value>
+  </data>
+  <data name="Notification_NotYou" xml:space="preserve">
+    <value>此通知不属于您。</value>
+  </data>
+  <data name="Deal_CannotChangeStatusWithoutAmountandExpectedDate" xml:space="preserve">
+    <value>仅当商机同时具备金额和预计成交日期时，才能将状态更改为“成功”。</value>
+  </data>
+  <data name="Notification_UserNotFound" xml:space="preserve">
+    <value>未找到该用户。</value>
+  </data>
+  <data name="Notification_DeleteSuccess" xml:space="preserve">
+    <value>删除通知成功。</value>
+  </data>
+  <data name="Notification_DeleteFail" xml:space="preserve">
+    <value>删除通知失败。</value>
+  </data>
+  <data name="Notification_DeleteAllSuccess" xml:space="preserve">
+    <value>已成功删除 {0} 条通知。</value>
+  </data>
+  <data name="Notification_MarkAllReadSuccess" xml:space="preserve">
+    <value>已将所有通知标记为已读。</value>
+  </data>
+  <data name="Notification_AlreadyReadAll" xml:space="preserve">
+    <value>您的所有通知均为已读状态。</value>
+  </data>
+  <data name="Notification_NothingToDelete" xml:space="preserve">
+    <value>没有可删除的通知。</value>
+  </data>
+  <data name="Contact_CustomerNotFound" xml:space="preserve">
+    <value>未找到该客户公司。</value>
+  </data>
+  <data name="Contact_EmailAlreadyExist" xml:space="preserve">
+    <value>该联系人的电子邮箱已存在。</value>
+  </data>
+  <data name="Contact_PhoneAlreadyExist" xml:space="preserve">
+    <value>该电话号码已存在。</value>
+  </data>
+  <data name="DealActivity_DealActivityNotFound" xml:space="preserve">
+    <value>未找到该商机活动。</value>
+  </data>
+  <data name="DealActivity_DealActivitiesNotFound" xml:space="preserve">
+    <value>未找到任何商机活动。</value>
+  </data>
+  <data name="DealActivity_DealActivityCreatedSuccessfully" xml:space="preserve">
+    <value>创建商机活动成功。</value>
+  </data>
+  <data name="DealActivity_DealActivityUpdatedSuccessfully" xml:space="preserve">
+    <value>更新商机活动成功。</value>
+  </data>
+  <data name="DealActivity_DealActivityDeletedSuccessfully" xml:space="preserve">
+    <value>删除商机活动成功。</value>
+  </data>
+  <data name="DealActivity_DealActivityCreatedFailed" xml:space="preserve">
+    <value>创建商机活动失败。</value>
+  </data>
+  <data name="DealActivity_DealActivityUpdatedFailed" xml:space="preserve">
+    <value>更新商机活动失败。</value>
+  </data>
+  <data name="DealActivity_DealActivityDeletedFailed" xml:space="preserve">
+    <value>删除商机活动失败。</value>
+  </data>
+  <data name="DealActivity_RangeScheduleDate" xml:space="preserve">
+    <value>计划日期必须在当前时间起的 2 年以内。</value>
+  </data>
+  <data name="DealActivity_CannotCreateActivityWhenDealClosed" xml:space="preserve">
+    <value>商机已关闭（赢单或输单），无法创建活动。</value>
+  </data>
+  <data name="Bank_ErrorGetBank" xml:space="preserve">
+    <value>无法获取银行列表。</value>
+  </data>
+  <data name="Address_ErrorGetProvince" xml:space="preserve">
+    <value>无法获取省/直辖市列表。</value>
+  </data>
+  <data name="Address_ErrorGetDistricts" xml:space="preserve">
+    <value>无法获取区/县/市列表。</value>
+  </data>
+  <data name="Address_ErrorGetWards" xml:space="preserve">
+    <value>省/市不存在。</value>
+  </data>
+  <data name="Customer_BothDatesRequired" xml:space="preserve">
+    <value>必须同时填写 FromDate 和 ToDate，或两者均留空。</value>
+  </data>
+  <data name="Customer_ToDateAfterFromDate" xml:space="preserve">
+    <value>ToDate 必须大于或等于 FromDate。</value>
+  </data>
+  <data name="CallCenter_GetTokenFailed" xml:space="preserve">
+    <value>无法从呼叫中心服务获取访问令牌（Access Token）。</value>
+  </data>
+  <data name="CallCenter_WidgetAuthenticatedSuccessfully" xml:space="preserve">
+    <value>呼叫中心组件（Widget）身份验证成功。</value>
+  </data>
+  <data name="Rating_NotFoundRating" xml:space="preserve">
+    <value>未找到该客户评价。</value>
+  </data>
+  <data name="Lead_LeadNotFound" xml:space="preserve">
+    <value>未找到匹配的线索。</value>
+  </data>
+  <data name="User_ConfirmPassword" xml:space="preserve">
+    <value>确认密码不匹配。</value>
+  </data>
+  <data name="User_UserNameExists" xml:space="preserve">
+    <value>用户名已存在。</value>
+  </data>
+  <data name="User_EmailExists" xml:space="preserve">
+    <value>该电子邮箱已被使用。</value>
+  </data>
+  <data name="User_PhoneExists" xml:space="preserve">
+    <value>该电话号码已被使用。</value>
+  </data>
+  <data name="User_OnlyOneRole" xml:space="preserve">
+    <value>每个账号仅允许拥有 1 个角色。</value>
+  </data>
+  <data name="User_Success" xml:space="preserve">
+    <value>账号保存成功。</value>
+  </data>
+  <data name="User_Fail" xml:space="preserve">
+    <value>账号保存失败。</value>
+  </data>
+  <data name="User_NotFound" xml:space="preserve">
+    <value>未找到用户账号。</value>
+  </data>
+  <data name="Credentials_UsernameRequired" xml:space="preserve">
+    <value>用户名不能为空。</value>
+  </data>
+  <data name="Credentials_EmailInvalid" xml:space="preserve">
+    <value>电子邮箱格式不正确，请检查后重试。</value>
+  </data>
+  <data name="Credentials_PasswordRequired" xml:space="preserve">
+    <value>密码不能为空。</value>
+  </data>
+  <data name="Credentials_PasswordTooShort" xml:space="preserve">
+    <value>密码至少须包含 8 个字符。</value>
+  </data>
+  <data name="Credentials_PasswordTooLong" xml:space="preserve">
+    <value>密码不能超过 32 个字符。</value>
+  </data>
+  <data name="Credentials_PasswordRequireUpper" xml:space="preserve">
+    <value>密码必须包含至少 1 个大写字母。</value>
+  </data>
+  <data name="Credentials_PasswordRequireLower" xml:space="preserve">
+    <value>密码必须包含至少 1 个小写字母。</value>
+  </data>
+  <data name="Credentials_PasswordRequireDigit" xml:space="preserve">
+    <value>密码必须包含至少 1 个数字。</value>
+  </data>
+  <data name="Credentials_PasswordRequireSpecial" xml:space="preserve">
+    <value>密码必须包含至少 1 个特殊字符。</value>
+  </data>
+  <data name="Credentials_PasswordNoWhitespace" xml:space="preserve">
+    <value>密码不能包含空格。</value>
+  </data>
+  <data name="User_EmailRequired" xml:space="preserve">
+    <value>电子邮箱为必填项。</value>
+  </data>
+  <data name="User_EmailInvalid" xml:space="preserve">
+    <value>电子邮箱格式无效。</value>
+  </data>
+  <data name="User_UsernameRequired" xml:space="preserve">
+    <value>用户名为必填项。</value>
+  </data>
+  <data name="User_UsernameInvalid" xml:space="preserve">
+    <value>用户名仅可包含字母、数字和下划线，不能包含空格或特殊字符。</value>
+  </data>
+  <data name="User_FirstNameRequired" xml:space="preserve">
+    <value>名字为必填项。</value>
+  </data>
+  <data name="User_LastNameRequired" xml:space="preserve">
+    <value>姓氏为必填项。</value>
+  </data>
+  <data name="User_PasswordRequired" xml:space="preserve">
+    <value>密码为必填项。</value>
+  </data>
+  <data name="User_PasswordLength" xml:space="preserve">
+    <value>密码长度必须在 8 至 16 个字符之间。</value>
+  </data>
+  <data name="User_PasswordNoWhitespace" xml:space="preserve">
+    <value>密码不能包含空格。</value>
+  </data>
+  <data name="User_PasswordRequireUpper" xml:space="preserve">
+    <value>密码必须包含至少 1 个大写字母。</value>
+  </data>
+  <data name="User_PasswordRequireLower" xml:space="preserve">
+    <value>密码必须包含至少 1 个小写字母。</value>
+  </data>
+  <data name="User_PasswordRequireDigit" xml:space="preserve">
+    <value>密码必须包含至少 1 个数字。</value>
+  </data>
+  <data name="User_PasswordRequireSpecial" xml:space="preserve">
+    <value>密码必须包含至少 1 个特殊字符。</value>
+  </data>
+  <data name="User_ConfirmPasswordRequired" xml:space="preserve">
+    <value>确认密码为必填项。</value>
+  </data>
+  <data name="User_ConfirmPasswordNotMatch" xml:space="preserve">
+    <value>确认密码不匹配。</value>
+  </data>
+  <data name="User_RoleRequired" xml:space="preserve">
+    <value>角色为必填项。</value>
+  </data>
+  <data name="User_OnlyOneRoleAllowed" xml:space="preserve">
+    <value>仅允许选择 1 个角色。</value>
+  </data>
+  <data name="User_ManagerRequired" xml:space="preserve">
+    <value>直属主管为必填项。</value>
+  </data>
+  <data name="User_StatusRequired" xml:space="preserve">
+    <value>状态为必填项。</value>
+  </data>
+  <data name="User_InvalidPhoneNumber" xml:space="preserve">
+    <value>电话号码格式不正确。</value>
+  </data>
+  <data name="Task_NotFound" xml:space="preserve">
+    <value>未找到该任务。</value>
+  </data>
+  <data name="Task_DeleteNotPermission" xml:space="preserve">
+    <value>您无权删除此任务。</value>
+  </data>
+  <data name="Task_DeleteSuccess" xml:space="preserve">
+    <value>删除任务成功。</value>
+  </data>
+  <data name="Task_DeleteFailed" xml:space="preserve">
+    <value>删除任务失败。</value>
+  </data>
+  <data name="Task_UpdateSuccess" xml:space="preserve">
+    <value>更新任务成功。</value>
+  </data>
+  <data name="Task_UpdateFailed" xml:space="preserve">
+    <value>更新任务失败。</value>
+  </data>
+  <data name="Task_NameRequired" xml:space="preserve">
+    <value>任务名称不能为空。</value>
+  </data>
+  <data name="Task_NameMaxLength" xml:space="preserve">
+    <value>任务名称不能超过 255 个字符。</value>
+  </data>
+  <data name="Task_DateDueInvalid" xml:space="preserve">
+    <value>截止日期必须大于或等于开始日期。</value>
+  </data>
+  <data name="Task_AssignedUserNotFound" xml:space="preserve">
+    <value>被分配的用户不存在。</value>
+  </data>
+  <data name="Task_CreateSuccess" xml:space="preserve">
+    <value>创建任务成功。</value>
+  </data>
+  <data name="Task_CreateFailed" xml:space="preserve">
+    <value>创建任务失败。</value>
+  </data>
+  <data name="CannotChangeCompletedStatus" xml:space="preserve">
+    <value>已完成的任务无法更改状态。</value>
+  </data>
+  <data name="Task_InvalidStatusTransition" xml:space="preserve">
+    <value>无效的状态流转。</value>
+  </data>
+  <data name="Task_ReopenRequireUpdateDueDate" xml:space="preserve">
+    <value>重新开启任务前，请先更新截止日期。</value>
+  </data>
+  <data name="TaskStatus_NotStarted" xml:space="preserve">
+    <value>未开始</value>
+  </data>
+  <data name="TaskStatus_Started" xml:space="preserve">
+    <value>进行中</value>
+  </data>
+  <data name="TaskStatus_Completed" xml:space="preserve">
+    <value>已完成</value>
+  </data>
+  <data name="TaskStatus_Cancelled" xml:space="preserve">
+    <value>已取消</value>
+  </data>
+  <data name="TaskStatus_Deferred" xml:space="preserve">
+    <value>已推迟</value>
+  </data>
+  <data name="User_InvalidEmailorPassword" xml:space="preserve">
+    <value>电子邮箱或密码错误。</value>
+  </data>
+  <data name="Task_DateStartNotPast" xml:space="preserve">
+    <value>开始时间不能早于当前时间。</value>
+  </data>
+  <data name="Task_DateDueNotPast" xml:space="preserve">
+    <value>截止时间不能早于当前时间。</value>
+  </data>
+  <data name="Task_CancelReasonRequired" xml:space="preserve">
+    <value>取消任务时必须填写取消原因。</value>
+  </data>
+  <data name="Task_StatusInvalid" xml:space="preserve">
+    <value>任务状态无效。</value>
+  </data>
+  <data name="TaskReminder_NotFound" xml:space="preserve">
+    <value>未找到任务提醒。</value>
+  </data>
+  <data name="TaskReminder_ReminderTimeNotPast" xml:space="preserve">
+    <value>任务提醒时间不能设为过去的时间。</value>
+  </data>
+  <data name="TaskReminder_MethodNotAllow" xml:space="preserve">
+    <value>不允许使用该任务提醒方式。</value>
+  </data>
+  <data name="TaskReminder_DeleteSucces" xml:space="preserve">
+    <value>删除任务提醒成功。</value>
+  </data>
+  <data name="TaskReminder_CannotUpdate" xml:space="preserve">
+    <value>无法更新任务提醒。</value>
+  </data>
+  <data name="TaskReminder_UpdateSucces" xml:space="preserve">
+    <value>更新任务提醒成功。</value>
+  </data>
+  <data name="TaskFollower_Followed" xml:space="preserve">
+    <value>您已关注此任务。</value>
+  </data>
+  <data name="TaskFollower_FolloweSucces" xml:space="preserve">
+    <value>关注此任务成功。</value>
+  </data>
+  <data name="TaskFollower_NotFollowed" xml:space="preserve">
+    <value>尚未关注此任务。</value>
+  </data>
+  <data name="TaskFollower_UnFolloweSucces" xml:space="preserve">
+    <value>已取消关注此任务。</value>
+  </data>
+  <data name="Task_RelatedInvalid" xml:space="preserve">
+    <value>关联数据无效。</value>
+  </data>
+  <data name="User_CannotDeleteSelf" xml:space="preserve">
+    <value>您不能删除自己的账号。</value>
+  </data>
+  <data name="User_AlreadyDeleted" xml:space="preserve">
+    <value>该用户已被删除。</value>
+  </data>
+  <data name="User_DeleteSuccess" xml:space="preserve">
+    <value>删除用户成功。</value>
+  </data>
+  <data name="User_AuthenticationFailed" xml:space="preserve">
+    <value>无法验证用户身份。</value>
+  </data>
+  <data name="Role_CannotDeactivateWhenHasUsers" xml:space="preserve">
+    <value>角色下仍有关联用户，无法停用。</value>
+  </data>
+  <data name="Role_CannotDeleteWhenHasUsers" xml:space="preserve">
+    <value>角色下仍有关联用户，无法删除。</value>
+  </data>
+  <data name="Role_CannotUpdateSuperAdministrator" xml:space="preserve">
+    <value>无法修改超级管理员角色。</value>
+  </data>
+  <data name="Lead_ValidName" xml:space="preserve">
+    <value>线索名称不能超过 200 个字符。</value>
+  </data>
+  <data name="Lead_Exsited" xml:space="preserve">
+    <value>该客户名下已存在此线索。</value>
+  </data>
+  <data name="User_UserNotFound" xml:space="preserve">
+    <value>未找到用户账号。</value>
+  </data>
+  <data name="Lead_Success" xml:space="preserve">
+    <value>线索保存成功。</value>
+  </data>
+  <data name="Lead_Delete" xml:space="preserve">
+    <value>线索已被移除。</value>
+  </data>
+  <data name="Lead_PhoneDuplicate" xml:space="preserve">
+    <value>电话号码在系统中已存在。</value>
+  </data>
+  <data name="Lead_EmailDuplicate" xml:space="preserve">
+    <value>电子邮箱在系统中已存在。</value>
+  </data>
+  <data name="Lead_ConvertedCannotEdit" xml:space="preserve">
+    <value>无法编辑已转换的线索。</value>
+  </data>
+  <data name="Lead_ConvertedCannotDelete" xml:space="preserve">
+    <value>无法删除已转换的线索。</value>
+  </data>
+  <data name="Lead_QualifiedToConvert" xml:space="preserve">
+    <value>仅可转换处于已确认（Qualified）状态的线索。</value>
+  </data>
+  <data name="Lead_ConvertSuccess" xml:space="preserve">
+    <value>线索转换成功。</value>
+  </data>
+  <data name="Lead_ConvertFailed" xml:space="preserve">
+    <value>线索转换失败。</value>
+  </data>
+  <data name="Lead_NameRequired" xml:space="preserve">
+    <value>客户名称为必填项。</value>
+  </data>
+  <data name="Lead_NameLength" xml:space="preserve">
+    <value>客户名称长度必须在 3 至 255 个字符之间。</value>
+  </data>
+  <data name="Lead_NameWhitespace" xml:space="preserve">
+    <value>客户名称不能仅包含空格。</value>
+  </data>
+  <data name="Lead_PhoneRequiredIfNoEmail" xml:space="preserve">
+    <value>未提供电子邮箱时，电话号码为必填项。</value>
+  </data>
+  <data name="Lead_PhoneFormat" xml:space="preserve">
+    <value>电话号码必须正好为 10 位数字。</value>
+  </data>
+  <data name="Lead_EmailFormat" xml:space="preserve">
+    <value>电子邮箱格式不正确。</value>
+  </data>
+  <data name="Lead_SourceRequired" xml:space="preserve">
+    <value>线索来源为必填项。</value>
+  </data>
+  <data name="Lead_SourceInvalid" xml:space="preserve">
+    <value>线索来源无效。</value>
+  </data>
+  <data name="Lead_DescriptionLength" xml:space="preserve">
+    <value>备注最多不能超过 2000 个字符。</value>
+  </data>
+  <data name="Lead_DisqualifiedReasonRequired" xml:space="preserve">
+    <value>当状态为不合格（Disqualified）时，必须填写不合格原因。</value>
+  </data>
+  <data name="Lead_DisqualifiedReasonLength" xml:space="preserve">
+    <value>不合格原因最多不能超过 500 个字符。</value>
+  </data>
+  <data name="Lead_StatusInvalid" xml:space="preserve">
+    <value>状态无效。</value>
+  </data>
+  <data name="Lead_NoSalesActive" xml:space="preserve">
+    <value>系统中未找到任何处于活跃状态的销售人员。</value>
+  </data>
+  <data name="Lead_StatusTransitionInvalid" xml:space="preserve">
+    <value>无法将状态从 {0} 变更为 {1}。</value>
+  </data>
+  <data name="Lead_DuplicateFound" xml:space="preserve">
+    <value>系统中检测到重复的线索。</value>
+  </data>
+  <data name="User_CurrentPassIncorrect" xml:space="preserve">
+    <value>当前密码不正确。</value>
+  </data>
+  <data name="User_ChangePasswordSuccessFully" xml:space="preserve">
+    <value>修改密码成功。</value>
+  </data>
+  <data name="User_VerifyPassword" xml:space="preserve">
+    <value>密码必须至少包含 8 个字符，且包含大写字母、小写字母、数字和特殊字符。</value>
+  </data>
+  <data name="User_BirthdayInvalid" xml:space="preserve">
+    <value>出生日期无效。</value>
+  </data>
+  <data name="User_GenderInvalid" xml:space="preserve">
+    <value>指定的性别无效。</value>
+  </data>
+  <data name="User_FullNameRequired" xml:space="preserve">
+    <value>姓名不能为空。</value>
+  </data>
+  <data name="User_FullNameLength" xml:space="preserve">
+    <value>姓名超过允许的最大长度。</value>
+  </data>
+  <data name="User_CannotUpdateProfile" xml:space="preserve">
+    <value>无法更新用户资料。</value>
+  </data>
+  <data name="User_ManagerNotFound" xml:space="preserve">
+    <value>未找到主管。</value>
+  </data>
+  <data name="User_CannotBeOwnManager" xml:space="preserve">
+    <value>用户不能将自己设为直属主管。</value>
+  </data>
+  <data name="User_OtpResendCooldown" xml:space="preserve">
+    <value>请稍候再请求重新发送 OTP。</value>
+  </data>
+  <data name="User_ResetTokenInvalid" xml:space="preserve">
+    <value>密码重置令牌无效。</value>
+  </data>
+  <data name="User_OtpInvalid" xml:space="preserve">
+    <value>OTP 验证码无效。</value>
+  </data>
+  <data name="User_Otp" xml:space="preserve">
+    <value>您的 OTP 验证码</value>
+  </data>
+  <data name="Product_NotFound" xml:space="preserve">
+    <value>未找到产品。</value>
+  </data>
+  <data name="Product_OutOfStock" xml:space="preserve">
+    <value>产品 {0} 当前暂时缺货。</value>
+  </data>
+  <data name="Product_Discontinued" xml:space="preserve">
+    <value>产品 {0} 已停止销售。</value>
+  </data>
+  <data name="Product_Unavailable" xml:space="preserve">
+    <value>产品 {0} 当前暂不可订购。</value>
+  </data>
+  <data name="Product_AlreadyExists" xml:space="preserve">
+    <value>产品已存在。</value>
+  </data>
+  <data name="Product_CreatedSuccessfully" xml:space="preserve">
+    <value>创建产品成功。</value>
+  </data>
+  <data name="Product_CreatedFailed" xml:space="preserve">
+    <value>创建产品失败。</value>
+  </data>
+  <data name="Product_SlugAlreadyExists" xml:space="preserve">
+    <value>产品 Slug 已存在。</value>
+  </data>
+  <data name="Product_UpdatedSuccessfully" xml:space="preserve">
+    <value>更新产品成功。</value>
+  </data>
+  <data name="Product_CannotActivateWhenCategoryInactive " xml:space="preserve">
+    <value>分类处于停用状态时，无法启用产品。</value>
+  </data>
+  <data name="Product_DeletedSuccessfully" xml:space="preserve">
+    <value>删除产品成功。</value>
+  </data>
+  <data name="Product_CannotUpdateWhenHasOrderItems" xml:space="preserve">
+    <value>产品已产生订单，无法更新。</value>
+  </data>
+  <data name="Product_CannotDeleteWhenHasOrderItems" xml:space="preserve">
+    <value>产品已产生订单，无法删除。</value>
+  </data>
+  <data name="Product_AddOnCustomizationRequiresCustomizableBase" xml:space="preserve">
+    <value>常规产品不能包含加购定制选项。</value>
+  </data>
+  <data name="Product_HaveNoChaBoOptionWithCustomizableBase" xml:space="preserve">
+    <value>自选法棍不能包含牛肉扎肉（Chả bò）选项。</value>
+  </data>
+  <data name="Product_CategoryNotFound" xml:space="preserve">
+    <value>未找到产品分类。</value>
+  </data>
+  <data name="Product_InvalidCustomizationConfiguration" xml:space="preserve">
+    <value>产品定制选项配置无效。</value>
+  </data>
+  <data name="Ingredient_NotFound" xml:space="preserve">
+    <value>未找到原料。</value>
+  </data>
+  <data name="Cart_NotFound" xml:space="preserve">
+    <value>未找到购物车。</value>
+  </data>
+  <data name="Cart_ItemNotFound" xml:space="preserve">
+    <value>未找到购物车中的商品。</value>
+  </data>
+  <data name="Cart_CustomizationNotFound" xml:space="preserve">
+    <value>未找到商品定制选项。</value>
+  </data>
+  <data name="Cart_CustomizationOptionIdInvalid" xml:space="preserve">
+    <value>商品定制选项 ID 无效。</value>
+  </data>
+  <data name="Cart_CustomNoteLength" xml:space="preserve">
+    <value>商品备注不能超过 500 个字符。</value>
+  </data>
+  <data name="Cart_InvalidQuantity" xml:space="preserve">
+    <value>商品数量无效。</value>
+  </data>
+  <data name="Cart_UpdatedSuccessfully" xml:space="preserve">
+    <value>更新购物车商品成功。</value>
+  </data>
+  <data name="Cart_DeletedSuccessfully" xml:space="preserve">
+    <value>从购物车移除商品成功。</value>
+  </data>
+  <data name="Store_NotFound" xml:space="preserve">
+    <value>未找到门店。</value>
+  </data>
+  <data name="Store_AlreadyExists" xml:space="preserve">
+    <value>门店已存在。</value>
+  </data>
+  <data name="Store_NameAlreadyExists" xml:space="preserve">
+    <value>门店名称已存在。</value>
+  </data>
+  <data name="Store_AddressAlreadyExists" xml:space="preserve">
+    <value>门店地址已存在。</value>
+  </data>
+  <data name="Store_CreatedSuccessfully" xml:space="preserve">
+    <value>创建门店成功。</value>
+  </data>
+  <data name="Store_CreatedFailed" xml:space="preserve">
+    <value>创建门店失败。</value>
+  </data>
+  <data name="Store_UpdatedSuccessfully" xml:space="preserve">
+    <value>更新门店成功。</value>
+  </data>
+  <data name="Store_UpdatedFailed" xml:space="preserve">
+    <value>更新门店失败。</value>
+  </data>
+  <data name="Store_DeletedSuccessfully" xml:space="preserve">
+    <value>删除门店成功。</value>
+  </data>
+  <data name="Store_DeletedFailed" xml:space="preserve">
+    <value>删除门店失败。</value>
+  </data>
+  <data name="Store_InvalidOpenCloseTime" xml:space="preserve">
+    <value>营业开始时间必须早于打烊时间。</value>
+  </data>
+  <data name="Store_ProvinceNotFound" xml:space="preserve">
+    <value>未找到省/直辖市。</value>
+  </data>
+  <data name="Store_WardNotFound" xml:space="preserve">
+    <value>未找到坊/社（街道/社区）。</value>
+  </data>
+  <data name="Store_NameRequired" xml:space="preserve">
+    <value>门店名称为必填项。</value>
+  </data>
+  <data name="Store_NameMaxLength" xml:space="preserve">
+    <value>门店名称不能超过 100 个字符。</value>
+  </data>
+  <data name="Store_CodeRequired" xml:space="preserve">
+    <value>门店编码为必填项。</value>
+  </data>
+  <data name="Store_CodeMaxLength" xml:space="preserve">
+    <value>门店编码超过允许的最大长度。</value>
+  </data>
+  <data name="Store_CodeAlreadyExists" xml:space="preserve">
+    <value>门店编码已存在。</value>
+  </data>
+  <data name="Store_AddressRequired" xml:space="preserve">
+    <value>门店地址不能为空。</value>
+  </data>
+  <data name="Store_AddressMaxLength" xml:space="preserve">
+    <value>地址超过允许的最大长度。</value>
+  </data>
+  <data name="Store_PhoneNumberRequired" xml:space="preserve">
+    <value>门店电话号码不能为空。</value>
+  </data>
+  <data name="Store_InvalidPhoneNumber" xml:space="preserve">
+    <value>电话号码无效。</value>
+  </data>
+  <data name="Store_LatitudeInvalid" xml:space="preserve">
+    <value>纬度值无效。</value>
+  </data>
+  <data name="Store_LongitudeInvalid" xml:space="preserve">
+    <value>经度值无效。</value>
+  </data>
+  <data name="Store_AlreadyDeleted" xml:space="preserve">
+    <value>该门店此前已被删除。</value>
+  </data>
+  <data name="Order_ScheduledTimeRequired" xml:space="preserve">
+    <value>请输入预约配送时间。</value>
+  </data>
+  <data name="Order_InvalidScheduledAt" xml:space="preserve">
+    <value>请选择当前时间或未来时间。</value>
+  </data>
+  <data name="Order_CustomerNameAndPhoneRequired" xml:space="preserve">
+    <value>客户姓名和电话号码为必填项。</value>
+  </data>
+  <data name="Order_CustomerNameRequired" xml:space="preserve">
+    <value>客户姓名为必填项。</value>
+  </data>
+  <data name="Order_CustomerPhoneRequired" xml:space="preserve">
+    <value>客户电话号码为必填项。</value>
+  </data>
+  <data name="Order_DeliveryAddressRequired" xml:space="preserve">
+    <value>配送地址为必填项。</value>
+  </data>
+  <data name="Order_DeliveryTypeInvalid" xml:space="preserve">
+    <value>配送方式无效。</value>
+  </data>
+  <data name="Order_EmailIsRequired" xml:space="preserve">
+    <value>电子邮箱不能为空。</value>
+  </data>
+  <data name="Order_EmailMustBeFrom5To100Characters" xml:space="preserve">
+    <value>电子邮箱长度必须在 5 至 100 个字符之间。</value>
+  </data>
+  <data name="Order_EmailNotValid" xml:space="preserve">
+    <value>电子邮箱格式无效。</value>
+  </data>
+  <data name="Order_DeliveryFeeInvalid" xml:space="preserve">
+    <value>配送费无效。</value>
+  </data>
+  <data name="Order_DiscountAmountInvalid" xml:space="preserve">
+    <value>折扣金额无效。</value>
+  </data>
+  <data name="Order_ProductIdInvalid" xml:space="preserve">
+    <value>产品无效。</value>
+  </data>
+  <data name="Order_InvalidItems" xml:space="preserve">
+    <value>商品列表无效。</value>
+  </data>
+  <data name="Order_MaxItemsPerOrder" xml:space="preserve">
+    <value>订单中的商品总数量不能超过 1000。</value>
+  </data>
+  <data name="Order_QuantityInvalid" xml:space="preserve">
+    <value>单个产品最多只能购买 999 件。</value>
+  </data>
+  <data name="Order_CustomizationOptionIdInvalid" xml:space="preserve">
+    <value>产品定制选项无效。</value>
+  </data>
+  <data name="Payment_InvalidMethod" xml:space="preserve">
+    <value>支付方式无效。</value>
+  </data>
+  <data name="Device_NotFound" xml:space="preserve">
+    <value>未找到设备。</value>
+  </data>
+  <data name="Device_CodeAlreadyExists" xml:space="preserve">
+    <value>设备编码已存在。</value>
+  </data>
+  <data name="Device_CreatedSuccessfully" xml:space="preserve">
+    <value>创建设备成功。</value>
+  </data>
+  <data name="Device_UpdatedSuccessfully" xml:space="preserve">
+    <value>更新设备成功。</value>
+  </data>
+  <data name="Device_CreatedFailed" xml:space="preserve">
+    <value>创建设备失败。</value>
+  </data>
+  <data name="Device_UpdatedFailed" xml:space="preserve">
+    <value>更新设备失败。</value>
+  </data>
+  <data name="Device_RetrievedSuccessfully" xml:space="preserve">
+    <value>获取设备信息成功。</value>
+  </data>
+  <data name="Device_ListRetrievedSuccessfully" xml:space="preserve">
+    <value>获取设备列表成功。</value>
+  </data>
+  <data name="ProductCategory_NotFound" xml:space="preserve">
+    <value>未找到产品类别。</value>
+  </data>
+  <data name="ProductCategory_CodeAlreadyExists" xml:space="preserve">
+    <value>类别代码已存在。</value>
+  </data>
+  <data name="ProductCategory_CannotDeleteWhenHasProducts" xml:space="preserve">
+    <value>无法删除该类别，因为其中包含产品。</value>
+  </data>
+  <data name="ProductCategory_CreatedSuccessfully" xml:space="preserve">
+    <value>创建产品类别成功。</value>
+  </data>
+  <data name="ProductCategory_UpdatedSuccessfully" xml:space="preserve">
+    <value>更新产品类别成功。</value>
+  </data>
+  <data name="ProductCategory_DeletedSuccessfully" xml:space="preserve">
+    <value>删除产品类别成功。</value>
+  </data>
+  <data name="ProductCategory_ListRetrievedSuccessfully" xml:space="preserve">
+    <value>获取产品类别列表成功。</value>
+  </data>
+  <data name="CustomizationOption_NotFound" xml:space="preserve">
+    <value>未找到自定义选项。</value>
+  </data>
+  <data name="CustomizationOption_ListRetrievedSuccessfully" xml:space="preserve">
+    <value>获取自定义选项列表成功。</value>
+  </data>
+  <data name="User_LoginRateLimitExceeded" xml:space="preserve">
+    <value>您登录次数过多，请1分钟后再试。</value>
+  </data>
+  <data name="CustomizationOption_AlreadyExists" xml:space="preserve">
+    <value>自定义选项已存在。</value>
+  </data>
+  <data name="CustomizationOption_CreatedSuccessfully" xml:space="preserve">
+    <value>创建自定义选项成功。</value>
+  </data>
+  <data name="CustomizationOption_UpdatedSuccessfully" xml:space="preserve">
+    <value>更新自定义选项成功。</value>
+  </data>
+  <data name="CustomizationOption_DeletedSuccessfully" xml:space="preserve">
+    <value>删除自定义选项成功。</value>
+  </data>
+  <data name="Order_NotFound" xml:space="preserve">
+    <value>未找到订单。</value>
+  </data>
+  <data name="Order_CreatedSuccessfully" xml:space="preserve">
+    <value>创建订单成功。</value>
+  </data>
+  <data name="Order_InvalidProvince" xml:space="preserve">
+    <value>省或市无效。</value>
+  </data>
+  <data name="Order_InvalidWard" xml:space="preserve">
+    <value>坊或社无效。</value>
+  </data>
+  <data name="Order_InvalidCheckoutData" xml:space="preserve">
+    <value>结算数据无效。</value>
+  </data>
+  <data name="Order_PhoneAndOrderCodeRequired" xml:space="preserve">
+    <value>手机号码和订单编号为必填项。</value>
+  </data>
+  <data name="Order_TrackingTokenRequired" xml:space="preserve">
+    <value>Tracking token 为必填项。</value>
+  </data>
+  <data name="Order_PaymentTokenRequired" xml:space="preserve">
+    <value>Payment token 为必填项。</value>
+  </data>
+  <data name="Order_LookupFound" xml:space="preserve">
+    <value>订单查询成功。</value>
+  </data>
+  <data name="Order_TrackingLoaded" xml:space="preserve">
+    <value>加载订单追踪信息成功。</value>
+  </data>
+  <data name="Order_ResultLoaded" xml:space="preserve">
+    <value>加载订单结果成功。</value>
+  </data>
+  <data name="Order_CustomerNameTooShort" xml:space="preserve">
+    <value>客户姓名过短，请输入至少2个字符。</value>
+  </data>
+  <data name="Order_CustomerNameTooLong" xml:space="preserve">
+    <value>客户姓名不能超过100个字符。</value>
+  </data>
+  <data name="Order_CustomerPhoneInvalid" xml:space="preserve">
+    <value>手机号码不符合越南号码格式，请重新检查。</value>
+  </data>
+  <data name="Order_ScheduledSlotInvalidFormat" xml:space="preserve">
+    <value>配送时间段格式无效。</value>
+  </data>
+  <data name="WorkingHour_NotFound" xml:space="preserve">
+    <value>未找到工作班次。</value>
+  </data>
+  <data name="WorkingHour_AssignedTimeInvalid" xml:space="preserve">
+    <value>排班开始时间必须早于结束时间。</value>
+  </data>
+  <data name="WorkingHour_ActualTimeInvalid" xml:space="preserve">
+    <value>实际开始时间必须早于结束时间。</value>
+  </data>
+  <data name="WorkingHour_TimeConflict" xml:space="preserve">
+    <value>排班时间与当天的其他工作班次冲突。</value>
+  </data>
+  <data name="WorkingHour_RecalculateSuccess" xml:space="preserve">
+    <value>已成功重新计算并更新考勤状态。</value>
+  </data>
+  <data name="WorkingHour_CannotDeleteWithActualTime" xml:space="preserve">
+    <value>无法删除已有实际考勤数据的工作班次。</value>
+  </data>
+  <data name="WorkingHour_CheckOutSuccess" xml:space="preserve">
+    <value>签退成功。</value>
+  </data>
+  <data name="WorkingHour_CheckInNotFound" xml:space="preserve">
+    <value>未找到今天分配给您的工作班次，或您已经签到。</value>
+  </data>
+  <data name="WorkingHour_CheckOutNotFound" xml:space="preserve">
+    <value>未找到正在进行的工作班次可供签退（您尚未签到或已经签退）。</value>
+  </data>
+  <data name="WorkingHour_TimeInvalid" xml:space="preserve">
+    <value>开始时间必须早于结束时间（在同一天内）。</value>
+  </data>
+  <data name="LeaveRequest_EmployeeNotFound" xml:space="preserve">
+    <value>未找到员工信息。</value>
+  </data>
+  <data name="LeaveRequest_InvalidDateRange" xml:space="preserve">
+    <value>开始日期必须早于或等于结束日期。</value>
+  </data>
+  <data name="LeaveRequest_OverlappingRequest" xml:space="preserve">
+    <value>您在此时间段内已有待审批或已批准的请假申请。</value>
+  </data>
+  <data name="LeaveRequest_NotFound" xml:space="preserve">
+    <value>未找到请假申请。</value>
+  </data>
+  <data name="LeaveRequest_InvalidStatusForReview" xml:space="preserve">
+    <value>仅可审批处于“待审批”或“请求补充信息”状态的申请。</value>
+  </data>
+  <data name="LeaveRequest_InvalidTargetStatus" xml:space="preserve">
+    <value>目标状态无效。</value>
+  </data>
+  <data name="TimekeepingRequest_EmployeeNotFound" xml:space="preserve">
+    <value>未找到员工信息。</value>
+  </data>
+  <data name="TimekeepingRequest_InvalidProposedTime" xml:space="preserve">
+    <value>申请的开始时间必须早于申请的结束时间。</value>
+  </data>
+  <data name="TimekeepingRequest_DuplicateRequest" xml:space="preserve">
+    <value>您在 {0} 已有待审批或已批准的考勤说明申请。</value>
+  </data>
+  <data name="TimekeepingRequest_NotFound" xml:space="preserve">
+    <value>未找到考勤说明申请。</value>
+  </data>
+  <data name="TimekeepingRequest_InvalidStatusForReview" xml:space="preserve">
+    <value>仅可审批处于“待审批”状态的申请。</value>
+  </data>
+  <data name="TimekeepingRequest_InvalidTargetStatus" xml:space="preserve">
+    <value>目标状态无效。</value>
+  </data>
+  <data name="TimekeepingRequest_InvalidAdjustedTime" xml:space="preserve">
+    <value>调整后的开始时间必须早于调整后的结束时间。</value>
+  </data>
+  <data name="TimekeepingRequest_NoWorkingHour" xml:space="preserve">
+    <value>您当天没有分配的工作班次，无法提交考勤说明申请。</value>
+  </data>
+  <data name="Store_OpenTimeRequired" xml:space="preserve">
+    <value>营业开始时间不能为空。</value>
+  </data>
+  <data name="Store_CloseTimeRequired" xml:space="preserve">
+    <value>营业结束时间不能为空。</value>
+  </data>
+  <data name="Dashboard_DateRangeRequired" xml:space="preserve">
+    <value>开始日期和结束日期不能为空。</value>
+  </data>
+  <data name="Dashboard_InvalidDateRange" xml:space="preserve">
+    <value>开始日期必须早于结束日期。</value>
+  </data>
+  <data name="MessageResponse_Success" xml:space="preserve">
+    <value>成功</value>
+  </data>
+  <data name="MessageResponse_Fail" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Activity_NotFound" xml:space="preserve">
+    <value>未找到活动。</value>
+  </data>
+  <data name="Activity_CreatedSuccessfully" xml:space="preserve">
+    <value>创建活动成功。</value>
+  </data>
+  <data name="Activity_UpdatedSuccessfully" xml:space="preserve">
+    <value>更新活动成功。</value>
+  </data>
+  <data name="Activity_DeletedSuccessfully" xml:space="preserve">
+    <value>删除活动成功。</value>
+  </data>
+  <data name="Activity_CreatedFailed" xml:space="preserve">
+    <value>创建活动失败。</value>
+  </data>
+  <data name="Activity_UpdatedFailed" xml:space="preserve">
+    <value>更新活动失败。</value>
+  </data>
+  <data name="Activity_DeletedFailed" xml:space="preserve">
+    <value>删除活动失败。</value>
+  </data>
+  <data name="Activity_RelatedEntityNotFound" xml:space="preserve">
+    <value>未找到关联对象。</value>
+  </data>
+  <data name="Employee_BankNotFound" xml:space="preserve">
+    <value>银行无效。</value>
+  </data>
+  <data name="Employee_BankAccountNumberInvalid" xml:space="preserve">
+    <value>银行账号无效。</value>
+  </data>
+  <data name="Employee_BankCurrencyInvalid" xml:space="preserve">
+    <value>币种无效。</value>
+  </data>
+  <data name="Employee_CompensationProfileRequired" xml:space="preserve">
+    <value>尚未设置员工的基本薪资档案。</value>
+  </data>
+  <data name="Employee_PayrollNotFound" xml:space="preserve">
+    <value>未找到工资单。</value>
+  </data>
+  <data name="Employee_PayrollAlreadyPaid" xml:space="preserve">
+    <value>该工资单已确认发放。</value>
+  </data>
+  <data name="Employee_PayrollGeneratedSuccessfully" xml:space="preserve">
+    <value>生成工资单成功。</value>
+  </data>
+  <data name="Employee_PayrollUpdatedSuccessfully" xml:space="preserve">
+    <value>更新工资单成功。</value>
+  </data>
+  <data name="Employee_PayrollConfirmedSuccessfully" xml:space="preserve">
+    <value>确认工资单发放成功。</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentAlreadyExists" xml:space="preserve">
+    <value>附件已存在。</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentNotFound" xml:space="preserve">
+    <value>未找到附件。</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentCreatedSuccessfully" xml:space="preserve">
+    <value>创建附件成功。</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentUpdatedSuccessfully" xml:space="preserve">
+    <value>更新附件成功。</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentDeletedSuccessfully" xml:space="preserve">
+    <value>删除附件成功。</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentCreatedFailed" xml:space="preserve">
+    <value>创建附件失败。</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentUpdatedFailed" xml:space="preserve">
+    <value>更新附件失败。</value>
+  </data>
+  <data name="FileAttachment_FileAttachmentDeletedFailed" xml:space="preserve">
+    <value>删除附件失败。</value>
+  </data>
+  <data name="FileAttachmentMessages_InvalidId" xml:space="preserve">
+    <value>附件 ID 无效。</value>
+  </data>
+  <data name="UserGroup_NotFound" xml:space="preserve">
+    <value>未找到用户组。</value>
+  </data>
+  <data name="UserGroup_AlreadyExists" xml:space="preserve">
+    <value>用户组名称已存在。</value>
+  </data>
+  <data name="UserGroup_CreatedSuccessfully" xml:space="preserve">
+    <value>创建用户组成功。</value>
+  </data>
+  <data name="UserGroup_UpdatedSuccessfully" xml:space="preserve">
+    <value>更新用户组成功。</value>
+  </data>
+  <data name="UserGroup_DeletedSuccessfully" xml:space="preserve">
+    <value>删除用户组成功。</value>
+  </data>
+  <data name="UserGroup_CreatedFailed" xml:space="preserve">
+    <value>创建用户组失败。</value>
+  </data>
+  <data name="UserGroup_UpdatedFailed" xml:space="preserve">
+    <value>更新用户组失败。</value>
+  </data>
+  <data name="UserGroup_DeletedFailed" xml:space="preserve">
+    <value>删除用户组失败。</value>
+  </data>
+  <data name="Tax_TaxNotFound" xml:space="preserve">
+    <value>输入的税号不正确，请重新检查！</value>
+  </data>
+  <data name="Lead_AssignedSuccessfully" xml:space="preserve">
+    <value>分配销售线索成功。</value>
+  </data>
+  <data name="Lead_AssignedFailed" xml:space="preserve">
+    <value>分配销售线索失败。</value>
+  </data>
+  <data name="Lead_AssigneeNotTelesale" xml:space="preserve">
+    <value>被分配人必须具有 Telesale 角色。</value>
+  </data>
+  <data name="Lead_CannotAssignConverted" xml:space="preserve">
+    <value>无法分配已转化或已淘汰的销售线索。</value>
+  </data>
+  <data name="Vietmap_OnlyHoChiMinhMessage" xml:space="preserve">
+    <value>仅支持胡志明市范围内的地址。</value>
+  </data>
+  <data name="Payment_WebhookDataMismatch" xml:space="preserve">
+    <value>Webhook 数据与支付会话不匹配。</value>
+  </data>
+  <data name="User_OtpExpired" xml:space="preserve">
+    <value>OTP 验证码已过期。</value>
+  </data>
+  <data name="Vietmap_SelectedLocationOutsideHoChiMinh" xml:space="preserve">
+    <value>所选地点位于胡志明市范围之外！</value>
+  </data>
+  <data name="Payment_PublicTokenRequired" xml:space="preserve">
+    <value>缺少 paymentPublicToken。</value>
+  </data>
+  <data name="Payment_NotFound" xml:space="preserve">
+    <value>未找到支付会话。</value>
+  </data>
+  <data name="Payment_AlreadyCompleted" xml:space="preserve">
+    <value>该支付会话已完成。</value>
+  </data>
+  <data name="Payment_CannotCancel" xml:space="preserve">
+    <value>当前支付会话无法取消。</value>
+  </data>
+  <data name="Payment_ResultLoaded" xml:space="preserve">
+    <value>加载支付结果成功。</value>
+  </data>
+  <data name="Payment_FailedToCreateLink" xml:space="preserve">
+    <value>无法创建支付链接。</value>
+  </data>
+  <data name="Payment_FailedToCancelLink" xml:space="preserve">
+    <value>无法取消支付链接。</value>
+  </data>
+  <data name="Payment_CancelledSuccessfully" xml:space="preserve">
+    <value>取消支付会话成功。</value>
+  </data>
+  <data name="Payment_InvalidWebhookSignature" xml:space="preserve">
+    <value>PayOS Webhook 签名无效。</value>
+  </data>
+  <data name="Payment_WebhookProcessed" xml:space="preserve">
+    <value>已处理支付 Webhook。</value>
+  </data>
+  <data name="Payment_WebhookAlreadyProcessed" xml:space="preserve">
+    <value>支付 Webhook 此前已处理。</value>
+  </data>
+  <data name="Auth_EmployeeResigned" xml:space="preserve">
+    <value>已离职员工账号不允许登录。</value>
+  </data>
+  <data name="Order_StoreCurrentlyClosed" xml:space="preserve">
+    <value>门店目前已打烊，请在营业时间内下单。</value>
+  </data>
+  <data name="Order_StatusUpdatedSuccessfully" xml:space="preserve">
+    <value>更新订单状态成功。</value>
+  </data>
+  <data name="Project_NotFound" xml:space="preserve">
+    <value>未找到项目。</value>
+  </data>
+  <data name="Project_AlreadyExists" xml:space="preserve">
+    <value>项目代码已存在。</value>
+  </data>
+  <data name="Project_IndustryNotFound" xml:space="preserve">
+    <value>一个或多个行业领域不存在。</value>
+  </data>
+  <data name="Project_PartnerNotFound" xml:space="preserve">
+    <value>一个或多个合作伙伴不存在。</value>
+  </data>
+  <data name="Partner_NotFound" xml:space="preserve">
+    <value>未找到合作伙伴。</value>
+  </data>
+  <data name="Partner_AlreadyExists" xml:space="preserve">
+    <value>合作伙伴代码已存在。</value>
+  </data>
+  <data name="Partner_CreatedSuccessfully" xml:space="preserve">
+    <value>创建合作伙伴成功。</value>
+  </data>
+  <data name="Partner_UpdatedSuccessfully" xml:space="preserve">
+    <value>更新合作伙伴成功。</value>
+  </data>
+  <data name="Partner_DeletedSuccessfully" xml:space="preserve">
+    <value>删除合作伙伴成功。</value>
+  </data>
+  <data name="Product_IndustryNotFound" xml:space="preserve">
+    <value>一个或多个行业领域不存在。</value>
+  </data>
+  <data name="Industry_NotFound" xml:space="preserve"><value>未找到行业领域。</value></data>
+  <data name="Industry_AlreadyExists" xml:space="preserve"><value>行业代码已存在。</value></data>
+  <data name="Industry_CreatedSuccessfully" xml:space="preserve"><value>创建行业领域成功。</value></data>
+  <data name="Industry_UpdatedSuccessfully" xml:space="preserve"><value>更新行业领域成功。</value></data>
+  <data name="Industry_DeletedSuccessfully" xml:space="preserve"><value>删除行业领域成功。</value></data>
+  <data name="Http_Error" xml:space="preserve">
+    <value>发生错误</value>
+  </data>
+  <data name="Http_RequestFailed" xml:space="preserve">
+    <value>无法处理该请求。</value>
+  </data>
+  <data name="Http_BadRequest" xml:space="preserve">
+    <value>错误请求</value>
+  </data>
+  <data name="Http_Unauthorized" xml:space="preserve">
+    <value>未认证</value>
+  </data>
+  <data name="Http_AuthenticationRequired" xml:space="preserve">
+    <value>您需要登录才能继续。</value>
+  </data>
+  <data name="Http_Forbidden" xml:space="preserve">
+    <value>访问被拒绝</value>
+  </data>
+  <data name="Http_PermissionRequired" xml:space="preserve">
+    <value>您无权访问此资源。</value>
+  </data>
+  <data name="Http_NotFound" xml:space="preserve">
+    <value>未找到资源</value>
+  </data>
+  <data name="Http_MethodNotAllowed" xml:space="preserve">
+    <value>不支持的 HTTP 方法</value>
+  </data>
+  <data name="Http_Conflict" xml:space="preserve">
+    <value>数据冲突</value>
+  </data>
+  <data name="Http_ContentTooLarge" xml:space="preserve">
+    <value>请求内容过大</value>
+  </data>
+  <data name="Http_UnsupportedMediaType" xml:space="preserve">
+    <value>不支持的内容格式</value>
+  </data>
+  <data name="Http_UnprocessableEntity" xml:space="preserve">
+    <value>无法处理请求内容</value>
+  </data>
+  <data name="Http_TooManyRequests" xml:space="preserve">
+    <value>请求过多</value>
+  </data>
+  <data name="Http_InternalServerError" xml:space="preserve">
+    <value>服务器内部错误</value>
+  </data>
+  <data name="Http_DuplicateData" xml:space="preserve">
+    <value>数据已存在。</value>
+  </data>
+  <data name="Validation_Failed" xml:space="preserve">
+    <value>提交的数据存在验证错误。</value>
+  </data>
+  <data name="Validation_PageOutOfRange" xml:space="preserve">
+    <value>请求的页码超出支持的分页范围。</value>
+  </data>
+  <data name="Validation_DuplicateIndustryIds" xml:space="preserve">
+    <value>IndustryIds 不能包含重复的 ID。</value>
+  </data>
+  <data name="Validation_InvalidDemoUrl" xml:space="preserve">
+    <value>DemoUrl 必须是绝对 HTTP 或 HTTPS URL。</value>
+  </data>
+  <data name="Validation_DuplicatePartnerLinks" xml:space="preserve">
+    <value>Items 不能包含重复的 PartnerId 和 RelationType 组合。</value>
+  </data>
+  <data name="Validation_DuplicateProductLinks" xml:space="preserve">
+    <value>Items 不能包含重复的 ProductId 和 RelationType 组合。</value>
+  </data>
+  <data name="Validation_NoNullCharacters" xml:space="preserve">
+    <value>{0} 不能包含空字符（null）。</value>
+  </data>
+  <data name="Validation_FinanceAdjustmentNotesRequired" xml:space="preserve">
+    <value>与上一快照相比调减累计实际成本时，必须填写说明备注。</value>
+  </data>
+  <data name="Validation_InvalidPartnerSortBy" xml:space="preserve">
+    <value>SortBy 必须为 name、code、createdAt 或 updatedAt。</value>
+  </data>
+  <data name="Validation_InvalidProjectSortBy" xml:space="preserve">
+    <value>SortBy 必须为 updatedAt、code、name、progressPercent、startDate、plannedAcceptanceDate、contractValue、contractRevenue、plannedPnL 或 budgetUsagePercent。</value>
+  </data>
+  <data name="Validation_InvalidSortDirection" xml:space="preserve">
+    <value>SortDir 必须为 asc 或 desc。</value>
+  </data>
+  <data name="Validation_FilesRequired" xml:space="preserve">
+    <value>文件列表不能为空。</value>
+  </data>
+  <data name="FileAttachment_InvalidExtension" xml:space="preserve">
+    <value>文件 {0} 的扩展名无效。支持的扩展名：{1}。</value>
+  </data>
+  <data name="FileAttachment_InvalidMimeType" xml:space="preserve">
+    <value>文件 {0} 的 MIME 类型不受支持。</value>
+  </data>
+  <data name="FileAttachment_UnsafeSvg" xml:space="preserve">
+    <value>SVG 文件 {0} 不符合安全要求。</value>
+  </data>
+  <data name="FileAttachment_MimeTypeMismatch" xml:space="preserve">
+    <value>文件 {0} 的 MIME 类型与其扩展名不匹配。</value>
+  </data>
+  <data name="FileAttachment_ProcessedFiles" xml:space="preserve">
+    <value>已处理 {0} 个文件。</value>
+  </data>
+  <data name="Notification_InvalidCursor" xml:space="preserve">
+    <value>分页游标无效。</value>
+  </data>
+  <data name="Notification_SystemCreatorName" xml:space="preserve">
+    <value>系统</value>
+  </data>
+  <data name="AuditLog_DeletedLogs" xml:space="preserve">
+    <value>已删除 {0} 条审计日志。</value>
+  </data>
+  <data name="Auth_UnsupportedGrantType" xml:space="preserve">
+    <value>不支持的授权类型。</value>
+  </data>
+  <data name="Auth_IdentityServerUnavailable" xml:space="preserve">
+    <value>无法连接到认证服务器。</value>
+  </data>
+  <data name="Auth_LogoutFailed" xml:space="preserve">
+    <value>无法退出登录，请重试。</value>
+  </data>
+  <data name="User_ChangePasswordFailed" xml:space="preserve">
+    <value>无法修改密码，请重试。</value>
+  </data>
+  <data name="StoreOverview_DateRangeRequired" xml:space="preserve">
+    <value>必须同时提供 From 和 To。</value>
+  </data>
+  <data name="StoreOverview_InvalidDateRange" xml:space="preserve">
+    <value>From 必须小于 To。</value>
+  </data>
+  <data name="Auth_AzureAdNotConfigured" xml:space="preserve">
+    <value>尚未配置 Azure AD 认证。</value>
+  </data>
+  <data name="Auth_CannotFindUser" xml:space="preserve">
+    <value>未找到用户。</value>
+  </data>
+  <data name="Auth_InvalidRefreshToken" xml:space="preserve">
+    <value>刷新令牌无效或已过期。</value>
+  </data>
+  <data name="Auth_InvalidToken" xml:space="preserve">
+    <value>认证令牌无效。</value>
+  </data>
+  <data name="Auth_TokenIsValid" xml:space="preserve">
+    <value>认证令牌有效。</value>
+  </data>
+  <data name="Auth_UserDisabled" xml:space="preserve">
+    <value>账号已被停用。</value>
+  </data>
+  <data name="Common_InvalidValue" xml:space="preserve">
+    <value>值无效。</value>
+  </data>
+  <data name="Common_MaximumAllowedEachBase64FileSizeIs" xml:space="preserve">
+    <value>每个 Base64 文件大小不得超过 {0} KB。</value>
+  </data>
+  <data name="Common_OneFileIsAllowed" xml:space="preserve">
+    <value>仅允许提交一个文件。</value>
+  </data>
+  <data name="Common_OnlyExtensionsAreAllowed" xml:space="preserve">
+    <value>仅允许以下扩展名：{0}。</value>
+  </data>
+  <data name="Validation_InvalidCurrencyCode" xml:space="preserve">
+    <value>货币代码必须为3个大写字母（例如：USD、VND）。</value>
+  </data>
+  <data name="Project_CustomerRequired" xml:space="preserve">
+    <value>需要为项目选择主要客户。</value>
+  </data>
+  <data name="Project_CustomerInvalid" xml:space="preserve">
+    <value>主要客户必须是已存在且标记为客户的合作伙伴。</value>
+  </data>
+  <data name="Project_LegacyProductLinksReadOnly" xml:space="preserve">
+    <value>旧产品关联仅供查询，请更新项目的 SaaS 订阅分配列表。</value>
+  </data>
+  <data name="Project_SaasSubscriptionNotFound" xml:space="preserve">
+    <value>所选的一个或多个 SaaS 订阅不存在或已被删除。</value>
+  </data>
+  <data name="Project_SaasSubscriptionCustomerMismatch" xml:space="preserve">
+    <value>所选的 SaaS 订阅必须注册在项目的主要客户名下。</value>
+  </data>
+  <data name="Project_SaasSubscriptionAssignedElsewhere" xml:space="preserve">
+    <value>所选的一个或多个 SaaS 订阅已关联至其他项目。</value>
+  </data>
+  <data name="Project_UnlinkSaasSubscriptionsBeforeCustomerChange" xml:space="preserve">
+    <value>请在更换客户前解除项目与 SaaS 订阅的关联。</value>
+  </data>
+  <data name="Project_DuplicateSaasSubscriptionIds" xml:space="preserve">
+    <value>SaaS 订阅列表不能包含重复的 ID。</value>
+  </data>
+  <data name="Project_CustomerLocked" xml:space="preserve">
+    <value>合同签署或产生财务记录后，无法更换主要客户。</value>
+  </data>
+  <data name="Project_ProjectActivationRequirements" xml:space="preserve">
+    <value>启动项目需要有效的客户、已签署或生效中的合同，以及至少一个未取消的阶段。</value>
+  </data>
+  <data name="Project_ContractRequired" xml:space="preserve">
+    <value>记录阶段财务前必须先有主合同。</value>
+  </data>
+  <data name="Project_ContractSignedDateRequired" xml:space="preserve">
+    <value>超过草稿状态的合同必须填写签署日期。</value>
+  </data>
+  <data name="Project_ContractDraftConflict" xml:space="preserve">
+    <value>已签署的合同无法退回至草稿状态。</value>
+  </data>
+  <data name="Project_ContractCurrencyLocked" xml:space="preserve">
+    <value>产生财务记录后无法更改币种。</value>
+  </data>
+  <data name="Project_PhaseNotFound" xml:space="preserve">
+    <value>未找到属于该项目的阶段。</value>
+  </data>
+  <data name="Project_PhaseConflict" xml:space="preserve">
+    <value>阶段代码或顺序在该项目中已被使用。</value>
+  </data>
+  <data name="Project_PhaseInitialStatus" xml:space="preserve">
+    <value>新建阶段必须处于 PLANNED 状态。</value>
+  </data>
+  <data name="Project_PhaseStatusTransition" xml:space="preserve">
+    <value>无法将阶段切换至所选状态。</value>
+  </data>
+  <data name="Project_PhaseProgressLocked" xml:space="preserve">
+    <value>暂停、取消或编辑已取消阶段时，进度必须保持不变。</value>
+  </data>
+  <data name="Project_PhaseDeleteConflict" xml:space="preserve">
+    <value>仅可删除尚未启动且无财务数据的阶段。</value>
+  </data>
+  <data name="Project_ExpectedPaymentPairRequired" xml:space="preserve">
+    <value>请同时填写预计收款日期和金额，或两者均留空。</value>
+  </data>
+  <data name="Project_PhaseFinanceRecordedAt" xml:space="preserve">
+    <value>记录时间不能晚于当前时间，也不能早于项目或阶段的最新财务快照。</value>
+  </data>
+  <data name="Project_AllocationExceedsContract" xml:space="preserve">
+    <value>各阶段分配总额超过合同金额。</value>
+  </data>
+  <data name="Project_AllocationIncomplete" xml:space="preserve">
+    <value>要验收项目，必须完成所有阶段金额分配，且分配总额必须与合同金额一致。</value>
+  </data>
+  <data name="Project_RollupPrecisionExceeded" xml:space="preserve">
+    <value>某项财务指标的汇总金额超出存储精度上限。</value>
+  </data>
+  <data name="Project_AcceptanceContractRequired" xml:space="preserve">
+    <value>验收项目需要有效的主合同。</value>
+  </data>
+  <data name="Project_AcceptancePhasesRequired" xml:space="preserve">
+    <value>至少需要保留一个未取消的阶段，且所有未取消的阶段均须已验收。</value>
+  </data>
+  <data name="Project_AcceptedProjectPhaseLocked" xml:space="preserve">
+    <value>项目已验收，请先重新开启项目，再更改阶段组成或阶段状态。</value>
+  </data>
+  <data name="Project_CancelledPhaseFinanceNotFound" xml:space="preserve">
+    <value>已取消的阶段必须先有财务快照，才能调整分配金额。</value>
+  </data>
+  <data name="Project_CancelledPhaseAllocationOnly" xml:space="preserve">
+    <value>对于已取消的阶段，仅需提交分配金额和说明备注，可附带记录时间。</value>
+  </data>
+  <data name="Project_InitialFinanceRetired" xml:space="preserve">
+    <value>创建项目后，项目财务通过阶段财务进行记录。</value>
+  </data>
+  <data name="Partner_PrimaryCustomerInUse" xml:space="preserve">
+    <value>该合作伙伴当前是未删除项目的主要客户。</value>
+  </data>
+  <data name="ProjectDossier_PhaseOwnerNotFound" xml:space="preserve">
+    <value>阶段负责人不存在。</value>
+  </data>
+  <data name="ProjectDossier_ReopenForProgressRequired" xml:space="preserve">
+    <value>请先重新开启项目，再修改进度报告。</value>
+  </data>
+  <data name="ProjectDossier_UsePhaseAcceptanceAction" xml:space="preserve">
+    <value>请使用基于已签署 BBNT 的阶段验收操作。</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptanceDateReadOnly" xml:space="preserve">
+    <value>验收日期取自最终 BBNT，无法直接修改。</value>
+  </data>
+  <data name="ProjectDossier_ClosedProjectCorrectionPermission" xml:space="preserve">
+    <value>更改已关闭项目的状态需要档案调整权限。</value>
+  </data>
+  <data name="ProjectDossier_ClosedProjectReasonRequired" xml:space="preserve">
+    <value>重新开启或调整已关闭项目必须填写原因。</value>
+  </data>
+  <data name="ProjectDossier_ProjectNotFound" xml:space="preserve">
+    <value>未找到项目。</value>
+  </data>
+  <data name="ProjectDossier_ProjectChangedReload" xml:space="preserve">
+    <value>项目已发生变更，保存前请先重新加载。</value>
+  </data>
+  <data name="ProjectDossier_UpdaterNotIdentified" xml:space="preserve">
+    <value>无法识别更新人。</value>
+  </data>
+  <data name="ProjectDossier_UploadFileInvalid" xml:space="preserve">
+    <value>文件无效；每个文件大小不得超过 20 MB。</value>
+  </data>
+  <data name="ProjectDossier_OfficeFileInvalid" xml:space="preserve">
+    <value>Office 文件内容无效。</value>
+  </data>
+  <data name="ProjectDossier_ContractDedicatedActionsRequired" xml:space="preserve">
+    <value>已确认的合同须通过专用业务操作进行调整。请使用 /contract/sign 记录签署。</value>
+  </data>
+  <data name="ProjectDossier_ContractOwnerNotFound" xml:space="preserve">
+    <value>合同负责人不存在。</value>
+  </data>
+  <data name="ProjectDossier_DuplicatePhase" xml:space="preserve">
+    <value>每个阶段只能出现一次。</value>
+  </data>
+  <data name="ProjectDossier_ProjectFileNotFound" xml:space="preserve">
+    <value>未在项目中找到该文件。</value>
+  </data>
+  <data name="ProjectDossier_FileContentNotFound" xml:space="preserve">
+    <value>未找到文件内容。</value>
+  </data>
+  <data name="ProjectDossier_Uncategorized" xml:space="preserve">
+    <value>未分类</value>
+  </data>
+  <data name="ProjectDossier_AllTime" xml:space="preserve">
+    <value>全部时间</value>
+  </data>
+  <data name="ProjectDossier_MonthDisplay" xml:space="preserve">
+    <value>{1}年{0:D2}月</value>
+  </data>
+  <data name="ProjectDossier_QuarterDisplay" xml:space="preserve">
+    <value>{1}年第{0}季度</value>
+  </data>
+  <data name="ProjectDossier_YearDisplay" xml:space="preserve">
+    <value>{0}年</value>
+  </data>
+  <data name="ProjectDossier_ContractMissingWarning" xml:space="preserve">
+    <value>尚未添加合同。</value>
+  </data>
+  <data name="ProjectDossier_AllocationIncompleteWarning" xml:space="preserve">
+    <value>阶段分配尚未完成或与现行合同金额不一致。</value>
+  </data>
+  <data name="ProjectDossier_DocumentEvidenceMissingWarning" xml:space="preserve">
+    <value>部分档案尚未补充签署件或确认凭证。</value>
+  </data>
+  <data name="ProjectDossier_ContractSignedCopyMissingWarning" xml:space="preserve">
+    <value>合同尚未补充签署件。</value>
+  </data>
+  <data name="ProjectDossier_PhaseOverdueWarning" xml:space="preserve">
+    <value>部分阶段已超过计划截止日期。</value>
+  </data>
+  <data name="ProjectDossier_NextActionOverdueWarning" xml:space="preserve">
+    <value>部分后续待办事项已逾期。</value>
+  </data>
+  <data name="ProjectDossier_ExpectedPaymentOverdueWarning" xml:space="preserve">
+    <value>部分预计收款节点已过，请更新回款情况。</value>
+  </data>
+  <data name="ProjectDossier_FinanceStaleWarning" xml:space="preserve">
+    <value>部分阶段已有14天未更新数据。</value>
+  </data>
+  <data name="ProjectDossier_BudgetExceededWarning" xml:space="preserve">
+    <value>部分阶段已超出预算。</value>
+  </data>
+  <data name="ProjectDossier_DocumentNotFound" xml:space="preserve">
+    <value>未在项目中找到该档案。</value>
+  </data>
+  <data name="ProjectDossier_SowNotLinkedToPhase" xml:space="preserve">
+    <value>SoW 尚未关联至待验收的阶段。</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceDateInvalid" xml:space="preserve">
+    <value>验收日期为必填项，不能晚于当前日期，且不能晚于签署日期。</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceContentRequired" xml:space="preserve">
+    <value>BBNT 必须包含名称、结果摘要以及至少一个阶段。</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceSignedContractRequired" xml:space="preserve">
+    <value>确认 BBNT 前必须先有已签署的合同。</value>
+  </data>
+  <data name="ProjectDossier_OriginalAcceptanceUnavailable" xml:space="preserve">
+    <value>原 BBNT 已不再被认可或已被替代。</value>
+  </data>
+  <data name="ProjectDossier_ReopenPhaseForAcceptanceRequired" xml:space="preserve">
+    <value>记录额外验收前，请先重新开启该阶段。</value>
+  </data>
+  <data name="ProjectDossier_PhaseStartBeforeAcceptanceRequired" xml:space="preserve">
+    <value>阶段必须具有不晚于验收日期的实际开始日期。</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptedContentRequired" xml:space="preserve">
+    <value>需要填写每个阶段的验收内容。</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceValueKindMismatch" xml:space="preserve">
+    <value>有金额验收必须填写金额；纯技术验收不得填写金额。</value>
+  </data>
+  <data name="ProjectDossier_AcceptedValueLabel" xml:space="preserve">
+    <value>验收金额</value>
+  </data>
+  <data name="ProjectDossier_PhaseSowRequired" xml:space="preserve">
+    <value>需要为每个阶段选择作为依据的 SoW 版本。</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceSowInvalid" xml:space="preserve">
+    <value>BBNT 必须引用已确认且属于对应阶段的 SoW 版本。</value>
+  </data>
+  <data name="ProjectDossier_BasisAddendumUnsigned" xml:space="preserve">
+    <value>作为依据的补充协议尚未签署。</value>
+  </data>
+  <data name="ProjectDossier_MonetaryAcceptanceAllocationRequired" xml:space="preserve">
+    <value>确认有金额验收前，请先为该阶段分配金额。</value>
+  </data>
+  <data name="ProjectDossier_AcceptedValueExceedsAllocation" xml:space="preserve">
+    <value>累计验收金额超出阶段分配金额。</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceNotPendingSignature" xml:space="preserve">
+    <value>BBNT 当前未处于待签署状态。</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceVoidNotAllowed" xml:space="preserve">
+    <value>仅可作废当前被认可且尚无已签署替代版本的 BBNT。</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceReplacementNotAllowed" xml:space="preserve">
+    <value>无法为该 BBNT 创建更多替代版本。</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceOperationInvalid" xml:space="preserve">
+    <value>BBNT 操作无效。</value>
+  </data>
+  <data name="ProjectDossier_AcceptedAllocationInvalid" xml:space="preserve">
+    <value>操作后的验收金额超出阶段分配金额，请先调整分配金额。</value>
+  </data>
+  <data name="ProjectDossier_AddendumSignedContractRequired" xml:space="preserve">
+    <value>确认补充协议前，必须先有已签署或生效中的合同。</value>
+  </data>
+  <data name="ProjectDossier_AddendumEffectiveDateRequired" xml:space="preserve">
+    <value>需要填写补充协议的生效日期。</value>
+  </data>
+  <data name="ProjectDossier_AddendumChangeTypeRequired" xml:space="preserve">
+    <value>需要选择至少一种变更类型。</value>
+  </data>
+  <data name="ProjectDossier_AddendumChangeSummaryRequired" xml:space="preserve">
+    <value>需要填写变更内容。</value>
+  </data>
+  <data name="ProjectDossier_AddendumValueDeltaMustBeZero" xml:space="preserve">
+    <value>不变更合同金额的补充协议，其金额差额必须为 0。</value>
+  </data>
+  <data name="ProjectDossier_AddendumTaxDeltaNotAllowed" xml:space="preserve">
+    <value>仅当补充协议变更税额时，才可填写税额差额。</value>
+  </data>
+  <data name="ProjectDossier_AddendumExpiryDateRequired" xml:space="preserve">
+    <value>需要填写新的合同到期日期。</value>
+  </data>
+  <data name="ProjectDossier_AddendumPaymentTermsRequired" xml:space="preserve">
+    <value>需要填写新的付款条款。</value>
+  </data>
+  <data name="ProjectDossier_AddendumPhasesRequired" xml:space="preserve">
+    <value>需要选择受影响的阶段。</value>
+  </data>
+  <data name="ProjectDossier_WholeProjectPhasesNotAllowed" xml:space="preserve">
+    <value>全项目范围不能同时指定单独选择的阶段列表。</value>
+  </data>
+  <data name="ProjectDossier_OriginalAddendumUnavailable" xml:space="preserve">
+    <value>原补充协议已被替代或不再被认可。</value>
+  </data>
+  <data name="ProjectDossier_ReplacementEffectiveDateMustMatch" xml:space="preserve">
+    <value>纠错版本必须保留被替代补充协议的生效日期。</value>
+  </data>
+  <data name="ProjectDossier_DocumentNotPendingSignature" xml:space="preserve">
+    <value>该档案当前未处于待签署状态。</value>
+  </data>
+  <data name="ProjectDossier_AddendumVoidNotAllowed" xml:space="preserve">
+    <value>仅可作废当前被认可且尚无已签署替代版本的补充协议。</value>
+  </data>
+  <data name="ProjectDossier_AddendumHasDependents" xml:space="preserve">
+    <value>该补充协议正作为 SoW 或 BBNT 的依据，请先调整相关联档案。</value>
+  </data>
+  <data name="ProjectDossier_AddendumReplacementNotAllowed" xml:space="preserve">
+    <value>无法为该补充协议创建更多替代版本。</value>
+  </data>
+  <data name="ProjectDossier_AddendumOperationInvalid" xml:space="preserve">
+    <value>补充协议操作无效。</value>
+  </data>
+  <data name="ProjectDossier_ProjectNotClosed" xml:space="preserve">
+    <value>项目尚未关闭或取消。</value>
+  </data>
+  <data name="ProjectDossier_ContractValueRequired" xml:space="preserve">
+    <value>合同金额不能为空。</value>
+  </data>
+  <data name="ProjectDossier_ContractNumberRequired" xml:space="preserve">
+    <value>需要填写合同编号。</value>
+  </data>
+  <data name="ProjectDossier_ContractNameRequired" xml:space="preserve">
+    <value>需要填写合同名称。</value>
+  </data>
+  <data name="ProjectDossier_ContractDraftTransitionNotAllowed" xml:space="preserve">
+    <value>不可使用此操作转换草稿合同。</value>
+  </data>
+  <data name="ProjectDossier_ContractAlreadySigned" xml:space="preserve">
+    <value>合同已签署。</value>
+  </data>
+  <data name="ProjectDossier_ContractEffectiveDateNotReached" xml:space="preserve">
+    <value>生效中的合同需要已到达生效日期。</value>
+  </data>
+  <data name="ProjectDossier_ContractDateOrderInvalid" xml:space="preserve">
+    <value>合同日期顺序无效。</value>
+  </data>
+  <data name="ProjectDossier_UpdatingUserNotIdentified" xml:space="preserve">
+    <value>无法识别更新人。</value>
+  </data>
+  <data name="ProjectDossier_CorrectionPermissionRequired" xml:space="preserve">
+    <value>您无权执行此调整操作。</value>
+  </data>
+  <data name="ProjectDossier_ProjectUpdatedReload" xml:space="preserve">
+    <value>项目已更新。保存前请重新加载数据。</value>
+  </data>
+  <data name="ProjectDossier_MainContractRequired" xml:space="preserve">
+    <value>项目尚未设置主合同。</value>
+  </data>
+  <data name="ProjectDossier_AddendumNotFound" xml:space="preserve">
+    <value>未在项目中找到补充协议。</value>
+  </data>
+  <data name="ProjectDossier_SowNotFound" xml:space="preserve">
+    <value>未在项目中找到 SoW。</value>
+  </data>
+  <data name="ProjectDossier_SowVersionNotFound" xml:space="preserve">
+    <value>未在文档和项目中找到 SoW 版本。</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceNotFound" xml:space="preserve">
+    <value>未在项目中找到 BBNT。</value>
+  </data>
+  <data name="ProjectDossier_PhaseNotFound" xml:space="preserve">
+    <value>未在项目中找到该阶段。</value>
+  </data>
+  <data name="ProjectDossier_OwnerNotFound" xml:space="preserve">
+    <value>负责人不存在。</value>
+  </data>
+  <data name="ProjectDossier_DocumentNumberUsed" xml:space="preserve">
+    <value>该文档编号已在本项目中使用（包括已作废或已删除的文档）。</value>
+  </data>
+  <data name="ProjectDossier_DocumentNumberRequired" xml:space="preserve">
+    <value>确认前请输入文档编号。</value>
+  </data>
+  <data name="ProjectDossier_DraftDocumentRequired" xml:space="preserve">
+    <value>仅允许编辑或删除草稿文档。</value>
+  </data>
+  <data name="ProjectDossier_DraftSowVersionRequired" xml:space="preserve">
+    <value>仅允许编辑或删除草稿版本。</value>
+  </data>
+  <data name="ProjectDossier_DocumentCannotBeSigned" xml:space="preserve">
+    <value>文档当前状态不可签字。</value>
+  </data>
+  <data name="ProjectDossier_SignedDateInvalid" xml:space="preserve">
+    <value>签字日期为必填项，且不能晚于今天。</value>
+  </data>
+  <data name="ProjectDossier_EvidenceRequired" xml:space="preserve">
+    <value>需要提供签字件/确认凭证，或填写未补充文件的原因。</value>
+  </data>
+  <data name="ProjectDossier_AmountInvalid" xml:space="preserve">
+    <value>{0}无效；整数部分最多 17 位，小数部分最多 2 位。</value>
+  </data>
+  <data name="ProjectDossier_AdjustedContractValueLabel" xml:space="preserve">
+    <value>调整后合同金额</value>
+  </data>
+  <data name="ProjectDossier_AdjustedTaxAmountLabel" xml:space="preserve">
+    <value>调整后税额</value>
+  </data>
+  <data name="ProjectDossier_ContractBelowAcceptedValue" xml:space="preserve">
+    <value>调整后的合同金额低于已验收总金额。</value>
+  </data>
+  <data name="ProjectDossier_ReopenForScopeRequired" xml:space="preserve">
+    <value>更改范围或计划前，请先重新开启项目。</value>
+  </data>
+  <data name="ProjectDossier_CorrectionReasonRequired" xml:space="preserve">
+    <value>请输入调整原因。</value>
+  </data>
+  <data name="ProjectDossier_PrivateFileProjectMismatch" xml:space="preserve">
+    <value>该私有文件不属于当前项目。</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedContractFileRemovalNotAllowed" xml:space="preserve">
+    <value>无法移除已确认合同的文件。</value>
+  </data>
+  <data name="ProjectDossier_ContractFileNotAttached" xml:space="preserve">
+    <value>该文件尚未关联到合同。</value>
+  </data>
+  <data name="ProjectDossier_FileAlreadyAttached" xml:space="preserve">
+    <value>该文件已关联到文档。</value>
+  </data>
+  <data name="ProjectDossier_AddendumFileNotAttached" xml:space="preserve">
+    <value>该文件尚未关联到补充协议。</value>
+  </data>
+  <data name="ProjectDossier_SowVersionFileNotAttached" xml:space="preserve">
+    <value>该文件尚未关联到该版本。</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceFileNotAttached" xml:space="preserve">
+    <value>该文件尚未关联到 BBNT。</value>
+  </data>
+  <data name="ProjectDossier_DocumentKindInvalid" xml:space="preserve">
+    <value>文档类型无效。</value>
+  </data>
+  <data name="ProjectDossier_LockedDocumentFileRoleInvalid" xml:space="preserve">
+    <value>已锁定的文档仅可补充签字件、确认凭证或支持文件。</value>
+  </data>
+  <data name="ProjectDossier_FinanceUpdateFieldRequired" xml:space="preserve">
+    <value>请至少提交一个需要更新的数值字段。</value>
+  </data>
+  <data name="ProjectDossier_ExpectedPaymentPairRequired" xml:space="preserve">
+    <value>预计回款日期和预计回款金额必须同时填写或同时为空。</value>
+  </data>
+  <data name="ProjectDossier_AllocationPhaseSetInvalid" xml:space="preserve">
+    <value>分配表必须且仅包含每个正在跟踪的阶段一次（包括仍有财务历史记录的已取消阶段）。</value>
+  </data>
+  <data name="ProjectDossier_AllocatedValueLabel" xml:space="preserve">
+    <value>分配金额</value>
+  </data>
+  <data name="ProjectDossier_AllocationBelowAcceptedValue" xml:space="preserve">
+    <value>分配金额不能低于该阶段的已验收金额。</value>
+  </data>
+  <data name="ProjectDossier_AllocationExceedsCurrentContract" xml:space="preserve">
+    <value>总分配金额超过当前有效合同金额。</value>
+  </data>
+  <data name="ProjectDossier_AcceptedProjectAllocationInvalid" xml:space="preserve">
+    <value>已验收的项目必须保留完整且与合同金额一致的分配。</value>
+  </data>
+  <data name="ProjectDossier_PhaseNotAccepted" xml:space="preserve">
+    <value>阶段尚未完成验收。</value>
+  </data>
+  <data name="ProjectDossier_FinalAcceptanceRequired" xml:space="preserve">
+    <value>需要已签字、当前有效确认且明确阶段完成的 BBNT。</value>
+  </data>
+  <data name="ProjectDossier_PhaseAcceptanceStateInvalid" xml:space="preserve">
+    <value>阶段必须处于待验收状态、进度为 100%，且已填写实际开始日期。</value>
+  </data>
+  <data name="ProjectDossier_AcceptanceBeforeCompletion" xml:space="preserve">
+    <value>验收日期必须不早于实际完成日期。</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowCoverageRequired" xml:space="preserve">
+    <value>最终 BBNT 尚未引用该阶段的所有当前 SoW。</value>
+  </data>
+  <data name="ProjectDossier_ReallocationRequired" xml:space="preserve">
+    <value>总分配金额超过调整后的合同金额，请提交新的分配表。</value>
+  </data>
+  <data name="ProjectDossier_AddendumNotEffectiveWarning" xml:space="preserve">
+    <value>补充协议尚未到达生效日期；今日当前合同金额暂未变更。</value>
+  </data>
+  <data name="ProjectDossier_AllocationPhasesIncomplete" xml:space="preserve">
+    <value>分配表未包含所有正在跟踪的阶段。</value>
+  </data>
+  <data name="ProjectDossier_AllocationLabel" xml:space="preserve">
+    <value>分配</value>
+  </data>
+  <data name="ProjectDossier_AllocationLessThanAccepted" xml:space="preserve">
+    <value>分配金额低于已验收金额。</value>
+  </data>
+  <data name="ProjectDossier_AllocationExceedsContract" xml:space="preserve">
+    <value>总分配金额超过合同金额。</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedSowNumberLocked" xml:space="preserve">
+    <value>已有已确认版本的 SoW 不可修改编号。</value>
+  </data>
+  <data name="ProjectDossier_SowDraftAlreadyExists" xml:space="preserve">
+    <value>该 SoW 已存在草稿或待确认版本。</value>
+  </data>
+  <data name="ProjectDossier_SowDateOrderInvalid" xml:space="preserve">
+    <value>SoW 结束日期必须不早于开始日期。</value>
+  </data>
+  <data name="ProjectDossier_ReopenAffectedPhasesRequired" xml:space="preserve">
+    <value>此变更会影响已验收阶段。请确认重新开启这些阶段。</value>
+  </data>
+  <data name="ProjectDossier_SowRequired" xml:space="preserve">
+    <value>缺少 SoW。</value>
+  </data>
+  <data name="ProjectDossier_ConfirmedSowDeletionNotAllowed" xml:space="preserve">
+    <value>无法删除曾经确认过的 SoW 文档。</value>
+  </data>
+  <data name="ProjectDossier_SowVersionCannotBeConfirmed" xml:space="preserve">
+    <value>该版本当前状态不可确认。</value>
+  </data>
+  <data name="ProjectDossier_SowSignedContractRequired" xml:space="preserve">
+    <value>确认 SoW 前必须先有已签字的合同。</value>
+  </data>
+  <data name="ProjectDossier_SowContentRequired" xml:space="preserve">
+    <value>SoW 必须包含名称、范围、交付成果、验收标准和实施阶段。</value>
+  </data>
+  <data name="ProjectDossier_ConfirmationDetailsInvalid" xml:space="preserve">
+    <value>需要有效的确认方式和确认日期。</value>
+  </data>
+  <data name="ProjectDossier_OtherConfirmationDescriptionRequired" xml:space="preserve">
+    <value>请说明其他确认方式。</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowVersionChanged" xml:space="preserve">
+    <value>当前生效版本已变更。</value>
+  </data>
+  <data name="ProjectDossier_CancelledPhaseScopeNotAllowed" xml:space="preserve">
+    <value>无法将新的实施范围确认到已取消的阶段。</value>
+  </data>
+  <data name="ProjectDossier_SowVersionNotPendingConfirmation" xml:space="preserve">
+    <value>该版本当前不处于待确认状态。</value>
+  </data>
+  <data name="ProjectDossier_SowDraftCancellationNotAllowed" xml:space="preserve">
+    <value>无法取消此草稿。</value>
+  </data>
+  <data name="ProjectDossier_CurrentSowVersionRequired" xml:space="preserve">
+    <value>仅可撤销当前正在生效版本的确认。</value>
+  </data>
+  <data name="ProjectDossier_SowVersionHasAcceptance" xml:space="preserve">
+    <value>该版本正作为 BBNT 的依据；请先调整 BBNT。</value>
+  </data>
+  <data name="ProjectDossier_SowOperationInvalid" xml:space="preserve">
+    <value>SoW 操作无效。</value>
+  </data>
+  <data name="ProjectDossier_RevisionMismatch" xml:space="preserve">
+    <value>项目数据已变更。保存前请重新加载数据。</value>
+  </data>
+  <data name="ProjectField_AcceptanceCriteriaText" xml:space="preserve">
+    <value>验收标准</value>
+  </data>
+  <data name="ProjectField_AcceptanceId" xml:space="preserve">
+    <value>验收单</value>
+  </data>
+  <data name="ProjectField_AcceptedContent" xml:space="preserve">
+    <value>验收内容</value>
+  </data>
+  <data name="ProjectField_AcceptedDate" xml:space="preserve">
+    <value>阶段验收日期</value>
+  </data>
+  <data name="ProjectField_AcceptedValue" xml:space="preserve">
+    <value>验收金额</value>
+  </data>
+  <data name="ProjectField_ActualCostCumulative" xml:space="preserve">
+    <value>累计实际成本</value>
+  </data>
+  <data name="ProjectField_ActualEndDate" xml:space="preserve">
+    <value>实际结束日期</value>
+  </data>
+  <data name="ProjectField_ActualStartDate" xml:space="preserve">
+    <value>实际开始日期</value>
+  </data>
+  <data name="ProjectField_AdditionalFields" xml:space="preserve">
+    <value>补充信息</value>
+  </data>
+  <data name="ProjectField_AffectedScope" xml:space="preserve">
+    <value>影响范围</value>
+  </data>
+  <data name="ProjectField_AllocatedValue" xml:space="preserve">
+    <value>分配金额</value>
+  </data>
+  <data name="ProjectField_Allocations" xml:space="preserve">
+    <value>分配表</value>
+  </data>
+  <data name="ProjectField_ArchitectureType" xml:space="preserve">
+    <value>系统架构类型</value>
+  </data>
+  <data name="ProjectField_BasisAddendumIds" xml:space="preserve">
+    <value>依据的补充协议列表</value>
+  </data>
+  <data name="ProjectField_BasisAddendumId" xml:space="preserve">
+    <value>依据的补充协议</value>
+  </data>
+  <data name="ProjectField_BlockerSummary" xml:space="preserve">
+    <value>阻碍摘要</value>
+  </data>
+  <data name="ProjectField_Blockers" xml:space="preserve">
+    <value>阻碍事项</value>
+  </data>
+  <data name="ProjectField_BudgetCost" xml:space="preserve">
+    <value>成本预算</value>
+  </data>
+  <data name="ProjectField_BusinessValue" xml:space="preserve">
+    <value>商业价值</value>
+  </data>
+  <data name="ProjectField_Caption" xml:space="preserve">
+    <value>文件说明</value>
+  </data>
+  <data name="ProjectField_ChangeSummary" xml:space="preserve">
+    <value>变更摘要</value>
+  </data>
+  <data name="ProjectField_Code" xml:space="preserve">
+    <value>编码</value>
+  </data>
+  <data name="ProjectField_Configuration" xml:space="preserve">
+    <value>配置</value>
+  </data>
+  <data name="ProjectField_ConfirmationDate" xml:space="preserve">
+    <value>确认日期</value>
+  </data>
+  <data name="ProjectField_ConfirmationDescription" xml:space="preserve">
+    <value>确认说明</value>
+  </data>
+  <data name="ProjectField_ConfirmationMethod" xml:space="preserve">
+    <value>确认方式</value>
+  </data>
+  <data name="ProjectField_ContractNumber" xml:space="preserve">
+    <value>合同编号</value>
+  </data>
+  <data name="ProjectField_ContractValue" xml:space="preserve">
+    <value>合同金额</value>
+  </data>
+  <data name="ProjectField_Currency" xml:space="preserve">
+    <value>币种</value>
+  </data>
+  <data name="ProjectField_CustomerPartnerId" xml:space="preserve">
+    <value>客户</value>
+  </data>
+  <data name="ProjectField_CustomerRepresentativeName" xml:space="preserve">
+    <value>客户代表姓名</value>
+  </data>
+  <data name="ProjectField_CustomerResponsibilitiesText" xml:space="preserve">
+    <value>客户职责</value>
+  </data>
+  <data name="ProjectField_CustomerSignerName" xml:space="preserve">
+    <value>客户签字人姓名</value>
+  </data>
+  <data name="ProjectField_CustomerSignerTitle" xml:space="preserve">
+    <value>客户签字人职务</value>
+  </data>
+  <data name="ProjectField_DelayWarningDays" xml:space="preserve">
+    <value>延期预警天数</value>
+  </data>
+  <data name="ProjectField_DeliverablesText" xml:space="preserve">
+    <value>交付成果</value>
+  </data>
+  <data name="ProjectField_Description" xml:space="preserve">
+    <value>描述</value>
+  </data>
+  <data name="ProjectField_DocumentId" xml:space="preserve">
+    <value>文档</value>
+  </data>
+  <data name="ProjectField_EffectiveDate" xml:space="preserve">
+    <value>生效日期</value>
+  </data>
+  <data name="ProjectField_EstimatedManMonths" xml:space="preserve">
+    <value>预计人月数</value>
+  </data>
+  <data name="ProjectField_EstimatedRemainingCost" xml:space="preserve">
+    <value>预计剩余成本</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentAmount" xml:space="preserve">
+    <value>预计回款金额</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentCondition" xml:space="preserve">
+    <value>预计回款条件</value>
+  </data>
+  <data name="ProjectField_ExpectedPaymentDate" xml:space="preserve">
+    <value>预计回款日期</value>
+  </data>
+  <data name="ProjectField_ExpectedProjectRevision" xml:space="preserve">
+    <value>预期项目数据版本</value>
+  </data>
+  <data name="ProjectField_ExpiryDate" xml:space="preserve">
+    <value>到期日期</value>
+  </data>
+  <data name="ProjectField_FeaturedLimit" xml:space="preserve">
+    <value>精选项目数量限制</value>
+  </data>
+  <data name="ProjectField_FeaturedTab" xml:space="preserve">
+    <value>精选项目分组</value>
+  </data>
+  <data name="ProjectField_FileId" xml:space="preserve">
+    <value>文件</value>
+  </data>
+  <data name="ProjectField_FileRole" xml:space="preserve">
+    <value>文件角色</value>
+  </data>
+  <data name="ProjectField_Files" xml:space="preserve">
+    <value>文件列表</value>
+  </data>
+  <data name="ProjectField_Headcount" xml:space="preserve">
+    <value>人员数量</value>
+  </data>
+  <data name="ProjectField_Id" xml:space="preserve">
+    <value>标识符</value>
+  </data>
+  <data name="ProjectField_IndustryId" xml:space="preserve">
+    <value>行业</value>
+  </data>
+  <data name="ProjectField_IndustryIds" xml:space="preserve">
+    <value>行业列表</value>
+  </data>
+  <data name="ProjectField_Items" xml:space="preserve">
+    <value>分配明细列表</value>
+  </data>
+  <data name="ProjectField_Kind" xml:space="preserve">
+    <value>文档类型</value>
+  </data>
+  <data name="ProjectField_ManagerUserId" xml:space="preserve">
+    <value>管理者</value>
+  </data>
+  <data name="ProjectField_MaxContractRevenue" xml:space="preserve">
+    <value>最大合同收入</value>
+  </data>
+  <data name="ProjectField_MaxContractValue" xml:space="preserve">
+    <value>最大合同金额</value>
+  </data>
+  <data name="ProjectField_MinContractRevenue" xml:space="preserve">
+    <value>最小合同收入</value>
+  </data>
+  <data name="ProjectField_MinContractValue" xml:space="preserve">
+    <value>最小合同金额</value>
+  </data>
+  <data name="ProjectField_MissingSignedCopyReason" xml:space="preserve">
+    <value>缺少签字件或凭证的原因</value>
+  </data>
+  <data name="ProjectField_Month" xml:space="preserve">
+    <value>月份</value>
+  </data>
+  <data name="ProjectField_Name" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="ProjectField_NewExpiryDate" xml:space="preserve">
+    <value>新到期日期</value>
+  </data>
+  <data name="ProjectField_NewPaymentTerms" xml:space="preserve">
+    <value>新付款条款</value>
+  </data>
+  <data name="ProjectField_NextAction" xml:space="preserve">
+    <value>下一步行动</value>
+  </data>
+  <data name="ProjectField_NextActionDueDate" xml:space="preserve">
+    <value>下一步行动截止日期</value>
+  </data>
+  <data name="ProjectField_Notes" xml:space="preserve">
+    <value>备注</value>
+  </data>
+  <data name="ProjectField_Number" xml:space="preserve">
+    <value>文档编号</value>
+  </data>
+  <data name="ProjectField_Objective" xml:space="preserve">
+    <value>目标</value>
+  </data>
+  <data name="ProjectField_OpenIssues" xml:space="preserve">
+    <value>未解决问题</value>
+  </data>
+  <data name="ProjectField_Operation" xml:space="preserve">
+    <value>操作</value>
+  </data>
+  <data name="ProjectField_OurSignerName" xml:space="preserve">
+    <value>我方签字人姓名</value>
+  </data>
+  <data name="ProjectField_OurSignerTitle" xml:space="preserve">
+    <value>我方签字人职务</value>
+  </data>
+  <data name="ProjectField_OutOfScopeText" xml:space="preserve">
+    <value>范围外内容</value>
+  </data>
+  <data name="ProjectField_OwnerUserId" xml:space="preserve">
+    <value>负责人</value>
+  </data>
+  <data name="ProjectField_Page" xml:space="preserve">
+    <value>页码</value>
+  </data>
+  <data name="ProjectField_PageSize" xml:space="preserve">
+    <value>每页条数</value>
+  </data>
+  <data name="ProjectField_PaidCostCumulative" xml:space="preserve">
+    <value>累计已付成本</value>
+  </data>
+  <data name="ProjectField_PartnerId" xml:space="preserve">
+    <value>合作伙伴</value>
+  </data>
+  <data name="ProjectField_PaymentTerms" xml:space="preserve">
+    <value>付款条款</value>
+  </data>
+  <data name="ProjectField_PhaseId" xml:space="preserve">
+    <value>阶段</value>
+  </data>
+  <data name="ProjectField_Phases" xml:space="preserve">
+    <value>阶段列表</value>
+  </data>
+  <data name="ProjectField_PlannedAcceptanceDate" xml:space="preserve">
+    <value>计划验收日期</value>
+  </data>
+  <data name="ProjectField_PlannedEndDate" xml:space="preserve">
+    <value>计划结束日期</value>
+  </data>
+  <data name="ProjectField_PlannedStartDate" xml:space="preserve">
+    <value>计划开始日期</value>
+  </data>
+  <data name="ProjectField_ProductId" xml:space="preserve">
+    <value>产品</value>
+  </data>
+  <data name="ProjectField_ProgressMethod" xml:space="preserve">
+    <value>进度计算方式</value>
+  </data>
+  <data name="ProjectField_ProgressPercent" xml:space="preserve">
+    <value>进度百分比</value>
+  </data>
+  <data name="ProjectField_ProjectId" xml:space="preserve">
+    <value>项目</value>
+  </data>
+  <data name="ProjectField_Q" xml:space="preserve">
+    <value>搜索关键词</value>
+  </data>
+  <data name="ProjectField_Quarter" xml:space="preserve">
+    <value>季度</value>
+  </data>
+  <data name="ProjectField_Reason" xml:space="preserve">
+    <value>调整原因</value>
+  </data>
+  <data name="ProjectField_ReceivedAmountCumulative" xml:space="preserve">
+    <value>累计收款金额</value>
+  </data>
+  <data name="ProjectField_RecognizedRevenueCumulative" xml:space="preserve">
+    <value>累计确认收入</value>
+  </data>
+  <data name="ProjectField_RelationType" xml:space="preserve">
+    <value>关联类型</value>
+  </data>
+  <data name="ProjectField_RemainingIssues" xml:space="preserve">
+    <value>遗留问题</value>
+  </data>
+  <data name="ProjectField_ReopenPhaseIds" xml:space="preserve">
+    <value>需重新开启的阶段</value>
+  </data>
+  <data name="ProjectField_ReportedCumulativeAmount" xml:space="preserve">
+    <value>核对累计金额</value>
+  </data>
+  <data name="ProjectField_ResultSummary" xml:space="preserve">
+    <value>验收结果摘要</value>
+  </data>
+  <data name="ProjectField_ScheduleStatus" xml:space="preserve">
+    <value>进度状态</value>
+  </data>
+  <data name="ProjectField_ScopeText" xml:space="preserve">
+    <value>工作范围</value>
+  </data>
+  <data name="ProjectField_Sequence" xml:space="preserve">
+    <value>序号</value>
+  </data>
+  <data name="ProjectField_SignedDate" xml:space="preserve">
+    <value>签字日期</value>
+  </data>
+  <data name="ProjectField_SortBy" xml:space="preserve">
+    <value>排序字段</value>
+  </data>
+  <data name="ProjectField_SortDir" xml:space="preserve">
+    <value>排序方向</value>
+  </data>
+  <data name="ProjectField_SowVersionIds" xml:space="preserve">
+    <value>SoW 版本列表</value>
+  </data>
+  <data name="ProjectField_StartDate" xml:space="preserve">
+    <value>开始日期</value>
+  </data>
+  <data name="ProjectField_Status" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="ProjectField_Summary" xml:space="preserve">
+    <value>摘要</value>
+  </data>
+  <data name="ProjectField_TaxAmount" xml:space="preserve">
+    <value>税额</value>
+  </data>
+  <data name="ProjectField_TaxDelta" xml:space="preserve">
+    <value>税额差额</value>
+  </data>
+  <data name="ProjectField_TechnologyStack" xml:space="preserve">
+    <value>技术栈</value>
+  </data>
+  <data name="ProjectField_ToDate" xml:space="preserve">
+    <value>结束日期</value>
+  </data>
+  <data name="ProjectField_FromDate" xml:space="preserve">
+    <value>开始日期</value>
+  </data>
+  <data name="ProjectField_ValueDelta" xml:space="preserve">
+    <value>金额差额</value>
+  </data>
+  <data name="ProjectField_ValueKind" xml:space="preserve">
+    <value>验收金额类型</value>
+  </data>
+  <data name="ProjectField_VersionId" xml:space="preserve">
+    <value>文档版本</value>
+  </data>
+  <data name="ProjectField_Year" xml:space="preserve">
+    <value>年份</value>
+  </data>
+  <data name="ProjectDossier_FinancialTotalTooLarge" xml:space="preserve"><value>项目财务总额超出存储限制。</value></data>
+  <data name="ProjectDossier_GeneralFinanceFlagLocked" xml:space="preserve"><value>存在财务报告后，无法更改通用财务行标志。</value></data>
+  <data name="ProjectDossier_GeneralFinanceAlreadyExists" xml:space="preserve"><value>每个项目只能有一条通用财务行。</value></data>
+  <data name="ProjectDossier_GeneralFinanceNoProgress" xml:space="preserve"><value>通用财务行不填报进度。</value></data>
+  <data name="ProjectDossier_ReportDateRequired" xml:space="preserve"><value>报告日期为必填项，且不能晚于当前日期。</value></data>
+  <data name="ProjectDossier_FinancialGroupRequired" xml:space="preserve"><value>至少需要填写一组财务数据。</value></data>
+  <data name="ProjectDossier_DocumentFileRequired" xml:space="preserve"><value>请选择文档文件。</value></data>
+  <data name="ProjectDossier_DocumentFileImmutable" xml:space="preserve"><value>请创建新文档以关联其他文件。</value></data>
+  <data name="ProjectDossier_DocumentTypeRequired" xml:space="preserve"><value>请选择文档类型。</value></data>
+  <data name="ProjectDossier_DocumentPhaseInvalid" xml:space="preserve"><value>仅 BBNT 可关联同项目的实际阶段。</value></data>
+  <data name="ProjectDossier_UploadOperationConflict" xml:space="preserve"><value>上传操作 ID 已被用于其他内容。</value></data>
+  <data name="ProjectPhase_ContractValueUnknown" xml:space="preserve"><value>暂无项目合同金额可用于核对。</value></data>
+  <data name="ProjectPhase_ValueIncomplete" xml:space="preserve"><value>部分阶段尚未填写合同金额；核对总额尚不完整。</value></data>
+  <data name="ProjectPhase_ValueExceeded" xml:space="preserve"><value>各阶段合同金额之和超过项目合同金额。您仍可保存。</value></data>
+  <data name="ProjectDossier_CashMonthInvalid" xml:space="preserve"><value>收支月份必须使用 yyyy-MM 格式。</value></data>
+  <data name="ProjectDossier_CashMonthAmountRequired" xml:space="preserve"><value>每月至少需要填写实收或实付金额；若无发生额请填 0。</value></data>
+  <data name="ProjectDossier_CashMonthDuplicate" xml:space="preserve"><value>同一阶段内每月只能有一条收支记录。</value></data>
+  <data name="ProjectDossier_CashMonthStartRequired" xml:space="preserve"><value>需要实际开始日期以确定月度收支的月份范围。</value></data>
+  <data name="ProjectDossier_CashMonthOutsidePhase" xml:space="preserve"><value>收支月份必须在阶段实际开始/结束月份范围内，且不能晚于当前月份。</value></data>
+  <data name="ProjectDossier_CashMonthTotalsReadOnly" xml:space="preserve"><value>实收/实付总额由 monthlyCash 自动汇总，不可同时传入汇总金额。</value></data>
+  <data name="Partner_ProvinceNotFound" xml:space="preserve"><value>省/市不存在。</value></data>
+  <data name="Partner_DigitalTransformationProvinceRequired" xml:space="preserve"><value>数字化转型客户必须选择省/市。</value></data>
+  <data name="SaasCategory_Required" xml:space="preserve"><value>请选择 SaaS 服务套餐。</value></data>
+  <data name="SaasCategory_NotFoundOrInactive" xml:space="preserve"><value>SaaS 类别不存在或已停用。</value></data>
+  <data name="DigitalTransformation_InvalidProvinceId" xml:space="preserve"><value>省份 ID 无效。</value></data>
+  <data name="DigitalTransformation_ConflictingPeriodFilters" xml:space="preserve"><value>不能同时使用 from/to 和 year/quarter 进行筛选。</value></data>
+  <data name="DigitalTransformation_FromAfterTo" xml:space="preserve"><value>开始日期（from）不能晚于结束日期（to）。</value></data>
+  <data name="DigitalTransformation_InvalidYear" xml:space="preserve"><value>年份必须在 2000 至 2100 之间。</value></data>
+  <data name="DigitalTransformation_InvalidQuarter" xml:space="preserve"><value>季度必须在 1 至 4 之间。</value></data>
+  <data name="DigitalTransformation_YearRequiredForQuarter" xml:space="preserve"><value>按季度（quarter）筛选时必须传入年份（year）。</value></data>
+  <data name="Crm_CustomerRequired" xml:space="preserve"><value>必须选择客户（PartnerId）。</value></data>
+  <data name="Crm_CustomerInvalid" xml:space="preserve"><value>客户（PartnerId）不存在或未激活为客户。</value></data>
+  <data name="Crm_LeadNotFound" xml:space="preserve"><value>未找到该线索。</value></data>
+  <data name="Crm_LeadAlreadyConverted" xml:space="preserve"><value>该线索已转化为商机，无法执行此操作。</value></data>
+  <data name="Crm_LeadDisqualifiedCannotConvert" xml:space="preserve"><value>无法转化已作废（DISQUALIFIED）的线索。</value></data>
+  <data name="Crm_LeadUseConvertEndpoint" xml:space="preserve"><value>请使用 /convert 接口将线索转化为商机。</value></data>
+  <data name="Crm_LeadCodeConflict" xml:space="preserve"><value>无法生成唯一的线索编码。</value></data>
+  <data name="Crm_OpportunityNotFound" xml:space="preserve"><value>未找到该商机。</value></data>
+  <data name="Crm_OpportunityAlreadyClosed" xml:space="preserve"><value>该商机此前已关闭。</value></data>
+  <data name="Crm_OpportunityMustStartOpen" xml:space="preserve"><value>新商机必须从 4 个开放阶段之一开始（DISCOVERY、EVALUATION、PROPOSAL、NEGOTIATION）。</value></data>
+  <data name="Crm_OpportunityCodeConflict" xml:space="preserve"><value>无法生成唯一的商机编码。</value></data>
+  <data name="Crm_ProjectAlreadyLinked" xml:space="preserve"><value>该项目已关联到其他商机。</value></data>
+  <data name="Validation_ProjectSingleIndustry" xml:space="preserve"><value>每个项目最多只能关联一个行业。</value></data>
+  <data name="Crm_CompanyNameRequired" xml:space="preserve"><value>未选择现有客户时，请输入企业/客户名称。</value></data>
+  <data name="Crm_InvalidNeedDescription" xml:space="preserve"><value>需求（needDescription）仅接受 PROJECT、SAAS、DIGITAL_TRANSFORMATION、OTHER 或留空。</value></data>
+  <data name="AiChat_Failed" xml:space="preserve">
+    <value>AI 服务未能返回有效回复。</value>
+  </data>
+  <data name="AiChat_Unavailable" xml:space="preserve">
+    <value>AI 对话尚未配置。</value>
+  </data>
+  <data name="AiChat_Timeout" xml:space="preserve">
+    <value>AI 服务响应超时。</value>
+  </data>
+  <data name="AiChat_RateLimited" xml:space="preserve">
+    <value>AI 服务当前调用次数受限，请稍后再试。</value>
+  </data>
+  <data name="AiChat_ImageRequired" xml:space="preserve">
+    <value>需要在 image 字段中发送 1 至 5 个图片文件。</value>
+  </data>
+  <data name="AiChat_ImageTooLarge" xml:space="preserve">
+    <value>每张图片最大允许 5 MiB 且不超过 1600 万像素。</value>
+  </data>
+  <data name="AiChat_InvalidImage" xml:space="preserve">
+    <value>图片无效。请选择 JPEG、PNG 或 WebP 格式的图片。</value>
+  </data>
+  <data name="AiChat_ConversationNotFound" xml:space="preserve">
+    <value>未找到该对话。</value>
+  </data>
+  <data name="AiChat_ConversationRenamed" xml:space="preserve">
+    <value>已重命名对话。</value>
+  </data>
+  <data name="AiChat_ConversationDeleted" xml:space="preserve">
+    <value>已删除对话。</value>
+  </data>
+  <data name="Crm_SaasProductRequiredOnCloseWon" xml:space="preserve"><value>赢单关闭 SaaS 商机时，请选择 SaaS 产品（productId）或已有 SaaS 订阅（saasSubscriptionId）。</value></data>
+  <data name="Crm_SaasSubscriptionNotFound" xml:space="preserve"><value>未找到所选的 SaaS 订阅。</value></data>
+  <data name="Crm_SaasSubscriptionAlreadyLinked" xml:space="preserve"><value>该 SaaS 订阅已关联到其他商机。</value></data>
+  <data name="Crm_SaasCategoryProductMismatch" xml:space="preserve"><value>所选 SaaS 服务套餐（saasCategoryId）不属于所选的 SaaS 产品。</value></data>
+  <data name="Crm_SaasCannotLinkProject" xml:space="preserve"><value>SaaS 需求商机无法关联项目（projectId）。</value></data>
+  <data name="Crm_SaasCommissionRequiresWonDeal" xml:space="preserve"><value>仅在商机赢单关闭后才可填写 MebiOS 佣金。</value></data>
+  <data name="Crm_SaasEndDateBeforeStartDate" xml:space="preserve"><value>SaaS 订阅结束日期（saasEndDate）必须不早于开始日期。</value></data>
+  <data name="Crm_OpportunityLinkedProjectCannotDelete" xml:space="preserve"><value>无法删除已赢单且已关联项目的商机。</value></data>
+  <data name="Crm_OpportunityDatesRequired" xml:space="preserve"><value>请至少提供一个需要更新的日期字段（createdAt、expectedCloseDate 或 closedAt）。</value></data>
+  <data name="Crm_OpportunityClosedAtRequiresClosedStage" xml:space="preserve"><value>仅当商机已关闭（CLOSED_WON 或 CLOSED_LOST）时才可修改关闭日期（closedAt）。</value></data>
+  <data name="Crm_OpportunityClosedAtRequired" xml:space="preserve"><value>已关闭商机的关闭日期（closedAt）不能为空。</value></data>
+  <data name="Crm_OpportunityCreatedAtRequired" xml:space="preserve"><value>商机创建/转化日期（createdAt）不能为空。</value></data>
+  <data name="Crm_OpportunityClosedAtBeforeCreatedAt" xml:space="preserve"><value>关闭日期（closedAt）不能早于商机创建/转化日期（createdAt）。</value></data>
+  <data name="Crm_LeadCreatedAtRequired" xml:space="preserve"><value>线索创建日期（createdAt）为必填项。</value></data>
+  <data name="Crm_LeadDatesRequired" xml:space="preserve"><value>请至少提供一个需要更新的日期字段（createdAt 或 convertedAt）。</value></data>
+  <data name="Crm_LeadConvertedAtRequiresConvertedStatus" xml:space="preserve"><value>仅当线索已转化为商机（CONVERTED）时才可修改转化日期（convertedAt）。</value></data>
+  <data name="Crm_LeadConvertedAtRequired" xml:space="preserve"><value>已转化线索的转化日期（convertedAt）不能为空。</value></data>
+  <data name="Crm_LeadConvertedAtBeforeCreatedAt" xml:space="preserve"><value>转化日期（convertedAt）不能早于线索创建日期（createdAt）。</value></data>
+  <data name="Crm_LeadConvertedAtAfterClosedAt" xml:space="preserve"><value>转化日期（convertedAt）不能晚于关联商机的关闭日期（closedAt）。</value></data>
+  <data name="Crm_LeadCreatedAtAfterOpportunity" xml:space="preserve"><value>线索创建日期（createdAt）不能晚于关联商机的创建/转化日期。</value></data>
+  <data name="Crm_DateOutOfRange" xml:space="preserve"><value>日期无效（年份必须在 2000 至 2100 之间）。</value></data>
+  <data name="Document_FolderNotFound" xml:space="preserve"><value>未找到文档文件夹。</value></data>
+  <data name="Document_FolderInactive" xml:space="preserve"><value>所选文档文件夹已停用。</value></data>
+  <data name="Document_FolderCodeConflict" xml:space="preserve"><value>无法生成唯一的文档文件夹编码。</value></data>
+  <data name="Document_FolderAccessDenied" xml:space="preserve"><value>您无权访问此文档文件夹。</value></data>
+  <data name="Document_FolderParentInvalid" xml:space="preserve"><value>父文件夹不存在或您无权访问。</value></data>
+  <data name="Document_FolderCycleDetected" xml:space="preserve"><value>不能将此文件夹自身或其子文件夹选作父文件夹。</value></data>
+  <data name="Document_FolderHasChildren" xml:space="preserve"><value>文件夹下仍包含子文件夹，无法删除。</value></data>
+  <data name="Document_FolderHasDocuments" xml:space="preserve"><value>文件夹内仍包含文档，无法删除。</value></data>
+  <data name="Document_NotFound" xml:space="preserve"><value>未找到文档。</value></data>
+  <data name="Document_AccessDenied" xml:space="preserve"><value>您无权访问此文档。</value></data>
+  <data name="Document_AccessLevelExceedsUser" xml:space="preserve"><value>您不能分配高于您当前角色权限的访问级别。</value></data>
+  <data name="Document_FileRequired" xml:space="preserve"><value>请选择要上传的文档文件。</value></data>
+  <data name="Document_FileInvalidType" xml:space="preserve"><value>不支持的文件格式。允许的格式：PDF、PPTX、PPT、DOCX、DOC、XLSX、XLS、PNG、JPG、TXT、MD。</value></data>
+  <data name="Document_FileInvalidContent" xml:space="preserve"><value>上传的文件内容无效、已损坏或包含不允许的宏。</value></data>
+  <data name="Document_FileTooLarge" xml:space="preserve"><value>文件大小超出允许上限（最大 20 MB）。</value></data>
+  <data name="Document_SharePointNotConfigured" xml:space="preserve"><value>SharePoint 连接信息未配置完整（SharePointSync）。</value></data>
+  <data name="Document_SharePointSyncRunning" xml:space="preserve"><value>当前已有 SharePoint 文档同步任务正在运行，请稍后再试。</value></data>
+  <data name="Document_SharePointSyncFailed" xml:space="preserve"><value>从 SharePoint 同步文档失败。请检查配置及 Graph API 访问权限。</value></data>
+  <data name="Document_SharePointFileReplaceNotAllowed" xml:space="preserve"><value>无法直接上传替换文件来覆盖从 SharePoint 同步的文档。请在 SharePoint 上更新文件后重新同步。</value></data>
+  <data name="AccountingDocument_HasChildren" xml:space="preserve">
+    <value>财务文档仍包含子文档，无法删除。</value>
+  </data>
+  <data name="ProjectDossier_MilestoneTypeInvalid" xml:space="preserve"><value>当前里程碑编号必须为 1 至 5 或留空。</value></data>
+  <data name="ProjectDossier_MilestonesRequired" xml:space="preserve"><value>每个提交的里程碑编号必须为 1 至 5，且不可重复。</value></data>
+  <data name="ProjectDossier_MilestoneStatusInvalid" xml:space="preserve"><value>里程碑状态必须为 1 至 3 或留空。</value></data>
+  <data name="CompanyExpense_CommissionNotManual" xml:space="preserve"><value>佣金不按月录入。请在项目、数字化转型项目或赢单关闭 MebiOS 商机时填写。</value></data>
+  <data name="Project_CommissionStartDateRequired" xml:space="preserve"><value>填写佣金时必须输入项目启动日期，因为佣金将计入启动月份。</value></data>
+  <data name="Project_CommissionPercentContractValueRequired" xml:space="preserve"><value>填写佣金比例前必须先有合同金额。</value></data>
+  <data name="ProjectField_CommissionAmount" xml:space="preserve"><value>佣金</value></data>
+  <data name="ProjectField_CommissionPercent" xml:space="preserve"><value>佣金比例</value></data>
+  <data name="TimeSpan_Hours" xml:space="preserve">
+    <value>{0} 小时</value>
+  </data>
+  <data name="TimeSpan_Minutes" xml:space="preserve">
+    <value>{0} 分钟</value>
+  </data>
+  <data name="TimeSpan_Seconds" xml:space="preserve">
+    <value>{0} 秒</value>
+  </data>
+  <data name="AccountingDocument_CategoryInactive" xml:space="preserve">
+    <value>会计档案类别已停用。</value>
+  </data>
+  <data name="AccountingDocument_FileRequired" xml:space="preserve">
+    <value>请选择档案文件。</value>
+  </data>
+  <data name="AccountingDocument_SupportedExtensions" xml:space="preserve">
+    <value>仅支持 PDF、Word (.doc, .docx)、Excel (.xls, .xlsx)、PNG 和 JPEG (.jpg, .jpeg) 文件。</value>
+  </data>
+  <data name="AccountingDocument_InvalidFileSize" xml:space="preserve">
+    <value>文件大小必须大于 0 且不超过 20 MB。</value>
+  </data>
+  <data name="AccountingDocument_InvalidFileContent" xml:space="preserve">
+    <value>文件内容与支持的格式不匹配。</value>
+  </data>
+  <data name="Aop_YearRange" xml:space="preserve">
+    <value>计划年份必须在 {0}–{1} 之间。</value>
+  </data>
+  <data name="Aop_MonthRange" xml:space="preserve">
+    <value>月份必须在 1–12 之间。</value>
+  </data>
+  <data name="Aop_MonthIndexRange" xml:space="preserve">
+    <value>月份索引必须在 1–12 之间。</value>
+  </data>
+  <data name="Aop_InvalidFileId" xml:space="preserve">
+    <value>文件 ID 无效。</value>
+  </data>
+  <data name="Aop_InvalidDocumentId" xml:space="preserve">
+    <value>档案 ID 无效。</value>
+  </data>
+  <data name="Aop_InvalidDocumentGroup" xml:space="preserve">
+    <value>档案分组必须为以下之一：plan、quotation、voucher、other。</value>
+  </data>
+  <data name="Aop_InvalidDisplayName" xml:space="preserve">
+    <value>档案显示名称无效（最多 255 个字符）。</value>
+  </data>
+  <data name="Aop_InvalidDisplayNameNotEmpty" xml:space="preserve">
+    <value>档案显示名称无效（不能为空，最多 255 个字符）。</value>
+  </data>
+  <data name="Aop_FileNotFoundOrOutOfYearScope" xml:space="preserve">
+    <value>文件 #{0} 不存在或不属于 {1} 年度计划范围。</value>
+  </data>
+  <data name="Aop_FileNotFound" xml:space="preserve">
+    <value>文件 #{0} 不存在。</value>
+  </data>
+  <data name="Aop_FileAlreadyAttached" xml:space="preserve">
+    <value>文件 #{0} 已关联到其他档案。</value>
+  </data>
+  <data name="Aop_FileAlreadyAttachedGeneric" xml:space="preserve">
+    <value>此文件已关联到其他档案。</value>
+  </data>
+  <data name="Aop_MaxFilesPerPlanExceeded" xml:space="preserve">
+    <value>年度计划的档案总数不能超过 {0} 个文件。</value>
+  </data>
+  <data name="Aop_DocumentNotFound" xml:space="preserve">
+    <value>未找到档案 #{0}。</value>
+  </data>
+  <data name="Aop_ExpenseCategoryNotFound" xml:space="preserve">
+    <value>费用类别 #{0} 不存在。</value>
+  </data>
+  <data name="Aop_ExpenseCategoryInactive" xml:space="preserve">
+    <value>费用类别“{0}”已停用。</value>
+  </data>
+  <data name="Aop_PlanNotExistWithExpectedVersion" xml:space="preserve">
+    <value>计划尚不存在，但请求传入了 expectedVersion。请重新加载。</value>
+  </data>
+  <data name="Aop_PlanVersionConflict" xml:space="preserve">
+    <value>计划已被他人更新。请在保存前重新加载最新数据。</value>
+  </data>
+  <data name="Aop_PlanAlreadyCreatedConflict" xml:space="preserve">
+    <value>此年度计划刚刚被他人创建。请在保存前重新加载。</value>
+  </data>
+  <data name="Aop_MissingPayload" xml:space="preserve">
+    <value>缺少计划数据（payload）。</value>
+  </data>
+  <data name="Aop_MustHave12Months" xml:space="preserve">
+    <value>年度计划必须包含完整的 12 个有效月份。</value>
+  </data>
+  <data name="Aop_MonthsMustBe1To12Unique" xml:space="preserve">
+    <value>月份列表必须涵盖 1 月至 12 月且不能重复。</value>
+  </data>
+  <data name="Aop_MonthNoteMaxLength" xml:space="preserve">
+    <value>月度备注不能超过 {0} 个字符。</value>
+  </data>
+  <data name="Aop_InvalidRevenuesList" xml:space="preserve">
+    <value>预计收入列表无效。</value>
+  </data>
+  <data name="Aop_DuplicateRevenueSourceInMonth" xml:space="preserve">
+    <value>同一月份内不能重复添加相同的收入来源。</value>
+  </data>
+  <data name="Aop_InvalidRevenueSourceCode" xml:space="preserve">
+    <value>收入来源代码无效（仅支持：project、saas、digital_transformation）。</value>
+  </data>
+  <data name="Aop_InvalidRevenueAmount" xml:space="preserve">
+    <value>预计收入金额必须为非负 VND 整数且不超过 {0:N0} 越南盾。</value>
+  </data>
+  <data name="Aop_InvalidExpensesList" xml:space="preserve">
+    <value>预算支出列表无效。</value>
+  </data>
+  <data name="Aop_DuplicateExpenseCategoryInMonth" xml:space="preserve">
+    <value>同一月份内不能重复添加相同的费用类别。</value>
+  </data>
+  <data name="Aop_InvalidExpenseCategoryId" xml:space="preserve">
+    <value>费用类别 ID 无效。</value>
+  </data>
+  <data name="Aop_InvalidExpenseAmount" xml:space="preserve">
+    <value>预算支出金额必须为非负 VND 整数且不超过 {0:N0} 越南盾。</value>
+  </data>
+  <data name="Aop_CurrentUserUnknown" xml:space="preserve">
+    <value>无法识别当前操作用户。</value>
+  </data>
+  <data name="Aop_OperationIdUsedByOtherUser" xml:space="preserve">
+    <value>OperationId 已被其他用户使用。</value>
+  </data>
+  <data name="Aop_OperationIdDifferentFiles" xml:space="preserve">
+    <value>OperationId 已存在且对应不同的文件集。</value>
+  </data>
+  <data name="Aop_OperationIdRequired" xml:space="preserve">
+    <value>OperationId 不能为空。</value>
+  </data>
+  <data name="Aop_UploadBatchLimit" xml:space="preserve">
+    <value>每次上传必须包含 1 到 {0} 个文件。</value>
+  </data>
+  <data name="Aop_UploadFileInvalidOrEmpty" xml:space="preserve">
+    <value>上传的文件无效或为空。</value>
+  </data>
+  <data name="Aop_UploadFileTooLarge" xml:space="preserve">
+    <value>文件“{0}”超过 20 MB 限制。</value>
+  </data>
+  <data name="Aop_UploadFileUnsupportedFormat" xml:space="preserve">
+    <value>不支持文件“{0}”的格式。</value>
+  </data>
+  <data name="Aop_UploadFileInvalidContent" xml:space="preserve">
+    <value>文件“{0}”的内容与格式不匹配或不安全。</value>
+  </data>
+  <data name="Aop_RevenueSource_Project" xml:space="preserve">
+    <value>项目</value>
+  </data>
+  <data name="Aop_RevenueSource_Saas" xml:space="preserve">
+    <value>SaaS 产品 (MebiOS)</value>
+  </data>
+  <data name="Aop_RevenueSource_DigitalTransformation" xml:space="preserve">
+    <value>数字化转型</value>
+  </data>
+  <data name="Aop_ReportPeriodInvalid" xml:space="preserve">
+    <value>报表周期必须为 'year' 或 'month'。</value>
+  </data>
+  <data name="Aop_ReportMonthRequired" xml:space="preserve">
+    <value>当 period=month 时必须提供月份。</value>
+  </data>
+  <data name="Aop_ReportMonthNotAllowedForYear" xml:space="preserve">
+    <value>当 period=year 时请勿传入 month 参数。</value>
+  </data>
+  <data name="Auth_ResetPasswordEmailSubject" xml:space="preserve">
+    <value>[OTP] 重置密码验证码</value>
+  </data>
+  <data name="Crm_CustomerOrPartnerNotFound" xml:space="preserve">
+    <value>未找到客户/合作伙伴。</value>
+  </data>
+  <data name="Crm_OwnerUserNotFound" xml:space="preserve">
+    <value>负责人 (OwnerUserId) 不存在。</value>
+  </data>
+  <data name="Crm_OwnerUserNotExist" xml:space="preserve">
+    <value>负责人 (OwnerUserId) 不存在。</value>
+  </data>
+  <data name="Crm_CannotGenerateOpportunityCode" xml:space="preserve">
+    <value>无法生成唯一的商机编号。</value>
+  </data>
+  <data name="Crm_CannotGenerateCustomerCode" xml:space="preserve">
+    <value>无法生成唯一的客户编号。</value>
+  </data>
+  <data name="Crm_CrossSellNote" xml:space="preserve">
+    <value>从客户 360 ({1}) 创建 {0} 商机</value>
+  </data>
+  <data name="Crm_CrossSellCreatedSuccess" xml:space="preserve">
+    <value>交叉销售/追加销售商机创建成功。</value>
+  </data>
+  <data name="Crm_OpportunityTypeCrossOrUpsell" xml:space="preserve">
+    <value>OpportunityType 必须为 CROSS_SELL 或 UPSELL。</value>
+  </data>
+  <data name="Crm_CustomerCreatedSuccess" xml:space="preserve">
+    <value>CRM 客户创建成功。</value>
+  </data>
+  <data name="Crm_CustomerUpdatedSuccess" xml:space="preserve">
+    <value>CRM 客户更新成功。</value>
+  </data>
+  <data name="Crm_CustomerCodeUpdatedSuccess" xml:space="preserve">
+    <value>CRM 客户编号更新成功。</value>
+  </data>
+  <data name="Crm_ConvertedFromLeadNote" xml:space="preserve">
+    <value>从线索 {0} 转化</value>
+  </data>
+  <data name="Crm_ProjectIdNotFound" xml:space="preserve">
+    <value>项目 (ProjectId) 不存在。</value>
+  </data>
+  <data name="Crm_ProjectAlreadyLinkedToOpportunity" xml:space="preserve">
+    <value>该项目已关联到其他商机。</value>
+  </data>
+  <data name="Crm_PartnerIdNotFound" xml:space="preserve">
+    <value>合作伙伴/客户 (PartnerId) 不存在。</value>
+  </data>
+  <data name="Crm_DirectConvertLeadToCustomerNote" xml:space="preserve">
+    <value>从线索 {0} 直接转化为客户 {1}</value>
+  </data>
+  <data name="Crm_ConvertLeadToCustomerSuccess" xml:space="preserve">
+    <value>线索成功转化为客户。</value>
+  </data>
+  <data name="Crm_OpportunityClosedLostSuccess" xml:space="preserve">
+    <value>已将商机关单为失败。</value>
+  </data>
+  <data name="Crm_CostOnlyForSaas" xml:space="preserve">
+    <value>成本和佣金 (cost/costNote/commissionAmount) 仅适用于 MebiOS/SaaS 商机。</value>
+  </data>
+  <data name="Crm_SaasSubscriptionCustomerMismatch" xml:space="preserve">
+    <value>所选 SaaS 订阅必须归属于该商机的客户。</value>
+  </data>
+  <data name="Crm_SaasProductPackageMismatch" xml:space="preserve">
+    <value>SaaS 产品和套餐必须与所选订阅一致。</value>
+  </data>
+  <data name="Crm_CloseWonCreatedProjectNote" xml:space="preserve">
+    <value>赢单并创建项目 {0}</value>
+  </data>
+  <data name="Crm_CloseWonLinkedProjectNote" xml:space="preserve">
+    <value>赢单并关联项目 {0}</value>
+  </data>
+  <data name="Crm_CloseWonCreatedSaasNote" xml:space="preserve">
+    <value>赢单并创建 SaaS 订阅 ({0})</value>
+  </data>
+  <data name="Crm_CloseWonLinkedSaasNote" xml:space="preserve">
+    <value>赢单并关联 SaaS 订阅 ({0})</value>
+  </data>
+  <data name="Crm_CloseWonGenericNote" xml:space="preserve">
+    <value>商机赢单</value>
+  </data>
+  <data name="Crm_ContractValueLessThanScheduled" xml:space="preserve">
+    <value>合同金额 ({0:N0}) 不能小于已安排的收款计划总额 ({1:N0})。</value>
+  </data>
+  <data name="Crm_ContractValueLessThanCollected" xml:space="preserve">
+    <value>合同金额 ({0:N0}) 不能小于已收款总额 ({1:N0})。</value>
+  </data>
+  <data name="Crm_CreateOpportunityInitialNote" xml:space="preserve">
+    <value>创建商机</value>
+  </data>
+  <data name="Crm_FinancialsOnlyForClosedWon" xml:space="preserve">
+    <value>仅可编辑已赢单 (CLOSED_WON) 商机的财务信息。</value>
+  </data>
+  <data name="Crm_FinancialsOnlyForSaas" xml:space="preserve">
+    <value>此接口仅适用于 MebiOS/SaaS 商机。</value>
+  </data>
+  <data name="Crm_OpportunityClosedCannotChangeStage" xml:space="preserve">
+    <value>商机已关闭，无法更改销售阶段。</value>
+  </data>
+  <data name="Crm_StageUpdatedSuccess" xml:space="preserve">
+    <value>销售阶段更新成功。</value>
+  </data>
+  <data name="Crm_EvaluationStageObsolete" xml:space="preserve">
+    <value>“评估商机”阶段已弃用，请选择有效阶段。</value>
+  </data>
+  <data name="Crm_LostReasonRequired" xml:space="preserve">
+    <value>转为 CLOSED_LOST 时请填写丢单原因 (lostReason)。</value>
+  </data>
+  <data name="CrmNeedType_Project" xml:space="preserve">
+    <value>项目</value>
+  </data>
+  <data name="CrmNeedType_Saas" xml:space="preserve">
+    <value>MebiOS</value>
+  </data>
+  <data name="CrmNeedType_DigitalTransformation" xml:space="preserve">
+    <value>数字化转型</value>
+  </data>
+  <data name="CrmNeedType_Other" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="CrmStage_Discovery" xml:space="preserve">
+    <value>需求确认</value>
+  </data>
+  <data name="CrmStage_Proposal" xml:space="preserve">
+    <value>方案提议</value>
+  </data>
+  <data name="CrmStage_Quotation" xml:space="preserve">
+    <value>发送报价</value>
+  </data>
+  <data name="CrmStage_Negotiation" xml:space="preserve">
+    <value>商务谈判</value>
+  </data>
+  <data name="CrmStage_ClosedWon" xml:space="preserve">
+    <value>赢单</value>
+  </data>
+  <data name="CrmStage_ClosedLost" xml:space="preserve">
+    <value>丢单</value>
+  </data>
+  <data name="CrmLeadStatus_New" xml:space="preserve">
+    <value>新线索</value>
+  </data>
+  <data name="CrmLeadStatus_Contacted" xml:space="preserve">
+    <value>已联系</value>
+  </data>
+  <data name="CrmLeadStatus_Qualified" xml:space="preserve">
+    <value>已确认合格</value>
+  </data>
+  <data name="CrmLeadStatus_Disqualified" xml:space="preserve">
+    <value>不符合</value>
+  </data>
+  <data name="CrmLeadStatus_Converted" xml:space="preserve">
+    <value>已转化</value>
+  </data>
+  <data name="CrmCustomerStatus_Active" xml:space="preserve">
+    <value>活跃</value>
+  </data>
+  <data name="CrmCustomerStatus_Inactive" xml:space="preserve">
+    <value>已停用</value>
+  </data>
+  <data name="DocumentAccessLevel_All" xml:space="preserve">
+    <value>所有人</value>
+  </data>
+  <data name="DocumentAccessLevel_Manager" xml:space="preserve">
+    <value>经理及以上</value>
+  </data>
+  <data name="DocumentAccessLevel_Admin" xml:space="preserve">
+    <value>管理员 (Admin)</value>
+  </data>
+  <data name="DocumentAccessLevel_SuperAdmin" xml:space="preserve">
+    <value>超级管理员 (SuperAdmin)</value>
+  </data>
+  <data name="SharePoint_UrlRequired" xml:space="preserve">
+    <value>请输入 SharePoint 链接。</value>
+  </data>
+  <data name="SharePoint_UrlMaxLength" xml:space="preserve">
+    <value>SharePoint 链接不能超过 2000 个字符。</value>
+  </data>
+  <data name="SharePoint_UrlInvalid" xml:space="preserve">
+    <value>SharePoint 链接无效。</value>
+  </data>
+  <data name="SharePoint_UrlMustBeHttps" xml:space="preserve">
+    <value>SharePoint 链接必须为有效的 HTTPS URL。</value>
+  </data>
+  <data name="SharePoint_UrlMustBeSharePointDomain" xml:space="preserve">
+    <value>链接必须属于 *.sharepoint.com 域名。</value>
+  </data>
+  <data name="SharePoint_UrlTenantMismatch" xml:space="preserve">
+    <value>SharePoint 链接必须属于租户“{0}”。</value>
+  </data>
+  <data name="SharePoint_ShortLinkNeedsGraphResolve" xml:space="preserve">
+    <value>短共享链接 (:f:/s/...) 需要先通过 Microsoft Graph 解析后再分析路径。</value>
+  </data>
+  <data name="SharePoint_UrlInvalidCharacters" xml:space="preserve">
+    <value>SharePoint 链接包含无效字符。</value>
+  </data>
+  <data name="SharePoint_UrlMissingSiteName" xml:space="preserve">
+    <value>SharePoint 链接在 '/sites/' 后缺少站点名称。</value>
+  </data>
+  <data name="SharePoint_ResolveShareLinkFailed" xml:space="preserve">
+    <value>无法解析 SharePoint 共享链接：{0}</value>
+  </data>
+  <data name="SharePoint_ConnectFolderFailed" xml:space="preserve">
+    <value>无法连接到 SharePoint 文件夹：{0}</value>
+  </data>
+  <data name="SharePoint_ShareItemNotFound" xml:space="preserve">
+    <value>未找到与 SharePoint 共享链接对应的项目。</value>
+  </data>
+  <data name="SharePoint_ShareLinkPointsToFile" xml:space="preserve">
+    <value>SharePoint 共享链接指向的是文件而非文件夹，请选择文件夹共享链接。</value>
+  </data>
+  <data name="SharePoint_DriveIdNotFound" xml:space="preserve">
+    <value>无法从 SharePoint 共享链接确定文档库 (DriveId)。</value>
+  </data>
+  <data name="SharePoint_TargetUrlNotFound" xml:space="preserve">
+    <value>无法从 SharePoint 共享链接确定目标 URL。</value>
+  </data>
+  <data name="SharePoint_ShareLinkInvalidDomain" xml:space="preserve">
+    <value>共享链接未指向有效的 *.sharepoint.com 域名。</value>
+  </data>
+  <data name="SharePoint_FolderNotFoundOrExpired" xml:space="preserve">
+    <value>无法从共享链接找到 SharePoint 文件夹（链接可能已过期或被撤销）。</value>
+  </data>
+  <data name="SharePoint_FolderAccessDenied" xml:space="preserve">
+    <value>应用程序无权通过此共享链接访问该 SharePoint 文件夹。</value>
+  </data>
+  <data name="SharePoint_NoRunningSync" xml:space="preserve">
+    <value>当前没有正在运行的 SharePoint 同步任务。</value>
+  </data>
+  <data name="SharePoint_SyncDisabled" xml:space="preserve">
+    <value>SharePoint 同步已关闭。</value>
+  </data>
+  <data name="OrgUnit_ParentNotFound" xml:space="preserve">
+    <value>上级组织单位不存在。</value>
+  </data>
+  <data name="OrgUnit_CodeAlreadyExists" xml:space="preserve">
+    <value>组织单位编号“{0}”已存在。</value>
+  </data>
+  <data name="OrgUnit_CodeDuplicate" xml:space="preserve">
+    <value>组织单位编号已存在。</value>
+  </data>
+  <data name="OrgUnit_CannotGenerateCode" xml:space="preserve">
+    <value>无法自动生成单位编号，请手动输入。</value>
+  </data>
+  <data name="OrgUnit_CreatedSuccess" xml:space="preserve">
+    <value>组织单位创建成功。</value>
+  </data>
+  <data name="OrgUnit_UpdatedSuccess" xml:space="preserve">
+    <value>组织单位更新成功。</value>
+  </data>
+  <data name="OrgUnit_DeletedSuccess" xml:space="preserve">
+    <value>组织单位删除成功。</value>
+  </data>
+  <data name="OrgUnit_ActivatedSuccess" xml:space="preserve">
+    <value>组织单位启用成功。</value>
+  </data>
+  <data name="OrgUnit_DeactivatedSuccess" xml:space="preserve">
+    <value>组织单位停用成功。</value>
+  </data>
+  <data name="OrgUnit_HeadcountUpdatedSuccess" xml:space="preserve">
+    <value>人员数量更新成功。</value>
+  </data>
+  <data name="OrgUnit_NotFound" xml:space="preserve">
+    <value>未找到组织单位。</value>
+  </data>
+  <data name="OrgUnit_CannotDeleteWithChildren" xml:space="preserve">
+    <value>无法删除包含下级单位的组织单位。请先移动或删除下级单位。</value>
+  </data>
+  <data name="OrgUnit_CannotBeOwnParent" xml:space="preserve">
+    <value>组织单位不能将自身设为上级单位。</value>
+  </data>
+  <data name="OrgUnit_CannotCreateCycle" xml:space="preserve">
+    <value>不能将下级单位设为上级单位，否则会形成循环引用。</value>
+  </data>
+  <data name="OrgUnit_CodeMaxLength" xml:space="preserve">
+    <value>单位编号最多 50 个字符。</value>
+  </data>
+  <data name="OrgUnit_CodeNoWhitespace" xml:space="preserve">
+    <value>单位编号不能包含空格。</value>
+  </data>
+  <data name="OrgUnit_NameRequired" xml:space="preserve">
+    <value>单位名称不能为空。</value>
+  </data>
+  <data name="OrgUnit_NameMaxLength" xml:space="preserve">
+    <value>单位名称最多 200 个字符。</value>
+  </data>
+  <data name="OrgUnit_NameEnMaxLength" xml:space="preserve">
+    <value>英文名称最多 200 个字符。</value>
+  </data>
+  <data name="OrgUnit_InvalidParentId" xml:space="preserve">
+    <value>上级单位 ID 无效。</value>
+  </data>
+  <data name="OrgUnit_InvalidId" xml:space="preserve">
+    <value>单位 ID 无效。</value>
+  </data>
+  <data name="OrgUnit_HeadcountNonNegative" xml:space="preserve">
+    <value>人员数量必须大于或等于 0。</value>
+  </data>
+  <data name="OrgUnit_SortOrderNonNegative" xml:space="preserve">
+    <value>显示顺序必须大于或等于 0。</value>
+  </data>
+  <data name="PartnerContact_NotFound" xml:space="preserve">
+    <value>未找到联系人。</value>
+  </data>
+  <data name="PartnerContact_DeletedSuccess" xml:space="preserve">
+    <value>联系人删除成功。</value>
+  </data>
+  <data name="ProductDocument_UploadedFileNotFound" xml:space="preserve">
+    <value>未找到该产品已上传的文件。</value>
+  </data>
+  <data name="ProductDocument_FileAlreadyAttached" xml:space="preserve">
+    <value>此文件已关联到该产品的其他文档。</value>
+  </data>
+  <data name="ProductDocument_UploadFileCountRange" xml:space="preserve">
+    <value>请选择 1 到 10 个文件。</value>
+  </data>
+  <data name="Project_ResourceAllocationInvalid" xml:space="preserve">
+    <value>人员分配列表无效。</value>
+  </data>
+  <data name="Project_DuplicateResourceRole" xml:space="preserve">
+    <value>同一项目中每个人员角色只能出现一次。</value>
+  </data>
+  <data name="Project_ResourceTotalExceeded" xml:space="preserve">
+    <value>人员总数超出允许限制。</value>
+  </data>
+  <data name="Project_LegacyRole_Implementation" xml:space="preserve">
+    <value>实施</value>
+  </data>
+  <data name="Project_LegacyRole_SupportOps" xml:space="preserve">
+    <value>支持与运维</value>
+  </data>
+  <data name="Project_InvalidContactsList" xml:space="preserve">
+    <value>联系人列表无效。</value>
+  </data>
+  <data name="Project_InvalidResourceAllocationData" xml:space="preserve">
+    <value>人员分配数据无效。</value>
+  </data>
+  <data name="Project_SelectCustomerBeforeContacts" xml:space="preserve">
+    <value>请先为项目选择客户，然后再关联联系人。</value>
+  </data>
+  <data name="Project_ContactsNotBelongToCustomer" xml:space="preserve">
+    <value>一个或多个联系人不存在，或不属于该项目的客户。</value>
+  </data>
+  <data name="Project_ResourceRoleNotFoundOrDeleted" xml:space="preserve">
+    <value>人员角色 (ID {0}) 不存在或已被删除。</value>
+  </data>
+  <data name="Project_ResourceRoleInactive" xml:space="preserve">
+    <value>人员角色“{0}”当前已停用。</value>
+  </data>
+  <data name="Project_DossierConflict" xml:space="preserve">
+    <value>档案编号重复、正在被引用或包含无效关联。请在保存前重新加载数据。</value>
+  </data>
+  <data name="Project_DossierBusinessConstraintViolation" xml:space="preserve">
+    <value>档案数据不满足业务约束。</value>
+  </data>
+  <data name="ResourceRole_CannotDeleteAssigned" xml:space="preserve">
+    <value>无法删除已分配给项目的角色。请先将其停用或从项目中移除。</value>
+  </data>
+  <data name="ResourceRole_InvalidCodePattern" xml:space="preserve">
+    <value>角色代码只能包含字母、数字、下划线 (_) 或连字符 (-)。</value>
+  </data>
+  <data name="SaasContract_NotFound" xml:space="preserve">
+    <value>未找到 SaaS 合同。</value>
+  </data>
+  <data name="SaasContract_ProductMismatch" xml:space="preserve">
+    <value>合同产品与订阅产品不一致。</value>
+  </data>
+  <data name="SaasContract_CustomerMismatch" xml:space="preserve">
+    <value>合同客户与订阅客户不一致。</value>
+  </data>
+  <data name="SaasContract_CannotEditCancelled" xml:space="preserve">
+    <value>无法编辑已取消的合同。</value>
+  </data>
+  <data name="SaasContract_CannotCancelWithValidReceipts" xml:space="preserve">
+    <value>无法取消已有有效收款记录的合同。请先作废相关收款记录。</value>
+  </data>
+  <data name="SaasSchedule_OnlyConfirmedContract" xml:space="preserve">
+    <value>仅可为已确认 (CONFIRMED) 的合同添加应收款期次。</value>
+  </data>
+  <data name="SaasSchedule_TotalExceedsContractValue" xml:space="preserve">
+    <value>应收款期次总额 ({0:N0}) 超过合同金额 ({1:N0})。</value>
+  </data>
+  <data name="SaasSchedule_NotFound" xml:space="preserve">
+    <value>未找到应收款期次。</value>
+  </data>
+  <data name="SaasSchedule_CannotEditCancelledContract" xml:space="preserve">
+    <value>无法修改已取消合同的应收款期次。</value>
+  </data>
+  <data name="SaasSchedule_AmountLessThanPaid" xml:space="preserve">
+    <value>本期应收金额 ({0:N0}) 不能小于已收金额 ({1:N0})。</value>
+  </data>
+  <data name="SaasSchedule_CannotDeleteWithValidReceipts" xml:space="preserve">
+    <value>无法删除已有有效收款记录的应收款期次。请先作废相关收款记录。</value>
+  </data>
+  <data name="SaasSchedule_DeletedSuccess" xml:space="preserve">
+    <value>应收款期次删除成功。</value>
+  </data>
+  <data name="SaasReceipt_OnlyConfirmedContract" xml:space="preserve">
+    <value>仅可为已确认 (CONFIRMED) 的合同登记实际收款。</value>
+  </data>
+  <data name="SaasReceipt_TotalExceedsScheduleAmount" xml:space="preserve">
+    <value>本期累计收款金额 ({0:N0}) 超过本期应收金额 ({1:N0})。</value>
+  </data>
+  <data name="SaasReceipt_NotFound" xml:space="preserve">
+    <value>未找到实际收款记录。</value>
+  </data>
+  <data name="SaasReceipt_CannotEditVoided" xml:space="preserve">
+    <value>无法修改已作废的收款记录。</value>
+  </data>
+  <data name="SaasReceipt_CannotEditCancelledContract" xml:space="preserve">
+    <value>无法修改已取消合同的收款记录。</value>
+  </data>
+  <data name="Common_Uncategorized" xml:space="preserve">
+    <value>未分类</value>
+  </data>
+  <data name="Common_UnassignedDepartment" xml:space="preserve">
+    <value>未分配部门</value>
+  </data>
+  <data name="Common_Period_Month" xml:space="preserve">
+    <value>{1}年{0:D2}月</value>
+  </data>
+  <data name="Common_Period_Year" xml:space="preserve">
+    <value>{0}年</value>
+  </data>
+  <data name="Common_Period_Quarter" xml:space="preserve">
+    <value>{1}年第{0}季度</value>
+  </data>
+  <data name="EntityLogo_FileRequired" xml:space="preserve">
+    <value>请选择图片文件。</value>
+  </data>
+  <data name="EntityLogo_MaxSize5Mb" xml:space="preserve">
+    <value>图片大小不能超过 5 MB。</value>
+  </data>
+  <data name="EntityLogo_SupportedFormats" xml:space="preserve">
+    <value>仅支持 PNG、JPG、WEBP 或 GIF 图片。</value>
+  </data>
+  <data name="SaasDocKind_Contract" xml:space="preserve">
+    <value>合同</value>
+  </data>
+  <data name="SaasDocKind_Addendum" xml:space="preserve">
+    <value>合同补充协议</value>
+  </data>
+  <data name="SaasDocKind_Acceptance" xml:space="preserve">
+    <value>验收单</value>
+  </data>
+  <data name="SaasDocKind_Invoice" xml:space="preserve">
+    <value>增值税发票</value>
+  </data>
+  <data name="Role_SuperAdministrator" xml:space="preserve">
+    <value>系统超级管理员</value>
+  </data>
+  <data name="Role_Manager" xml:space="preserve">
+    <value>经理</value>
+  </data>
+  <data name="Role_Staff" xml:space="preserve">
+    <value>员工</value>
+  </data>
+  <data name="AiApproval_ActionTitle" xml:space="preserve">
+    <value>确认执行此操作？</value>
+  </data>
+  <data name="AiApproval_ActionSummary" xml:space="preserve">
+    <value>助手请求执行 {0}。</value>
+  </data>
+  <data name="AiApproval_Approve" xml:space="preserve">
+    <value>批准</value>
+  </data>
+  <data name="AiApproval_Reject" xml:space="preserve">
+    <value>拒绝</value>
+  </data>
+  <data name="AiApproval_EmailTo" xml:space="preserve">
+    <value>收件人</value>
+  </data>
+  <data name="AiApproval_EmailSubject" xml:space="preserve">
+    <value>主题</value>
+  </data>
+  <data name="AiApproval_EmailAttachments" xml:space="preserve">
+    <value>附件</value>
+  </data>
+  <data name="AiApproval_SendEmailTitle" xml:space="preserve">
+    <value>确认发送此邮件？</value>
+  </data>
+  <data name="AiApproval_SendEmailSummary" xml:space="preserve">
+    <value>经您批准后，助手将通过 BOD 系统发送此邮件。</value>
+  </data>
+  <data name="AiApproval_SendEmailApprove" xml:space="preserve">
+    <value>发送邮件</value>
+  </data>
+  <data name="AiApproval_SendEmailReject" xml:space="preserve">
+    <value>不发送</value>
+  </data>
+  <data name="AiApproval_SendBatchEmailTitle" xml:space="preserve">
+    <value>确认发送这 {0} 封邮件？</value>
+  </data>
+  <data name="AiApproval_SendBatchEmailSummary" xml:space="preserve">
+    <value>经您批准后，助手将通过 BOD 系统分别发送每封邮件至各自的收件人。</value>
+  </data>
+  <data name="AiApproval_SendBatchEmailApprove" xml:space="preserve">
+    <value>发送 {0} 封邮件</value>
+  </data>
+  <data name="AiApproval_GeneratedFile" xml:space="preserve">
+    <value>助手生成的文件</value>
+  </data>
+  <data name="AiApproval_DocumentFallback" xml:space="preserve">
+    <value>文档 {0}</value>
+  </data>
+</root>

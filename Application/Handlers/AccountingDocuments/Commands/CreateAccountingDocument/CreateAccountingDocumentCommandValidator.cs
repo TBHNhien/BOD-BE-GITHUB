@@ -1,3 +1,4 @@
+using Application.Common.Localization;
 using Application.Handlers.AccountingDocuments.DTOs;
 using FluentValidation;
 
@@ -15,9 +16,9 @@ public class CreateAccountingDocumentCommandValidator : AbstractValidator<Create
         RuleFor(x => x.PeriodLabel).MaximumLength(100);
         RuleFor(x => x.Status).IsInEnum();
         RuleFor(x => x.File).Cascade(CascadeMode.Stop)
-            .NotNull().WithMessage("Vui lòng chọn file hồ sơ.")
-            .Must(AccountingDocumentFileValidation.HasSupportedExtension).WithMessage("Chỉ hỗ trợ file PDF, Word (.doc, .docx), Excel (.xls, .xlsx), PNG và JPEG (.jpg, .jpeg).")
-            .Must(AccountingDocumentFileValidation.HasValidSize).WithMessage("Dung lượng file phải lớn hơn 0 và không vượt quá 20 MB.")
-            .Must(AccountingDocumentFileValidation.HasValidContent).WithMessage("Nội dung file không khớp với định dạng được hỗ trợ.");
+            .NotNull().WithMessage(_ => L.Get("AccountingDocument_FileRequired"))
+            .Must(AccountingDocumentFileValidation.HasSupportedExtension).WithMessage(_ => L.Get("AccountingDocument_SupportedExtensions"))
+            .Must(AccountingDocumentFileValidation.HasValidSize).WithMessage(_ => L.Get("AccountingDocument_InvalidFileSize"))
+            .Must(AccountingDocumentFileValidation.HasValidContent).WithMessage(_ => L.Get("AccountingDocument_InvalidFileContent"));
     }
 }

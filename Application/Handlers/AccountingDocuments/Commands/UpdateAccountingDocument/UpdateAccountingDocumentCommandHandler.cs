@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.AccountingDocuments.DTOs;
 using Application.Interfaces.Persistence;
@@ -44,7 +45,7 @@ public class UpdateAccountingDocumentCommandHandler(
 
             if (existingDocument.CategoryId != request.CategoryId && !existingCategory.IsActive)
                 return AppResponse<AccountingDocumentResponse>.Fail(
-                    "Danh mục hồ sơ kế toán đang ngưng sử dụng.", statusCode: HttpStatusCode.BadRequest);
+                    L.Get("AccountingDocument_CategoryInactive"), statusCode: HttpStatusCode.BadRequest);
         }
 
         FileAttachment? newUploadedFile = null;
@@ -84,7 +85,7 @@ public class UpdateAccountingDocumentCommandHandler(
 
                 if (categoryChanged && !category.IsActive)
                     return AppResponse<AccountingDocumentResponse>.Fail(
-                        "Danh mục hồ sơ kế toán đang ngưng sử dụng.", statusCode: HttpStatusCode.BadRequest);
+                        L.Get("AccountingDocument_CategoryInactive"), statusCode: HttpStatusCode.BadRequest);
 
                 if (newUploadedFile != null)
                 {

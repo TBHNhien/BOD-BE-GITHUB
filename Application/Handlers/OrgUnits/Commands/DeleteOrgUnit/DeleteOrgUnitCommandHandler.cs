@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -17,17 +18,17 @@ public class DeleteOrgUnitCommandHandler(IOrgUnitRepository orgUnitRepository, I
                 cancellationToken: ct);
 
             if (unit == null)
-                return AppResponse.Fail("Không tìm thấy đơn vị tổ chức.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("OrgUnit_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             var hasChildren = await orgUnitRepository.AnyAsync(x => x.ParentId == request.Id, ct);
             if (hasChildren)
             {
                 return AppResponse.Fail(
-                    "Không thể xóa đơn vị đang có đơn vị trực thuộc. Vui lòng chuyển hoặc xóa đơn vị con trước.",
+                    L.Get("OrgUnit_CannotDeleteWithChildren"),
                     statusCode: HttpStatusCode.Conflict);
             }
 
             orgUnitRepository.Remove(unit);
-            return AppResponse.Success("Xóa đơn vị tổ chức thành công.");
+            return AppResponse.Success(L.Get("OrgUnit_DeletedSuccess"));
         }, cancellationToken: cancellationToken);
 }

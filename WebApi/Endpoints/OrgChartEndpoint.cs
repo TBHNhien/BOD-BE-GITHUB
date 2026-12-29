@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.OrgUnits.Commands.CreateOrgUnit;
 using Application.Handlers.OrgUnits.Commands.DeleteOrgUnit;
@@ -215,7 +216,7 @@ public class OrgChartEndpoint : IEndpoint
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
                { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_org_units_code" })
         {
-            return AppResponse.Fail("Mã đơn vị tổ chức đã tồn tại.", statusCode: HttpStatusCode.Conflict)
+            return AppResponse.Fail(L.Get("OrgUnit_CodeDuplicate"), statusCode: HttpStatusCode.Conflict)
                 .ToResult(context.HttpContext);
         }
         catch (Exception exception) when (exception is DbUpdateException or DbException

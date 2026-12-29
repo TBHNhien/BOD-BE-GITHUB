@@ -1,3 +1,4 @@
+using Application.Common.Localization;
 using Application.Handlers.SaasPortfolio.DTOs;
 using Application.Handlers.SaasPortfolio.Queries.GetSaasPortfolio;
 using Application.Handlers.SaasPortfolio.Queries.GetSaasProductOverview;
@@ -454,10 +455,10 @@ public class SaasPortfolioService(
             Contracts = contracts,
             Documents =
             [
-                new SaasProductDocumentCountDto { Kind = "CONTRACT", Label = "Hợp đồng", Count = 0 },
-                new SaasProductDocumentCountDto { Kind = "ADDENDUM", Label = "Phụ lục hợp đồng", Count = 0 },
-                new SaasProductDocumentCountDto { Kind = "ACCEPTANCE", Label = "Biên bản nghiệm thu", Count = 0 },
-                new SaasProductDocumentCountDto { Kind = "INVOICE", Label = "Hóa đơn GTGT", Count = 0 }
+                new SaasProductDocumentCountDto { Kind = "CONTRACT", Label = L.Get("SaasDocKind_Contract"), Count = 0 },
+                new SaasProductDocumentCountDto { Kind = "ADDENDUM", Label = L.Get("SaasDocKind_Addendum"), Count = 0 },
+                new SaasProductDocumentCountDto { Kind = "ACCEPTANCE", Label = L.Get("SaasDocKind_Acceptance"), Count = 0 },
+                new SaasProductDocumentCountDto { Kind = "INVOICE", Label = L.Get("SaasDocKind_Invoice"), Count = 0 }
             ]
         };
     }
@@ -1019,7 +1020,7 @@ public class SaasPortfolioService(
     {
         var customerIndustries = activeSubscriptions
             .GroupBy(s => s.PartnerId!.Value)
-            .Select(g => g.First().Partner!.Industry?.Name ?? "Chưa phân loại")
+            .Select(g => g.First().Partner!.Industry?.Name ?? L.Get("Common_Uncategorized"))
             .ToList();
 
         if (customerIndustries.Count == 0)

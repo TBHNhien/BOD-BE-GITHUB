@@ -1,4 +1,5 @@
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Domain.Enums;
 using FluentValidation;
 
@@ -13,7 +14,7 @@ public class UpdateCrmOpportunityStageCommandValidator : AbstractValidator<Updat
         RuleFor(x => x.Stage)
             .IsInEnum()
             .Must(s => s != CrmPipelineStage.EVALUATION)
-            .WithMessage("Giai đoạn Đánh Giá Cơ Hội không còn được sử dụng. Vui lòng chọn giai đoạn hợp lệ.");
+            .WithMessage(_ => L.Get("Crm_EvaluationStageObsolete"));
 #pragma warning restore CS0618
         RuleFor(x => x.Probability).InclusiveBetween(0, 100).When(x => x.Probability.HasValue);
         RuleFor(x => x.ExpectedValue).GreaterThanOrEqualTo(0).When(x => x.ExpectedValue.HasValue);
@@ -44,7 +45,7 @@ public class UpdateCrmOpportunityStageCommandValidator : AbstractValidator<Updat
             .NotEmpty()
             .MaximumLength(1000)
             .When(x => x.Stage == CrmPipelineStage.CLOSED_LOST)
-            .WithMessage("Vui lòng nhập lý do thất bại (lostReason) khi chuyển sang CLOSED_LOST.");
+            .WithMessage(_ => L.Get("Crm_LostReasonRequired"));
         RuleFor(x => x.Notes).MaximumLength(2000);
     }
 }

@@ -1,4 +1,6 @@
-﻿namespace Application.Common.Extensions;
+﻿using Application.Common.Localization;
+
+namespace Application.Common.Extensions;
 
 public static class TimeSpanExtensions
 {
@@ -9,13 +11,13 @@ public static class TimeSpanExtensions
         var parts = new List<string>();
 
         if (duration.Hours > 0)
-            parts.Add($"{duration.Hours} giờ");
+            parts.Add(L.Get("TimeSpan_Hours", duration.Hours));
 
         if (duration.Minutes > 0)
-            parts.Add($"{duration.Minutes} phút");
+            parts.Add(L.Get("TimeSpan_Minutes", duration.Minutes));
 
         if (duration.Seconds > 0 || parts.Count == 0)
-            parts.Add($"{duration.Seconds} giây");
+            parts.Add(L.Get("TimeSpan_Seconds", duration.Seconds));
 
         return string.Join(" ", parts);
     }

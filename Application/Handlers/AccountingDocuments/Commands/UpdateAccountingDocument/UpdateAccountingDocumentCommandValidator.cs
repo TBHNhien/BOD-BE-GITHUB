@@ -1,3 +1,4 @@
+using Application.Common.Localization;
 using Application.Handlers.AccountingDocuments.DTOs;
 using FluentValidation;
 
@@ -16,9 +17,9 @@ public class UpdateAccountingDocumentCommandValidator : AbstractValidator<Update
         When(x => x.File != null, () =>
         {
             RuleFor(x => x.File).Cascade(CascadeMode.Stop)
-                .Must(AccountingDocumentFileValidation.HasSupportedExtension).WithMessage("Chỉ hỗ trợ file PDF, Word (.doc, .docx), Excel (.xls, .xlsx), PNG và JPEG (.jpg, .jpeg).")
-                .Must(AccountingDocumentFileValidation.HasValidSize).WithMessage("Dung lượng file phải lớn hơn 0 và không vượt quá 20 MB.")
-                .Must(AccountingDocumentFileValidation.HasValidContent).WithMessage("Nội dung file không khớp với định dạng được hỗ trợ.");
+                .Must(AccountingDocumentFileValidation.HasSupportedExtension).WithMessage(_ => L.Get("AccountingDocument_SupportedExtensions"))
+                .Must(AccountingDocumentFileValidation.HasValidSize).WithMessage(_ => L.Get("AccountingDocument_InvalidFileSize"))
+                .Must(AccountingDocumentFileValidation.HasValidContent).WithMessage(_ => L.Get("AccountingDocument_InvalidFileContent"));
         });
     }
 }

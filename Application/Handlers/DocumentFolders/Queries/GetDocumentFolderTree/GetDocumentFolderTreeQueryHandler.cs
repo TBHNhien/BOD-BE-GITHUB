@@ -1,3 +1,4 @@
+using Application.Common.Extensions;
 using Application.Common.Models;
 using Application.Handlers.DocumentFolders.DTOs;
 using Application.Handlers.Documents.Helpers;
@@ -63,7 +64,7 @@ public class GetDocumentFolderTreeQueryHandler(
                     Icon = f.Icon,
                     Source = f.Source,
                     AccessLevel = f.AccessLevel,
-                    AccessLevelLabel = f.AccessLevel.GetDisplayLabel(),
+                    AccessLevelLabel = f.AccessLevel.GetLocalizedDisplayLabel(),
                     EffectiveAccessLevel = effectiveLevels.GetValueOrDefault(f.Id, f.AccessLevel),
                     ExternalWebUrl = f.ExternalWebUrl,
                     LastSyncedAt = f.LastSyncedAt,

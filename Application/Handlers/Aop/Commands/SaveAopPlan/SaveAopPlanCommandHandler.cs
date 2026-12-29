@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.Aop.DTOs;
 using Application.Interfaces.Persistence;
@@ -43,13 +44,13 @@ public sealed class SaveAopPlanCommandHandler(
                 {
                     if (!categoryById.TryGetValue(exp.CategoryId, out var cat))
                         return AppResponse<AopPlanResponse>.Fail(
-                            $"Nhóm chi phí #{exp.CategoryId} không tồn tại.",
+                            L.Get("Aop_ExpenseCategoryNotFound", exp.CategoryId),
                             statusCode: HttpStatusCode.BadRequest);
 
                     var isActive = cat.DeletedAt == null && cat.IsActive;
                     if (!isActive && !existingPlanCategoryIds.Contains(cat.Id))
                         return AppResponse<AopPlanResponse>.Fail(
-                            $"Nhóm chi phí '{cat.Name}' đang ngưng sử dụng.",
+                            L.Get("Aop_ExpenseCategoryInactive", cat.Name),
                             statusCode: HttpStatusCode.BadRequest);
                 }
             }
@@ -156,7 +157,7 @@ public sealed class SaveAopPlanCommandHandler(
         {
             if (!string.IsNullOrWhiteSpace(expectedVersion))
                 return AppResponse<AopPlanResponse>.Fail(
-                    "Kế hoạch chưa tồn tại nhưng yêu cầu lại truyền expectedVersion. Vui lòng tải lại.",
+                    L.Get("Aop_PlanNotExistWithExpectedVersion"),
                     statusCode: HttpStatusCode.Conflict);
             return null;
         }
@@ -165,7 +166,7 @@ public sealed class SaveAopPlanCommandHandler(
             || !string.Equals(plan.Version, expectedVersion, StringComparison.Ordinal))
         {
             return AppResponse<AopPlanResponse>.Fail(
-                "Kế hoạch đã được người khác cập nhật. Vui lòng tải lại dữ liệu mới nhất trước khi lưu.",
+                L.Get("Aop_PlanVersionConflict"),
                 statusCode: HttpStatusCode.Conflict);
         }
 

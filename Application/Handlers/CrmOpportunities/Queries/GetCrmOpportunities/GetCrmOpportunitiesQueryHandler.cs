@@ -91,12 +91,12 @@ public class GetCrmOpportunitiesQueryHandler(ICrmOpportunityRepository opportuni
         foreach (var item in result.Items)
         {
             item.NeedDescription = CrmLeadNeedTypeExtensions.Normalize(item.NeedDescription);
-            item.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(item.NeedDescription);
+            item.NeedDescriptionLabel = LocalizedEnumExtensions.GetLocalizedDisplayLabel(item.NeedDescription);
             if (Enum.TryParse<CrmPipelineStage>(item.Stage, out var parsed))
             {
                 var normalizedStage = parsed.Normalize();
                 item.Stage = normalizedStage.ToString();
-                item.StageLabel = normalizedStage.GetDisplayLabel();
+                item.StageLabel = normalizedStage.GetLocalizedDisplayLabel();
                 item.WorkflowStep = normalizedStage.ToWorkflowStep().ToString();
             }
         }

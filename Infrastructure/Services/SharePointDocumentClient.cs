@@ -1,4 +1,5 @@
 using Application.Common.Configs;
+using Application.Common.Localization;
 using Application.Handlers.Documents.Helpers;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Services;
@@ -131,14 +132,14 @@ public sealed class SharePointDocumentClient(
             }, cancellationToken);
 
             if (driveItem == null || string.IsNullOrWhiteSpace(driveItem.Id))
-                throw new InvalidOperationException("Không tìm thấy mục tương ứng với đường dẫn chia sẻ SharePoint.");
+                throw new InvalidOperationException(L.Get("SharePoint_ShareItemNotFound"));
 
             if (driveItem.Folder == null)
-                throw new ArgumentException("Link chia sẻ SharePoint đang trỏ tới tệp tin, không phải thư mục. Vui lòng chọn link chia sẻ của thư mục.");
+                throw new ArgumentException(L.Get("SharePoint_ShareLinkPointsToFile"));
 
             var driveId = driveItem.ParentReference?.DriveId;
             if (string.IsNullOrWhiteSpace(driveId))
-                throw new InvalidOperationException("Không xác định được thư viện tài liệu (DriveId) từ link chia sẻ SharePoint.");
+                throw new InvalidOperationException(L.Get("SharePoint_DriveIdNotFound"));
 
             currentStep = $"resolving SharePoint drive '{driveId}'";
             var drive = await graphClient.Drives[driveId].GetAsync(cancellationToken: cancellationToken);
@@ -163,15 +164,15 @@ public sealed class SharePointDocumentClient(
             }
 
             if (webUri == null)
-                throw new InvalidOperationException("Không xác định được URL đích từ link chia sẻ SharePoint.");
+                throw new InvalidOperationException(L.Get("SharePoint_TargetUrlNotFound"));
 
             if (!webUri.Host.EndsWith(".sharepoint.com", StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Link chia sẻ không trỏ tới tên miền *.sharepoint.com hợp lệ.");
+                throw new ArgumentException(L.Get("SharePoint_ShareLinkInvalidDomain"));
 
             if (!string.IsNullOrWhiteSpace(allowedHostname)
                 && !string.Equals(webUri.Host, allowedHostname.Trim(), StringComparison.OrdinalIgnoreCase))
             {
-                throw new ArgumentException($"Đường dẫn SharePoint phải thuộc tenant '{allowedHostname.Trim()}'.");
+                throw new ArgumentException(L.Get("SharePoint_UrlTenantMismatch", allowedHostname.Trim()));
             }
 
             var siteHostname = webUri.Host.Trim();
@@ -198,7 +199,7 @@ public sealed class SharePointDocumentClient(
                 || odataError.ResponseStatusCode == 404)
             {
                 throw new InvalidOperationException(
-                    "Không tìm thấy thư mục SharePoint từ link chia sẻ (link có thể đã hết hạn hoặc bị thu hồi).",
+                    L.Get("SharePoint_FolderNotFoundOrExpired"),
                     odataError);
             }
 
@@ -206,7 +207,7 @@ public sealed class SharePointDocumentClient(
                 || odataError.ResponseStatusCode == 403)
             {
                 throw new InvalidOperationException(
-                    "Ứng dụng chưa có quyền truy cập vào thư mục SharePoint từ link chia sẻ này.",
+                    L.Get("SharePoint_FolderAccessDenied"),
                     odataError);
             }
 

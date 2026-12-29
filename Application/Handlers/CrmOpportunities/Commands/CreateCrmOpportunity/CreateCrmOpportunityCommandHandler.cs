@@ -1,6 +1,7 @@
 using System.Net;
 using Application.Common.Constants;
 using Application.Common.Helpers;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.CrmOpportunities.DTOs;
 using Application.Interfaces.Persistence;
@@ -106,7 +107,7 @@ public class CreateCrmOpportunityCommandHandler(
                 Probability = opportunity.Probability,
                 ChangedByUserId = currentUserService.UserId,
                 ChangedAt = dateTimeService.UtcNow,
-                Notes = "Khởi tạo cơ hội kinh doanh"
+                Notes = L.Get("Crm_CreateOpportunityInitialNote")
             });
 
             await opportunityRepository.SaveChangesAsync(ct);

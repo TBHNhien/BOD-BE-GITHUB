@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -17,12 +18,12 @@ public class UpdateOrgUnitCommandHandler(IOrgUnitRepository orgUnitRepository, I
                 cancellationToken: ct);
 
             if (unit == null)
-                return AppResponse.Fail("Không tìm thấy đơn vị tổ chức.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("OrgUnit_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             if (request.ParentId.HasValue)
             {
                 if (request.ParentId.Value == request.Id)
-                    return AppResponse.Fail("Đơn vị không thể tự làm đơn vị cha của chính mình.", statusCode: HttpStatusCode.BadRequest);
+                    return AppResponse.Fail(L.Get("OrgUnit_CannotBeOwnParent"), statusCode: HttpStatusCode.BadRequest);
 
                 var hierarchy = await orgUnitRepository.GetAllAsync(
                     selector: x => new { x.Id, x.ParentId },
@@ -31,7 +32,7 @@ public class UpdateOrgUnitCommandHandler(IOrgUnitRepository orgUnitRepository, I
 
                 var parentLookup = hierarchy.ToDictionary(x => x.Id, x => x.ParentId);
                 if (!parentLookup.ContainsKey(request.ParentId.Value))
-                    return AppResponse.Fail("Đơn vị cha không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+                    return AppResponse.Fail(L.Get("OrgUnit_ParentNotFound"), statusCode: HttpStatusCode.BadRequest);
 
                 var visited = new HashSet<ulong>();
                 ulong? cursor = request.ParentId.Value;
@@ -40,7 +41,7 @@ public class UpdateOrgUnitCommandHandler(IOrgUnitRepository orgUnitRepository, I
                     if (cursor.Value == request.Id)
                     {
                         return AppResponse.Fail(
-                            "Không thể chọn đơn vị trực thuộc làm đơn vị cha vì sẽ tạo vòng lặp.",
+                            L.Get("OrgUnit_CannotCreateCycle"),
                             statusCode: HttpStatusCode.BadRequest);
                     }
 
@@ -55,6 +56,6 @@ public class UpdateOrgUnitCommandHandler(IOrgUnitRepository orgUnitRepository, I
             unit.DisplayOrder = request.DisplayOrder;
             unit.IsActive = request.IsActive;
 
-            return AppResponse.Success("Cập nhật đơn vị tổ chức thành công.");
+            return AppResponse.Success(L.Get("OrgUnit_UpdatedSuccess"));
         }, cancellationToken: cancellationToken);
 }

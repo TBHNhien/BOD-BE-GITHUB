@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.Aop.DTOs;
 using Application.Interfaces.Persistence;
@@ -29,7 +30,7 @@ public sealed class UploadAopDocumentsCommandHandler(
     {
         if (currentUser.UserId is not { } actor)
             return AppResponse<AopDocumentUploadResponse>.Fail(
-                "Không xác định được người dùng thực hiện.",
+                L.Get("Aop_CurrentUserUnknown"),
                 statusCode: HttpStatusCode.Unauthorized);
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -111,12 +112,12 @@ public sealed class UploadAopDocumentsCommandHandler(
     {
         if (batch.CreatedByUserId != actor)
             return AppResponse<AopDocumentUploadResponse>.Fail(
-                "OperationId đã được sử dụng bởi người dùng khác.",
+                L.Get("Aop_OperationIdUsedByOtherUser"),
                 statusCode: HttpStatusCode.Forbidden);
 
         if (!string.Equals(batch.PayloadHash, payloadHash, StringComparison.Ordinal))
             return AppResponse<AopDocumentUploadResponse>.Fail(
-                "OperationId đã tồn tại với tập file khác.",
+                L.Get("Aop_OperationIdDifferentFiles"),
                 statusCode: HttpStatusCode.Conflict);
 
         var ids = batch.FileIds.Select(x => checked((ulong)x)).ToArray();

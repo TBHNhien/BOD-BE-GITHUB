@@ -2570,4 +2570,670 @@
   <data name="Project_CommissionPercentContractValueRequired" xml:space="preserve"><value>A contract value is required before entering a commission percentage.</value></data>
   <data name="ProjectField_CommissionAmount" xml:space="preserve"><value>Commission</value></data>
   <data name="ProjectField_CommissionPercent" xml:space="preserve"><value>Commission percentage</value></data>
+  <data name="TimeSpan_Hours" xml:space="preserve">
+    <value>{0} hours</value>
+  </data>
+  <data name="TimeSpan_Minutes" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="TimeSpan_Seconds" xml:space="preserve">
+    <value>{0} seconds</value>
+  </data>
+  <data name="AccountingDocument_CategoryInactive" xml:space="preserve">
+    <value>Accounting document category is inactive.</value>
+  </data>
+  <data name="AccountingDocument_FileRequired" xml:space="preserve">
+    <value>Please select a document file.</value>
+  </data>
+  <data name="AccountingDocument_SupportedExtensions" xml:space="preserve">
+    <value>Only PDF, Word (.doc, .docx), Excel (.xls, .xlsx), PNG, and JPEG (.jpg, .jpeg) files are supported.</value>
+  </data>
+  <data name="AccountingDocument_InvalidFileSize" xml:space="preserve">
+    <value>File size must be greater than 0 and not exceed 20 MB.</value>
+  </data>
+  <data name="AccountingDocument_InvalidFileContent" xml:space="preserve">
+    <value>File content does not match a supported format.</value>
+  </data>
+  <data name="Aop_YearRange" xml:space="preserve">
+    <value>Plan year must be between {0} and {1}.</value>
+  </data>
+  <data name="Aop_MonthRange" xml:space="preserve">
+    <value>Month must be between 1 and 12.</value>
+  </data>
+  <data name="Aop_MonthIndexRange" xml:space="preserve">
+    <value>Month index must be between 1 and 12.</value>
+  </data>
+  <data name="Aop_InvalidFileId" xml:space="preserve">
+    <value>Invalid file ID.</value>
+  </data>
+  <data name="Aop_InvalidDocumentId" xml:space="preserve">
+    <value>Invalid document ID.</value>
+  </data>
+  <data name="Aop_InvalidDocumentGroup" xml:space="preserve">
+    <value>Document group must be one of: plan, quotation, voucher, other.</value>
+  </data>
+  <data name="Aop_InvalidDisplayName" xml:space="preserve">
+    <value>Invalid document display name (maximum 255 characters).</value>
+  </data>
+  <data name="Aop_InvalidDisplayNameNotEmpty" xml:space="preserve">
+    <value>Invalid document display name (cannot be empty, maximum 255 characters).</value>
+  </data>
+  <data name="Aop_FileNotFoundOrOutOfYearScope" xml:space="preserve">
+    <value>File #{0} does not exist or does not belong to the {1} annual plan.</value>
+  </data>
+  <data name="Aop_FileNotFound" xml:space="preserve">
+    <value>File #{0} does not exist.</value>
+  </data>
+  <data name="Aop_FileAlreadyAttached" xml:space="preserve">
+    <value>File #{0} is already attached to another document.</value>
+  </data>
+  <data name="Aop_FileAlreadyAttachedGeneric" xml:space="preserve">
+    <value>This file is already attached to another document.</value>
+  </data>
+  <data name="Aop_MaxFilesPerPlanExceeded" xml:space="preserve">
+    <value>Total documents in an annual plan cannot exceed {0} files.</value>
+  </data>
+  <data name="Aop_DocumentNotFound" xml:space="preserve">
+    <value>Document #{0} not found.</value>
+  </data>
+  <data name="Aop_ExpenseCategoryNotFound" xml:space="preserve">
+    <value>Expense category #{0} does not exist.</value>
+  </data>
+  <data name="Aop_ExpenseCategoryInactive" xml:space="preserve">
+    <value>Expense category '{0}' is inactive.</value>
+  </data>
+  <data name="Aop_PlanNotExistWithExpectedVersion" xml:space="preserve">
+    <value>Plan does not exist yet, but expectedVersion was provided. Please reload.</value>
+  </data>
+  <data name="Aop_PlanVersionConflict" xml:space="preserve">
+    <value>The plan has been updated by someone else. Please reload the latest data before saving.</value>
+  </data>
+  <data name="Aop_PlanAlreadyCreatedConflict" xml:space="preserve">
+    <value>This annual plan was just created by someone else. Please reload before saving.</value>
+  </data>
+  <data name="Aop_MissingPayload" xml:space="preserve">
+    <value>Missing plan data (payload).</value>
+  </data>
+  <data name="Aop_MustHave12Months" xml:space="preserve">
+    <value>Annual plan must contain exactly 12 valid months.</value>
+  </data>
+  <data name="Aop_MonthsMustBe1To12Unique" xml:space="preserve">
+    <value>Months list must cover months 1 to 12 without duplicates.</value>
+  </data>
+  <data name="Aop_MonthNoteMaxLength" xml:space="preserve">
+    <value>Monthly note must not exceed {0} characters.</value>
+  </data>
+  <data name="Aop_InvalidRevenuesList" xml:space="preserve">
+    <value>Invalid projected revenues list.</value>
+  </data>
+  <data name="Aop_DuplicateRevenueSourceInMonth" xml:space="preserve">
+    <value>Duplicate revenue sources are not allowed within the same month.</value>
+  </data>
+  <data name="Aop_InvalidRevenueSourceCode" xml:space="preserve">
+    <value>Invalid revenue source code (allowed: project, saas, digital_transformation).</value>
+  </data>
+  <data name="Aop_InvalidRevenueAmount" xml:space="preserve">
+    <value>Projected revenue amount must be a non-negative VND integer and not exceed {0:N0} VND.</value>
+  </data>
+  <data name="Aop_InvalidExpensesList" xml:space="preserve">
+    <value>Invalid planned expenses list.</value>
+  </data>
+  <data name="Aop_DuplicateExpenseCategoryInMonth" xml:space="preserve">
+    <value>Duplicate expense categories are not allowed within the same month.</value>
+  </data>
+  <data name="Aop_InvalidExpenseCategoryId" xml:space="preserve">
+    <value>Invalid expense category ID.</value>
+  </data>
+  <data name="Aop_InvalidExpenseAmount" xml:space="preserve">
+    <value>Planned expense amount must be a non-negative VND integer and not exceed {0:N0} VND.</value>
+  </data>
+  <data name="Aop_CurrentUserUnknown" xml:space="preserve">
+    <value>Unable to identify the current user.</value>
+  </data>
+  <data name="Aop_OperationIdUsedByOtherUser" xml:space="preserve">
+    <value>OperationId has already been used by another user.</value>
+  </data>
+  <data name="Aop_OperationIdDifferentFiles" xml:space="preserve">
+    <value>OperationId already exists with a different set of files.</value>
+  </data>
+  <data name="Aop_OperationIdRequired" xml:space="preserve">
+    <value>OperationId is required.</value>
+  </data>
+  <data name="Aop_UploadBatchLimit" xml:space="preserve">
+    <value>Each upload must contain between 1 and {0} files.</value>
+  </data>
+  <data name="Aop_UploadFileInvalidOrEmpty" xml:space="preserve">
+    <value>Uploaded file is invalid or empty.</value>
+  </data>
+  <data name="Aop_UploadFileTooLarge" xml:space="preserve">
+    <value>File '{0}' exceeds the 20 MB limit.</value>
+  </data>
+  <data name="Aop_UploadFileUnsupportedFormat" xml:space="preserve">
+    <value>File format '{0}' is not supported.</value>
+  </data>
+  <data name="Aop_UploadFileInvalidContent" xml:space="preserve">
+    <value>File '{0}' content does not match its format or is unsafe.</value>
+  </data>
+  <data name="Aop_RevenueSource_Project" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="Aop_RevenueSource_Saas" xml:space="preserve">
+    <value>SaaS Products (MebiOS)</value>
+  </data>
+  <data name="Aop_RevenueSource_DigitalTransformation" xml:space="preserve">
+    <value>Digital Transformation</value>
+  </data>
+  <data name="Aop_ReportPeriodInvalid" xml:space="preserve">
+    <value>Report period must be 'year' or 'month'.</value>
+  </data>
+  <data name="Aop_ReportMonthRequired" xml:space="preserve">
+    <value>Month is required when period=month.</value>
+  </data>
+  <data name="Aop_ReportMonthNotAllowedForYear" xml:space="preserve">
+    <value>Do not pass the month parameter when period=year.</value>
+  </data>
+  <data name="Auth_ResetPasswordEmailSubject" xml:space="preserve">
+    <value>[OTP] Password Reset Verification Code</value>
+  </data>
+  <data name="Crm_CustomerOrPartnerNotFound" xml:space="preserve">
+    <value>Customer/Partner not found.</value>
+  </data>
+  <data name="Crm_OwnerUserNotFound" xml:space="preserve">
+    <value>OwnerUserId does not exist.</value>
+  </data>
+  <data name="Crm_OwnerUserNotExist" xml:space="preserve">
+    <value>Assigned owner (OwnerUserId) does not exist.</value>
+  </data>
+  <data name="Crm_CannotGenerateOpportunityCode" xml:space="preserve">
+    <value>Unable to generate a unique Opportunity code.</value>
+  </data>
+  <data name="Crm_CannotGenerateCustomerCode" xml:space="preserve">
+    <value>Unable to generate a unique customer code.</value>
+  </data>
+  <data name="Crm_CrossSellNote" xml:space="preserve">
+    <value>Created {0} opportunity from Customer 360 ({1})</value>
+  </data>
+  <data name="Crm_CrossSellCreatedSuccess" xml:space="preserve">
+    <value>Cross-sell/Upsell opportunity created successfully.</value>
+  </data>
+  <data name="Crm_OpportunityTypeCrossOrUpsell" xml:space="preserve">
+    <value>OpportunityType must be CROSS_SELL or UPSELL.</value>
+  </data>
+  <data name="Crm_CustomerCreatedSuccess" xml:space="preserve">
+    <value>CRM customer created successfully.</value>
+  </data>
+  <data name="Crm_CustomerUpdatedSuccess" xml:space="preserve">
+    <value>CRM customer updated successfully.</value>
+  </data>
+  <data name="Crm_CustomerCodeUpdatedSuccess" xml:space="preserve">
+    <value>CRM customer code updated successfully.</value>
+  </data>
+  <data name="Crm_ConvertedFromLeadNote" xml:space="preserve">
+    <value>Converted from Lead {0}</value>
+  </data>
+  <data name="Crm_ProjectIdNotFound" xml:space="preserve">
+    <value>ProjectId does not exist.</value>
+  </data>
+  <data name="Crm_ProjectAlreadyLinkedToOpportunity" xml:space="preserve">
+    <value>This project is already linked to another opportunity.</value>
+  </data>
+  <data name="Crm_PartnerIdNotFound" xml:space="preserve">
+    <value>Partner/Customer (PartnerId) does not exist.</value>
+  </data>
+  <data name="Crm_DirectConvertLeadToCustomerNote" xml:space="preserve">
+    <value>Converted directly from Lead {0} to Customer {1}</value>
+  </data>
+  <data name="Crm_ConvertLeadToCustomerSuccess" xml:space="preserve">
+    <value>Lead converted to customer successfully.</value>
+  </data>
+  <data name="Crm_OpportunityClosedLostSuccess" xml:space="preserve">
+    <value>Opportunity closed as lost.</value>
+  </data>
+  <data name="Crm_CostOnlyForSaas" xml:space="preserve">
+    <value>Cost and commission (cost/costNote/commissionAmount) only apply to MebiOS/SaaS opportunities.</value>
+  </data>
+  <data name="Crm_SaasSubscriptionCustomerMismatch" xml:space="preserve">
+    <value>The selected SaaS subscription must belong to this opportunity's customer.</value>
+  </data>
+  <data name="Crm_SaasProductPackageMismatch" xml:space="preserve">
+    <value>SaaS product and package must match the selected subscription.</value>
+  </data>
+  <data name="Crm_CloseWonCreatedProjectNote" xml:space="preserve">
+    <value>Closed won &amp; created project {0}</value>
+  </data>
+  <data name="Crm_CloseWonLinkedProjectNote" xml:space="preserve">
+    <value>Closed won &amp; linked project {0}</value>
+  </data>
+  <data name="Crm_CloseWonCreatedSaasNote" xml:space="preserve">
+    <value>Closed won &amp; created SaaS subscription ({0})</value>
+  </data>
+  <data name="Crm_CloseWonLinkedSaasNote" xml:space="preserve">
+    <value>Closed won &amp; linked SaaS subscription ({0})</value>
+  </data>
+  <data name="Crm_CloseWonGenericNote" xml:space="preserve">
+    <value>Closed won opportunity</value>
+  </data>
+  <data name="Crm_ContractValueLessThanScheduled" xml:space="preserve">
+    <value>Contract value ({0:N0}) cannot be less than total scheduled payments ({1:N0}).</value>
+  </data>
+  <data name="Crm_ContractValueLessThanCollected" xml:space="preserve">
+    <value>Contract value ({0:N0}) cannot be less than total collected amount ({1:N0}).</value>
+  </data>
+  <data name="Crm_CreateOpportunityInitialNote" xml:space="preserve">
+    <value>Initialized business opportunity</value>
+  </data>
+  <data name="Crm_FinancialsOnlyForClosedWon" xml:space="preserve">
+    <value>Financials can only be edited on a closed-won opportunity (CLOSED_WON).</value>
+  </data>
+  <data name="Crm_FinancialsOnlyForSaas" xml:space="preserve">
+    <value>This endpoint only applies to MebiOS/SaaS opportunities.</value>
+  </data>
+  <data name="Crm_OpportunityClosedCannotChangeStage" xml:space="preserve">
+    <value>Opportunity is closed and its pipeline stage cannot be changed.</value>
+  </data>
+  <data name="Crm_StageUpdatedSuccess" xml:space="preserve">
+    <value>Pipeline stage updated successfully.</value>
+  </data>
+  <data name="Crm_EvaluationStageObsolete" xml:space="preserve">
+    <value>The Evaluation stage is no longer used. Please select a valid stage.</value>
+  </data>
+  <data name="Crm_LostReasonRequired" xml:space="preserve">
+    <value>Please provide a lost reason (lostReason) when moving to CLOSED_LOST.</value>
+  </data>
+  <data name="CrmNeedType_Project" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="CrmNeedType_Saas" xml:space="preserve">
+    <value>MebiOS</value>
+  </data>
+  <data name="CrmNeedType_DigitalTransformation" xml:space="preserve">
+    <value>DX</value>
+  </data>
+  <data name="CrmNeedType_Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="CrmStage_Discovery" xml:space="preserve">
+    <value>Discovery</value>
+  </data>
+  <data name="CrmStage_Proposal" xml:space="preserve">
+    <value>Proposal</value>
+  </data>
+  <data name="CrmStage_Quotation" xml:space="preserve">
+    <value>Quotation</value>
+  </data>
+  <data name="CrmStage_Negotiation" xml:space="preserve">
+    <value>Negotiation</value>
+  </data>
+  <data name="CrmStage_ClosedWon" xml:space="preserve">
+    <value>Closed Won</value>
+  </data>
+  <data name="CrmStage_ClosedLost" xml:space="preserve">
+    <value>Closed Lost</value>
+  </data>
+  <data name="CrmLeadStatus_New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="CrmLeadStatus_Contacted" xml:space="preserve">
+    <value>Contacted</value>
+  </data>
+  <data name="CrmLeadStatus_Qualified" xml:space="preserve">
+    <value>Qualified</value>
+  </data>
+  <data name="CrmLeadStatus_Disqualified" xml:space="preserve">
+    <value>Disqualified</value>
+  </data>
+  <data name="CrmLeadStatus_Converted" xml:space="preserve">
+    <value>Converted</value>
+  </data>
+  <data name="CrmCustomerStatus_Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="CrmCustomerStatus_Inactive" xml:space="preserve">
+    <value>Inactive</value>
+  </data>
+  <data name="DocumentAccessLevel_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="DocumentAccessLevel_Manager" xml:space="preserve">
+    <value>Manager and above</value>
+  </data>
+  <data name="DocumentAccessLevel_Admin" xml:space="preserve">
+    <value>Administrator (Admin)</value>
+  </data>
+  <data name="DocumentAccessLevel_SuperAdmin" xml:space="preserve">
+    <value>Super Administrator (SuperAdmin)</value>
+  </data>
+  <data name="SharePoint_UrlRequired" xml:space="preserve">
+    <value>Please enter the SharePoint URL.</value>
+  </data>
+  <data name="SharePoint_UrlMaxLength" xml:space="preserve">
+    <value>SharePoint URL must not exceed 2000 characters.</value>
+  </data>
+  <data name="SharePoint_UrlInvalid" xml:space="preserve">
+    <value>Invalid SharePoint URL.</value>
+  </data>
+  <data name="SharePoint_UrlMustBeHttps" xml:space="preserve">
+    <value>SharePoint URL must be a valid HTTPS URL.</value>
+  </data>
+  <data name="SharePoint_UrlMustBeSharePointDomain" xml:space="preserve">
+    <value>URL must belong to the *.sharepoint.com domain.</value>
+  </data>
+  <data name="SharePoint_UrlTenantMismatch" xml:space="preserve">
+    <value>SharePoint URL must belong to tenant '{0}'.</value>
+  </data>
+  <data name="SharePoint_ShortLinkNeedsGraphResolve" xml:space="preserve">
+    <value>Short sharing links (:f:/s/...) must be resolved via Microsoft Graph before parsing the path.</value>
+  </data>
+  <data name="SharePoint_UrlInvalidCharacters" xml:space="preserve">
+    <value>SharePoint URL contains invalid characters.</value>
+  </data>
+  <data name="SharePoint_UrlMissingSiteName" xml:space="preserve">
+    <value>SharePoint URL is missing the site name after '/sites/'.</value>
+  </data>
+  <data name="SharePoint_ResolveShareLinkFailed" xml:space="preserve">
+    <value>Unable to resolve SharePoint sharing link: {0}</value>
+  </data>
+  <data name="SharePoint_ConnectFolderFailed" xml:space="preserve">
+    <value>Unable to connect to SharePoint folder: {0}</value>
+  </data>
+  <data name="SharePoint_ShareItemNotFound" xml:space="preserve">
+    <value>No item found for the SharePoint sharing URL.</value>
+  </data>
+  <data name="SharePoint_ShareLinkPointsToFile" xml:space="preserve">
+    <value>The SharePoint sharing link points to a file, not a folder. Please select a folder sharing link.</value>
+  </data>
+  <data name="SharePoint_DriveIdNotFound" xml:space="preserve">
+    <value>Unable to determine the document library (DriveId) from the SharePoint sharing link.</value>
+  </data>
+  <data name="SharePoint_TargetUrlNotFound" xml:space="preserve">
+    <value>Unable to determine the target URL from the SharePoint sharing link.</value>
+  </data>
+  <data name="SharePoint_ShareLinkInvalidDomain" xml:space="preserve">
+    <value>The sharing link does not point to a valid *.sharepoint.com domain.</value>
+  </data>
+  <data name="SharePoint_FolderNotFoundOrExpired" xml:space="preserve">
+    <value>SharePoint folder not found from the sharing link (the link may have expired or been revoked).</value>
+  </data>
+  <data name="SharePoint_FolderAccessDenied" xml:space="preserve">
+    <value>The application does not have permission to access the SharePoint folder from this sharing link.</value>
+  </data>
+  <data name="SharePoint_NoRunningSync" xml:space="preserve">
+    <value>No SharePoint sync session is currently running.</value>
+  </data>
+  <data name="SharePoint_SyncDisabled" xml:space="preserve">
+    <value>SharePoint sync is currently disabled.</value>
+  </data>
+  <data name="OrgUnit_ParentNotFound" xml:space="preserve">
+    <value>Parent organization unit does not exist.</value>
+  </data>
+  <data name="OrgUnit_CodeAlreadyExists" xml:space="preserve">
+    <value>Organization unit code '{0}' already exists.</value>
+  </data>
+  <data name="OrgUnit_CodeDuplicate" xml:space="preserve">
+    <value>Organization unit code already exists.</value>
+  </data>
+  <data name="OrgUnit_CannotGenerateCode" xml:space="preserve">
+    <value>Unable to auto-generate unit code. Please enter it manually.</value>
+  </data>
+  <data name="OrgUnit_CreatedSuccess" xml:space="preserve">
+    <value>Organization unit created successfully.</value>
+  </data>
+  <data name="OrgUnit_UpdatedSuccess" xml:space="preserve">
+    <value>Organization unit updated successfully.</value>
+  </data>
+  <data name="OrgUnit_DeletedSuccess" xml:space="preserve">
+    <value>Organization unit deleted successfully.</value>
+  </data>
+  <data name="OrgUnit_ActivatedSuccess" xml:space="preserve">
+    <value>Organization unit activated successfully.</value>
+  </data>
+  <data name="OrgUnit_DeactivatedSuccess" xml:space="preserve">
+    <value>Organization unit deactivated successfully.</value>
+  </data>
+  <data name="OrgUnit_HeadcountUpdatedSuccess" xml:space="preserve">
+    <value>Headcount updated successfully.</value>
+  </data>
+  <data name="OrgUnit_NotFound" xml:space="preserve">
+    <value>Organization unit not found.</value>
+  </data>
+  <data name="OrgUnit_CannotDeleteWithChildren" xml:space="preserve">
+    <value>Cannot delete a unit that has child units. Please move or delete child units first.</value>
+  </data>
+  <data name="OrgUnit_CannotBeOwnParent" xml:space="preserve">
+    <value>A unit cannot be its own parent.</value>
+  </data>
+  <data name="OrgUnit_CannotCreateCycle" xml:space="preserve">
+    <value>Cannot select a descendant unit as parent because it would create a cycle.</value>
+  </data>
+  <data name="OrgUnit_CodeMaxLength" xml:space="preserve">
+    <value>Unit code must not exceed 50 characters.</value>
+  </data>
+  <data name="OrgUnit_CodeNoWhitespace" xml:space="preserve">
+    <value>Unit code must not contain whitespace.</value>
+  </data>
+  <data name="OrgUnit_NameRequired" xml:space="preserve">
+    <value>Unit name is required.</value>
+  </data>
+  <data name="OrgUnit_NameMaxLength" xml:space="preserve">
+    <value>Unit name must not exceed 200 characters.</value>
+  </data>
+  <data name="OrgUnit_NameEnMaxLength" xml:space="preserve">
+    <value>English name must not exceed 200 characters.</value>
+  </data>
+  <data name="OrgUnit_InvalidParentId" xml:space="preserve">
+    <value>Invalid parent unit ID.</value>
+  </data>
+  <data name="OrgUnit_InvalidId" xml:space="preserve">
+    <value>Invalid unit ID.</value>
+  </data>
+  <data name="OrgUnit_HeadcountNonNegative" xml:space="preserve">
+    <value>Headcount must be greater than or equal to 0.</value>
+  </data>
+  <data name="OrgUnit_SortOrderNonNegative" xml:space="preserve">
+    <value>Display order must be greater than or equal to 0.</value>
+  </data>
+  <data name="PartnerContact_NotFound" xml:space="preserve">
+    <value>Contact not found.</value>
+  </data>
+  <data name="PartnerContact_DeletedSuccess" xml:space="preserve">
+    <value>Contact deleted successfully.</value>
+  </data>
+  <data name="ProductDocument_UploadedFileNotFound" xml:space="preserve">
+    <value>Uploaded file for this product was not found.</value>
+  </data>
+  <data name="ProductDocument_FileAlreadyAttached" xml:space="preserve">
+    <value>This file is already attached to another document of the product.</value>
+  </data>
+  <data name="ProductDocument_UploadFileCountRange" xml:space="preserve">
+    <value>Please select between 1 and 10 files.</value>
+  </data>
+  <data name="Project_ResourceAllocationInvalid" xml:space="preserve">
+    <value>Invalid resource allocation list.</value>
+  </data>
+  <data name="Project_DuplicateResourceRole" xml:space="preserve">
+    <value>Each resource role can only appear once in the same project.</value>
+  </data>
+  <data name="Project_ResourceTotalExceeded" xml:space="preserve">
+    <value>Total headcount exceeds the allowed limit.</value>
+  </data>
+  <data name="Project_LegacyRole_Implementation" xml:space="preserve">
+    <value>Implementation</value>
+  </data>
+  <data name="Project_LegacyRole_SupportOps" xml:space="preserve">
+    <value>Support &amp; Operations</value>
+  </data>
+  <data name="Project_InvalidContactsList" xml:space="preserve">
+    <value>Invalid contacts list.</value>
+  </data>
+  <data name="Project_InvalidResourceAllocationData" xml:space="preserve">
+    <value>Invalid resource allocation data.</value>
+  </data>
+  <data name="Project_SelectCustomerBeforeContacts" xml:space="preserve">
+    <value>Please select a customer for the project before attaching contacts.</value>
+  </data>
+  <data name="Project_ContactsNotBelongToCustomer" xml:space="preserve">
+    <value>One or more contacts do not exist or do not belong to the project's customer.</value>
+  </data>
+  <data name="Project_ResourceRoleNotFoundOrDeleted" xml:space="preserve">
+    <value>Resource role (ID {0}) does not exist or has been deleted.</value>
+  </data>
+  <data name="Project_ResourceRoleInactive" xml:space="preserve">
+    <value>Resource role '{0}' is currently inactive.</value>
+  </data>
+  <data name="Project_DossierConflict" xml:space="preserve">
+    <value>Dossier has a duplicate number, is being referenced, or has an invalid link. Please reload before saving.</value>
+  </data>
+  <data name="Project_DossierBusinessConstraintViolation" xml:space="preserve">
+    <value>Dossier data does not satisfy business constraints.</value>
+  </data>
+  <data name="ResourceRole_CannotDeleteAssigned" xml:space="preserve">
+    <value>Cannot delete a role currently assigned to a project. Please deactivate it or remove it from projects first.</value>
+  </data>
+  <data name="ResourceRole_InvalidCodePattern" xml:space="preserve">
+    <value>Role code may only contain letters, digits, underscores (_), or hyphens (-).</value>
+  </data>
+  <data name="SaasContract_NotFound" xml:space="preserve">
+    <value>SaaS contract not found.</value>
+  </data>
+  <data name="SaasContract_ProductMismatch" xml:space="preserve">
+    <value>Contract product does not match the subscription's product.</value>
+  </data>
+  <data name="SaasContract_CustomerMismatch" xml:space="preserve">
+    <value>Contract customer does not match the subscription's customer.</value>
+  </data>
+  <data name="SaasContract_CannotEditCancelled" xml:space="preserve">
+    <value>Cannot edit a cancelled contract.</value>
+  </data>
+  <data name="SaasContract_CannotCancelWithValidReceipts" xml:space="preserve">
+    <value>Cannot cancel a contract that has valid payment receipts. Please void the receipts first.</value>
+  </data>
+  <data name="SaasSchedule_OnlyConfirmedContract" xml:space="preserve">
+    <value>Payment schedules can only be added to confirmed contracts (CONFIRMED).</value>
+  </data>
+  <data name="SaasSchedule_TotalExceedsContractValue" xml:space="preserve">
+    <value>Total scheduled amount ({0:N0}) exceeds contract value ({1:N0}).</value>
+  </data>
+  <data name="SaasSchedule_NotFound" xml:space="preserve">
+    <value>Payment schedule not found.</value>
+  </data>
+  <data name="SaasSchedule_CannotEditCancelledContract" xml:space="preserve">
+    <value>Cannot edit payment schedules of a cancelled contract.</value>
+  </data>
+  <data name="SaasSchedule_AmountLessThanPaid" xml:space="preserve">
+    <value>Scheduled amount ({0:N0}) cannot be less than the paid amount ({1:N0}).</value>
+  </data>
+  <data name="SaasSchedule_CannotDeleteWithValidReceipts" xml:space="preserve">
+    <value>Cannot delete a payment schedule that has valid receipts. Please void the receipts first.</value>
+  </data>
+  <data name="SaasSchedule_DeletedSuccess" xml:space="preserve">
+    <value>Payment schedule deleted successfully.</value>
+  </data>
+  <data name="SaasReceipt_OnlyConfirmedContract" xml:space="preserve">
+    <value>Receipts can only be recorded for confirmed contracts (CONFIRMED).</value>
+  </data>
+  <data name="SaasReceipt_TotalExceedsScheduleAmount" xml:space="preserve">
+    <value>Total collected for this schedule ({0:N0}) exceeds the scheduled amount ({1:N0}).</value>
+  </data>
+  <data name="SaasReceipt_NotFound" xml:space="preserve">
+    <value>Payment receipt not found.</value>
+  </data>
+  <data name="SaasReceipt_CannotEditVoided" xml:space="preserve">
+    <value>Cannot edit a voided receipt.</value>
+  </data>
+  <data name="SaasReceipt_CannotEditCancelledContract" xml:space="preserve">
+    <value>Cannot edit receipts of a cancelled contract.</value>
+  </data>
+  <data name="Common_Uncategorized" xml:space="preserve">
+    <value>Uncategorized</value>
+  </data>
+  <data name="Common_UnassignedDepartment" xml:space="preserve">
+    <value>Unassigned department</value>
+  </data>
+  <data name="Common_Period_Month" xml:space="preserve">
+    <value>Month {0:D2}/{1}</value>
+  </data>
+  <data name="Common_Period_Year" xml:space="preserve">
+    <value>Year {0}</value>
+  </data>
+  <data name="Common_Period_Quarter" xml:space="preserve">
+    <value>Q{0}/{1}</value>
+  </data>
+  <data name="EntityLogo_FileRequired" xml:space="preserve">
+    <value>Please select an image file.</value>
+  </data>
+  <data name="EntityLogo_MaxSize5Mb" xml:space="preserve">
+    <value>Image size must not exceed 5 MB.</value>
+  </data>
+  <data name="EntityLogo_SupportedFormats" xml:space="preserve">
+    <value>Only PNG, JPG, WEBP, or GIF images are supported.</value>
+  </data>
+  <data name="SaasDocKind_Contract" xml:space="preserve">
+    <value>Contract</value>
+  </data>
+  <data name="SaasDocKind_Addendum" xml:space="preserve">
+    <value>Contract Addendum</value>
+  </data>
+  <data name="SaasDocKind_Acceptance" xml:space="preserve">
+    <value>Acceptance Minutes</value>
+  </data>
+  <data name="SaasDocKind_Invoice" xml:space="preserve">
+    <value>VAT Invoice</value>
+  </data>
+  <data name="Role_SuperAdministrator" xml:space="preserve">
+    <value>Super Administrator</value>
+  </data>
+  <data name="Role_Manager" xml:space="preserve">
+    <value>Manager</value>
+  </data>
+  <data name="Role_Staff" xml:space="preserve">
+    <value>Staff</value>
+  </data>
+  <data name="AiApproval_ActionTitle" xml:space="preserve">
+    <value>Approve this action?</value>
+  </data>
+  <data name="AiApproval_ActionSummary" xml:space="preserve">
+    <value>The assistant wants to run {0}.</value>
+  </data>
+  <data name="AiApproval_Approve" xml:space="preserve">
+    <value>Approve</value>
+  </data>
+  <data name="AiApproval_Reject" xml:space="preserve">
+    <value>Reject</value>
+  </data>
+  <data name="AiApproval_EmailTo" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="AiApproval_EmailSubject" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="AiApproval_EmailAttachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="AiApproval_SendEmailTitle" xml:space="preserve">
+    <value>Send this email?</value>
+  </data>
+  <data name="AiApproval_SendEmailSummary" xml:space="preserve">
+    <value>The assistant will send this email from the BOD system after you approve.</value>
+  </data>
+  <data name="AiApproval_SendEmailApprove" xml:space="preserve">
+    <value>Send email</value>
+  </data>
+  <data name="AiApproval_SendEmailReject" xml:space="preserve">
+    <value>Don't send</value>
+  </data>
+  <data name="AiApproval_SendBatchEmailTitle" xml:space="preserve">
+    <value>Send these {0} emails?</value>
+  </data>
+  <data name="AiApproval_SendBatchEmailSummary" xml:space="preserve">
+    <value>The assistant will send each email separately from the BOD system to its own recipients after you approve.</value>
+  </data>
+  <data name="AiApproval_SendBatchEmailApprove" xml:space="preserve">
+    <value>Send {0} emails</value>
+  </data>
+  <data name="AiApproval_GeneratedFile" xml:space="preserve">
+    <value>File created by the assistant</value>
+  </data>
+  <data name="AiApproval_DocumentFallback" xml:space="preserve">
+    <value>Document {0}</value>
+  </data>
 </root>

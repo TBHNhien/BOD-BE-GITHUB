@@ -1,3 +1,4 @@
+using Application.Common.Localization;
 using Domain.Entities.Business;
 using FluentValidation;
 namespace Application.Handlers.Projects.DTOs;
@@ -64,11 +65,11 @@ public class ProjectResourcesValidator : AbstractValidator<ProjectResourcesReque
         {
             RuleFor(x => x.Items!)
                 .Must(items => items.All(i => i != null))
-                .WithMessage("Danh sách phân bổ nhân sự không hợp lệ.")
+                .WithMessage(_ => L.Get("Project_ResourceAllocationInvalid"))
                 .Must(items => items.Select(i => i.ResourceRoleId).Distinct().Count() == items.Count)
-                .WithMessage("Mỗi vai trò nhân sự chỉ được xuất hiện một lần trong cùng dự án.")
+                .WithMessage(_ => L.Get("Project_DuplicateResourceRole"))
                 .Must(items => items.Sum(i => (long)i.Quantity) <= int.MaxValue)
-                .WithMessage("Tổng số lượng nhân sự vượt quá giới hạn cho phép.");
+                .WithMessage(_ => L.Get("Project_ResourceTotalExceeded"));
 
             RuleForEach(x => x.Items!).ChildRules(item =>
             {

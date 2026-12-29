@@ -1,5 +1,7 @@
 using System.Net;
+using Application.Common.Extensions;
 using Application.Common.Helpers;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.CrmLeads.DTOs;
 using Application.Interfaces.Persistence;
@@ -35,31 +37,31 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                 cancellationToken: ct);
 
             if (lead == null)
-                return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail("Không tìm thấy Lead.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail(L.Get("Crm_LeadNotFound"), statusCode: HttpStatusCode.NotFound);
 
             if (lead.Status == CrmLeadStatus.CONVERTED)
-                return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail("Lead này đã được chuyển đổi trước đó.", statusCode: HttpStatusCode.Conflict);
+                return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail(L.Get("Crm_LeadAlreadyConverted"), statusCode: HttpStatusCode.Conflict);
 
             if (lead.Status == CrmLeadStatus.DISQUALIFIED)
-                return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail("Không thể chuyển đổi Lead đã bị loại (DISQUALIFIED).", statusCode: HttpStatusCode.Conflict);
+                return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail(L.Get("Crm_LeadDisqualifiedCannotConvert"), statusCode: HttpStatusCode.Conflict);
 
             var ownerUserId = request.OwnerUserId ?? lead.OwnerUserId ?? currentUserService.UserId;
             if (request.OwnerUserId.HasValue &&
                 !await userRepository.AnyAsync(u => u.Id == request.OwnerUserId.Value, ct))
             {
-                return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail("Người phụ trách (OwnerUserId) không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+                return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail(L.Get("Crm_OwnerUserNotExist"), statusCode: HttpStatusCode.BadRequest);
             }
 
             if (request.ProjectId.HasValue)
             {
                 if (!await projectRepository.AnyAsync(p => p.Id == request.ProjectId.Value, ct))
-                    return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail("ProjectId không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+                    return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail(L.Get("Crm_ProjectIdNotFound"), statusCode: HttpStatusCode.BadRequest);
 
                 var projectLinkedElsewhere = await opportunityRepository.AnyAsync(
                     o => o.ProjectId == request.ProjectId.Value,
                     ct);
                 if (projectLinkedElsewhere)
-                    return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail("Project này đã được gắn với một Opportunity khác.", statusCode: HttpStatusCode.Conflict);
+                    return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail(L.Get("Crm_ProjectAlreadyLinkedToOpportunity"), statusCode: HttpStatusCode.Conflict);
             }
 
             var targetPartnerId = request.PartnerId ?? lead.PartnerId;
@@ -71,7 +73,7 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                     cancellationToken: ct);
 
                 if (partner == null)
-                    return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail("Đối tác/Khách hàng (PartnerId) không tồn tại.", statusCode: HttpStatusCode.BadRequest);
+                    return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail(L.Get("Crm_PartnerIdNotFound"), statusCode: HttpStatusCode.BadRequest);
             }
 
             var now = dateTimeService.UtcNow;
@@ -99,7 +101,7 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                 if (partnerCode == null)
                 {
                     return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail(
-                        "Không thể sinh mã khách hàng duy nhất.",
+                        L.Get("Crm_CannotGenerateCustomerCode"),
                         statusCode: HttpStatusCode.Conflict);
                 }
 
@@ -165,7 +167,7 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                 }
             }
 
-            var needLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(lead.NeedDescription);
+            var needLabel = LocalizedEnumExtensions.GetLocalizedDisplayLabel(lead.NeedDescription);
             var opportunityName = !string.IsNullOrWhiteSpace(lead.Name)
                 ? lead.Name
                 : (string.IsNullOrWhiteSpace(needLabel)
@@ -183,7 +185,7 @@ public class ConvertCrmLeadToCustomerCommandHandler(
             if (optyCode == null)
             {
                 return AppResponse<ConvertCrmLeadToCustomerResultDto>.Fail(
-                    "Không thể sinh mã Opportunity duy nhất.",
+                    L.Get("Crm_CannotGenerateOpportunityCode"),
                     statusCode: HttpStatusCode.Conflict);
             }
 
@@ -217,7 +219,7 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                 Probability = 100,
                 ChangedByUserId = currentUserService.UserId,
                 ChangedAt = now,
-                Notes = TrimOptional(request.Notes) ?? $"Chuyển thẳng từ Lead {lead.Code} sang Khách hàng {partner.Code}"
+                Notes = TrimOptional(request.Notes) ?? L.Get("Crm_DirectConvertLeadToCustomerNote", lead.Code, partner.Code)
             });
 
             lead.Name = opportunity.Name;
@@ -244,7 +246,7 @@ public class ConvertCrmLeadToCustomerCommandHandler(
                 FinalValue = request.FinalValue,
                 ClosedAt = closedDate,
                 ConvertedAt = now
-            }, "Chuyển đổi Lead thành Khách hàng thành công.");
+            }, L.Get("Crm_ConvertLeadToCustomerSuccess"));
         }, cancellationToken: cancellationToken);
 
     private static string? TrimOptional(string? value) =>

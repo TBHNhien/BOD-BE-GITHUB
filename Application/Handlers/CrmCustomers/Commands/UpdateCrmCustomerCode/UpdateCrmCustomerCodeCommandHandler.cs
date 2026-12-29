@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -31,6 +32,6 @@ public class UpdateCrmCustomerCodeCommandHandler(
                 return AppResponse.Fail(MessageConstants.Partner.AlreadyExists, statusCode: HttpStatusCode.Conflict);
 
             customer.Code = request.Code;
-            return AppResponse.Success("Cập nhật mã khách hàng CRM thành công.");
+            return AppResponse.Success(L.Get("Crm_CustomerCodeUpdatedSuccess"));
         }, cancellationToken: cancellationToken);
 }

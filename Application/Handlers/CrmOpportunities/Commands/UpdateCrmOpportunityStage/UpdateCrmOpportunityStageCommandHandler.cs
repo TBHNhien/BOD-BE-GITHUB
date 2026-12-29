@@ -1,4 +1,6 @@
 using System.Net;
+using Application.Common.Extensions;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.CrmOpportunities.Commands.CloseLostCrmOpportunity;
 using Application.Handlers.CrmOpportunities.Commands.CloseWonCrmOpportunity;
@@ -64,7 +66,7 @@ public class UpdateCrmOpportunityStageCommandHandler(
                 OpportunityId = won.OpportunityId,
                 OpportunityCode = won.OpportunityCode,
                 Stage = nameof(CrmPipelineStage.CLOSED_WON),
-                StageLabel = CrmPipelineStage.CLOSED_WON.GetDisplayLabel(),
+                StageLabel = CrmPipelineStage.CLOSED_WON.GetLocalizedDisplayLabel(),
                 WorkflowStep = CrmPipelineStage.CLOSED_WON.ToWorkflowStep().ToString(),
                 ExpectedValue = won.FinalValue,
                 Probability = 100,
@@ -116,7 +118,7 @@ public class UpdateCrmOpportunityStageCommandHandler(
                 OpportunityId = request.Id,
                 OpportunityCode = closedOpty?.Code ?? string.Empty,
                 Stage = nameof(CrmPipelineStage.CLOSED_LOST),
-                StageLabel = CrmPipelineStage.CLOSED_LOST.GetDisplayLabel(),
+                StageLabel = CrmPipelineStage.CLOSED_LOST.GetLocalizedDisplayLabel(),
                 WorkflowStep = (closedOpty?.Stage ?? CrmPipelineStage.CLOSED_LOST).ToWorkflowStep().ToString(),
                 ExpectedValue = closedOpty?.ExpectedValue ?? 0m,
                 Probability = 0,
@@ -132,10 +134,10 @@ public class UpdateCrmOpportunityStageCommandHandler(
             cancellationToken: cancellationToken);
 
         if (opportunity == null)
-            return AppResponse<UpdateCrmOpportunityStageResultDto>.Fail("Không tìm thấy Opportunity.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse<UpdateCrmOpportunityStageResultDto>.Fail(L.Get("Crm_OpportunityNotFound"), statusCode: HttpStatusCode.NotFound);
 
         if (!opportunity.Stage.IsOpen())
-            return AppResponse<UpdateCrmOpportunityStageResultDto>.Fail("Opportunity đã đóng, không thể đổi giai đoạn Pipeline.", statusCode: HttpStatusCode.Conflict);
+            return AppResponse<UpdateCrmOpportunityStageResultDto>.Fail(L.Get("Crm_OpportunityClosedCannotChangeStage"), statusCode: HttpStatusCode.Conflict);
 
         await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
@@ -169,12 +171,12 @@ public class UpdateCrmOpportunityStageCommandHandler(
             OpportunityId = opportunity.Id,
             OpportunityCode = opportunity.Code,
             Stage = opportunity.Stage.ToString(),
-            StageLabel = opportunity.Stage.GetDisplayLabel(),
+            StageLabel = opportunity.Stage.GetLocalizedDisplayLabel(),
             WorkflowStep = opportunity.Stage.ToWorkflowStep().ToString(),
             ExpectedValue = opportunity.ExpectedValue,
             Probability = opportunity.Probability,
             PartnerId = opportunity.PartnerId,
             ProjectId = opportunity.ProjectId
-        }, "Cập nhật giai đoạn Pipeline thành công.");
+        }, L.Get("Crm_StageUpdatedSuccess"));
     }
 }

@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.CrmOpportunities.DTOs;
 using Application.Handlers.CrmOpportunities.Queries.GetCrmOpportunityDetails;
@@ -31,12 +32,12 @@ public class UpdateCrmOpportunityFinancialsCommandHandler(
                 return AppResponse.Fail(MessageConstants.Crm.OpportunityNotFound, statusCode: HttpStatusCode.NotFound);
 
             if (opportunity.Stage != CrmPipelineStage.CLOSED_WON)
-                return AppResponse.Fail("Chỉ được chỉnh sửa tài chính trên Opportunity đã chốt thắng (CLOSED_WON).", statusCode: HttpStatusCode.Conflict);
+                return AppResponse.Fail(L.Get("Crm_FinancialsOnlyForClosedWon"), statusCode: HttpStatusCode.Conflict);
 
             var isSaas = opportunity.SaasSubscriptionId.HasValue
                 || string.Equals(CrmLeadNeedTypeExtensions.Normalize(opportunity.NeedDescription), nameof(CrmLeadNeedType.SAAS), StringComparison.OrdinalIgnoreCase);
             if (!isSaas)
-                return AppResponse.Fail("Endpoint này chỉ áp dụng cho Opportunity nhánh MebiOS/SaaS.", statusCode: HttpStatusCode.BadRequest);
+                return AppResponse.Fail(L.Get("Crm_FinancialsOnlyForSaas"), statusCode: HttpStatusCode.BadRequest);
 
             var contract = await saasContractRepository.GetByOpportunityIdForUpdateAsync(opportunity.Id, ct);
 
@@ -46,7 +47,7 @@ public class UpdateCrmOpportunityFinancialsCommandHandler(
                 if (request.FinalValue.Value < scheduled)
                 {
                     return AppResponse.Fail(
-                        $"Giá trị hợp đồng ({request.FinalValue.Value:N0}) không được nhỏ hơn tổng lịch thu đã lập ({scheduled:N0}).",
+                        L.Get("Crm_ContractValueLessThanScheduled", request.FinalValue.Value, scheduled),
                         statusCode: HttpStatusCode.Conflict);
                 }
 
@@ -54,7 +55,7 @@ public class UpdateCrmOpportunityFinancialsCommandHandler(
                 if (request.FinalValue.Value < collected)
                 {
                     return AppResponse.Fail(
-                        $"Giá trị hợp đồng ({request.FinalValue.Value:N0}) không được nhỏ hơn tổng tiền đã thu ({collected:N0}).",
+                        L.Get("Crm_ContractValueLessThanCollected", request.FinalValue.Value, collected),
                         statusCode: HttpStatusCode.Conflict);
                 }
             }

@@ -74,12 +74,12 @@ public class GetCrmOpportunityPipelineQueryHandler(ICrmOpportunityRepository opp
         foreach (var item in items)
         {
             item.NeedDescription = CrmLeadNeedTypeExtensions.Normalize(item.NeedDescription);
-            item.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(item.NeedDescription);
+            item.NeedDescriptionLabel = LocalizedEnumExtensions.GetLocalizedDisplayLabel(item.NeedDescription);
             if (Enum.TryParse<CrmPipelineStage>(item.Stage, out var parsed))
             {
                 var normalizedStage = parsed.Normalize();
                 item.Stage = normalizedStage.ToString();
-                item.StageLabel = normalizedStage.GetDisplayLabel();
+                item.StageLabel = normalizedStage.GetLocalizedDisplayLabel();
                 item.WorkflowStep = normalizedStage.ToWorkflowStep().ToString();
             }
         }
@@ -93,7 +93,7 @@ public class GetCrmOpportunityPipelineQueryHandler(ICrmOpportunityRepository opp
                 return new CrmOpportunityPipelineColumnDto
                 {
                     Stage = stage.ToString(),
-                    StageLabel = stage.GetDisplayLabel(),
+                    StageLabel = stage.GetLocalizedDisplayLabel(),
                     WorkflowStep = stage.ToWorkflowStep().ToString(),
                     Count = stageItems.Count,
                     TotalValue = stageItems.Sum(i => i.ExpectedValue),

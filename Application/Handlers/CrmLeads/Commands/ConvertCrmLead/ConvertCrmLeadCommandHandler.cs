@@ -1,6 +1,8 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Extensions;
 using Application.Common.Helpers;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.CrmLeads.DTOs;
 using Application.Handlers.CrmOpportunities.Commands.UpdateCrmOpportunityDates;
@@ -60,7 +62,7 @@ public class ConvertCrmLeadCommandHandler(
             return AppResponse<ConvertCrmLeadResultDto>.Fail(MessageConstants.User.NotFound, statusCode: HttpStatusCode.BadRequest);
         }
 
-        var needLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(lead.NeedDescription);
+        var needLabel = LocalizedEnumExtensions.GetLocalizedDisplayLabel(lead.NeedDescription);
         var opportunityName = !string.IsNullOrWhiteSpace(lead.Name)
             ? lead.Name
             : (string.IsNullOrWhiteSpace(needLabel)
@@ -128,7 +130,7 @@ public class ConvertCrmLeadCommandHandler(
                 Probability = opportunity.Probability,
                 ChangedByUserId = currentUserService.UserId,
                 ChangedAt = effectiveConvertedAt,
-                Notes = $"Chuyển đổi từ Lead {lead.Code}"
+                Notes = L.Get("Crm_ConvertedFromLeadNote", lead.Code)
             });
 
             lead.Name = opportunity.Name;

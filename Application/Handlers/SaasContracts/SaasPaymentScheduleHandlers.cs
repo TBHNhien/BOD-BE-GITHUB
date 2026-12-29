@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.SaasContracts.DTOs;
 using Application.Interfaces.Persistence;
@@ -20,7 +21,7 @@ public class GetSaasPaymentSchedulesQueryHandler(
         GetSaasPaymentSchedulesQuery request, CancellationToken cancellationToken)
     {
         if (!await contractRepository.AnyAsync(c => c.Id == request.ContractId, cancellationToken))
-            return AppResponse<List<SaasPaymentScheduleResponse>>.Fail("Không tìm thấy hợp đồng SaaS.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse<List<SaasPaymentScheduleResponse>>.Fail(L.Get("SaasContract_NotFound"), statusCode: HttpStatusCode.NotFound);
 
         var today = DateOnly.FromDateTime(dateTimeService.SeaNow);
         var schedules = await scheduleRepository.GetByContractIdWithReceiptsAsync(request.ContractId, cancellationToken);
@@ -45,16 +46,16 @@ public class CreateSaasPaymentScheduleCommandHandler(
         {
             var contract = await contractRepository.GetForUpdateAsync(request.ContractId, ct);
             if (contract == null)
-                return AppResponse.Fail("Không tìm thấy hợp đồng SaaS.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("SaasContract_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             if (contract.Status != SaasContractStatus.CONFIRMED)
-                return AppResponse.Fail("Chỉ được thêm kỳ phải thu cho hợp đồng đang xác nhận (CONFIRMED).", statusCode: HttpStatusCode.Conflict);
+                return AppResponse.Fail(L.Get("SaasSchedule_OnlyConfirmedContract"), statusCode: HttpStatusCode.Conflict);
 
             var currentScheduled = await contractRepository.GetScheduledAmountAsync(contract.Id, null, ct);
             if (currentScheduled + request.Amount > contract.ContractValue)
             {
                 return AppResponse.Fail(
-                    $"Tổng số tiền các kỳ phải thu ({currentScheduled + request.Amount:N0}) vượt quá giá trị hợp đồng ({contract.ContractValue:N0}).",
+                    L.Get("SaasSchedule_TotalExceedsContractValue", currentScheduled + request.Amount, contract.ContractValue),
                     statusCode: HttpStatusCode.BadRequest);
             }
 
@@ -100,20 +101,20 @@ public class UpdateSaasPaymentScheduleCommandHandler(
         {
             var schedule = await scheduleRepository.GetForUpdateAsync(request.Id, ct);
             if (schedule == null)
-                return AppResponse.Fail("Không tìm thấy kỳ phải thu.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("SaasSchedule_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             var contract = await contractRepository.GetForUpdateAsync(schedule.ContractId, ct);
             if (contract == null)
-                return AppResponse.Fail("Không tìm thấy hợp đồng SaaS.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("SaasContract_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             if (contract.Status != SaasContractStatus.CONFIRMED)
-                return AppResponse.Fail("Không thể sửa kỳ phải thu của hợp đồng đã hủy.", statusCode: HttpStatusCode.Conflict);
+                return AppResponse.Fail(L.Get("SaasSchedule_CannotEditCancelledContract"), statusCode: HttpStatusCode.Conflict);
 
             var paidAmount = await scheduleRepository.GetCollectedAmountAsync(schedule.Id, null, ct);
             if (request.Amount < paidAmount)
             {
                 return AppResponse.Fail(
-                    $"Số tiền phải thu của kỳ ({request.Amount:N0}) không được nhỏ hơn số tiền đã thu ({paidAmount:N0}).",
+                    L.Get("SaasSchedule_AmountLessThanPaid", request.Amount, paidAmount),
                     statusCode: HttpStatusCode.BadRequest);
             }
 
@@ -121,7 +122,7 @@ public class UpdateSaasPaymentScheduleCommandHandler(
             if (otherScheduled + request.Amount > contract.ContractValue)
             {
                 return AppResponse.Fail(
-                    $"Tổng số tiền các kỳ phải thu ({otherScheduled + request.Amount:N0}) vượt quá giá trị hợp đồng ({contract.ContractValue:N0}).",
+                    L.Get("SaasSchedule_TotalExceedsContractValue", otherScheduled + request.Amount, contract.ContractValue),
                     statusCode: HttpStatusCode.BadRequest);
             }
 
@@ -156,18 +157,18 @@ public class DeleteSaasPaymentScheduleCommandHandler(
         {
             var schedule = await scheduleRepository.GetForUpdateAsync(request.Id, ct);
             if (schedule == null)
-                return AppResponse.Fail("Không tìm thấy kỳ phải thu.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("SaasSchedule_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             var paidAmount = await scheduleRepository.GetCollectedAmountAsync(schedule.Id, null, ct);
             if (paidAmount > 0m)
             {
                 return AppResponse.Fail(
-                    "Không thể xóa kỳ phải thu đã có giao dịch thực thu hợp lệ. Vui lòng void các giao dịch thu trước.",
+                    L.Get("SaasSchedule_CannotDeleteWithValidReceipts"),
                     statusCode: HttpStatusCode.Conflict);
             }
 
             scheduleRepository.Remove(schedule);
             await scheduleRepository.SaveChangesAsync(ct);
-            return AppResponse.Success("Xóa kỳ phải thu thành công.");
+            return AppResponse.Success(L.Get("SaasSchedule_DeletedSuccess"));
         }, cancellationToken: cancellationToken);
 }

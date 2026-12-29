@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.Products.DTOs;
 using Application.Interfaces.Persistence;
@@ -39,11 +40,11 @@ public class UpdateProductDocumentCommandHandler(
                 var newFile = await productDocuments.GetProductFileAsync(product.Id, newFileId, ct);
                 if (newFile == null)
                     return AppResponse<ProductDocumentResponse>.Fail(
-                        "Không tìm thấy file đã tải lên cho sản phẩm này.", statusCode: HttpStatusCode.BadRequest);
+                        L.Get("ProductDocument_UploadedFileNotFound"), statusCode: HttpStatusCode.BadRequest);
 
                 if (await productDocuments.IsFileAttachedAsync(product.Id, newFileId, excludeDocumentId: document.Id, ct))
                     return AppResponse<ProductDocumentResponse>.Fail(
-                        "File này đã được gắn vào một tài liệu khác của sản phẩm.", statusCode: HttpStatusCode.Conflict);
+                        L.Get("ProductDocument_FileAlreadyAttached"), statusCode: HttpStatusCode.Conflict);
 
                 document.FileAttachmentId = newFile.Id;
                 document.File = null!;

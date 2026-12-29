@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -17,13 +18,13 @@ public class UpdateOrgUnitActiveCommandHandler(IOrgUnitRepository orgUnitReposit
                 cancellationToken: ct);
 
             if (unit == null)
-                return AppResponse.Fail("Không tìm thấy đơn vị tổ chức.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("OrgUnit_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             unit.IsActive = request.IsActive;
 
             var message = request.IsActive
-                ? "Kích hoạt đơn vị tổ chức thành công."
-                : "Tạm ngưng đơn vị tổ chức thành công.";
+                ? L.Get("OrgUnit_ActivatedSuccess")
+                : L.Get("OrgUnit_DeactivatedSuccess");
 
             return AppResponse.Success(message);
         }, cancellationToken: cancellationToken);

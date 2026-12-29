@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.Aop.DTOs;
 using Application.Interfaces.Persistence;
@@ -28,7 +29,7 @@ public sealed class DeleteAopDocumentCommandHandler(
                 AopConstants.DefaultCompanyCode, request.Year, request.DocumentId, ct);
             if (document == null)
                 return AppResponse.Fail(
-                    $"Không tìm thấy hồ sơ #{request.DocumentId}.",
+                    L.Get("Aop_DocumentNotFound", request.DocumentId),
                     statusCode: HttpStatusCode.NotFound);
 
             removedFile = document.FileAttachment;

@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -24,10 +25,10 @@ public class CloseLostCrmOpportunityCommandHandler(
             cancellationToken: cancellationToken);
 
         if (opportunity == null)
-            return AppResponse.Fail("Không tìm thấy Opportunity.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse.Fail(L.Get("Crm_OpportunityNotFound"), statusCode: HttpStatusCode.NotFound);
 
         if (!opportunity.Stage.IsOpen())
-            return AppResponse.Fail("Opportunity đã đóng trước đó.", statusCode: HttpStatusCode.Conflict);
+            return AppResponse.Fail(L.Get("Crm_OpportunityAlreadyClosed"), statusCode: HttpStatusCode.Conflict);
 
         await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
@@ -55,6 +56,6 @@ public class CloseLostCrmOpportunityCommandHandler(
             await opportunityRepository.SaveChangesAsync(ct);
         }, cancellationToken: cancellationToken);
 
-        return AppResponse.Success("Đã đóng Opportunity với trạng thái thất bại.");
+        return AppResponse.Success(L.Get("Crm_OpportunityClosedLostSuccess"));
     }
 }

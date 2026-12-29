@@ -1,3 +1,4 @@
+using Application.Common.Localization;
 using Domain.Enums;
 using FluentValidation;
 
@@ -12,7 +13,7 @@ public class CreateCrmCrossSellCommandValidator : AbstractValidator<CreateCrmCro
         RuleFor(x => x.OpportunityType)
             .IsInEnum()
             .Must(t => t is CrmOpportunityType.CROSS_SELL or CrmOpportunityType.UPSELL)
-            .WithMessage("OpportunityType phải là CROSS_SELL hoặc UPSELL.");
+            .WithMessage(_ => L.Get("Crm_OpportunityTypeCrossOrUpsell"));
         RuleFor(x => x.ExpectedValue).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Probability).InclusiveBetween(0, 100).When(x => x.Probability.HasValue);
         RuleFor(x => x.Notes).MaximumLength(4000);

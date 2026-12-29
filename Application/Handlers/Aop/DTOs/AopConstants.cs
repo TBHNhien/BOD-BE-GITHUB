@@ -1,4 +1,5 @@
 using System.Globalization;
+using Application.Common.Localization;
 using Domain.Enums;
 
 namespace Application.Handlers.Aop.DTOs;
@@ -15,11 +16,11 @@ public static class AopConstants
     public const int MaxFilesPerUploadBatch = 10;
     public const int MaxFilesPerPlan = 120;
 
-    public static readonly IReadOnlyList<(AopRevenueSource Source, string Code, string Name, int SortOrder)> RevenueSources =
+    public static IReadOnlyList<(AopRevenueSource Source, string Code, string Name, int SortOrder)> RevenueSources =>
     [
-        (AopRevenueSource.Project, "project", "Dự án", 1),
-        (AopRevenueSource.Saas, "saas", "Sản phẩm SaaS (MebiOS)", 2),
-        (AopRevenueSource.DigitalTransformation, "digital_transformation", "Chuyển đổi số", 3)
+        (AopRevenueSource.Project, "project", L.Get("Aop_RevenueSource_Project"), 1),
+        (AopRevenueSource.Saas, "saas", L.Get("Aop_RevenueSource_Saas"), 2),
+        (AopRevenueSource.DigitalTransformation, "digital_transformation", L.Get("Aop_RevenueSource_DigitalTransformation"), 3)
     ];
 
     public static string ToApiRevenueSource(AopRevenueSource source) => source switch
@@ -32,9 +33,9 @@ public static class AopConstants
 
     public static string GetRevenueSourceName(AopRevenueSource source) => source switch
     {
-        AopRevenueSource.Project => "Dự án",
-        AopRevenueSource.Saas => "Sản phẩm SaaS (MebiOS)",
-        AopRevenueSource.DigitalTransformation => "Chuyển đổi số",
+        AopRevenueSource.Project => L.Get("Aop_RevenueSource_Project"),
+        AopRevenueSource.Saas => L.Get("Aop_RevenueSource_Saas"),
+        AopRevenueSource.DigitalTransformation => L.Get("Aop_RevenueSource_DigitalTransformation"),
         _ => source.ToString()
     };
 

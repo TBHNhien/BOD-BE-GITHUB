@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.Partners.DTOs;
 using Application.Interfaces.Repositories.Business;
@@ -34,7 +35,7 @@ public class UpdatePartnerContactCommandHandler(
         if (contact == null)
         {
             return AppResponse<PartnerContactResponse>.Fail(
-                "Không tìm thấy người liên hệ.",
+                L.Get("PartnerContact_NotFound"),
                 statusCode: HttpStatusCode.NotFound);
         }
 

@@ -1,3 +1,4 @@
+using Application.Common.Localization;
 using Application.Handlers.Aop.DTOs;
 using FluentValidation;
 
@@ -9,6 +10,6 @@ public sealed class GetAopLookupsQueryValidator : AbstractValidator<GetAopLookup
     {
         RuleFor(x => x.Year)
             .InclusiveBetween(AopConstants.MinYear, AopConstants.MaxYear)
-            .WithMessage($"Năm kế hoạch phải nằm trong khoảng {AopConstants.MinYear}–{AopConstants.MaxYear}.");
+            .WithMessage(_ => L.Get("Aop_YearRange", AopConstants.MinYear, AopConstants.MaxYear));
     }
 }

@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.SaasContracts.DTOs;
 using Application.Interfaces.Persistence;
@@ -44,7 +45,7 @@ public class GetSaasContractDetailsQueryHandler(
     {
         var contract = await contractRepository.GetDetailsAsync(request.Id, cancellationToken);
         if (contract == null)
-            return AppResponse<SaasContractResponse>.Fail("Không tìm thấy hợp đồng SaaS.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse<SaasContractResponse>.Fail(L.Get("SaasContract_NotFound"), statusCode: HttpStatusCode.NotFound);
 
         var today = DateOnly.FromDateTime(dateTimeService.SeaNow);
         return AppResponse<SaasContractResponse>.Success(
@@ -76,7 +77,7 @@ public class CreateSaasContractCommandHandler(
             if (!productId.HasValue)
                 return AppResponse.Fail(MessageConstants.Product.NotFound, statusCode: HttpStatusCode.BadRequest);
             if (subscription.ProductId.HasValue && productId.Value != subscription.ProductId.Value)
-                return AppResponse.Fail("Sản phẩm của hợp đồng không khớp với sản phẩm của thuê bao.", statusCode: HttpStatusCode.BadRequest);
+                return AppResponse.Fail(L.Get("SaasContract_ProductMismatch"), statusCode: HttpStatusCode.BadRequest);
             if (!await productRepository.AnyAsync(p => p.Id == productId.Value, ct))
                 return AppResponse.Fail(MessageConstants.Product.NotFound, statusCode: HttpStatusCode.BadRequest);
 
@@ -84,7 +85,7 @@ public class CreateSaasContractCommandHandler(
             if (!partnerId.HasValue)
                 return AppResponse.Fail(MessageConstants.Project.CustomerInvalid, statusCode: HttpStatusCode.BadRequest);
             if (subscription.PartnerId.HasValue && partnerId.Value != subscription.PartnerId.Value)
-                return AppResponse.Fail("Khách hàng của hợp đồng không khớp với khách hàng của thuê bao.", statusCode: HttpStatusCode.BadRequest);
+                return AppResponse.Fail(L.Get("SaasContract_CustomerMismatch"), statusCode: HttpStatusCode.BadRequest);
             if (!await partnerRepository.AnyAsync(p => p.Id == partnerId.Value, ct))
                 return AppResponse.Fail(MessageConstants.Project.CustomerInvalid, statusCode: HttpStatusCode.BadRequest);
 
@@ -134,16 +135,16 @@ public class UpdateSaasContractCommandHandler(
         {
             var contract = await contractRepository.GetForUpdateAsync(request.Id, ct);
             if (contract == null)
-                return AppResponse.Fail("Không tìm thấy hợp đồng SaaS.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("SaasContract_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             if (contract.Status == SaasContractStatus.CANCELED)
-                return AppResponse.Fail("Không thể chỉnh sửa hợp đồng đã hủy.", statusCode: HttpStatusCode.Conflict);
+                return AppResponse.Fail(L.Get("SaasContract_CannotEditCancelled"), statusCode: HttpStatusCode.Conflict);
 
             var scheduled = await contractRepository.GetScheduledAmountAsync(contract.Id, null, ct);
             if (request.ContractValue < scheduled)
             {
                 return AppResponse.Fail(
-                    $"Giá trị hợp đồng ({request.ContractValue:N0}) không được nhỏ hơn tổng lịch thu đã lập ({scheduled:N0}).",
+                    L.Get("Crm_ContractValueLessThanScheduled", request.ContractValue, scheduled),
                     statusCode: HttpStatusCode.Conflict);
             }
 
@@ -151,7 +152,7 @@ public class UpdateSaasContractCommandHandler(
             if (request.ContractValue < collected)
             {
                 return AppResponse.Fail(
-                    $"Giá trị hợp đồng ({request.ContractValue:N0}) không được nhỏ hơn tổng tiền đã thu ({collected:N0}).",
+                    L.Get("Crm_ContractValueLessThanCollected", request.ContractValue, collected),
                     statusCode: HttpStatusCode.Conflict);
             }
 
@@ -204,7 +205,7 @@ public class CancelSaasContractCommandHandler(
         {
             var contract = await contractRepository.GetForUpdateAsync(request.Id, ct);
             if (contract == null)
-                return AppResponse.Fail("Không tìm thấy hợp đồng SaaS.", statusCode: HttpStatusCode.NotFound);
+                return AppResponse.Fail(L.Get("SaasContract_NotFound"), statusCode: HttpStatusCode.NotFound);
 
             if (contract.Status == SaasContractStatus.CANCELED)
                 return AppResponse.Success();
@@ -213,7 +214,7 @@ public class CancelSaasContractCommandHandler(
             if (collected > 0m)
             {
                 return AppResponse.Fail(
-                    "Không thể hủy hợp đồng đã có giao dịch thực thu hợp lệ. Vui lòng void các giao dịch thu trước.",
+                    L.Get("SaasContract_CannotCancelWithValidReceipts"),
                     statusCode: HttpStatusCode.Conflict);
             }
 

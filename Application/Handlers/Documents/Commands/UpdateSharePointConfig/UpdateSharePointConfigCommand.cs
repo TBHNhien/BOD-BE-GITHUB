@@ -1,6 +1,7 @@
 using System.Net;
 using Application.Common.Configs;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.Documents.DTOs;
 using Application.Handlers.Documents.Helpers;
@@ -27,8 +28,8 @@ public class UpdateSharePointConfigCommandValidator : AbstractValidator<UpdateSh
     public UpdateSharePointConfigCommandValidator()
     {
         RuleFor(x => x.SharePointUrl)
-            .NotEmpty().WithMessage("Vui lòng nhập đường dẫn SharePoint.")
-            .MaximumLength(2000).WithMessage("Đường dẫn SharePoint không được vượt quá 2000 ký tự.")
+            .NotEmpty().WithMessage(_ => L.Get("SharePoint_UrlRequired"))
+            .MaximumLength(2000).WithMessage(_ => L.Get("SharePoint_UrlMaxLength"))
             .Must(x => !x.Contains('\0')).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("SharePointUrl"));
     }
 }
@@ -62,7 +63,7 @@ public class UpdateSharePointConfigCommandHandler(
                 || normalizedSharingUrl == null)
             {
                 return AppResponse<SharePointConfigResponse>.Fail(
-                    validationError ?? "Đường dẫn SharePoint không hợp lệ.",
+                    validationError ?? L.Get("SharePoint_UrlInvalid"),
                     statusCode: HttpStatusCode.BadRequest);
             }
 
@@ -94,7 +95,7 @@ public class UpdateSharePointConfigCommandHandler(
                     normalizedSharingUrl);
 
                 return AppResponse<SharePointConfigResponse>.Fail(
-                    $"Không thể giải mã link chia sẻ SharePoint: {ex.Message}",
+                    L.Get("SharePoint_ResolveShareLinkFailed", ex.Message),
                     statusCode: HttpStatusCode.BadGateway);
             }
         }
@@ -104,7 +105,7 @@ public class UpdateSharePointConfigCommandHandler(
                 || directParsed == null)
             {
                 return AppResponse<SharePointConfigResponse>.Fail(
-                    parseError ?? "Đường dẫn SharePoint không hợp lệ.",
+                    parseError ?? L.Get("SharePoint_UrlInvalid"),
                     statusCode: HttpStatusCode.BadRequest);
             }
 
@@ -133,7 +134,7 @@ public class UpdateSharePointConfigCommandHandler(
                     parsed.RootFolderPath ?? "/");
 
                 return AppResponse<SharePointConfigResponse>.Fail(
-                    $"Không thể kết nối tới thư mục SharePoint: {ex.Message}",
+                    L.Get("SharePoint_ConnectFolderFailed", ex.Message),
                     statusCode: HttpStatusCode.BadGateway);
             }
         }

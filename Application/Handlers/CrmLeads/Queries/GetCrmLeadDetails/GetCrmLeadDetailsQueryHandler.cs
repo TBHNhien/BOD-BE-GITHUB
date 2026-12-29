@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Extensions;
 using Application.Common.Models;
 using Application.Handlers.CrmAnalytics.DTOs;
 using Application.Handlers.CrmLeads.DTOs;
@@ -60,7 +61,7 @@ public class GetCrmLeadDetailsQueryHandler(
         if (detail == null)
             return AppResponse<CrmLeadDetailResponse>.Fail(MessageConstants.Crm.LeadNotFound, statusCode: HttpStatusCode.NotFound);
 
-        detail.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(detail.NeedDescription);
+        detail.NeedDescriptionLabel = LocalizedEnumExtensions.GetLocalizedDisplayLabel(detail.NeedDescription);
 
         var industriesByLead = await leadRepository.GetIndustriesByLeadIdsAsync([detail.Id], cancellationToken);
         if (industriesByLead.TryGetValue(detail.Id, out var leadIndustries) && leadIndustries.Count > 0)
@@ -107,7 +108,7 @@ public class GetCrmLeadDetailsQueryHandler(
             {
                 var normalizedStage = parsed.Normalize();
                 opty.Stage = normalizedStage.ToString();
-                opty.StageLabel = normalizedStage.GetDisplayLabel();
+                opty.StageLabel = normalizedStage.GetLocalizedDisplayLabel();
             }
         }
 

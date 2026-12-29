@@ -1,3 +1,4 @@
+using Application.Common.Localization;
 using Application.Handlers.Aop.DTOs;
 using FluentValidation;
 
@@ -9,32 +10,32 @@ public sealed class UpdateAopDocumentCommandValidator : AbstractValidator<Update
     {
         RuleFor(x => x.Year)
             .InclusiveBetween(AopConstants.MinYear, AopConstants.MaxYear)
-            .WithMessage($"Năm kế hoạch phải nằm trong khoảng {AopConstants.MinYear}–{AopConstants.MaxYear}.");
+            .WithMessage(_ => L.Get("Aop_YearRange", AopConstants.MinYear, AopConstants.MaxYear));
 
         RuleFor(x => x.DocumentId)
             .GreaterThan(0UL)
-            .WithMessage("Mã hồ sơ không hợp lệ.");
+            .WithMessage(_ => L.Get("Aop_InvalidDocumentId"));
 
         RuleFor(x => x.Month)
             .InclusiveBetween(1, 12)
             .When(x => x.Month.HasValue)
-            .WithMessage("Tháng phải nằm trong khoảng 1–12.");
+            .WithMessage(_ => L.Get("Aop_MonthRange"));
 
         RuleFor(x => x.Group)
             .Must(g => AopConstants.TryParseGroup(g, out _))
             .When(x => !string.IsNullOrWhiteSpace(x.Group))
-            .WithMessage("Nhóm hồ sơ phải thuộc: plan, quotation, voucher, other.");
+            .WithMessage(_ => L.Get("Aop_InvalidDocumentGroup"));
 
         RuleFor(x => x.DisplayName)
             .NotEmpty()
             .MaximumLength(255)
             .Must(x => !x!.Contains('\0'))
             .When(x => x.DisplayName != null)
-            .WithMessage("Tên hiển thị hồ sơ không hợp lệ (không được rỗng, tối đa 255 ký tự).");
+            .WithMessage(_ => L.Get("Aop_InvalidDisplayNameNotEmpty"));
 
         RuleFor(x => x.FileId)
             .GreaterThan(0UL)
             .When(x => x.FileId.HasValue)
-            .WithMessage("Mã file không hợp lệ.");
+            .WithMessage(_ => L.Get("Aop_InvalidFileId"));
     }
 }

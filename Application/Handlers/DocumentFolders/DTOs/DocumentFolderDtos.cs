@@ -1,3 +1,4 @@
+using Application.Common.Extensions;
 using Domain.Entities.Business;
 using Domain.Enums;
 
@@ -41,7 +42,7 @@ public class DocumentFolderResponse
         Icon = folder.Icon,
         Source = folder.Source,
         AccessLevel = folder.AccessLevel,
-        AccessLevelLabel = folder.AccessLevel.GetDisplayLabel(),
+        AccessLevelLabel = folder.AccessLevel.GetLocalizedDisplayLabel(),
         EffectiveAccessLevel = effectiveLevel,
         ExternalWebUrl = folder.ExternalWebUrl,
         LastSyncedAt = folder.LastSyncedAt,

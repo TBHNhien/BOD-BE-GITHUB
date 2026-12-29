@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Application.Common.Configs;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.Dashboard.DTOs;
 using Application.Interfaces.Repositories.Business;
@@ -268,17 +269,20 @@ public sealed partial class AiBusinessToolExecutor(
         string? argumentsJson,
         CancellationToken cancellationToken)
     {
-        var english = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
         var args = ParseArgs(argumentsJson) ?? new JsonObject();
 
         if (toolName == SendEmailsTool)
-            return await DescribeBatchApprovalAsync(caller, args, english, cancellationToken);
+            return await DescribeBatchApprovalAsync(caller, args, cancellationToken);
 
         if (toolName != SendEmailTool)
         {
-            return english
-                ? new AiApprovalPrompt("Approve this action?", $"The assistant wants to run {toolName}.", argumentsJson ?? "{}", "high", "Approve", "Reject")
-                : new AiApprovalPrompt("Duyệt thao tác này?", $"Trợ lý muốn thực hiện {toolName}.", argumentsJson ?? "{}", "high", "Duyệt", "Từ chối");
+            return new AiApprovalPrompt(
+                L.Get("AiApproval_ActionTitle"),
+                L.Get("AiApproval_ActionSummary", toolName),
+                argumentsJson ?? "{}",
+                "high",
+                L.Get("AiApproval_Approve"),
+                L.Get("AiApproval_Reject"));
         }
 
         var to = string.Join(", ", GetStringArray(args, "to"));
@@ -286,18 +290,22 @@ public sealed partial class AiBusinessToolExecutor(
         var subject = AiDocumentToolExecutor.GetString(args, "subject") ?? string.Empty;
         var body = HtmlToText(AiDocumentToolExecutor.GetString(args, "body") ?? string.Empty);
         if (body.Length > 1200) body = body[..1200] + "…";
-        var attachments = await DescribeAttachmentsAsync(caller, args, english, cancellationToken);
+        var attachments = await DescribeAttachmentsAsync(caller, args, cancellationToken);
 
-        var lines = new List<string> { $"{(english ? "To" : "Đến")}: {to}" };
+        var lines = new List<string> { $"{L.Get("AiApproval_EmailTo")}: {to}" };
         if (cc.Length > 0) lines.Add($"Cc: {cc}");
-        lines.Add($"{(english ? "Subject" : "Tiêu đề")}: {subject}");
-        if (attachments.Count > 0) lines.Add($"{(english ? "Attachments" : "Tệp đính kèm")}: {string.Join(", ", attachments)}");
+        lines.Add($"{L.Get("AiApproval_EmailSubject")}: {subject}");
+        if (attachments.Count > 0) lines.Add($"{L.Get("AiApproval_EmailAttachments")}: {string.Join(", ", attachments)}");
         lines.Add(string.Empty);
         lines.Add(body);
 
-        return english
-            ? new AiApprovalPrompt("Send this email?", "The assistant will send this email from the BOD system after you approve.", string.Join('\n', lines), "high", "Send email", "Don't send")
-            : new AiApprovalPrompt("Gửi email này?", "Trợ lý sẽ gửi email này từ hệ thống BOD sau khi bạn duyệt.", string.Join('\n', lines), "high", "Gửi email", "Không gửi");
+        return new AiApprovalPrompt(
+            L.Get("AiApproval_SendEmailTitle"),
+            L.Get("AiApproval_SendEmailSummary"),
+            string.Join('\n', lines),
+            "high",
+            L.Get("AiApproval_SendEmailApprove"),
+            L.Get("AiApproval_SendEmailReject"));
     }
 
     public async Task<AiToolExecutionResult> ExecuteAsync(
@@ -601,7 +609,6 @@ public sealed partial class AiBusinessToolExecutor(
     private async Task<AiApprovalPrompt> DescribeBatchApprovalAsync(
         McpCallerPermissions caller,
         JsonObject args,
-        bool english,
         CancellationToken cancellationToken)
     {
         var emails = args.TryGetPropertyValue("emails", out var node) && node is JsonArray items
@@ -613,14 +620,14 @@ public sealed partial class AiBusinessToolExecutor(
             var email = emails[i];
             if (i > 0)
                 lines.Add(string.Empty);
-            lines.Add($"{i + 1}. {(english ? "To" : "Đến")}: {string.Join(", ", GetStringArray(email, "to"))}");
+            lines.Add($"{i + 1}. {L.Get("AiApproval_EmailTo")}: {string.Join(", ", GetStringArray(email, "to"))}");
             var cc = GetStringArray(email, "cc");
             if (cc.Count > 0)
                 lines.Add($"   Cc: {string.Join(", ", cc)}");
-            lines.Add($"   {(english ? "Subject" : "Tiêu đề")}: {AiDocumentToolExecutor.GetString(email, "subject") ?? string.Empty}");
-            var attachments = await DescribeAttachmentsAsync(caller, email, english, cancellationToken);
+            lines.Add($"   {L.Get("AiApproval_EmailSubject")}: {AiDocumentToolExecutor.GetString(email, "subject") ?? string.Empty}");
+            var attachments = await DescribeAttachmentsAsync(caller, email, cancellationToken);
             if (attachments.Count > 0)
-                lines.Add($"   {(english ? "Attachments" : "Tệp đính kèm")}: {string.Join(", ", attachments)}");
+                lines.Add($"   {L.Get("AiApproval_EmailAttachments")}: {string.Join(", ", attachments)}");
             var body = HtmlToText(AiDocumentToolExecutor.GetString(email, "body") ?? string.Empty);
             if (body.Length > 400)
                 body = body[..400] + "…";
@@ -629,9 +636,13 @@ public sealed partial class AiBusinessToolExecutor(
 
         var count = emails.Count;
         var details = string.Join('\n', lines);
-        return english
-            ? new AiApprovalPrompt($"Send these {count} emails?", "The assistant will send each email from the BOD system, only to its own recipients, after you approve.", details, "high", $"Send {count} emails", "Don't send")
-            : new AiApprovalPrompt($"Gửi {count} email này?", "Trợ lý sẽ gửi từng email từ hệ thống BOD, mỗi email chỉ đến người nhận của nó, sau khi bạn duyệt.", details, "high", $"Gửi {count} email", "Không gửi");
+        return new AiApprovalPrompt(
+            L.Get("AiApproval_SendBatchEmailTitle", count),
+            L.Get("AiApproval_SendBatchEmailSummary"),
+            details,
+            "high",
+            L.Get("AiApproval_SendBatchEmailApprove", count),
+            L.Get("AiApproval_SendEmailReject"));
     }
 
     private sealed record EmailSendOutcome(
@@ -755,7 +766,6 @@ public sealed partial class AiBusinessToolExecutor(
     private async Task<List<string>> DescribeAttachmentsAsync(
         McpCallerPermissions caller,
         JsonObject args,
-        bool english,
         CancellationToken cancellationToken)
     {
         var names = new List<string>();
@@ -768,7 +778,7 @@ public sealed partial class AiBusinessToolExecutor(
                     .Where(f => f.AttachmentId == attachmentId && (caller.IsSuperAdministrator || f.UserId == caller.UserId))
                     .Select(f => f.FileName)
                     .FirstOrDefaultAsync(cancellationToken);
-                names.Add(generatedName ?? (english ? "File created by the assistant" : "Tệp do trợ lý tạo"));
+                names.Add(generatedName ?? L.Get("AiApproval_GeneratedFile"));
                 continue;
             }
 
@@ -779,7 +789,7 @@ public sealed partial class AiBusinessToolExecutor(
             var file = source is null || documentId is null or 0
                 ? null
                 : await source.GetFileMetadataAsync(caller, documentId.Value, cancellationToken);
-            names.Add(file?.FileName ?? (english ? $"Document {documentId}" : $"Tài liệu {documentId}"));
+            names.Add(file?.FileName ?? L.Get("AiApproval_DocumentFallback", documentId?.ToString() ?? string.Empty));
         }
 
         return names;

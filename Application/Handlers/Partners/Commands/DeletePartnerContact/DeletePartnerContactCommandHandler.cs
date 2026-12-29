@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Interfaces.Repositories.Business;
 using MediatR;
@@ -33,13 +34,13 @@ public class DeletePartnerContactCommandHandler(
         if (contact == null)
         {
             return AppResponse.Fail(
-                "Không tìm thấy người liên hệ.",
+                L.Get("PartnerContact_NotFound"),
                 statusCode: HttpStatusCode.NotFound);
         }
 
         contactRepository.Remove(contact);
         await contactRepository.SaveChangesAsync(cancellationToken);
 
-        return AppResponse.Success("Xóa người liên hệ thành công.");
+        return AppResponse.Success(L.Get("PartnerContact_DeletedSuccess"));
     }
 }

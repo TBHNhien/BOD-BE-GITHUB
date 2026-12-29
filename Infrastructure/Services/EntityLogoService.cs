@@ -1,6 +1,7 @@
 using System.Net;
 using Application.Common.Configs;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.System;
@@ -226,17 +227,17 @@ public class EntityLogoService(
     {
         if (file == null || file.Length <= 0)
             return AppResponse<EntityLogoUploadResult>.Fail(
-                "Vui lòng chọn file ảnh.", statusCode: HttpStatusCode.BadRequest);
+                L.Get("EntityLogo_FileRequired"), statusCode: HttpStatusCode.BadRequest);
 
         if (file.Length > MaxLogoBytes)
             return AppResponse<EntityLogoUploadResult>.Fail(
-                "Ảnh tối đa 5 MB.", statusCode: HttpStatusCode.BadRequest);
+                L.Get("EntityLogo_MaxSize5Mb"), statusCode: HttpStatusCode.BadRequest);
 
         var fileName = Path.GetFileName(file.FileName);
         var ext = Path.GetExtension(fileName);
         if (string.IsNullOrWhiteSpace(ext) || !AllowedImageContentTypes.TryGetValue(ext, out var contentType))
             return AppResponse<EntityLogoUploadResult>.Fail(
-                "Chỉ hỗ trợ ảnh PNG, JPG, WEBP hoặc GIF.", statusCode: HttpStatusCode.BadRequest);
+                L.Get("EntityLogo_SupportedFormats"), statusCode: HttpStatusCode.BadRequest);
 
         if (!await targetExistsAsync(cancellationToken))
             return AppResponse<EntityLogoUploadResult>.Fail(

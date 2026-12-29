@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.Aop.DTOs;
 using Application.Interfaces.Persistence;
@@ -29,7 +30,7 @@ public sealed class UpdateAopDocumentCommandHandler(
                 AopConstants.DefaultCompanyCode, request.Year, request.DocumentId, ct);
             if (document == null)
                 return AppResponse<AopDocumentDto>.Fail(
-                    $"Không tìm thấy hồ sơ #{request.DocumentId}.",
+                    L.Get("Aop_DocumentNotFound", request.DocumentId),
                     statusCode: HttpStatusCode.NotFound);
 
             if (request.Month.HasValue)
@@ -48,7 +49,7 @@ public sealed class UpdateAopDocumentCommandHandler(
                     AopConstants.DefaultCompanyCode, request.Year, request.FileId.Value, ct);
                 if (!isStagedForYear)
                     return AppResponse<AopDocumentDto>.Fail(
-                        $"File #{request.FileId.Value} không tồn tại hoặc không thuộc kế hoạch năm {request.Year}.",
+                        L.Get("Aop_FileNotFoundOrOutOfYearScope", request.FileId.Value, request.Year),
                         statusCode: HttpStatusCode.NotFound);
 
                 newFile = await fileAttachmentRepository.FirstOrDefaultAsync(
@@ -57,12 +58,12 @@ public sealed class UpdateAopDocumentCommandHandler(
                     cancellationToken: ct);
                 if (newFile == null)
                     return AppResponse<AopDocumentDto>.Fail(
-                        $"File #{request.FileId.Value} không tồn tại.",
+                        L.Get("Aop_FileNotFound", request.FileId.Value),
                         statusCode: HttpStatusCode.NotFound);
 
                 if (await planRepository.IsFileAttachedAsync(request.FileId.Value, excludeDocumentId: document.Id, ct))
                     return AppResponse<AopDocumentDto>.Fail(
-                        $"File #{request.FileId.Value} đã được gắn vào một hồ sơ khác.",
+                        L.Get("Aop_FileAlreadyAttached", request.FileId.Value),
                         statusCode: HttpStatusCode.Conflict);
 
                 replacedOldFile = document.FileAttachment;

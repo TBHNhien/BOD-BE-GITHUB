@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -91,7 +92,7 @@ public class UpdateCrmCustomerCommandHandler(
 
             await partnerRepository.SyncIndustriesAsync(customer.Id, resolvedIndustryIds, ct);
 
-            return AppResponse.Success("Cập nhật khách hàng CRM thành công.");
+            return AppResponse.Success(L.Get("Crm_CustomerUpdatedSuccess"));
         }, cancellationToken: cancellationToken);
 
     private static string? TrimOptional(string? value) =>

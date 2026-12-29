@@ -1,5 +1,6 @@
 using Application.Common.Constants;
 using Application.Common.Helpers;
+using Application.Common.Localization;
 using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
@@ -71,7 +72,7 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
         {
             var (contactsOk, contactsError) = await dossier.SyncContactsAsync(project, r.ContactIds, ct);
             if (!contactsOk)
-                throw Invalid(contactsError ?? "Danh sách người liên hệ không hợp lệ.");
+                throw Invalid(contactsError ?? L.Get("Project_InvalidContactsList"));
         }
         if (r.Contract != null) await ApplyContractAsync(project, r.Contract, ct);
         if (r.CommissionPercentSpecified && r.CommissionPercent.HasValue)
@@ -156,7 +157,7 @@ public partial class ProjectDossierService(IProjectDossierRepository dossier, IP
         var hadResourcesBefore = project.Resources.Count > 0;
         var (success, error) = await dossier.SyncResourcesAsync(project, normalized, ct);
         if (!success)
-            throw Invalid(error ?? "Dữ liệu phân bổ nhân sự không hợp lệ.");
+            throw Invalid(error ?? L.Get("Project_InvalidResourceAllocationData"));
 
         MirrorResourcesToLegacyColumns(project);
         await SyncPersonnelCostFromResourcesAsync(project, actor, ct, resetToZeroWhenCleared: hadResourcesBefore && project.Resources.Count == 0);

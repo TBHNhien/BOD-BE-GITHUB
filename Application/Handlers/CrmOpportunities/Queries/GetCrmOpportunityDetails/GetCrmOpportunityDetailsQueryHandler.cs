@@ -1,4 +1,6 @@
 using System.Net;
+using Application.Common.Extensions;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.CrmOpportunities.DTOs;
 using Application.Handlers.Partners.DTOs;
@@ -68,16 +70,16 @@ public class GetCrmOpportunityDetailsQueryHandler(
             cancellationToken: cancellationToken);
 
         if (detail == null)
-            return AppResponse<CrmOpportunityDetailResponse>.Fail("Không tìm thấy Opportunity.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse<CrmOpportunityDetailResponse>.Fail(L.Get("Crm_OpportunityNotFound"), statusCode: HttpStatusCode.NotFound);
 
         detail.NeedDescription = CrmLeadNeedTypeExtensions.Normalize(detail.NeedDescription);
-        detail.NeedDescriptionLabel = CrmLeadNeedTypeExtensions.GetDisplayLabel(detail.NeedDescription);
+        detail.NeedDescriptionLabel = LocalizedEnumExtensions.GetLocalizedDisplayLabel(detail.NeedDescription);
 
         if (Enum.TryParse<CrmPipelineStage>(detail.Stage, out var parsed))
         {
             var normalizedStage = parsed.Normalize();
             detail.Stage = normalizedStage.ToString();
-            detail.StageLabel = normalizedStage.GetDisplayLabel();
+            detail.StageLabel = normalizedStage.GetLocalizedDisplayLabel();
             detail.WorkflowStep = normalizedStage.ToWorkflowStep().ToString();
         }
 

@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.Aop.Commands.CreateAopDocument;
 using Application.Handlers.Aop.Commands.DeleteAopDocument;
@@ -150,7 +151,7 @@ public class AopEndpoint : IEndpoint
         if (payload == null)
         {
             return AppResponse.Fail(
-                "Thiếu dữ liệu kế hoạch (payload).",
+                L.Get("Aop_MissingPayload"),
                 statusCode: HttpStatusCode.BadRequest).ToResult(httpContext);
         }
 
@@ -182,7 +183,7 @@ public class AopEndpoint : IEndpoint
                 if (file.Length > AopConstants.MaxFileSizeBytes)
                 {
                     return AppResponse.Fail(
-                        $"File '{Path.GetFileName(file.FileName)}' vượt quá giới hạn 20 MB.",
+                        L.Get("Aop_UploadFileTooLarge", Path.GetFileName(file.FileName)),
                         statusCode: HttpStatusCode.RequestEntityTooLarge).ToResult(httpContext);
                 }
             }
@@ -268,14 +269,14 @@ public class AopEndpoint : IEndpoint
                { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_aop_plans_company_code_year" })
         {
             return AppResponse.Fail(
-                "Kế hoạch năm này vừa được người khác tạo. Vui lòng tải lại trước khi lưu.",
+                L.Get("Aop_PlanAlreadyCreatedConflict"),
                 statusCode: HttpStatusCode.Conflict).ToResult(context.HttpContext);
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
                { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_aop_plan_documents_file_attachment_id" })
         {
             return AppResponse.Fail(
-                "File này đã được gắn vào một hồ sơ khác.",
+                L.Get("Aop_FileAlreadyAttachedGeneric"),
                 statusCode: HttpStatusCode.Conflict).ToResult(context.HttpContext);
         }
     }

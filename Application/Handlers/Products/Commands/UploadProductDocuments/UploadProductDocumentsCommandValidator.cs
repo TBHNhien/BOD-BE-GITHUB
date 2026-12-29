@@ -1,5 +1,6 @@
 using Application.Common.Constants;
 using Application.Common.Helpers;
+using Application.Common.Localization;
 using FluentValidation;
 
 namespace Application.Handlers.Products.Commands.UploadProductDocuments;
@@ -11,7 +12,7 @@ public class UploadProductDocumentsCommandValidator : AbstractValidator<UploadPr
         RuleFor(x => x.OperationId).NotEmpty();
         RuleFor(x => x.ProductId).InclusiveBetween(1UL, (ulong)long.MaxValue);
         RuleFor(x => x.Files).NotNull().Must(x => x is { Count: > 0 and <= 10 })
-            .WithMessage("Vui lòng chọn từ 1 đến 10 file.");
+            .WithMessage(_ => L.Get("ProductDocument_UploadFileCountRange"));
 
         RuleForEach(x => x.Files).Custom((file, context) =>
         {

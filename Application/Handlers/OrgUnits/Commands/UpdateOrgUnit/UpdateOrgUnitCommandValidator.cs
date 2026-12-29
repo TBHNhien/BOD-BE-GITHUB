@@ -1,3 +1,4 @@
+using Application.Common.Localization;
 using FluentValidation;
 
 namespace Application.Handlers.OrgUnits.Commands.UpdateOrgUnit;
@@ -7,25 +8,25 @@ public class UpdateOrgUnitCommandValidator : AbstractValidator<UpdateOrgUnitComm
     public UpdateOrgUnitCommandValidator()
     {
         RuleFor(x => x.Id)
-            .GreaterThan(0UL).WithMessage("ID đơn vị không hợp lệ.");
+            .GreaterThan(0UL).WithMessage(_ => L.Get("OrgUnit_InvalidId"));
 
         RuleFor(x => x.Name)
-            .NotEmpty().WithMessage("Tên đơn vị không được để trống.")
-            .MaximumLength(200).WithMessage("Tên đơn vị tối đa 200 ký tự.");
+            .NotEmpty().WithMessage(_ => L.Get("OrgUnit_NameRequired"))
+            .MaximumLength(200).WithMessage(_ => L.Get("OrgUnit_NameMaxLength"));
 
         RuleFor(x => x.NameEn)
-            .MaximumLength(200).WithMessage("Tên tiếng Anh tối đa 200 ký tự.")
+            .MaximumLength(200).WithMessage(_ => L.Get("OrgUnit_NameEnMaxLength"))
             .When(x => x.NameEn != null);
 
         RuleFor(x => x.ParentId)
-            .GreaterThan(0UL).WithMessage("Mã đơn vị cha không hợp lệ.")
-            .NotEqual(x => x.Id).WithMessage("Đơn vị không thể tự làm đơn vị cha của chính mình.")
+            .GreaterThan(0UL).WithMessage(_ => L.Get("OrgUnit_InvalidParentId"))
+            .NotEqual(x => x.Id).WithMessage(_ => L.Get("OrgUnit_CannotBeOwnParent"))
             .When(x => x.ParentId.HasValue);
 
         RuleFor(x => x.Headcount)
-            .GreaterThanOrEqualTo(0).WithMessage("Số lượng nhân sự phải lớn hơn hoặc bằng 0.");
+            .GreaterThanOrEqualTo(0).WithMessage(_ => L.Get("OrgUnit_HeadcountNonNegative"));
 
         RuleFor(x => x.DisplayOrder)
-            .GreaterThanOrEqualTo(0).WithMessage("Thứ tự hiển thị phải lớn hơn hoặc bằng 0.");
+            .GreaterThanOrEqualTo(0).WithMessage(_ => L.Get("OrgUnit_SortOrderNonNegative"));
     }
 }

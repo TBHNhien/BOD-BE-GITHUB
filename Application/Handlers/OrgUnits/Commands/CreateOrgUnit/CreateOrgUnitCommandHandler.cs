@@ -1,5 +1,6 @@
 using System.Net;
 using Application.Common.Helpers;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.OrgUnits.DTOs;
 using Application.Interfaces.Persistence;
@@ -42,7 +43,7 @@ public class CreateOrgUnitCommandHandler(IOrgUnitRepository orgUnitRepository, I
             if (!parentExists)
             {
                 return AppResponse<OrgUnitCreatedResponse>.Fail(
-                    "Đơn vị cha không tồn tại.",
+                    L.Get("OrgUnit_ParentNotFound"),
                     statusCode: HttpStatusCode.BadRequest);
             }
         }
@@ -54,7 +55,7 @@ public class CreateOrgUnitCommandHandler(IOrgUnitRepository orgUnitRepository, I
             if (await orgUnitRepository.CodeExistsAsync(code!, ct))
             {
                 return AppResponse<OrgUnitCreatedResponse>.Fail(
-                    $"Mã đơn vị '{code}' đã tồn tại.",
+                    L.Get("OrgUnit_CodeAlreadyExists", code!),
                     statusCode: HttpStatusCode.Conflict);
             }
         }
@@ -64,7 +65,7 @@ public class CreateOrgUnitCommandHandler(IOrgUnitRepository orgUnitRepository, I
             if (code == null)
             {
                 return AppResponse<OrgUnitCreatedResponse>.Fail(
-                    "Không thể sinh mã đơn vị tự động. Vui lòng nhập mã thủ công.",
+                    L.Get("OrgUnit_CannotGenerateCode"),
                     statusCode: HttpStatusCode.Conflict);
             }
         }
@@ -85,6 +86,6 @@ public class CreateOrgUnitCommandHandler(IOrgUnitRepository orgUnitRepository, I
 
         return AppResponse<OrgUnitCreatedResponse>.Success(
             new OrgUnitCreatedResponse { Id = entity.Id, Code = entity.Code },
-            "Tạo đơn vị tổ chức thành công.");
+            L.Get("OrgUnit_CreatedSuccess"));
     }
 }

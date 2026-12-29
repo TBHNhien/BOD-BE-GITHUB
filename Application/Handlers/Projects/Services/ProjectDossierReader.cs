@@ -1,4 +1,5 @@
 using Application.Common.Constants;
+using Application.Common.Localization;
 using Application.Handlers.Projects.DTOs;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Services;
@@ -132,8 +133,8 @@ public class ProjectDossierReader(
             ("DEV", "DEV", p.ResourceDev, p.ResourceDevCost),
             ("BA", "BA", p.ResourceBa, p.ResourceBaCost),
             ("QA", "QA", p.ResourceQa, p.ResourceQaCost),
-            ("IMPLEMENTATION", "Triển khai", p.ResourceImplementation, p.ResourceImplementationCost),
-            ("SUPPORT_OPS", "Hỗ trợ & vận hành", p.ResourceSupportOps, p.ResourceSupportOpsCost),
+            ("IMPLEMENTATION", L.Get("Project_LegacyRole_Implementation"), p.ResourceImplementation, p.ResourceImplementationCost),
+            ("SUPPORT_OPS", L.Get("Project_LegacyRole_SupportOps"), p.ResourceSupportOps, p.ResourceSupportOpsCost),
             ("PMO", "PMO", p.ResourcePmo, p.ResourcePmoCost)
         };
         var hasLegacy = legacyRoles.Any(r => r.Count.HasValue || r.UnitCost.HasValue);

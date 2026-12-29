@@ -1,4 +1,5 @@
 using System.Net;
+using Application.Common.Localization;
 using Application.Common.Models;
 using Application.Handlers.OrgUnits.DTOs;
 using Application.Interfaces.Repositories.Business;
@@ -34,7 +35,7 @@ public class GetOrgUnitDetailsQueryHandler(IOrgUnitRepository orgUnitRepository)
             cancellationToken: cancellationToken);
 
         if (item == null)
-            return AppResponse<OrgUnitResponse>.Fail("Không tìm thấy đơn vị tổ chức.", statusCode: HttpStatusCode.NotFound);
+            return AppResponse<OrgUnitResponse>.Fail(L.Get("OrgUnit_NotFound"), statusCode: HttpStatusCode.NotFound);
 
         return AppResponse<OrgUnitResponse>.Success(item);
     }
