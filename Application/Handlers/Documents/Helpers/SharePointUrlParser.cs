@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Application.Handlers.Documents.Helpers;
@@ -13,13 +14,27 @@ public static class SharePointUrlParser
 {
     private static readonly string[] SharingShortcutSegments = [":f:", ":w:", ":x:", ":p:", ":b:", ":u:", ":i:", ":v:", ":o:"];
 
-    public static bool TryParse(
+    public static bool IsSharingShortcutUrl(string? rawUrl)
+    {
+        if (string.IsNullOrWhiteSpace(rawUrl))
+            return false;
+
+        if (!Uri.TryCreate(rawUrl.Trim(), UriKind.Absolute, out var uri))
+            return false;
+
+        var rawPathSegments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        return rawPathSegments.Any(s => SharingShortcutSegments.Contains(s, StringComparer.OrdinalIgnoreCase));
+    }
+
+    public static bool TryValidateSharePointUri(
         string? rawUrl,
         string? allowedHostname,
-        out ParsedSharePointTarget? target,
+        out Uri? uri,
+        out string? normalizedUrl,
         out string? errorMessage)
     {
-        target = null;
+        uri = null;
+        normalizedUrl = null;
         errorMessage = null;
 
         if (string.IsNullOrWhiteSpace(rawUrl))
@@ -35,30 +50,73 @@ public static class SharePointUrlParser
             return false;
         }
 
-        if (!Uri.TryCreate(trimmedUrl, UriKind.Absolute, out var uri)
-            || !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        if (!Uri.TryCreate(trimmedUrl, UriKind.Absolute, out var parsedUri)
+            || !string.Equals(parsedUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
         {
             errorMessage = "Đường dẫn SharePoint phải là URL HTTPS hợp lệ.";
             return false;
         }
 
-        if (!uri.Host.EndsWith(".sharepoint.com", StringComparison.OrdinalIgnoreCase))
+        if (!parsedUri.Host.EndsWith(".sharepoint.com", StringComparison.OrdinalIgnoreCase))
         {
             errorMessage = "Đường dẫn phải thuộc tên miền *.sharepoint.com.";
             return false;
         }
 
         if (!string.IsNullOrWhiteSpace(allowedHostname)
-            && !string.Equals(uri.Host, allowedHostname.Trim(), StringComparison.OrdinalIgnoreCase))
+            && !string.Equals(parsedUri.Host, allowedHostname.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             errorMessage = $"Đường dẫn SharePoint phải thuộc tenant '{allowedHostname.Trim()}'.";
+            return false;
+        }
+
+        uri = parsedUri;
+        normalizedUrl = trimmedUrl;
+        return true;
+    }
+
+    public static string EncodeSharingUrl(string sharingUrl)
+    {
+        var base64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(sharingUrl.Trim()));
+        return "u!" + base64.TrimEnd('=').Replace('/', '_').Replace('+', '-');
+    }
+
+    public static string ExtractSitePath(Uri uri)
+    {
+        var segments = Uri.UnescapeDataString(uri.AbsolutePath)
+            .Split('/', StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim())
+            .Where(s => !string.IsNullOrEmpty(s))
+            .ToArray();
+
+        if (segments.Length >= 2 && (segments[0].Equals("sites", StringComparison.OrdinalIgnoreCase)
+            || segments[0].Equals("teams", StringComparison.OrdinalIgnoreCase)))
+        {
+            return $"/{segments[0].ToLowerInvariant()}/{segments[1]}";
+        }
+
+        return "/";
+    }
+
+    public static bool TryParse(
+        string? rawUrl,
+        string? allowedHostname,
+        out ParsedSharePointTarget? target,
+        out string? errorMessage)
+    {
+        target = null;
+
+        if (!TryValidateSharePointUri(rawUrl, allowedHostname, out var uri, out var trimmedUrl, out errorMessage)
+            || uri == null
+            || trimmedUrl == null)
+        {
             return false;
         }
 
         var rawPathSegments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (rawPathSegments.Any(s => SharingShortcutSegments.Contains(s, StringComparer.OrdinalIgnoreCase)))
         {
-            errorMessage = "Không hỗ trợ link chia sẻ rút gọn (:f:/s/...). Vui lòng mở thư mục trên SharePoint và copy link trực tiếp trên thanh địa chỉ trình duyệt.";
+            errorMessage = "Link chia sẻ rút gọn (:f:/s/...) cần được giải mã qua Microsoft Graph trước khi phân tích đường dẫn.";
             return false;
         }
 

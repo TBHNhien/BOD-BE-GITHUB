@@ -92,6 +92,140 @@ public sealed class SharePointDocumentClient(
             UpdatedByUserId: null);
     }
 
+    public async Task<SharePointResolvedSharingTarget> ResolveSharingUrlAsync(
+        string sharingUrl,
+        string? allowedHostname,
+        CancellationToken cancellationToken = default)
+    {
+        var graphClient = CreateGraphClient();
+        var shareId = SharePointUrlParser.EncodeSharingUrl(sharingUrl);
+        var currentStep = "resolving SharePoint sharing link";
+
+        try
+        {
+            var driveItem = await graphClient.Shares[shareId].DriveItem.GetAsync(requestConfig =>
+            {
+                requestConfig.Headers.Add("Prefer", "redeemSharingLinkIfNecessary");
+            }, cancellationToken);
+
+            if (driveItem == null || string.IsNullOrWhiteSpace(driveItem.Id))
+                throw new InvalidOperationException("Không tìm thấy mục tương ứng với đường dẫn chia sẻ SharePoint.");
+
+            if (driveItem.Folder == null)
+                throw new ArgumentException("Link chia sẻ SharePoint đang trỏ tới tệp tin, không phải thư mục. Vui lòng chọn link chia sẻ của thư mục.");
+
+            var driveId = driveItem.ParentReference?.DriveId;
+            if (string.IsNullOrWhiteSpace(driveId))
+                throw new InvalidOperationException("Không xác định được thư viện tài liệu (DriveId) từ link chia sẻ SharePoint.");
+
+            currentStep = $"resolving SharePoint drive '{driveId}'";
+            var drive = await graphClient.Drives[driveId].GetAsync(cancellationToken: cancellationToken);
+            var driveName = string.IsNullOrWhiteSpace(drive?.Name) ? "Documents" : drive.Name.Trim();
+
+            var siteId = driveItem.ParentReference?.SiteId ?? string.Empty;
+            Uri? webUri = null;
+            if (!string.IsNullOrWhiteSpace(driveItem.WebUrl)
+                && Uri.TryCreate(driveItem.WebUrl.Trim(), UriKind.Absolute, out var parsedWebUri))
+            {
+                webUri = parsedWebUri;
+            }
+            else if (!string.IsNullOrWhiteSpace(siteId))
+            {
+                currentStep = $"resolving SharePoint site '{siteId}'";
+                var site = await graphClient.Sites[siteId].GetAsync(cancellationToken: cancellationToken);
+                if (!string.IsNullOrWhiteSpace(site?.WebUrl)
+                    && Uri.TryCreate(site.WebUrl.Trim(), UriKind.Absolute, out var parsedSiteUri))
+                {
+                    webUri = parsedSiteUri;
+                }
+            }
+
+            if (webUri == null)
+                throw new InvalidOperationException("Không xác định được URL đích từ link chia sẻ SharePoint.");
+
+            if (!webUri.Host.EndsWith(".sharepoint.com", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Link chia sẻ không trỏ tới tên miền *.sharepoint.com hợp lệ.");
+
+            if (!string.IsNullOrWhiteSpace(allowedHostname)
+                && !string.Equals(webUri.Host, allowedHostname.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException($"Đường dẫn SharePoint phải thuộc tenant '{allowedHostname.Trim()}'.");
+            }
+
+            var siteHostname = webUri.Host.Trim();
+            var sitePath = SharePointUrlParser.ExtractSitePath(webUri);
+            var rootFolderPath = ExtractRootFolderPath(driveItem, allowedHostname);
+            var canonicalUrl = !string.IsNullOrWhiteSpace(driveItem.WebUrl)
+                ? driveItem.WebUrl.Trim()
+                : SharePointUrlParser.BuildDisplayUrl(siteHostname, sitePath, driveName, rootFolderPath);
+
+            return new SharePointResolvedSharingTarget(
+                SharePointUrl: canonicalUrl,
+                SiteHostname: siteHostname,
+                SitePath: sitePath,
+                DriveName: driveName,
+                RootFolderPath: rootFolderPath,
+                SiteId: siteId,
+                DriveId: driveId,
+                RootItemId: driveItem.Id);
+        }
+        catch (ODataError odataError)
+        {
+            var code = odataError.Error?.Code;
+            if (string.Equals(code, "itemNotFound", StringComparison.OrdinalIgnoreCase)
+                || odataError.ResponseStatusCode == 404)
+            {
+                throw new InvalidOperationException(
+                    "Không tìm thấy thư mục SharePoint từ link chia sẻ (link có thể đã hết hạn hoặc bị thu hồi).",
+                    odataError);
+            }
+
+            if (string.Equals(code, "accessDenied", StringComparison.OrdinalIgnoreCase)
+                || odataError.ResponseStatusCode == 403)
+            {
+                throw new InvalidOperationException(
+                    "Ứng dụng chưa có quyền truy cập vào thư mục SharePoint từ link chia sẻ này.",
+                    odataError);
+            }
+
+            throw FormatODataException($"Microsoft Graph SharePoint error while {currentStep}", odataError);
+        }
+    }
+
+    private static string? ExtractRootFolderPath(DriveItem driveItem, string? allowedHostname)
+    {
+        if (driveItem.Root != null)
+            return null;
+
+        var itemName = driveItem.Name?.Trim().Trim('/');
+        var parentPath = driveItem.ParentReference?.Path;
+        if (!string.IsNullOrWhiteSpace(parentPath))
+        {
+            var rootMarkerIndex = parentPath.IndexOf("root:", StringComparison.OrdinalIgnoreCase);
+            if (rootMarkerIndex >= 0)
+            {
+                var afterRoot = parentPath[(rootMarkerIndex + "root:".Length)..];
+                var decodedParent = Uri.UnescapeDataString(afterRoot).Trim('/');
+
+                if (string.IsNullOrWhiteSpace(itemName))
+                    return string.IsNullOrWhiteSpace(decodedParent) ? null : decodedParent;
+
+                return string.IsNullOrWhiteSpace(decodedParent)
+                    ? itemName
+                    : $"{decodedParent}/{itemName}";
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(driveItem.WebUrl)
+            && SharePointUrlParser.TryParse(driveItem.WebUrl, allowedHostname, out var parsedFromWebUrl, out _)
+            && parsedFromWebUrl != null)
+        {
+            return parsedFromWebUrl.RootFolderPath;
+        }
+
+        return string.IsNullOrWhiteSpace(itemName) ? null : itemName;
+    }
+
     public async Task<SharePointTargetValidationResult> ValidateTargetAsync(
         string siteHostname,
         string sitePath,

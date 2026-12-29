@@ -73,6 +73,22 @@ public sealed class SharePointWebhookSyncCoordinator(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Recover any RUNNING sync logs left behind if the server restarted mid-sync.
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var syncService = scope.ServiceProvider.GetRequiredService<ISharePointDocumentSyncService>();
+            await syncService.RecoverOrphanedRunningSyncsAsync(stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to recover orphaned RUNNING SharePoint sync logs on startup.");
+        }
+
         // Delay startup subscription bootstrap so Kestrel is already listening for Microsoft Graph validation callbacks.
         try
         {

@@ -50,12 +50,65 @@ public class UpdateSharePointConfigCommandHandler(
         var config = options.Value;
         var allowedHostname = string.IsNullOrWhiteSpace(config.SiteHostname) ? null : config.SiteHostname.Trim();
 
-        if (!SharePointUrlParser.TryParse(request.SharePointUrl, allowedHostname, out var parsed, out var parseError)
-            || parsed == null)
+        ParsedSharePointTarget parsed;
+        if (SharePointUrlParser.IsSharingShortcutUrl(request.SharePointUrl))
         {
-            return AppResponse<SharePointConfigResponse>.Fail(
-                parseError ?? "Đường dẫn SharePoint không hợp lệ.",
-                statusCode: HttpStatusCode.BadRequest);
+            if (!SharePointUrlParser.TryValidateSharePointUri(
+                request.SharePointUrl,
+                allowedHostname,
+                out _,
+                out var normalizedSharingUrl,
+                out var validationError)
+                || normalizedSharingUrl == null)
+            {
+                return AppResponse<SharePointConfigResponse>.Fail(
+                    validationError ?? "Đường dẫn SharePoint không hợp lệ.",
+                    statusCode: HttpStatusCode.BadRequest);
+            }
+
+            try
+            {
+                var resolved = await sharePointClient.ResolveSharingUrlAsync(
+                    normalizedSharingUrl,
+                    allowedHostname,
+                    cancellationToken);
+
+                parsed = new ParsedSharePointTarget(
+                    SharePointUrl: resolved.SharePointUrl,
+                    SiteHostname: resolved.SiteHostname,
+                    SitePath: resolved.SitePath,
+                    DriveName: resolved.DriveName,
+                    RootFolderPath: resolved.RootFolderPath);
+            }
+            catch (ArgumentException ex)
+            {
+                return AppResponse<SharePointConfigResponse>.Fail(
+                    ex.Message,
+                    statusCode: HttpStatusCode.BadRequest);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Failed to resolve SharePoint sharing URL {SharePointUrl}.",
+                    normalizedSharingUrl);
+
+                return AppResponse<SharePointConfigResponse>.Fail(
+                    $"Không thể giải mã link chia sẻ SharePoint: {ex.Message}",
+                    statusCode: HttpStatusCode.BadGateway);
+            }
+        }
+        else
+        {
+            if (!SharePointUrlParser.TryParse(request.SharePointUrl, allowedHostname, out var directParsed, out var parseError)
+                || directParsed == null)
+            {
+                return AppResponse<SharePointConfigResponse>.Fail(
+                    parseError ?? "Đường dẫn SharePoint không hợp lệ.",
+                    statusCode: HttpStatusCode.BadRequest);
+            }
+
+            parsed = directParsed;
         }
 
         if (request.ValidateConnection)

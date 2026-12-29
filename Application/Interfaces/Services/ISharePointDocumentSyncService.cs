@@ -13,4 +13,7 @@ public interface ISharePointDocumentSyncService
     Task<AppResponse> CancelRunningSyncAsync(
         ulong? cancelledByUserId,
         CancellationToken cancellationToken = default);
+
+    Task<int> RecoverOrphanedRunningSyncsAsync(
+        CancellationToken cancellationToken = default);
 }

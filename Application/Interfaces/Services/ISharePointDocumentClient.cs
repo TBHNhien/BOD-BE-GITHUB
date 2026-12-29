@@ -48,6 +48,16 @@ public sealed record SharePointTargetValidationResult(
     string RootItemId,
     string? RootFolderWebUrl);
 
+public sealed record SharePointResolvedSharingTarget(
+    string SharePointUrl,
+    string SiteHostname,
+    string SitePath,
+    string DriveName,
+    string? RootFolderPath,
+    string SiteId,
+    string DriveId,
+    string RootItemId);
+
 public sealed record SharePointPreviewInfo(
     string? GetUrl,
     string? PostUrl,
@@ -60,6 +70,10 @@ public interface ISharePointDocumentClient
     bool IsWebhookConfigured();
     Task<bool> IsWebhookConfiguredAsync(CancellationToken cancellationToken = default);
     Task<SharePointTargetLocation?> GetEffectiveTargetAsync(CancellationToken cancellationToken = default);
+    Task<SharePointResolvedSharingTarget> ResolveSharingUrlAsync(
+        string sharingUrl,
+        string? allowedHostname,
+        CancellationToken cancellationToken = default);
     Task<SharePointTargetValidationResult> ValidateTargetAsync(
         string siteHostname,
         string sitePath,

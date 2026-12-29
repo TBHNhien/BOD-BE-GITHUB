@@ -23,9 +23,35 @@ public class SharePointDocumentSyncService(
     IUnitOfWork unitOfWork,
     ILogger<SharePointDocumentSyncService> logger) : ISharePointDocumentSyncService
 {
-    private static readonly TimeSpan StaleSyncTimeout = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan StaleSyncTimeout = TimeSpan.FromMinutes(10);
     private static readonly object ActiveSyncGate = new();
     private static CancellationTokenSource? _activeSyncCts;
+    private static bool _cancelledByUser;
+
+    public async Task<int> RecoverOrphanedRunningSyncsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        lock (ActiveSyncGate)
+        {
+            if (_activeSyncCts != null)
+                return 0;
+        }
+
+        var now = dateTimeService.UtcNow;
+        var recoveredCount = await syncLogRepository.MarkAllRunningSyncsAsFailedAsync(
+            now,
+            "Sync was interrupted because the server restarted.",
+            cancellationToken);
+
+        if (recoveredCount > 0)
+        {
+            logger.LogWarning(
+                "Recovered {Count} orphaned RUNNING SharePoint sync log(s) on server startup.",
+                recoveredCount);
+        }
+
+        return recoveredCount;
+    }
 
     public async Task<AppResponse> CancelRunningSyncAsync(
         ulong? cancelledByUserId,
@@ -36,6 +62,7 @@ public class SharePointDocumentSyncService(
         {
             if (_activeSyncCts != null && !_activeSyncCts.IsCancellationRequested)
             {
+                _cancelledByUser = true;
                 _activeSyncCts.Cancel();
                 signalledInProcess = true;
             }
@@ -114,9 +141,11 @@ public class SharePointDocumentSyncService(
         await syncLogRepository.SaveChangesAsync(cancellationToken);
 
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        linkedCts.CancelAfter(StaleSyncTimeout);
         lock (ActiveSyncGate)
         {
             _activeSyncCts = linkedCts;
+            _cancelledByUser = false;
         }
 
         try
@@ -367,10 +396,18 @@ public class SharePointDocumentSyncService(
         catch (Exception ex)
         {
             logger.LogError(ex, "SharePoint document sync failed.");
+            bool cancelledByUser;
+            lock (ActiveSyncGate)
+            {
+                cancelledByUser = _cancelledByUser;
+            }
+
             var errorMessage = ex is ODataError odata && !string.IsNullOrWhiteSpace(odata.Error?.Message)
                 ? $"{odata.Error.Code ?? "ODataError"}: {odata.Error.Message}"
                 : ex is OperationCanceledException && linkedCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested
-                    ? "Sync was cancelled by user."
+                    ? (cancelledByUser
+                        ? "Sync was cancelled by user."
+                        : $"Sync timed out after {(int)StaleSyncTimeout.TotalMinutes} minutes.")
                     : ex.Message;
 
             var failedAt = dateTimeService.UtcNow;
@@ -391,6 +428,7 @@ public class SharePointDocumentSyncService(
                 if (ReferenceEquals(_activeSyncCts, linkedCts))
                 {
                     _activeSyncCts = null;
+                    _cancelledByUser = false;
                 }
             }
         }
