@@ -95,25 +95,28 @@ public sealed partial class AiBusinessToolExecutor(
                 });
         }
 
-        yield return new AiToolDefinition(
-            SendEmailTool,
-            "Send a real email on behalf of the current user. Call it directly with the final content: the system automatically shows the user an approval card and only sends after they approve. Never ask for approval in text, and never say an email was sent unless the result has sent=true. Attach files you generated (attachmentId att_...) or BOD documents (source + documentId from list_documents, get_solution_catalog or search_knowledge), at most 7 MB of files per email. An email with a solution or a proposal carries one document for every subsystem of the solution.",
-            EmailSchema(),
-            RequiresApproval: true);
+        if (caller.Has(Permissions.Ai.SendEmail))
+        {
+            yield return new AiToolDefinition(
+                SendEmailTool,
+                "Send a real email on behalf of the current user. Call it directly with the final content: the system automatically shows the user an approval card and only sends after they approve. Never ask for approval in text, and never say an email was sent unless the result has sent=true. Attach files you generated (attachmentId att_...) or BOD documents (source + documentId from list_documents, get_solution_catalog or search_knowledge), at most 7 MB of files per email. An email with a solution or a proposal carries one document for every subsystem of the solution.",
+                EmailSchema(),
+                RequiresApproval: true);
 
-        yield return new AiToolDefinition(
-            SendEmailsTool,
-            "Send several real emails in one go, e.g. one tailored email per customer of a list, each with its own recipients and attachments. The user approves the whole batch on one card, then each email is sent on its own. Same rules as send_email: never say an email was sent unless its result has sent=true.",
-            new
-            {
-                type = "object",
-                required = new[] { "emails" },
-                properties = new
+            yield return new AiToolDefinition(
+                SendEmailsTool,
+                "Send several real emails in one go, e.g. one tailored email per customer of a list, each with its own recipients and attachments. The user approves the whole batch on one card, then each email is sent on its own. Same rules as send_email: never say an email was sent unless its result has sent=true.",
+                new
                 {
-                    emails = new { type = "array", minItems = 1, maxItems = MaxBatchEmails, items = EmailSchema() }
-                }
-            },
-            RequiresApproval: true);
+                    type = "object",
+                    required = new[] { "emails" },
+                    properties = new
+                    {
+                        emails = new { type = "array", minItems = 1, maxItems = MaxBatchEmails, items = EmailSchema() }
+                    }
+                },
+                RequiresApproval: true);
+        }
     }
 
     private static object EmailSchema() => new
@@ -156,6 +159,9 @@ public sealed partial class AiBusinessToolExecutor(
         string? argumentsJson,
         CancellationToken cancellationToken)
     {
+        if (toolName is SendEmailTool or SendEmailsTool && !caller.Has(Permissions.Ai.SendEmail))
+            return "Access denied: requires Ai.SendEmail.";
+
         if (ParseArgs(argumentsJson) is not { } args)
             return null;
 
@@ -328,8 +334,12 @@ public sealed partial class AiBusinessToolExecutor(
             SearchUsersTool => caller.Has(Permissions.User.ReadAll)
                 ? await SearchUsersAsync(caller, args, cancellationToken)
                 : Error("Access denied: requires User.ReadAll."),
-            SendEmailTool => await SendEmailAsync(caller, args, cancellationToken),
-            SendEmailsTool => await SendEmailsAsync(caller, args, cancellationToken),
+            SendEmailTool => caller.Has(Permissions.Ai.SendEmail)
+                ? await SendEmailAsync(caller, args, cancellationToken)
+                : Error("Access denied: requires Ai.SendEmail."),
+            SendEmailsTool => caller.Has(Permissions.Ai.SendEmail)
+                ? await SendEmailsAsync(caller, args, cancellationToken)
+                : Error("Access denied: requires Ai.SendEmail."),
             _ => Error($"Unknown tool: {toolName}")
         };
     }

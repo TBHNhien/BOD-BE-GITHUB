@@ -161,6 +161,7 @@ public class MebiCoreDbContext(DbContextOptions<MebiCoreDbContext> options, ILog
     public DbSet<FileAttachment> FileAttachments { get; set; }
     public DbSet<Policy> Policies { get; set; }
     public DbSet<RolePolicy> RolePolicies { get; set; }
+    public DbSet<UserAiPermission> UserAiPermissions { get; set; }
     public DbSet<VietnamProvince> VietnamProvinces { get; set; }
     public DbSet<VietnamWard> VietnamWards { get; set; }
 

@@ -5,8 +5,11 @@ using Application.Handlers.Users.Commands.ChangePassword;
 using Application.Handlers.Users.Commands.CreateUserCommand;
 using Application.Handlers.Users.Commands.DeleteUsers;
 using Application.Handlers.Users.Commands.UpdateCurrentUserProfile;
+using Application.Handlers.Users.Commands.UpdateUserAiPermissions;
 using Application.Handlers.Users.Commands.UpdateUserCommand;
+using Application.Handlers.Users.DTOs;
 using Application.Handlers.Users.Queries;
+using Application.Handlers.Users.Queries.GetUserAiPermissions;
 using Application.Interfaces.Paginate;
 using Application.Interfaces.Services;
 using MediatR;
@@ -82,6 +85,25 @@ public class UserEndpoint : IEndpoint
             .Accepts<UpdateUserCommand>("application/json")
             .Produces<AppResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest);
+
+        group.MapGet("/{id}/ai-permissions", GetUserAiPermissionsAsync)
+            .RequireAuthorization($"{Permissions.User.Read}|{Permissions.User.Update}")
+            .WithName("GetUserAiPermissions")
+            .WithSummary("Get AI document and tool permissions configured for a specific user")
+            .WithDescription("Returns all configurable user-level AI permissions (document reading and email sending) together with their assignment status for the target user.")
+            .Produces<AppResponse<UserAiPermissionsResponse>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPut("/{id}/ai-permissions", UpdateUserAiPermissionsAsync)
+            .RequireAuthorization(Permissions.User.Update)
+            .WithName("UpdateUserAiPermissions")
+            .WithSummary("Update AI document and tool permissions for a specific user")
+            .WithDescription("Replaces the user-level AI permissions (document reading and email sending) assigned to the target user.")
+            .Accepts<UpdateUserAiPermissionsCommand>("application/json")
+            .Produces<AppResponse<UserAiPermissionsResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/{id}/avatar", async (ulong id, IFormFile file, IEntityLogoService logoService, CancellationToken ct) =>
             (await logoService.UploadUserAvatarAsync(id, file, ct)).ToResult())
@@ -181,6 +203,26 @@ public class UserEndpoint : IEndpoint
         request.Id = id;
 
         var response = await mediator.Send(request);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> GetUserAiPermissionsAsync(
+        [FromRoute] ulong id,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new GetUserAiPermissionsQuery(id), cancellationToken);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> UpdateUserAiPermissionsAsync(
+        [FromRoute] ulong id,
+        [FromBody] UpdateUserAiPermissionsCommand request,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        request.UserId = id;
+        var response = await mediator.Send(request, cancellationToken);
         return response.ToResult();
     }
 

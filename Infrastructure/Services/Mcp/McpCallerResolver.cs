@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services.Mcp;
@@ -8,7 +9,8 @@ namespace Infrastructure.Services.Mcp;
 
 public sealed class McpCallerResolver(
     IUserRepository userRepository,
-    IPolicyRepository policyRepository) : IMcpCallerResolver
+    IPolicyRepository policyRepository,
+    IUserAiPermissionRepository userAiPermissionRepository) : IMcpCallerResolver
 {
     // Scoped: one request asks more than once and gets one answer.
     private readonly Dictionary<ulong, McpCallerPermissions?> _resolved = [];
@@ -45,8 +47,18 @@ public sealed class McpCallerResolver(
             roleCodes.Contains(nameof(AppRoleEnum.Admin)) ? DocumentAccessLevel.ADMIN
             : roleCodes.Contains(nameof(AppRoleEnum.Manager)) ? DocumentAccessLevel.MANAGER
             : DocumentAccessLevel.ALL;
-        var policies = await policyRepository.GetAllPoliciesByUserId(userId);
 
-        return new McpCallerPermissions(userId, false, maxAccessLevel, policies.ToHashSet(StringComparer.Ordinal));
+        var policies = (await policyRepository.GetAllPoliciesByUserId(userId))
+            .Where(code => !Permissions.Ai.UserPermissionCodes.Contains(code))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var userAiPermissions = await userAiPermissionRepository.GetPermissionCodesByUserIdAsync(userId, cancellationToken);
+        foreach (var code in userAiPermissions)
+        {
+            if (Permissions.Ai.UserPermissionCodes.Contains(code))
+                policies.Add(code);
+        }
+
+        return new McpCallerPermissions(userId, false, maxAccessLevel, policies);
     }
 }

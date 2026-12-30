@@ -179,6 +179,7 @@ public static class ConfigureServices
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IPolicyRepository, PolicyRepository>();
         services.AddScoped<IRolePolicyRepository, RolePolicyRepository>();
+        services.AddScoped<IUserAiPermissionRepository, UserAiPermissionRepository>();
         services.AddScoped<IVietnamProvinceRepository, VietnamProvinceRepository>();
         services.AddScoped<IVietnamWardRepository, VietnamWardRepository>();
         services.AddScoped<ICurrentOperationService, CurrentOperationService>();

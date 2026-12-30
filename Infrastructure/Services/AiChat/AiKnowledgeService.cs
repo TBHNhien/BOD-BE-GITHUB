@@ -179,13 +179,14 @@ public sealed partial class AiKnowledgeService(
             .OrderBy(f => f.SortOrder).ThenBy(f => f.Name)
             .ToListAsync(cancellationToken);
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
+        var accessibleFolderIds = DocumentAccessHelper.GetAccessibleFolderIds(
+            allFolders, caller.MaxAccessLevel, activeOnly: true);
         var paths = CompanyMcpDocumentSource.BuildFolderPaths(allFolders, allFolders.ToDictionary(f => f.Id));
 
         var isSharePointEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
         var folders = allFolders
-            .Where(f => f.IsActive
-                && (isSharePointEnabled || f.Source != DocumentSource.SHAREPOINT)
-                && caller.MaxAccessLevel.CanAccess(effectiveLevels.GetValueOrDefault(f.Id, DocumentAccessLevel.ALL)))
+            .Where(f => accessibleFolderIds.Contains(f.Id)
+                && (isSharePointEnabled || f.Source != DocumentSource.SHAREPOINT))
             .Select(f => new LibraryFolder(f.Id, f.ParentId, f.Name, f.Description, paths.GetValueOrDefault(f.Id, f.Name)))
             .ToList();
         if (folders.Count == 0)
@@ -237,8 +238,13 @@ public sealed partial class AiKnowledgeService(
     {
         var isSharePointEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
         var folders = await db.DocumentFolders.AsNoTracking().ToListAsync(cancellationToken);
+        var foldersById = folders.ToDictionary(f => f.Id);
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(folders);
-        var paths = CompanyMcpDocumentSource.BuildFolderPaths(folders, folders.ToDictionary(f => f.Id));
+        var activeFolderIds = DocumentAccessHelper.GetAccessibleFolderIds(
+            folders, DocumentAccessLevel.SUPER_ADMIN, activeOnly: true);
+        if (!isSharePointEnabled)
+            activeFolderIds.RemoveWhere(id => foldersById[id].Source == DocumentSource.SHAREPOINT);
+        var paths = CompanyMcpDocumentSource.BuildFolderPaths(folders, foldersById);
 
         var rows = await db.CompanyDocuments.IgnoreQueryFilters().AsNoTracking()
             .Where(d => (d.IsActive && d.AllowAiRead && d.DeletedAt == null && (isSharePointEnabled || d.Source != DocumentSource.SHAREPOINT))
@@ -277,7 +283,7 @@ public sealed partial class AiKnowledgeService(
                     d.UpdatedAt,
                     source,
                     $"{source}|{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content)))}",
-                    d.MayRead && DocumentContentExtractor.CanIndex(d.FileName, d.ContentType),
+                    d.MayRead && activeFolderIds.Contains(d.FolderId) && DocumentContentExtractor.CanIndex(d.FileName, d.ContentType),
                     d.AiIndexedVersion,
                     d.AiIndexDocumentId,
                     d.AiIndexJobId);

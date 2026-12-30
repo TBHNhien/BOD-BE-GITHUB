@@ -33,16 +33,17 @@ public sealed class CompanyMcpDocumentSource(
         var isSharePointEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
 
         var allFolders = await db.DocumentFolders.AsNoTracking()
-            .Where(f => isSharePointEnabled || f.Source != DocumentSource.SHAREPOINT)
             .OrderBy(f => f.SortOrder).ThenBy(f => f.Name)
             .ToListAsync(cancellationToken);
 
-        var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
         var folderById = allFolders.ToDictionary(f => f.Id);
         var folderPaths = BuildFolderPaths(allFolders, folderById);
+        var accessibleFolderSet = DocumentAccessHelper.GetAccessibleFolderIds(
+            allFolders, caller.MaxAccessLevel, activeOnly: true);
 
         var accessibleFolderIds = allFolders
-            .Where(f => f.IsActive && caller.MaxAccessLevel.CanAccess(effectiveLevels.GetValueOrDefault(f.Id, DocumentAccessLevel.ALL)))
+            .Where(f => accessibleFolderSet.Contains(f.Id)
+                && (isSharePointEnabled || f.Source != DocumentSource.SHAREPOINT))
             .Select(f => f.Id)
             .ToList();
 
@@ -134,15 +135,19 @@ public sealed class CompanyMcpDocumentSource(
         if (doc is null)
             return null;
 
-        if (doc.Source == DocumentSource.SHAREPOINT && !await sharePointClient.IsUserEnabledAsync(cancellationToken))
+        var isSharePointEnabled = await sharePointClient.IsUserEnabledAsync(cancellationToken);
+        if (doc.Source == DocumentSource.SHAREPOINT && !isSharePointEnabled)
             return null;
 
         var allFolders = await db.DocumentFolders.AsNoTracking().ToListAsync(cancellationToken);
-        var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
-        var folderEffective = effectiveLevels.GetValueOrDefault(doc.FolderId, DocumentAccessLevel.ALL);
-        var requiredLevel = (int)folderEffective > (int)doc.AccessLevel ? folderEffective : doc.AccessLevel;
+        var folderById = allFolders.ToDictionary(f => f.Id);
+        var accessibleFolderIds = DocumentAccessHelper.GetAccessibleFolderIds(
+            allFolders, caller.MaxAccessLevel, activeOnly: true);
 
-        if (!caller.MaxAccessLevel.CanAccess(requiredLevel))
+        if (!folderById.TryGetValue(doc.FolderId, out var folder)
+            || (!isSharePointEnabled && folder.Source == DocumentSource.SHAREPOINT)
+            || !accessibleFolderIds.Contains(doc.FolderId)
+            || !caller.MaxAccessLevel.CanAccess(doc.AccessLevel))
             return null;
 
         var fileName = !string.IsNullOrWhiteSpace(doc.FileName)
@@ -153,7 +158,7 @@ public sealed class CompanyMcpDocumentSource(
             : (doc.FileAttachment?.ContentType ?? "application/octet-stream");
         var size = doc.FileSize > 0 ? doc.FileSize : (doc.FileAttachment?.Size ?? 0);
 
-        var folderPath = BuildFolderPaths(allFolders, allFolders.ToDictionary(f => f.Id)).GetValueOrDefault(doc.FolderId);
+        var folderPath = BuildFolderPaths(allFolders, folderById).GetValueOrDefault(doc.FolderId);
 
         return new McpDocumentFileMetadata(SourceKey, doc.Id, fileName, contentType, size, McpDocumentKinds.Of(fileName, folderPath));
     }

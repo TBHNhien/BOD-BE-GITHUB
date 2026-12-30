@@ -251,11 +251,32 @@ public static class Permissions
     public static class Ai
     {
         public const string Chat = "Ai.Chat";
+        public const string SendEmail = "Ai.SendEmail";
         public const string ReadCompanyDocument = "Ai.ReadCompanyDocument";
         public const string ReadProjectContract = "Ai.ReadProjectContract";
         public const string ReadProjectDelivery = "Ai.ReadProjectDelivery";
         public const string ReadAllProjects = "Ai.ReadAllProjects";
         public const string ReadAccountingDocument = "Ai.ReadAccountingDocument";
+
+        public static readonly IReadOnlySet<string> UserPermissionCodes = new HashSet<string>(StringComparer.Ordinal)
+        {
+            SendEmail,
+            ReadCompanyDocument,
+            ReadProjectContract,
+            ReadProjectDelivery,
+            ReadAllProjects,
+            ReadAccountingDocument
+        };
+
+        public static List<PermissionDefinition> GetUserPermissions() =>
+        [
+            new(ReadCompanyDocument, "AI đọc Kho Tài Liệu Công Ty", "Ai", "Allow AI to read company documents", "Trợ lý AI", "AI assistant", 115),
+            new(ReadProjectContract, "AI đọc Hợp đồng & Phụ lục dự án", "Ai", "Allow AI to read project contracts and addenda", "Trợ lý AI", "AI assistant", 115),
+            new(ReadProjectDelivery, "AI đọc SoW & Biên bản nghiệm thu dự án", "Ai", "Allow AI to read project SoW and acceptance documents", "Trợ lý AI", "AI assistant", 115),
+            new(ReadAllProjects, "AI đọc tài liệu tất cả dự án", "Ai", "Allow AI to read documents across all projects", "Trợ lý AI", "AI assistant", 115),
+            new(ReadAccountingDocument, "AI đọc Hồ sơ kế toán", "Ai", "Allow AI to read accounting documents", "Trợ lý AI", "AI assistant", 115),
+            new(SendEmail, "AI gửi email", "Ai", "Allow AI to send emails", "Trợ lý AI", "AI assistant", 115)
+        ];
     }
 
     public static class Hr
@@ -501,11 +522,6 @@ public static class Permissions
             Define(Aop.Read, "Xem kế hoạch AOP và danh mục nhập liệu", "View AOP plan and lookups", "Aop"),
             Define(Aop.Update, "Cập nhật kế hoạch và hồ sơ AOP", "Update AOP plan and documents", "Aop"),
             Define(Ai.Chat, "Chat với trợ lý AI", "Chat with the AI assistant", "Ai"),
-            Define(Ai.ReadCompanyDocument, "AI đọc Kho Tài Liệu Công Ty", "Allow AI to read company documents", "Ai"),
-            Define(Ai.ReadProjectContract, "AI đọc Hợp đồng & Phụ lục dự án", "Allow AI to read project contracts and addenda", "Ai"),
-            Define(Ai.ReadProjectDelivery, "AI đọc SoW & Biên bản nghiệm thu dự án", "Allow AI to read project SoW and acceptance documents", "Ai"),
-            Define(Ai.ReadAllProjects, "AI đọc tài liệu tất cả dự án", "Allow AI to read documents across all projects", "Ai"),
-            Define(Ai.ReadAccountingDocument, "AI đọc Hồ sơ kế toán", "Allow AI to read accounting documents", "Ai"),
 
             Define(Hr.Read, "Xem dữ liệu nhân sự đồng bộ", "View synchronized HR data", "Hr"),
             Define(Hr.Sync, "Đồng bộ dữ liệu nhân sự từ HR System", "Synchronize data from HR System", "Hr"),

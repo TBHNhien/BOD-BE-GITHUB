@@ -6238,6 +6238,43 @@ namespace Infrastructure.Migrations
                     b.ToTable("settings", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.System.UserAiPermission", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("creator_id");
+
+                    b.Property<string>("PermissionCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("permission_code");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_ai_permissions");
+
+                    b.HasIndex("UserId", "PermissionCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_ai_permissions_user_id_permission_code");
+
+                    b.ToTable("user_ai_permissions", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.System.UserGroup", b =>
                 {
                     b.Property<long>("Id")
@@ -8082,6 +8119,18 @@ namespace Infrastructure.Migrations
                     b.Navigation("LastModifier");
 
                     b.Navigation("Logo");
+                });
+
+            modelBuilder.Entity("Domain.Entities.System.UserAiPermission", b =>
+                {
+                    b.HasOne("Domain.Entities.System.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_ai_permissions_application_user_user_id");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Domain.Entities.System.UserGroup", b =>
