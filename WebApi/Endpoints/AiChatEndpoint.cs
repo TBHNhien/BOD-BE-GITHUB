@@ -10,9 +10,7 @@ using Application.Handlers.AiChat.Helpers;
 using Application.Handlers.AiChat.Queries.GetAiChatConversations;
 using Application.Handlers.AiChat.Queries.GetAiChatHistory;
 using Application.Handlers.AiChat.Queries.GetAiChatImage;
-using Application.Handlers.Documents.Helpers;
 using Application.Interfaces.Repositories.Business;
-using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
 using Application.Interfaces.Services.AiChat;
 using Application.Interfaces.Services.Mcp;
@@ -37,10 +35,19 @@ public class AiChatEndpoint : IEndpoint
             .RequireAuthorization()
             .RequireAuthorization(Permissions.Ai.Chat)
             .WithTags("AI Chat")
-            .AddEndpointFilter((context, next) =>
+            .AddEndpointFilter(async (context, next) =>
             {
-                context.HttpContext.Response.Headers.CacheControl = "no-store";
-                return next(context);
+                var httpContext = context.HttpContext;
+                httpContext.Response.Headers.CacheControl = "no-store";
+
+                // RequireAuthorization trusts the roles in the login token, which can be older than the account.
+                var userId = httpContext.RequestServices.GetRequiredService<ICurrentUserService>().UserId;
+                var callers = httpContext.RequestServices.GetRequiredService<IMcpCallerResolver>();
+                var caller = userId is { } id ? await callers.ResolveAsync(id, httpContext.RequestAborted) : null;
+                if (caller is null)
+                    return Results.Unauthorized();
+
+                return caller.Has(Permissions.Ai.Chat) ? await next(context) : Results.Forbid();
             });
 
         group.MapPost("", SendAsync)
@@ -234,7 +241,7 @@ public class AiChatEndpoint : IEndpoint
         HttpContext httpContext,
         [FromBody] AgUiRunAgentInput input,
         ICurrentUserService currentUser,
-        IPolicyRepository policyRepository,
+        IMcpCallerResolver callers,
         IAiChatClient aiChatClient,
         IAiChatExchangeRepository exchangeRepository,
         IAiChatConversationRepository conversations,
@@ -243,13 +250,14 @@ public class AiChatEndpoint : IEndpoint
         ILogger<AiChatEndpoint> logger,
         CancellationToken cancellationToken)
     {
-        if (currentUser.UserId is not > 0)
+        var toolCaller = currentUser.UserId is { } id ? await callers.ResolveAsync(id, cancellationToken) : null;
+        if (toolCaller is null)
         {
             httpContext.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
         }
 
-        var userId = currentUser.UserId.Value;
+        var userId = toolCaller.UserId;
         var target = await conversations.ResolveAsync(
             userId, Guid.TryParse(input.ThreadId, out var requestedId) ? requestedId : null, cancellationToken);
         var savedTurns = target?.Id is { } storedId
@@ -261,17 +269,6 @@ public class AiChatEndpoint : IEndpoint
         httpContext.Response.Headers.CacheControl = "no-cache, no-store";
         httpContext.Response.Headers.Connection = "keep-alive";
         httpContext.Response.Headers["X-Accel-Buffering"] = "no";
-
-        var maxAccessLevel = DocumentAccessHelper.GetUserMaxLevel(currentUser);
-        var policies = currentUser.IsSuperAdministrator
-            ? new HashSet<string>(StringComparer.Ordinal)
-            : (await policyRepository.GetAllPoliciesByUserId(userId)).ToHashSet(StringComparer.Ordinal);
-
-        var toolCaller = new McpCallerPermissions(
-            userId,
-            currentUser.IsSuperAdministrator,
-            maxAccessLevel,
-            policies);
 
         var recorder = new AiChatStepRecorder();
 
@@ -446,18 +443,20 @@ public class AiChatEndpoint : IEndpoint
         [FromRoute] string id,
         HttpContext httpContext,
         ICurrentUserService currentUser,
+        IMcpCallerResolver callers,
         IAiChatExchangeRepository exchangeRepository,
         IAiChatClient aiChatClient,
         CancellationToken cancellationToken)
     {
-        if (currentUser.UserId is not > 0)
+        var caller = currentUser.UserId is { } userId ? await callers.ResolveAsync(userId, cancellationToken) : null;
+        if (caller is null)
             return Results.Unauthorized();
 
         var normalizedId = id?.Trim() ?? string.Empty;
-        if (!currentUser.IsSuperAdministrator)
+        if (!caller.IsSuperAdministrator)
         {
             var canAccess = await exchangeRepository.CanUserAccessGeneratedFileAsync(
-                currentUser.UserId.Value, normalizedId, cancellationToken);
+                caller.UserId, normalizedId, cancellationToken);
             if (!canAccess)
                 return Results.NotFound();
         }

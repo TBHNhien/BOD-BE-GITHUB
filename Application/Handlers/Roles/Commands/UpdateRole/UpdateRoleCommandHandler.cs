@@ -2,6 +2,7 @@ using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.System;
+using Application.Interfaces.Services;
 using Domain.Entities.System;
 using Domain.Enums;
 using Mapster;
@@ -14,7 +15,8 @@ public class UpdateRoleCommandHandler(
     IUnitOfWork uow,
     IRoleRepository roleRepository,
     IRolePolicyRepository rolePolicyRepository,
-    IPolicyRepository policyRepository
+    IPolicyRepository policyRepository,
+    IUserPolicyCache userPolicyCache
 ) : IRequestHandler<UpdateRoleCommand, AppResponse>
 {
     public async Task<AppResponse> Handle(UpdateRoleCommand request, CancellationToken cancellationToken)
@@ -71,6 +73,8 @@ public class UpdateRoleCommandHandler(
             },
             cancellationToken: cancellationToken
         );
+
+        await userPolicyCache.ClearAsync(dbRole.UserRoles.Select(x => x.UserId));
 
         return result >= 0 ? AppResponse.Success() : AppResponse.Fail();
     }

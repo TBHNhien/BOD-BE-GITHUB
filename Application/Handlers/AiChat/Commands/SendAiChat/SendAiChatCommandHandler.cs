@@ -2,10 +2,8 @@ using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.AiChat.DTOs;
-using Application.Handlers.Documents.Helpers;
 using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
-using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
 using Application.Interfaces.Services.Mcp;
 using Domain.Entities.Business;
@@ -18,7 +16,7 @@ namespace Application.Handlers.AiChat.Commands.SendAiChat;
 public class SendAiChatCommandHandler(
     ICurrentUserService currentUser,
     IAiChatClient aiChatClient,
-    IPolicyRepository policyRepository,
+    IMcpCallerResolver callers,
     IAiChatExchangeRepository repository,
     IAiChatConversationRepository conversations,
     IEnumerable<IStorageService> storageServices,
@@ -32,25 +30,15 @@ public class SendAiChatCommandHandler(
     public async Task<AppResponse<AiChatExchangeResponse>> Handle(
         SendAiChatCommand request, CancellationToken cancellationToken)
     {
-        if (currentUser.UserId is not > 0)
+        var toolCaller = currentUser.UserId is { } id ? await callers.ResolveAsync(id, cancellationToken) : null;
+        if (toolCaller is null)
             return AppResponse<AiChatExchangeResponse>.Fail(statusCode: HttpStatusCode.Unauthorized);
 
-        var userId = currentUser.UserId.Value;
+        var userId = toolCaller.UserId;
         var target = await conversations.ResolveAsync(userId, request.ConversationId, cancellationToken);
         if (target is null)
             return AppResponse<AiChatExchangeResponse>.Fail(
                 MessageConstants.AiChat.ConversationNotFound, statusCode: HttpStatusCode.NotFound);
-
-        var maxAccessLevel = DocumentAccessHelper.GetUserMaxLevel(currentUser);
-        var policies = currentUser.IsSuperAdministrator
-            ? new HashSet<string>(StringComparer.Ordinal)
-            : (await policyRepository.GetAllPoliciesByUserId(userId)).ToHashSet(StringComparer.Ordinal);
-
-        var toolCaller = new McpCallerPermissions(
-            userId,
-            currentUser.IsSuperAdministrator,
-            maxAccessLevel,
-            policies);
 
         var thread = new AiChatThread(
             target.ExternalThreadId,

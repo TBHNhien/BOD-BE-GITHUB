@@ -125,6 +125,7 @@ public partial class AiChatClient(
                 .Select(t => new ChatTool("function", new ChatToolFunction(t.Name, t.Description, t.ParametersSchema)))
                 .ToArray()
             : [];
+        var offeredToolNames = openAiTools.Select(t => t.Function.Name).ToHashSet(StringComparer.Ordinal);
 
         var openAiUserId = toolCaller is not null ? $"bod-user-{toolCaller.UserId}" : null;
         var activeExternalThreadId = string.IsNullOrWhiteSpace(thread?.ExternalThreadId) ? null : thread.ExternalThreadId.Trim();
@@ -201,6 +202,15 @@ public partial class AiChatClient(
                     foreach (var toolCall in toolCalls)
                     {
                         var toolName = toolCall.Function?.Name ?? string.Empty;
+                        if (!offeredToolNames.Contains(toolName))
+                        {
+                            // The AI can name a tool it was not given, such as an email that needs the user's approval.
+                            logger.LogWarning("AI tool {ToolName} was not offered to user {UserId} and did not run", toolName, toolCaller.UserId);
+                            messages.Add(new ChatToolResultMessage("tool", toolCall.Id, JsonSerializer.Serialize(
+                                new { error = $"The tool \"{toolName}\" is not available here. Nothing was done or sent." }, StreamJsonOptions)));
+                            continue;
+                        }
+
                         logger.LogInformation("Executing AI document tool {ToolName} (round {Round}) for user {UserId}",
                             toolName, round + 1, toolCaller.UserId);
 

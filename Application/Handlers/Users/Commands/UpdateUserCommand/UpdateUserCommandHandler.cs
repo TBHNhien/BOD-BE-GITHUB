@@ -14,7 +14,8 @@ public class UpdateUserCommandHandler(
     IUserRepository userRepository,
     IRoleRepository roleRepository,
     ICurrentUserService currentUserService,
-    IUserAccountService userAccountService
+    IUserAccountService userAccountService,
+    IUserPolicyCache userPolicyCache
 ) : IRequestHandler<UpdateUserCommand, AppResponse>
 {
     public async Task<AppResponse> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
@@ -110,6 +111,8 @@ public class UpdateUserCommandHandler(
             },
             cancellationToken: cancellationToken
         );
+
+        await userPolicyCache.ClearAsync(dbUser.Id);
 
         return result >= 0
             ? AppResponse.Success(MessageConstants.User.Success)

@@ -81,7 +81,9 @@ public sealed partial class AiBusinessToolExecutor(
         {
             yield return new AiToolDefinition(
                 SearchUsersTool,
-                "Search BOD users (colleagues) by name, nickname, username or email. Returns profile, roles, manager and HR info (employee code, department, job title, join date). Only for people who work at Mebisoft: for a customer or another outside contact use search_customers, then the internet.",
+                "Search BOD users (colleagues) by name, nickname, username or email. Returns profile, roles and manager"
+                + (caller.Has(Permissions.Hr.Read) ? ", and HR info (employee code, department, job title, join date)" : string.Empty)
+                + ". Only for people who work at Mebisoft: for a customer or another outside contact use search_customers, then the internet.",
                 new
                 {
                     type = "object",
@@ -324,7 +326,7 @@ public sealed partial class AiBusinessToolExecutor(
                 ? await GetRevenueAsync(args, cancellationToken)
                 : Error("Access denied: requires Dashboard.ExecutiveRead."),
             SearchUsersTool => caller.Has(Permissions.User.ReadAll)
-                ? await SearchUsersAsync(args, cancellationToken)
+                ? await SearchUsersAsync(caller, args, cancellationToken)
                 : Error("Access denied: requires User.ReadAll."),
             SendEmailTool => await SendEmailAsync(caller, args, cancellationToken),
             SendEmailsTool => await SendEmailsAsync(caller, args, cancellationToken),
@@ -396,7 +398,10 @@ public sealed partial class AiBusinessToolExecutor(
         });
     }
 
-    private async Task<AiToolExecutionResult> SearchUsersAsync(JsonObject args, CancellationToken cancellationToken)
+    private async Task<AiToolExecutionResult> SearchUsersAsync(
+        McpCallerPermissions caller,
+        JsonObject args,
+        CancellationToken cancellationToken)
     {
         var term = AiDocumentToolExecutor.GetString(args, "query");
         var limit = Math.Clamp(AiDocumentToolExecutor.GetInt(args, "limit") ?? 10, 1, 20);
@@ -448,7 +453,8 @@ public sealed partial class AiBusinessToolExecutor(
             .Where(u => !string.IsNullOrWhiteSpace(u.Email))
             .Select(u => u.Email!.ToLower())
             .ToList();
-        var employees = emails.Count == 0
+        var canReadHr = caller.Has(Permissions.Hr.Read);
+        var employees = emails.Count == 0 || !canReadHr
             ? []
             : await db.HrEmployees.AsNoTracking()
                 .Where(e => e.Email != null && emails.Contains(e.Email.ToLower()) && !e.IsDeletedAtSource)
@@ -487,7 +493,8 @@ public sealed partial class AiBusinessToolExecutor(
                         employee.ResignDate
                     }
                 };
-            })
+            }),
+            note = canReadHr ? null : "HR info is left out because the user has no permission to read it (Hr.Read)."
         });
     }
 

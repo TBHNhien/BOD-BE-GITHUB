@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
+using Application.Common.Helpers;
 using Application.Interfaces.Repositories.System;
 using Domain.Entities.System;
+using Infrastructure.Security.Authorization;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -68,35 +70,8 @@ public class OpenIddictEndpoint : IEndpoint
                 OpenIddictConstants.Claims.Role);
 
             identity.AddClaim(OpenIddictConstants.Claims.Subject, user.Id.ToString());
-            identity.AddClaim(OpenIddictConstants.Claims.Name, user.UserName ?? "");
-            identity.AddClaim(OpenIddictConstants.Claims.Email, user.Email ?? "");
-
-            var roles = await userManager.GetRolesAsync(user);
-            foreach (var role in roles)
-            {
-                identity.AddClaim(OpenIddictConstants.Claims.Role, role);
-            }
-
-            foreach (var userRole in user.UserRoles)
-            {
-                identity.AddClaim(new Claim("role_id", userRole.RoleId.ToString()));
-
-                if (!string.IsNullOrWhiteSpace(userRole.Role?.Code))
-                {
-                    identity.AddClaim(new Claim("role_code", userRole.Role.Code));
-                }
-            }
-
-            var policies = await policyRepository.GetAllPoliciesByUserId(user.Id);
-            await cache.SetStringAsync(
-                $"user_policies:{user.Id}",
-                JsonSerializer.Serialize(policies),
-                new DistributedCacheEntryOptions
-                {
-                    AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(7) 
-                },
-                cancellationToken
-            );
+            await SetAccountClaimsAsync(identity, user, userManager);
+            await CachePoliciesAsync(user.Id, policyRepository, cache, cancellationToken);
 
             identity.SetScopes(
                 OpenIddictConstants.Scopes.OpenId,
@@ -126,8 +101,36 @@ public class OpenIddictEndpoint : IEndpoint
                 }, statusCode: StatusCodes.Status400BadRequest);
             }
 
+            // The refresh token carries the roles of the last login. The new tokens get the ones the account has now.
+            var user = ulong.TryParse(result.Principal.GetClaim(OpenIddictConstants.Claims.Subject), out var userId)
+                ? await userRepository.FirstOrDefaultAsync(
+                    predicate: x => x.Id == userId,
+                    includes: [$"{nameof(ApplicationUser.UserRoles)}.{nameof(ApplicationUserRole.Role)}"],
+                    cancellationToken: cancellationToken)
+                : null;
+
+            if (user is null || AccountLoginGuard.GetRejectionMessage(user) is not null)
+            {
+                return Results.Json(new OpenIddictResponse
+                {
+                    Error = OpenIddictConstants.Errors.InvalidGrant,
+                    ErrorDescription = "The account is no longer allowed to sign in."
+                }, statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            // The other claims stay: OpenIddict keeps the scopes and the authorization of this login in them.
+            var identity = new ClaimsIdentity(
+                result.Principal.Claims,
+                OpenIddictServerAspNetCoreDefaults.AuthenticationScheme,
+                OpenIddictConstants.Claims.Name,
+                OpenIddictConstants.Claims.Role);
+
+            await SetAccountClaimsAsync(identity, user, userManager);
+            await CachePoliciesAsync(user.Id, policyRepository, cache, cancellationToken);
+            identity.SetDestinations(GetDestinations);
+
             return Results.SignIn(
-                result.Principal,
+                new ClaimsPrincipal(identity),
                 authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }
 
@@ -136,6 +139,31 @@ public class OpenIddictEndpoint : IEndpoint
             Error = OpenIddictConstants.Errors.UnsupportedGrantType,
             ErrorDescription = "The grant type is not supported."
         }, statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    private static async Task SetAccountClaimsAsync(
+        ClaimsIdentity identity, ApplicationUser user, UserManager<ApplicationUser> userManager)
+    {
+        identity.SetClaim(OpenIddictConstants.Claims.Name, user.UserName ?? "");
+        identity.SetClaim(OpenIddictConstants.Claims.Email, user.Email ?? "");
+        identity.SetClaims(OpenIddictConstants.Claims.Role, [.. await userManager.GetRolesAsync(user)]);
+        identity.SetClaims("role_id", [.. user.UserRoles.Select(x => x.RoleId.ToString())]);
+        identity.SetClaims("role_code",
+            [.. user.UserRoles.Select(x => x.Role?.Code).OfType<string>().Where(x => !string.IsNullOrWhiteSpace(x))]);
+    }
+
+    private static async Task CachePoliciesAsync(
+        ulong userId, IPolicyRepository policyRepository, IDistributedCache cache, CancellationToken cancellationToken)
+    {
+        var policies = await policyRepository.GetAllPoliciesByUserId(userId);
+        await cache.SetStringAsync(
+            UserPolicyCache.KeyFor(userId),
+            JsonSerializer.Serialize(policies),
+            new DistributedCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(7)
+            },
+            cancellationToken);
     }
 
     private static IResult AuthorizeAsync(HttpContext httpContext)

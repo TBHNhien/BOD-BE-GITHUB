@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Application.Common.Configs;
-using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services.Mcp;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -47,7 +46,7 @@ public class McpEndpoint : IEndpoint
     private static async Task<IResult> HandleMcpRpcAsync(
         HttpContext httpContext,
         IMcpTokenService tokenService,
-        IPolicyRepository policyRepository,
+        IMcpCallerResolver callers,
         IEnumerable<IMcpDocumentSource> sources,
         IOptions<AppConfig> appConfigOptions,
         ILogger<McpEndpoint> logger,
@@ -57,7 +56,8 @@ public class McpEndpoint : IEndpoint
 
         var bearer = ExtractBearerToken(httpContext.Request.Headers.Authorization.FirstOrDefault());
         var principal = bearer is not null ? tokenService.ValidateMcpAccessToken(bearer) : null;
-        if (principal is null)
+        var caller = principal is not null ? await callers.ResolveAsync(principal.UserId, cancellationToken) : null;
+        if (caller is null)
             return Results.Json(JsonRpcError(null, -32001, "Unauthorized: valid short-lived MCP Bearer token is required."),
                 JsonOptions, statusCode: StatusCodes.Status401Unauthorized);
 
@@ -100,16 +100,6 @@ public class McpEndpoint : IEndpoint
 
         if (method == "ping")
             return Results.Json(JsonRpcResult(idNode, new { }), JsonOptions);
-
-        var policies = principal.IsSuperAdministrator
-            ? new HashSet<string>(StringComparer.Ordinal)
-            : (await policyRepository.GetAllPoliciesByUserId(principal.UserId)).ToHashSet(StringComparer.Ordinal);
-
-        var caller = new McpCallerPermissions(
-            principal.UserId,
-            principal.IsSuperAdministrator,
-            principal.MaxAccessLevel,
-            policies);
 
         var accessibleSources = sources
             .Where(s => s.CanAccess(caller))
@@ -351,6 +341,7 @@ public class McpEndpoint : IEndpoint
         [FromQuery] string? token,
         HttpContext httpContext,
         IMcpTokenService tokenService,
+        IMcpCallerResolver callers,
         IEnumerable<IMcpDocumentSource> sources,
         ILogger<McpEndpoint> logger,
         CancellationToken cancellationToken)
@@ -358,12 +349,14 @@ public class McpEndpoint : IEndpoint
         httpContext.Response.Headers.CacheControl = "private, no-store";
 
         var ticket = token is not null ? tokenService.ValidateFileDownloadToken(token) : null;
-        if (ticket is null)
+        var caller = ticket is not null ? await callers.ResolveAsync(ticket.UserId, cancellationToken) : null;
+        if (ticket is null || caller is null)
             return Results.Unauthorized();
 
         var source = sources.FirstOrDefault(s =>
             string.Equals(s.SourceKey, ticket.Source, StringComparison.OrdinalIgnoreCase));
-        if (source is null)
+        if (source is null || !source.CanAccess(caller) ||
+            await source.GetFileMetadataAsync(caller, ticket.DocumentId, cancellationToken) is null)
             return Results.NotFound();
 
         var file = await source.OpenFileStreamAsync(ticket.DocumentId, cancellationToken);

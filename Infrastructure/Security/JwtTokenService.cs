@@ -5,6 +5,7 @@ using Application.Interfaces.Repositories.System;
 using Application.Interfaces.Services;
 using Domain.Entities.System;
 using Domain.Enums;
+using Infrastructure.Security.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Options;
@@ -61,7 +62,7 @@ public class JwtTokenService(
         // 2. Nạp Policies vào Cache để PermissionAuthorizationHandler kiểm tra
         var policies = await policyRepository.GetAllPoliciesByUserId(userId);
         await distributedCache.SetStringAsync(
-            $"user_policies:{userId}",
+            UserPolicyCache.KeyFor(userId),
             JsonSerializer.Serialize(policies),
             new DistributedCacheEntryOptions
             {

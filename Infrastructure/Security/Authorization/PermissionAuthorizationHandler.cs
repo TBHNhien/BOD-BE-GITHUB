@@ -43,7 +43,7 @@ public class PermissionAuthorizationHandler(
         }
 
         // 3. Lấy danh sách Policies từ Cache
-        var cacheKey = $"user_policies:{userId}";
+        var cacheKey = UserPolicyCache.KeyFor(userId);
         List<string>? policies = null;
 
         var cachedData = await cache.GetStringAsync(cacheKey);

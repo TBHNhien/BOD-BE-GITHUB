@@ -12,7 +12,8 @@ namespace Application.Handlers.Users.Commands.DeleteUsers;
 public class DeleteUsersCommandHandler(
     IUserRepository userRepository,
     ICurrentUserService currentUserService,
-    IUserAccountService userAccountService
+    IUserAccountService userAccountService,
+    IUserPolicyCache userPolicyCache
 ) : IRequestHandler<DeleteUsersCommand, AppResponse>
 {
     public async Task<AppResponse> Handle(DeleteUsersCommand request, CancellationToken cancellationToken)
@@ -62,6 +63,7 @@ public class DeleteUsersCommandHandler(
 
         userRepository.Update(dbUser);
         await userRepository.SaveChangesAsync(cancellationToken);
+        await userPolicyCache.ClearAsync(dbUser.Id);
         
         return AppResponse.Success(MessageConstants.User.DeleteSuccess);
     }

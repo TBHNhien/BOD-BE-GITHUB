@@ -1,15 +1,8 @@
-using Domain.Enums;
-
 namespace Application.Interfaces.Services.Mcp;
 
 public interface IMcpTokenService
 {
-    string CreateMcpAccessToken(
-        ulong userId,
-        IReadOnlyCollection<ulong> roleIds,
-        bool isSuperAdministrator,
-        DocumentAccessLevel maxAccessLevel,
-        TimeSpan? lifetime = null);
+    string CreateMcpAccessToken(ulong userId, TimeSpan? lifetime = null);
 
     McpTokenPrincipal? ValidateMcpAccessToken(string token);
 
@@ -22,10 +15,8 @@ public interface IMcpTokenService
     McpFileDownloadTicket? ValidateFileDownloadToken(string token);
 }
 
-public sealed record McpTokenPrincipal(
-    ulong UserId,
-    bool IsSuperAdministrator,
-    DocumentAccessLevel MaxAccessLevel);
+/// <summary>Who the token is for. What they may read comes from <see cref="IMcpCallerResolver"/>.</summary>
+public sealed record McpTokenPrincipal(ulong UserId);
 
 public sealed record McpFileDownloadTicket(
     ulong UserId,

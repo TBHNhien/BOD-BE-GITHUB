@@ -5,7 +5,6 @@ using System.Text;
 using System.Text.Json;
 using Application.Common.Configs;
 using Application.Interfaces.Services.Mcp;
-using Domain.Enums;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -17,20 +16,13 @@ public sealed class McpTokenService(IOptions<AppConfig> appConfigOptions) : IMcp
     private const string McpAudience = "bod-mcp";
     private const string McpIssuer = "bod-api";
     private const string McpScope = "mcp:read";
-    private const string AccessLevelClaim = "mcp_access_level";
-    private const string SuperAdminClaim = "is_super_admin";
 
     private static readonly TimeSpan DefaultMcpTokenLifetime = TimeSpan.FromSeconds(120);
     private static readonly TimeSpan DefaultDownloadTokenLifetime = TimeSpan.FromSeconds(180);
 
     private readonly byte[] _signingKeyBytes = DeriveKeyBytes(appConfigOptions.Value.SecretKey);
 
-    public string CreateMcpAccessToken(
-        ulong userId,
-        IReadOnlyCollection<ulong> roleIds,
-        bool isSuperAdministrator,
-        DocumentAccessLevel maxAccessLevel,
-        TimeSpan? lifetime = null)
+    public string CreateMcpAccessToken(ulong userId, TimeSpan? lifetime = null)
     {
         var now = DateTime.UtcNow;
         var expires = now.Add(lifetime ?? DefaultMcpTokenLifetime);
@@ -38,13 +30,8 @@ public sealed class McpTokenService(IOptions<AppConfig> appConfigOptions) : IMcp
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, userId.ToString()),
-            new("scope", McpScope),
-            new(SuperAdminClaim, isSuperAdministrator ? "true" : "false"),
-            new(AccessLevelClaim, maxAccessLevel.ToString())
+            new("scope", McpScope)
         };
-
-        foreach (var roleId in roleIds.Distinct())
-            claims.Add(new("role_id", roleId.ToString()));
 
         var credentials = new SigningCredentials(
             new SymmetricSecurityKey(_signingKeyBytes),
@@ -91,17 +78,7 @@ public sealed class McpTokenService(IOptions<AppConfig> appConfigOptions) : IMcp
             if (!ulong.TryParse(sub, out var userId) || userId == 0)
                 return null;
 
-            var isSuperAdmin =
-                string.Equals(principal.FindFirst(SuperAdminClaim)?.Value, "true", StringComparison.OrdinalIgnoreCase) ||
-                principal.FindAll("role_id")
-                    .Any(c => ulong.TryParse(c.Value, out var roleId) && roleId == (ulong)AppRoleEnum.SuperAdministrator);
-
-            var maxAccessLevel = Enum.TryParse<DocumentAccessLevel>(
-                principal.FindFirst(AccessLevelClaim)?.Value, ignoreCase: true, out var parsedLevel)
-                ? parsedLevel
-                : isSuperAdmin ? DocumentAccessLevel.SUPER_ADMIN : DocumentAccessLevel.ALL;
-
-            return new McpTokenPrincipal(userId, isSuperAdmin, maxAccessLevel);
+            return new McpTokenPrincipal(userId);
         }
         catch
         {

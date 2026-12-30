@@ -102,6 +102,8 @@ public static class ConfigureServices
         services.AddSingleton<IStorageService, AzureBlobStorageService>();
         services.AddSingleton<IFileService, FileService>();
         services.AddSingleton<IMcpTokenService, McpTokenService>();
+        services.AddSingleton<IUserPolicyCache, UserPolicyCache>();
+        services.AddScoped<IMcpCallerResolver, McpCallerResolver>();
         services.AddScoped<AiBusinessToolExecutor>();
         services.AddScoped<AiKnowledgeService>();
         services.AddScoped<IAiKnowledgeService>(sp => sp.GetRequiredService<AiKnowledgeService>());
