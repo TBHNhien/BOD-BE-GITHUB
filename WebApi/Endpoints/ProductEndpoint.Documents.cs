@@ -86,7 +86,7 @@ public partial class ProductEndpoint
             .DisableAntiforgery()
             .WithName("Product.UploadDocuments")
             .WithSummary("Stage private files for a product (max 10 files, 20 MB each)")
-            .WithDescription("Supports PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, PNG/JPG/WEBP/GIF/SVG, CSV. OperationId makes retries idempotent; attach files separately to create or update a document.")
+            .WithDescription("Supports PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, PNG/JPG/WEBP/GIF/SVG, MP4, CSV. OperationId makes retries idempotent; attach files separately to create or update a document.")
             .Accepts<UploadProductDocumentsCommand>("multipart/form-data")
             .Produces<AppResponse<ProductDocumentUploadResponse>>(StatusCodes.Status201Created)
             .ProducesValidationProblem()

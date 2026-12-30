@@ -14,9 +14,21 @@ public class GetDocumentPreviewQueryHandler(
     ICompanyDocumentRepository documentRepository,
     IDocumentFolderRepository folderRepository,
     ICurrentUserService currentUserService,
-    ISharePointDocumentClient sharePointClient)
+    ISharePointDocumentClient sharePointClient,
+    IDocumentDirectUploadService directUploadService)
     : IRequestHandler<GetDocumentPreviewQuery, AppResponse<DocumentPreviewResponse>>
 {
+    private static bool SupportsDirectInlinePreview(string contentType)
+    {
+        var mime = contentType.Split(';')[0].Trim().ToLowerInvariant();
+        return mime is "application/pdf"
+            or "image/png"
+            or "image/jpeg"
+            or "image/webp"
+            or "video/mp4"
+            or "text/plain"
+            or "text/markdown";
+    }
     public async Task<AppResponse<DocumentPreviewResponse>> Handle(
         GetDocumentPreviewQuery request,
         CancellationToken cancellationToken)
@@ -87,6 +99,31 @@ public class GetDocumentPreviewQueryHandler(
 
         if (document.FileAttachment == null || document.FileAttachment.AccessScope != FileAccessScope.DOCUMENT_PRIVATE)
             return AppResponse<DocumentPreviewResponse>.Fail(MessageConstants.Document.NotFound, statusCode: HttpStatusCode.NotFound);
+
+        if (SupportsDirectInlinePreview(contentType)
+            && !string.IsNullOrWhiteSpace(document.FileAttachment.FilePath)
+            && directUploadService.IsDirectUploadSupported)
+        {
+            var inlineSasUrl = await directUploadService.CreateReadDownloadSasUrlAsync(
+                document.FileAttachment.FilePath,
+                fileName,
+                contentType,
+                asAttachment: false,
+                cancellationToken);
+
+            if (!string.IsNullOrWhiteSpace(inlineSasUrl))
+            {
+                return AppResponse<DocumentPreviewResponse>.Success(new DocumentPreviewResponse
+                {
+                    Mode = "EMBED_URL",
+                    PreviewUrl = inlineSasUrl,
+                    FallbackFileUrl = fallbackFileUrl,
+                    FileName = fileName,
+                    ContentType = contentType,
+                    Size = size
+                });
+            }
+        }
 
         return AppResponse<DocumentPreviewResponse>.Success(new DocumentPreviewResponse
         {

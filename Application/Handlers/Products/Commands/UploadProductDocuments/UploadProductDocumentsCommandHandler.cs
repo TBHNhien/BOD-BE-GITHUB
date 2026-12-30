@@ -80,7 +80,10 @@ public class UploadProductDocumentsCommandHandler(
             foreach (var file in request.Files)
             {
                 await using var stream = file.OpenReadStream();
-                var contentType = OfficeUploadValidation.GetContentType(file.FileName, includePresentations: true) ?? file.ContentType;
+                var contentType = OfficeUploadValidation.GetContentType(file.FileName, includePresentations: true)
+                    ?? (string.Equals(Path.GetExtension(file.FileName.Trim()), ".mp4", StringComparison.OrdinalIgnoreCase)
+                        ? "video/mp4"
+                        : file.ContentType);
                 var uploadedFile = await storage.UploadFileAsync(
                     stream,
                     Path.GetFileName(file.FileName),

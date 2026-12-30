@@ -1,6 +1,7 @@
 using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Localization;
+using Application.Handlers.Documents.Helpers;
 using FluentValidation;
 
 namespace Application.Handlers.Products.Commands.UploadProductDocuments;
@@ -26,6 +27,11 @@ public class UploadProductDocumentsCommandValidator : AbstractValidator<UploadPr
             {
                 if (!OfficeUploadValidation.HasValidContent(file, includePresentations: true))
                     context.AddFailure(MessageConstants.ProjectDossier.OfficeFileInvalid);
+            }
+            else if (string.Equals(Path.GetExtension(file.FileName.Trim()), ".mp4", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!DocumentFileValidation.HasValidContent(file))
+                    context.AddFailure(MessageConstants.Document.FileInvalidContent);
             }
             else
             {
