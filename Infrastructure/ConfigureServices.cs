@@ -90,7 +90,9 @@ public static class ConfigureServices
         services.AddSingleton<IStorageService, LocalStorageService>();
         services.AddSingleton<IStorageService, ProjectPrivateStorageService>();
         services.AddSingleton<IStorageService, AccountingPrivateStorageService>();
-        services.AddSingleton<IStorageService, DocumentPrivateStorageService>();
+        services.AddSingleton<DocumentPrivateStorageService>();
+        services.AddSingleton<IStorageService>(sp => sp.GetRequiredService<DocumentPrivateStorageService>());
+        services.AddSingleton<IDocumentDirectUploadService>(sp => sp.GetRequiredService<DocumentPrivateStorageService>());
         services.AddSingleton<IStorageService, ProductPrivateStorageService>();
         services.AddSingleton<IStorageService, AiChatPrivateStorageService>();
         services.AddSingleton<IStorageService, AopPrivateStorageService>();

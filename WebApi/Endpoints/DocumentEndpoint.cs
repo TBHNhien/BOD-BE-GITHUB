@@ -2,8 +2,10 @@ using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Documents.Commands.CancelSharePointSync;
+using Application.Handlers.Documents.Commands.CommitDocumentUpload;
 using Application.Handlers.Documents.Commands.CreateDocument;
 using Application.Handlers.Documents.Commands.DeleteDocument;
+using Application.Handlers.Documents.Commands.InitDocumentUpload;
 using Application.Handlers.Documents.Commands.ResetSharePointConfig;
 using Application.Handlers.Documents.Commands.SyncSharePointDocuments;
 using Application.Handlers.Documents.Commands.ToggleSharePointSync;
@@ -143,6 +145,37 @@ public class DocumentEndpoint : IEndpoint
                  "application/vnd.ms-excel",
                  "image/png", "image/jpeg", "text/plain", "text/markdown"])
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/upload/init", InitDirectUploadAsync)
+            .RequireAuthorization($"{Permissions.Document.Create}|{Permissions.Document.Update}")
+            .WithName("Document.InitDirectUpload")
+            .WithSummary("Initialize a direct upload to Azure Blob Storage via SAS URL (up to 500 MB)")
+            .WithDescription("Returns a short-lived Write/Create SAS URL so the browser can upload large company documents directly to Azure Blob Storage without proxying through the API server.")
+            .Produces<AppResponse<InitDocumentUploadResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        group.MapPost("/upload/commit", CommitCreateDirectUploadAsync)
+            .RequireAuthorization(Permissions.Document.Create)
+            .WithName("Document.CommitCreateDirectUpload")
+            .WithSummary("Commit a direct-uploaded Azure Blob file and create a manual company document")
+            .Produces<AppResponse<DocumentResponse>>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPut("/{id}/upload/commit", CommitUpdateDirectUploadAsync)
+            .RequireAuthorization(Permissions.Document.Update)
+            .WithName("Document.CommitUpdateDirectUpload")
+            .WithSummary("Commit a direct-uploaded Azure Blob file and replace the file of an existing manual company document")
+            .Produces<AppResponse<DocumentResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("", CreateAsync)
             .RequireAuthorization(Permissions.Document.Create)
@@ -356,6 +389,39 @@ public class DocumentEndpoint : IEndpoint
         context.Response.Headers.CacheControl = "private, no-store";
 
         return Results.File(file.Stream, file.ContentType, enableRangeProcessing: true);
+    }
+
+    private static async Task<IResult> InitDirectUploadAsync(
+        [FromBody] InitDocumentUploadCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> CommitCreateDirectUploadAsync(
+        [FromBody] CommitDocumentUploadCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        request.DocumentId = null;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
+    }
+
+    private static async Task<IResult> CommitUpdateDirectUploadAsync(
+        [FromRoute] ulong id,
+        [FromBody] CommitDocumentUploadCommand request,
+        IMediator mediator,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        request.DocumentId = id;
+        var response = await mediator.Send(request, cancellationToken);
+        return response.ToResult(context);
     }
 
     private static async Task<IResult> CreateAsync(

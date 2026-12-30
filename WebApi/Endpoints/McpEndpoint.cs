@@ -20,6 +20,9 @@ public class McpEndpoint : IEndpoint
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
+    // Every tool here only reads. Without the hint, MCP clients assume a tool may change or delete data.
+    private static readonly object ReadOnlyAnnotations = new { readOnlyHint = true };
+
     public IServiceCollection AddServices(IServiceCollection service) => service;
 
     public IEndpointRouteBuilder MapEndpoints(IEndpointRouteBuilder endpoint)
@@ -399,6 +402,7 @@ public class McpEndpoint : IEndpoint
         {
             name,
             description,
+            annotations = ReadOnlyAnnotations,
             inputSchema = new
             {
                 type = "object",
@@ -416,6 +420,7 @@ public class McpEndpoint : IEndpoint
         {
             name,
             description,
+            annotations = ReadOnlyAnnotations,
             inputSchema = new
             {
                 type = "object",
@@ -435,6 +440,7 @@ public class McpEndpoint : IEndpoint
         {
             name = "list_documents",
             description = "List BOD documents that the current authenticated user is authorized to read with AI (filtered by RBAC, access level, and allowAiRead). Use this first to discover documentId and source before calling get_document_file.",
+            annotations = ReadOnlyAnnotations,
             inputSchema = new
             {
                 type = "object",
@@ -459,6 +465,7 @@ public class McpEndpoint : IEndpoint
         {
             name = "get_document_file",
             description = "Get a short-lived download URL (180s) to fetch the original binary document file (PDF/PPTX/DOCX/XLSX) for parsing or OCR. Optionally set includeBase64=true to embed files <= 2 MiB inline as an MCP resource.",
+            annotations = ReadOnlyAnnotations,
             inputSchema = new
             {
                 type = "object",

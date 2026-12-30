@@ -172,3 +172,12 @@ public class SharePointConfigResponse
     /// <summary>Lý do đồng bộ không chạy khi SyncImmediately = true (đang có lượt khác chạy, chưa cấu hình đủ…).</summary>
     public string? SyncSkippedReason { get; set; }
 }
+
+public class InitDocumentUploadResponse
+{
+    public string StorageKey { get; set; } = string.Empty;
+    public string UploadUrl { get; set; } = string.Empty;
+    public DateTime ExpiresAtUtc { get; set; }
+    public Dictionary<string, string> RequiredHeaders { get; set; } = [];
+    public long MaxFileSizeBytes { get; set; }
+}

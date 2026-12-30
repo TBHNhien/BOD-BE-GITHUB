@@ -1,8 +1,10 @@
 using Application.Common.Configs;
 using Application.Interfaces.Services;
+using Azure;
 using Azure.Storage;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
+using Azure.Storage.Sas;
 using Domain.Enums;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
@@ -13,10 +15,13 @@ namespace Infrastructure.Services;
 public sealed class DocumentPrivateStorageService(
     IOptions<AppConfig> options,
     IOptions<AzureConfig> azureOptions,
-    IHttpContextAccessor httpContextAccessor) : IStorageService
+    IHttpContextAccessor httpContextAccessor) : IStorageService, IDocumentDirectUploadService
 {
     private const string KeyPrefix = "document-private/";
     private const string DefaultContainerName = "company-documents-private";
+    private const int UploadSasLifetimeMinutes = 30;
+    private const int DownloadSasLifetimeMinutes = 15;
+    private const int HeaderInspectBytes = 8192;
 
     private readonly BlobServiceClient? _blobServiceClient =
         !string.IsNullOrWhiteSpace(azureOptions.Value?.BlobStorage?.ConnectionString)
@@ -31,6 +36,10 @@ public sealed class DocumentPrivateStorageService(
     private volatile bool _containerReady;
 
     public StorageTypeEnum StorageType => StorageTypeEnum.DocumentPrivate;
+
+    public bool IsDirectUploadSupported =>
+        _blobServiceClient != null
+        && _blobServiceClient.GetBlobContainerClient(_containerName).CanGenerateSasUri;
 
     private string Root => Path.GetFullPath(
         string.IsNullOrWhiteSpace(options.Value.CompanyDocumentsPath)
@@ -161,6 +170,150 @@ public sealed class DocumentPrivateStorageService(
 
         var localPath = Path.Combine(Root, blobName);
         if (File.Exists(localPath)) File.Delete(localPath);
+    }
+
+    public async Task<DocumentUploadSasInfo> CreateUploadSasAsync(
+        string fileName,
+        string contentType,
+        long fileSize,
+        CancellationToken cancellationToken = default)
+    {
+        if (!IsDirectUploadSupported)
+            throw new InvalidOperationException("Azure Blob Storage direct upload is not configured.");
+
+        var key = KeyPrefix + Guid.NewGuid().ToString("N");
+        var blobName = ExtractBlobName(key);
+        var container = await GetContainerClientAsync(cancellationToken);
+        var blobClient = container.GetBlobClient(blobName);
+
+        var now = DateTimeOffset.UtcNow;
+        var expiresAt = now.AddMinutes(UploadSasLifetimeMinutes);
+        var sasBuilder = new BlobSasBuilder
+        {
+            BlobContainerName = _containerName,
+            BlobName = blobName,
+            Resource = "b",
+            StartsOn = now.AddMinutes(-2),
+            ExpiresOn = expiresAt
+        };
+        sasBuilder.SetPermissions(BlobSasPermissions.Write | BlobSasPermissions.Create);
+
+        var sasUri = blobClient.GenerateSasUri(sasBuilder);
+        var resolvedContentType = string.IsNullOrWhiteSpace(contentType)
+            ? "application/octet-stream"
+            : contentType.Trim();
+
+        return new DocumentUploadSasInfo(
+            StorageKey: key,
+            UploadUrl: sasUri.AbsoluteUri,
+            ExpiresAtUtc: expiresAt.UtcDateTime,
+            RequiredHeaders: new Dictionary<string, string>
+            {
+                ["x-ms-blob-type"] = "BlockBlob",
+                ["Content-Type"] = resolvedContentType
+            });
+    }
+
+    public async Task<DocumentUploadedBlobInfo?> VerifyUploadedBlobAsync(
+        string storageKey,
+        CancellationToken cancellationToken = default)
+    {
+        if (_blobServiceClient == null)
+            return null;
+
+        string blobName;
+        try
+        {
+            blobName = ExtractBlobName(storageKey);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+
+        var container = _blobServiceClient.GetBlobContainerClient(_containerName);
+        var blobClient = container.GetBlobClient(blobName);
+
+        try
+        {
+            var propertiesResponse = await blobClient.GetPropertiesAsync(cancellationToken: cancellationToken);
+            var properties = propertiesResponse.Value;
+            var size = properties.ContentLength;
+            if (size <= 0)
+            {
+                return new DocumentUploadedBlobInfo(storageKey, 0, properties.ContentType, []);
+            }
+
+            var bytesToRead = Math.Min(size, HeaderInspectBytes);
+            var downloadResponse = await blobClient.DownloadStreamingAsync(
+                new BlobDownloadOptions { Range = new HttpRange(0, bytesToRead) },
+                cancellationToken);
+
+            await using var stream = downloadResponse.Value.Content;
+            using var ms = new MemoryStream((int)bytesToRead);
+            await stream.CopyToAsync(ms, cancellationToken);
+
+            return new DocumentUploadedBlobInfo(
+                StorageKey: storageKey,
+                Size: size,
+                ContentType: properties.ContentType,
+                HeaderBytes: ms.ToArray());
+        }
+        catch (RequestFailedException ex) when (ex.Status == 404)
+        {
+            return null;
+        }
+    }
+
+    public Task DeleteBlobAsync(string storageKey, CancellationToken cancellationToken = default) =>
+        DeleteFileAsync(storageKey, cancellationToken);
+
+    public async Task<string?> CreateReadDownloadSasUrlAsync(
+        string storageKey,
+        string fileName,
+        string? contentType,
+        bool asAttachment = true,
+        CancellationToken cancellationToken = default)
+    {
+        if (!IsDirectUploadSupported)
+            return null;
+
+        string blobName;
+        try
+        {
+            blobName = ExtractBlobName(storageKey);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+
+        var container = _blobServiceClient!.GetBlobContainerClient(_containerName);
+        var blobClient = container.GetBlobClient(blobName);
+        if (!await blobClient.ExistsAsync(cancellationToken))
+            return null;
+
+        var safeFileName = Path.GetFileName(string.IsNullOrWhiteSpace(fileName) ? blobName : fileName.Trim());
+        var asciiFallback = string.Concat(safeFileName.Select(c => c is >= ' ' and <= '~' and not '"' and not '\\' ? c : '_'));
+        if (string.IsNullOrWhiteSpace(asciiFallback))
+            asciiFallback = "document";
+
+        var dispositionType = asAttachment ? "attachment" : "inline";
+        var now = DateTimeOffset.UtcNow;
+        var sasBuilder = new BlobSasBuilder
+        {
+            BlobContainerName = _containerName,
+            BlobName = blobName,
+            Resource = "b",
+            StartsOn = now.AddMinutes(-2),
+            ExpiresOn = now.AddMinutes(DownloadSasLifetimeMinutes),
+            ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType.Trim(),
+            ContentDisposition = $"{dispositionType}; filename=\"{asciiFallback}\"; filename*=UTF-8''{Uri.EscapeDataString(safeFileName)}"
+        };
+        sasBuilder.SetPermissions(BlobSasPermissions.Read);
+
+        SetStorageHeader($"azure-blob-sas:{_containerName}");
+        return blobClient.GenerateSasUri(sasBuilder).AbsoluteUri;
     }
 
     private static void TryDeletePhysicalFile(string path)

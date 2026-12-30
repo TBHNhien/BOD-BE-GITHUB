@@ -14,7 +14,8 @@ public class GetDocumentDownloadUrlQueryHandler(
     ICompanyDocumentRepository documentRepository,
     IDocumentFolderRepository folderRepository,
     ICurrentUserService currentUserService,
-    ISharePointDocumentClient sharePointClient)
+    ISharePointDocumentClient sharePointClient,
+    IDocumentDirectUploadService directUploadService)
     : IRequestHandler<GetDocumentDownloadUrlQuery, AppResponse<DocumentDownloadUrlResponse>>
 {
     public async Task<AppResponse<DocumentDownloadUrlResponse>> Handle(
@@ -87,6 +88,29 @@ public class GetDocumentDownloadUrlQueryHandler(
 
         if (document.FileAttachment == null || document.FileAttachment.AccessScope != FileAccessScope.DOCUMENT_PRIVATE)
             return AppResponse<DocumentDownloadUrlResponse>.Fail(MessageConstants.Document.NotFound, statusCode: HttpStatusCode.NotFound);
+
+        if (directUploadService.IsDirectUploadSupported)
+        {
+            var sasDownloadUrl = await directUploadService.CreateReadDownloadSasUrlAsync(
+                document.FileAttachment.FilePath,
+                fileName,
+                contentType,
+                asAttachment: true,
+                cancellationToken);
+
+            if (!string.IsNullOrWhiteSpace(sasDownloadUrl))
+            {
+                return AppResponse<DocumentDownloadUrlResponse>.Success(new DocumentDownloadUrlResponse
+                {
+                    Mode = "DIRECT_URL",
+                    DownloadUrl = sasDownloadUrl,
+                    FallbackFileUrl = fallbackFileUrl,
+                    FileName = fileName,
+                    ContentType = contentType,
+                    Size = size
+                });
+            }
+        }
 
         return AppResponse<DocumentDownloadUrlResponse>.Success(new DocumentDownloadUrlResponse
         {
