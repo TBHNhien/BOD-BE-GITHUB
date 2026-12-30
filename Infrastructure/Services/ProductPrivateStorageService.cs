@@ -3,6 +3,7 @@ using Application.Interfaces.Services;
 using Azure.Storage;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
+using Azure.Storage.Sas;
 using Domain.Enums;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
@@ -13,10 +14,14 @@ namespace Infrastructure.Services;
 public sealed class ProductPrivateStorageService(
     IOptions<AppConfig> options,
     IOptions<AzureConfig> azureOptions,
-    IHttpContextAccessor httpContextAccessor) : IStorageService
+    IHttpContextAccessor httpContextAccessor) : IStorageService, IProductDocumentStorageService
 {
     private const string KeyPrefix = "product-private/";
+    private const string CompanyKeyPrefix = "document-private/";
     private const string DefaultContainerName = "product-documents-private";
+    private const string DefaultCompanyContainerName = "company-documents-private";
+    private const int DownloadSasLifetimeMinutes = 15;
+    private const int InternalCopySasLifetimeMinutes = 10;
 
     private readonly BlobServiceClient? _blobServiceClient =
         !string.IsNullOrWhiteSpace(azureOptions.Value?.BlobStorage?.ConnectionString)
@@ -28,6 +33,11 @@ public sealed class ProductPrivateStorageService(
             ? DefaultContainerName
             : azureOptions.Value.BlobStorage.ProductDocumentsContainerName.Trim();
 
+    private readonly string _companyContainerName =
+        string.IsNullOrWhiteSpace(azureOptions.Value?.BlobStorage?.CompanyDocumentsContainerName)
+            ? DefaultCompanyContainerName
+            : azureOptions.Value.BlobStorage.CompanyDocumentsContainerName.Trim();
+
     private volatile bool _containerReady;
 
     public StorageTypeEnum StorageType => StorageTypeEnum.ProductPrivate;
@@ -37,6 +47,11 @@ public sealed class ProductPrivateStorageService(
             ? Path.Combine(AppContext.BaseDirectory, "product-documents")
             : options.Value.ProductDocumentsPath.Trim());
 
+    private string CompanyDocumentsRoot => Path.GetFullPath(
+        string.IsNullOrWhiteSpace(options.Value.CompanyDocumentsPath)
+            ? Path.Combine(AppContext.BaseDirectory, "company-documents")
+            : options.Value.CompanyDocumentsPath.Trim());
+
     public string GetFileUrl(string filePath) =>
         throw new InvalidOperationException("Private product documents have no public storage URL.");
 
@@ -45,6 +60,16 @@ public sealed class ProductPrivateStorageService(
         if (!key.StartsWith(KeyPrefix, StringComparison.Ordinal) || !Guid.TryParseExact(key[KeyPrefix.Length..], "N", out _))
             throw new InvalidOperationException("Invalid private product document key.");
         return key[KeyPrefix.Length..];
+    }
+
+    private static string? TryExtractCompanyBlobName(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key)
+            || !key.StartsWith(CompanyKeyPrefix, StringComparison.Ordinal)
+            || !Guid.TryParseExact(key[CompanyKeyPrefix.Length..], "N", out _))
+            return null;
+
+        return key[CompanyKeyPrefix.Length..];
     }
 
     private string ResolveLocalPath(string key) => Path.Combine(Root, ExtractBlobName(key));
@@ -150,6 +175,116 @@ public sealed class ProductPrivateStorageService(
         var localPath = Path.Combine(Root, blobName);
         if (File.Exists(localPath)) File.Delete(localPath);
     }
+
+    public async Task<string?> CopyFromCompanyDocumentAsync(
+        string companyDocumentStorageKey,
+        string fileName,
+        string? contentType,
+        CancellationToken cancellationToken = default)
+    {
+        var sourceBlobName = TryExtractCompanyBlobName(companyDocumentStorageKey);
+        if (sourceBlobName == null)
+            return null;
+
+        if (_blobServiceClient != null)
+        {
+            var sourceContainer = _blobServiceClient.GetBlobContainerClient(_companyContainerName);
+            var sourceBlob = sourceContainer.GetBlobClient(sourceBlobName);
+            if (await sourceBlob.ExistsAsync(cancellationToken))
+            {
+                var destKey = KeyPrefix + Guid.NewGuid().ToString("N");
+                var destBlobName = ExtractBlobName(destKey);
+                var destContainer = await GetContainerClientAsync(cancellationToken);
+                var destBlob = destContainer.GetBlobClient(destBlobName);
+
+                var copySourceUri = sourceBlob.Uri;
+                if (sourceBlob.CanGenerateSasUri)
+                {
+                    var now = DateTimeOffset.UtcNow;
+                    var sasBuilder = new BlobSasBuilder
+                    {
+                        BlobContainerName = _companyContainerName,
+                        BlobName = sourceBlobName,
+                        Resource = "b",
+                        StartsOn = now.AddMinutes(-2),
+                        ExpiresOn = now.AddMinutes(InternalCopySasLifetimeMinutes)
+                    };
+                    sasBuilder.SetPermissions(BlobSasPermissions.Read);
+                    copySourceUri = sourceBlob.GenerateSasUri(sasBuilder);
+                }
+
+                var copyOperation = await destBlob.StartCopyFromUriAsync(copySourceUri, cancellationToken: cancellationToken);
+                await copyOperation.WaitForCompletionAsync(cancellationToken);
+                SetStorageHeader($"azure-blob-copy:{_containerName}");
+                return destKey;
+            }
+        }
+
+        var localSourcePath = Path.Combine(CompanyDocumentsRoot, sourceBlobName);
+        if (!File.Exists(localSourcePath))
+            return null;
+
+        await using var sourceStream = new FileStream(localSourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
+        return await UploadFileAsync(
+            sourceStream,
+            fileName,
+            string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType,
+            cancellationToken);
+    }
+
+    public async Task<string?> CreateReadDownloadSasUrlAsync(
+        string productStorageKey,
+        string fileName,
+        string? contentType,
+        bool asAttachment = true,
+        CancellationToken cancellationToken = default)
+    {
+        if (_blobServiceClient == null)
+            return null;
+
+        string blobName;
+        try
+        {
+            blobName = ExtractBlobName(productStorageKey);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+
+        var container = _blobServiceClient.GetBlobContainerClient(_containerName);
+        if (!container.CanGenerateSasUri)
+            return null;
+
+        var blobClient = container.GetBlobClient(blobName);
+        if (!await blobClient.ExistsAsync(cancellationToken))
+            return null;
+
+        var safeFileName = Path.GetFileName(string.IsNullOrWhiteSpace(fileName) ? blobName : fileName.Trim());
+        var asciiFallback = string.Concat(safeFileName.Select(c => c is >= ' ' and <= '~' and not '"' and not '\\' ? c : '_'));
+        if (string.IsNullOrWhiteSpace(asciiFallback))
+            asciiFallback = "document";
+
+        var dispositionType = asAttachment ? "attachment" : "inline";
+        var now = DateTimeOffset.UtcNow;
+        var sasBuilder = new BlobSasBuilder
+        {
+            BlobContainerName = _containerName,
+            BlobName = blobName,
+            Resource = "b",
+            StartsOn = now.AddMinutes(-2),
+            ExpiresOn = now.AddMinutes(DownloadSasLifetimeMinutes),
+            ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType.Trim(),
+            ContentDisposition = $"{dispositionType}; filename=\"{asciiFallback}\"; filename*=UTF-8''{Uri.EscapeDataString(safeFileName)}"
+        };
+        sasBuilder.SetPermissions(BlobSasPermissions.Read);
+
+        SetStorageHeader($"azure-blob-sas:{_containerName}");
+        return blobClient.GenerateSasUri(sasBuilder).AbsoluteUri;
+    }
+
+    public Task DeleteBlobAsync(string productStorageKey, CancellationToken cancellationToken = default) =>
+        DeleteFileAsync(productStorageKey, cancellationToken);
 
     private static void TryDeletePhysicalFile(string path)
     {

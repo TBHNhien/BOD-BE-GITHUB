@@ -19,7 +19,7 @@ public sealed class DocumentPrivateStorageService(
 {
     private const string KeyPrefix = "document-private/";
     private const string DefaultContainerName = "company-documents-private";
-    private const int UploadSasLifetimeMinutes = 30;
+    private const int UploadSasLifetimeMinutes = 120;
     private const int DownloadSasLifetimeMinutes = 15;
     private const int HeaderInspectBytes = 8192;
 

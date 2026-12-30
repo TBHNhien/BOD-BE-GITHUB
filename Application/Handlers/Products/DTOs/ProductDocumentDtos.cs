@@ -24,6 +24,14 @@ public record ProductDocumentResponse(
 
 public record ProductDocumentUploadResponse(List<ProductDocumentFileResponse> Files);
 
+public record ProductDocumentDownloadUrlResponse(
+    string Mode,
+    string? DownloadUrl,
+    string FallbackFileUrl,
+    string FileName,
+    string ContentType,
+    long Size);
+
 public static class ProductDocumentMapper
 {
     public static ProductDocumentFileResponse ToFileResponse(ulong productId, FileAttachment file) =>

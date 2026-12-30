@@ -68,10 +68,9 @@ public class DocumentFolderEndpoint : IEndpoint
         group.MapDelete("/{id}", DeleteAsync)
             .RequireAuthorization(Permissions.DocumentFolder.Delete)
             .WithName("DocumentFolder.Delete")
-            .WithSummary("Soft-delete a document folder")
+            .WithSummary("Soft-delete a document folder along with its subfolders and documents")
             .Produces<AppResponse>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return endpoint;
     }

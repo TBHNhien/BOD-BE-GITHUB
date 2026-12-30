@@ -2,11 +2,13 @@ using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Products.Commands.CreateProductDocument;
 using Application.Handlers.Products.Commands.DeleteProductDocument;
+using Application.Handlers.Products.Commands.ImportProductDocumentsFromCompany;
 using Application.Handlers.Products.Commands.UpdateProductDocument;
 using Application.Handlers.Products.Commands.UploadProductDocuments;
 using Application.Handlers.Products.DTOs;
 using Application.Handlers.Products.Queries.DownloadProductDocument;
 using Application.Handlers.Products.Queries.GetProductDocumentDetails;
+using Application.Handlers.Products.Queries.GetProductDocumentDownloadUrl;
 using Application.Handlers.Products.Queries.GetProductDocuments;
 using Application.Interfaces.Services;
 using Domain.Entities.Business;
@@ -48,6 +50,18 @@ public partial class ProductEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        group.MapPost("/{id}/documents/from-company", ImportProductDocumentsFromCompanyAsync)
+            .RequireAuthorization(Permissions.Product.Update)
+            .WithName("Product.ImportDocumentsFromCompany")
+            .WithSummary("Copy one or more manual company documents into a product")
+            .WithDescription("Copies selected MANUAL company documents (server-side on Azure Blob Storage, no SharePoint) into product private storage and attaches them as product documents.")
+            .Accepts<ImportProductDocumentsFromCompanyCommand>("application/json")
+            .Produces<AppResponse<List<ProductDocumentResponse>>>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         group.MapPatch("/{id}/documents/{documentId}", UpdateProductDocumentAsync)
             .RequireAuthorization(Permissions.Product.Update)
             .WithName("Product.UpdateDocument")
@@ -78,6 +92,15 @@ public partial class ProductEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapGet("/{id}/document-files/{fileId}/download-url", GetProductDocumentDownloadUrlAsync)
+            .RequireAuthorization(Permissions.Product.Read)
+            .WithName("Product.GetDocumentDownloadUrl")
+            .WithSummary("Get direct download or inline preview SAS URL for a product document file")
+            .WithDescription("Returns a short-lived Azure Blob Read SAS URL (Mode=DIRECT_URL) when Azure Blob Storage is configured, or Mode=FILE_STREAM with fallbackFileUrl otherwise. Pass inline=true for in-browser preview.")
+            .Produces<AppResponse<ProductDocumentDownloadUrlResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id}/document-files/{fileId}/download", DownloadProductDocumentAsync)
             .RequireAuthorization(Permissions.Product.Read)
@@ -128,6 +151,16 @@ public partial class ProductEndpoint
         return (await mediator.Send(request, cancellationToken)).ToResult();
     }
 
+    private static async Task<IResult> ImportProductDocumentsFromCompanyAsync(
+        [FromRoute] ulong id,
+        [FromBody] ImportProductDocumentsFromCompanyCommand request,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        request.ProductId = id;
+        return (await mediator.Send(request, cancellationToken)).ToResult();
+    }
+
     private static async Task<IResult> UpdateProductDocumentAsync(
         [FromRoute] ulong id,
         [FromRoute] ulong documentId,
@@ -156,6 +189,16 @@ public partial class ProductEndpoint
         request.ProductId = id;
         return (await mediator.Send(request, cancellationToken)).ToResult();
     }
+
+    private static async Task<IResult> GetProductDocumentDownloadUrlAsync(
+        [FromRoute] ulong id,
+        [FromRoute] ulong fileId,
+        IMediator mediator,
+        CancellationToken cancellationToken,
+        [FromQuery] bool inline = false) =>
+        (await mediator.Send(
+            new GetProductDocumentDownloadUrlQuery { ProductId = id, FileId = fileId, Inline = inline },
+            cancellationToken)).ToResult();
 
     private static async Task<IResult> DownloadProductDocumentAsync(
         [FromRoute] ulong id,

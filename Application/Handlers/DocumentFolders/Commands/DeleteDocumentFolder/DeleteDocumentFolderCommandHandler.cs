@@ -2,6 +2,7 @@ using System.Net;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Documents.Helpers;
+using Application.Interfaces.Persistence;
 using Application.Interfaces.Repositories.Business;
 using Application.Interfaces.Services;
 using Domain.Enums;
@@ -11,35 +12,80 @@ namespace Application.Handlers.DocumentFolders.Commands.DeleteDocumentFolder;
 
 public class DeleteDocumentFolderCommandHandler(
     IDocumentFolderRepository folderRepository,
-    ICurrentUserService currentUserService)
+    ICompanyDocumentRepository documentRepository,
+    ICurrentUserService currentUserService,
+    IUnitOfWork unitOfWork)
     : IRequestHandler<DeleteDocumentFolderCommand, AppResponse>
 {
     public async Task<AppResponse> Handle(DeleteDocumentFolderCommand request, CancellationToken cancellationToken)
     {
         var userMaxLevel = DocumentAccessHelper.GetUserMaxLevel(currentUserService);
-        var folder = await folderRepository.FirstOrDefaultAsync(
-            predicate: x => x.Id == request.Id,
-            cancellationToken: cancellationToken);
+        var allFolders = await folderRepository.GetAllOrderedAsync(cancellationToken);
 
-        if (folder == null)
+        if (allFolders.All(x => x.Id != request.Id))
             return AppResponse.Fail(MessageConstants.Document.FolderNotFound, statusCode: HttpStatusCode.NotFound);
 
-        var allFolders = await folderRepository.GetAllOrderedAsync(cancellationToken);
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
-        var effectiveLevel = effectiveLevels.GetValueOrDefault(folder.Id, folder.AccessLevel);
 
-        if (!userMaxLevel.CanAccess(effectiveLevel))
-            return AppResponse.Fail(MessageConstants.Document.FolderAccessDenied, statusCode: HttpStatusCode.Forbidden);
+        var childrenLookup = allFolders
+            .Where(f => f.ParentId.HasValue)
+            .ToLookup(f => f.ParentId!.Value, f => f.Id);
 
-        if (await folderRepository.HasChildFoldersAsync(folder.Id, cancellationToken))
-            return AppResponse.Fail(MessageConstants.Document.FolderHasChildren, statusCode: HttpStatusCode.Conflict);
+        var subtreeFolderIds = new HashSet<ulong>();
+        var queue = new Queue<ulong>();
+        subtreeFolderIds.Add(request.Id);
+        queue.Enqueue(request.Id);
 
-        if (await folderRepository.HasDocumentsAsync(folder.Id, cancellationToken))
-            return AppResponse.Fail(MessageConstants.Document.FolderHasDocuments, statusCode: HttpStatusCode.Conflict);
+        while (queue.Count > 0)
+        {
+            var currentId = queue.Dequeue();
+            foreach (var childId in childrenLookup[currentId])
+            {
+                if (subtreeFolderIds.Add(childId))
+                    queue.Enqueue(childId);
+            }
+        }
 
-        folderRepository.Remove(folder);
-        await folderRepository.SaveChangesAsync(cancellationToken);
+        foreach (var folderId in subtreeFolderIds)
+        {
+            var folderEffectiveLevel = effectiveLevels.GetValueOrDefault(folderId, DocumentAccessLevel.ALL);
+            if (!userMaxLevel.CanAccess(folderEffectiveLevel))
+                return AppResponse.Fail(MessageConstants.Document.FolderAccessDenied, statusCode: HttpStatusCode.Forbidden);
+        }
 
-        return AppResponse.Success(MessageConstants.MessageResponse.Success);
+        return await unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var documentsToDelete = await documentRepository.GetAllAsync(
+                predicate: x => subtreeFolderIds.Contains(x.FolderId),
+                asNoTracking: false,
+                cancellationToken: ct);
+
+            foreach (var document in documentsToDelete)
+            {
+                var folderEffectiveLevel = effectiveLevels.GetValueOrDefault(document.FolderId, DocumentAccessLevel.ALL);
+                var requiredLevel = (int)folderEffectiveLevel > (int)document.AccessLevel
+                    ? folderEffectiveLevel
+                    : document.AccessLevel;
+
+                if (!userMaxLevel.CanAccess(requiredLevel))
+                    return AppResponse.Fail(MessageConstants.Document.AccessDenied, statusCode: HttpStatusCode.Forbidden);
+            }
+
+            var foldersToDelete = await folderRepository.GetAllAsync(
+                predicate: x => subtreeFolderIds.Contains(x.Id),
+                asNoTracking: false,
+                cancellationToken: ct);
+
+            if (foldersToDelete.Count == 0)
+                return AppResponse.Fail(MessageConstants.Document.FolderNotFound, statusCode: HttpStatusCode.NotFound);
+
+            if (documentsToDelete.Count > 0)
+                documentRepository.RemoveRange(documentsToDelete);
+
+            folderRepository.RemoveRange(foldersToDelete);
+            await folderRepository.SaveChangesAsync(ct);
+
+            return AppResponse.Success(MessageConstants.MessageResponse.Success);
+        }, cancellationToken: cancellationToken);
     }
 }
