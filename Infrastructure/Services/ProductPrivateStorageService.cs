@@ -20,7 +20,7 @@ public sealed class ProductPrivateStorageService(
     private const string CompanyKeyPrefix = "document-private/";
     private const string DefaultContainerName = "product-documents-private";
     private const string DefaultCompanyContainerName = "company-documents-private";
-    private const int DownloadSasLifetimeMinutes = 15;
+    private const int DownloadSasLifetimeMinutes = 120;
     private const int InternalCopySasLifetimeMinutes = 10;
 
     private readonly BlobServiceClient? _blobServiceClient =

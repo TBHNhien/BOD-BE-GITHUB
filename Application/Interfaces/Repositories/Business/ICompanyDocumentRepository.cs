@@ -8,6 +8,7 @@ public interface ICompanyDocumentRepository : IBaseRepository<CompanyDocument>
 {
     Task<CompanyDocument?> GetWithDetailsAsync(ulong id, CancellationToken cancellationToken = default);
     Task<CompanyDocument?> GetForUpdateWithFileAsync(ulong id, CancellationToken cancellationToken = default);
+    Task<CompanyDocument?> FindManualByFolderAndFileNameForUpdateAsync(ulong folderId, string fileName, CancellationToken cancellationToken = default);
     Task<List<CompanyDocument>> GetTrackedSharePointDocumentsAsync(CancellationToken cancellationToken = default);
     void DetachRange(IEnumerable<CompanyDocument> entities);
     Task<Dictionary<ulong, int>> GetAccessibleDocumentCountsByFolderAsync(

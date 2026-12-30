@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Documents.DTOs;
@@ -61,9 +62,10 @@ public class CreateDocumentCommandHandler(
         }
 
         FileAttachment? uploadedFile = null;
+        FileAttachment? replacedFile = null;
         try
         {
-            var safeFileName = Path.GetFileName(request.File.FileName);
+            var safeFileName = Path.GetFileName(request.File.FileName).Normalize(NormalizationForm.FormC).Trim();
             var contentType = DocumentFileValidation.GetContentType(safeFileName) ?? "application/octet-stream";
             var fileType = DocumentFileValidation.GetFileType(safeFileName);
 
@@ -80,8 +82,55 @@ public class CreateDocumentCommandHandler(
             uploadedFile.AccessScope = FileAccessScope.DOCUMENT_PRIVATE;
             uploadedFile.OwnerProjectId = null;
 
-            return await unitOfWork.ExecuteInTransactionAsync(async ct =>
+            var result = await unitOfWork.ExecuteInTransactionAsync(async ct =>
             {
+                var existingDocument = await documentRepository.FindManualByFolderAndFileNameForUpdateAsync(
+                    folder.Id,
+                    safeFileName,
+                    ct);
+
+                if (existingDocument != null)
+                {
+                    var existingRequiredLevel = (int)folderEffectiveLevel > (int)existingDocument.AccessLevel
+                        ? folderEffectiveLevel
+                        : existingDocument.AccessLevel;
+
+                    if (!userMaxLevel.CanAccess(existingRequiredLevel))
+                    {
+                        return AppResponse<DocumentResponse>.Fail(
+                            MessageConstants.Document.AccessDenied,
+                            statusCode: HttpStatusCode.Forbidden);
+                    }
+
+                    fileAttachmentRepository.Add(uploadedFile);
+                    await fileAttachmentRepository.SaveChangesAsync(ct);
+
+                    replacedFile = existingDocument.FileAttachment;
+                    existingDocument.FileAttachmentId = uploadedFile.Id;
+                    existingDocument.FileAttachment = uploadedFile;
+                    existingDocument.Title = request.Title;
+                    if (!string.IsNullOrWhiteSpace(request.Summary))
+                        existingDocument.Summary = request.Summary;
+                    existingDocument.FileName = safeFileName;
+                    existingDocument.FileType = fileType;
+                    existingDocument.ContentType = contentType;
+                    existingDocument.FileSize = uploadedFile.Size > 0 ? uploadedFile.Size : request.File.Length;
+                    existingDocument.AccessLevel = request.AccessLevel;
+                    if (request.AllowAiRead.HasValue)
+                        existingDocument.AllowAiRead = request.AllowAiRead.Value;
+                    existingDocument.SortOrder = request.SortOrder;
+                    existingDocument.IsActive = request.IsActive;
+                    existingDocument.AiIndexedVersion = null;
+                    existingDocument.AiIndexJobId = null;
+
+                    await documentRepository.SaveChangesAsync(ct);
+
+                    return AppResponse<DocumentResponse>.Success(
+                        DocumentResponse.FromEntity(existingDocument, folderEffectiveLevel, folder),
+                        MessageConstants.MessageResponse.Success,
+                        HttpStatusCode.OK);
+                }
+
                 fileAttachmentRepository.Add(uploadedFile);
                 await fileAttachmentRepository.SaveChangesAsync(ct);
 
@@ -111,6 +160,19 @@ public class CreateDocumentCommandHandler(
                     MessageConstants.MessageResponse.Success,
                     HttpStatusCode.Created);
             }, cancellationToken: cancellationToken);
+
+            if (result.Result && replacedFile != null)
+            {
+                try { await fileService.DeleteFileAsync(replacedFile, CancellationToken.None); }
+                catch { /* Keep committed document overwrite even if old file cleanup fails */ }
+            }
+            else if (!result.Result && uploadedFile != null)
+            {
+                try { await fileService.DeleteFileAsync(uploadedFile, CancellationToken.None); }
+                catch { /* Best-effort cleanup */ }
+            }
+
+            return result;
         }
         catch
         {

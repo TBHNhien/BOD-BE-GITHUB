@@ -1,3 +1,4 @@
+using System.Text;
 using Application.Common.Helpers;
 using Application.Interfaces.Paginate;
 using Application.Interfaces.Repositories.Business;
@@ -29,6 +30,30 @@ public class CompanyDocumentRepository(IDbContextResolver dbContextResolver)
             .Include(x => x.Folder)
             .Include(x => x.FileAttachment)
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
+
+    public async Task<CompanyDocument?> FindManualByFolderAndFileNameForUpdateAsync(
+        ulong folderId,
+        string fileName,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+            return null;
+
+        var trimmed = fileName.Trim();
+        var nfcLower = trimmed.Normalize(NormalizationForm.FormC).ToLowerInvariant();
+        var nfdLower = trimmed.Normalize(NormalizationForm.FormD).ToLowerInvariant();
+
+        var dbContext = GetDbContext();
+        return await dbContext.CompanyDocuments
+            .Include(x => x.Folder)
+            .Include(x => x.FileAttachment)
+            .Where(x => x.FolderId == folderId
+                && x.Source == DocumentSource.MANUAL
+                && (x.FileName.ToLower() == nfcLower || x.FileName.ToLower() == nfdLower))
+            .OrderByDescending(x => x.LastModifiedAt ?? x.CreatedAt)
+            .ThenByDescending(x => x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<List<CompanyDocument>> GetTrackedSharePointDocumentsAsync(CancellationToken cancellationToken = default)

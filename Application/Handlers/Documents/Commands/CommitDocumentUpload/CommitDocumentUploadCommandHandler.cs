@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using Application.Common.Constants;
 using Application.Common.Models;
 using Application.Handlers.Documents.Commands.InitDocumentUpload;
@@ -93,7 +94,7 @@ public class CommitDocumentUploadCommandHandler(
                 statusCode: HttpStatusCode.BadRequest);
         }
 
-        var safeFileName = Path.GetFileName(request.FileName);
+        var safeFileName = Path.GetFileName(request.FileName).Normalize(NormalizationForm.FormC).Trim();
         if (!DocumentFileValidation.HasValidDirectUploadSize(uploadedBlob.Size))
         {
             await TryDeleteBlobAsync(request.StorageKey);
@@ -132,6 +133,53 @@ public class CommitDocumentUploadCommandHandler(
             {
                 if (!request.DocumentId.HasValue)
                 {
+                    var duplicateDocument = await documentRepository.FindManualByFolderAndFileNameForUpdateAsync(
+                        targetFolder.Id,
+                        safeFileName,
+                        ct);
+
+                    if (duplicateDocument != null)
+                    {
+                        var duplicateRequiredLevel = (int)targetFolderEffectiveLevel > (int)duplicateDocument.AccessLevel
+                            ? targetFolderEffectiveLevel
+                            : duplicateDocument.AccessLevel;
+
+                        if (!userMaxLevel.CanAccess(duplicateRequiredLevel))
+                        {
+                            return AppResponse<DocumentResponse>.Fail(
+                                MessageConstants.Document.AccessDenied,
+                                statusCode: HttpStatusCode.Forbidden);
+                        }
+
+                        fileAttachmentRepository.Add(newAttachment);
+                        await fileAttachmentRepository.SaveChangesAsync(ct);
+
+                        replacedFile = duplicateDocument.FileAttachment;
+                        duplicateDocument.FileAttachmentId = newAttachment.Id;
+                        duplicateDocument.FileAttachment = newAttachment;
+                        duplicateDocument.Title = request.Title;
+                        if (!string.IsNullOrWhiteSpace(request.Summary))
+                            duplicateDocument.Summary = request.Summary;
+                        duplicateDocument.FileName = safeFileName;
+                        duplicateDocument.FileType = fileType;
+                        duplicateDocument.ContentType = contentType;
+                        duplicateDocument.FileSize = uploadedBlob.Size;
+                        duplicateDocument.AccessLevel = request.AccessLevel;
+                        if (request.AllowAiRead.HasValue)
+                            duplicateDocument.AllowAiRead = request.AllowAiRead.Value;
+                        duplicateDocument.SortOrder = request.SortOrder;
+                        duplicateDocument.IsActive = request.IsActive;
+                        duplicateDocument.AiIndexedVersion = null;
+                        duplicateDocument.AiIndexJobId = null;
+
+                        await documentRepository.SaveChangesAsync(ct);
+
+                        return AppResponse<DocumentResponse>.Success(
+                            DocumentResponse.FromEntity(duplicateDocument, targetFolderEffectiveLevel, targetFolder),
+                            MessageConstants.MessageResponse.Success,
+                            HttpStatusCode.OK);
+                    }
+
                     fileAttachmentRepository.Add(newAttachment);
                     await fileAttachmentRepository.SaveChangesAsync(ct);
 
