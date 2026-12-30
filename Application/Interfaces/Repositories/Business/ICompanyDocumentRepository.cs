@@ -30,4 +30,17 @@ public interface ICompanyDocumentRepository : IBaseRepository<CompanyDocument>
         string sortDir,
         bool excludeSharePoint = false,
         CancellationToken cancellationToken = default);
+    Task<List<CompanyDocument>> GetSoftDeletedManualDocumentsWithFileBeforeAsync(
+        DateTime cutoffUtc,
+        int batchSize,
+        CancellationToken cancellationToken = default);
+    Task<bool> HasOtherCompanyDocumentReferenceAsync(
+        ulong fileAttachmentId,
+        ulong excludeDocumentId,
+        CancellationToken cancellationToken = default);
+    Task PurgeFileAttachmentFromSoftDeletedDocumentAsync(
+        ulong documentId,
+        ulong fileAttachmentId,
+        bool deleteFileAttachment,
+        CancellationToken cancellationToken = default);
 }

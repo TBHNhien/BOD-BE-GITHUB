@@ -169,4 +169,58 @@ public class CompanyDocumentRepository(IDbContextResolver dbContextResolver)
             Items = items
         };
     }
+
+    public async Task<List<CompanyDocument>> GetSoftDeletedManualDocumentsWithFileBeforeAsync(
+        DateTime cutoffUtc,
+        int batchSize,
+        CancellationToken cancellationToken = default)
+    {
+        var dbContext = GetDbContext();
+        using var scope = dbContext.DisableSoftDelete();
+        return await dbContext.CompanyDocuments
+            .AsNoTracking()
+            .Include(x => x.FileAttachment)
+            .Where(x => x.DeletedAt != null
+                && x.DeletedAt <= cutoffUtc
+                && x.Source == DocumentSource.MANUAL
+                && x.FileAttachmentId != null)
+            .OrderBy(x => x.DeletedAt)
+            .ThenBy(x => x.Id)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> HasOtherCompanyDocumentReferenceAsync(
+        ulong fileAttachmentId,
+        ulong excludeDocumentId,
+        CancellationToken cancellationToken = default)
+    {
+        var dbContext = GetDbContext();
+        using var scope = dbContext.DisableSoftDelete();
+        return await dbContext.CompanyDocuments
+            .AsNoTracking()
+            .AnyAsync(x => x.FileAttachmentId == fileAttachmentId && x.Id != excludeDocumentId, cancellationToken);
+    }
+
+    public async Task PurgeFileAttachmentFromSoftDeletedDocumentAsync(
+        ulong documentId,
+        ulong fileAttachmentId,
+        bool deleteFileAttachment,
+        CancellationToken cancellationToken = default)
+    {
+        var dbContext = GetDbContext();
+        using var scope = dbContext.DisableSoftDelete();
+        await dbContext.CompanyDocuments
+            .Where(x => x.Id == documentId && x.DeletedAt != null)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(x => x.FileAttachmentId, (ulong?)null),
+                cancellationToken);
+
+        if (deleteFileAttachment)
+        {
+            await dbContext.FileAttachments
+                .Where(x => x.Id == fileAttachmentId)
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+    }
 }

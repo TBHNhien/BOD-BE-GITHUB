@@ -71,4 +71,50 @@ public class ProductDocumentRepository(IDbContextResolver dbContextResolver, Meb
 
         return query.FirstOrDefaultAsync(d => d.ProductId == productId && d.Id == documentId, cancellationToken);
     }
+
+    public async Task<List<ProductDocument>> GetSoftDeletedDocumentsWithFileBeforeAsync(
+        DateTime cutoffUtc,
+        int batchSize,
+        CancellationToken cancellationToken = default)
+    {
+        using var scope = db.DisableSoftDelete();
+        return await db.ProductDocuments
+            .AsNoTracking()
+            .Include(x => x.File)
+            .Where(x => x.DeletedAt != null && x.DeletedAt <= cutoffUtc)
+            .OrderBy(x => x.DeletedAt)
+            .ThenBy(x => x.Id)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> HasOtherProductDocumentReferenceAsync(
+        ulong fileAttachmentId,
+        ulong excludeDocumentId,
+        CancellationToken cancellationToken = default)
+    {
+        using var scope = db.DisableSoftDelete();
+        return await db.ProductDocuments
+            .AsNoTracking()
+            .AnyAsync(x => x.FileAttachmentId == fileAttachmentId && x.Id != excludeDocumentId, cancellationToken);
+    }
+
+    public async Task PurgeSoftDeletedDocumentAsync(
+        ulong documentId,
+        ulong fileAttachmentId,
+        bool deleteFileAttachment,
+        CancellationToken cancellationToken = default)
+    {
+        using var scope = db.DisableSoftDelete();
+        await db.ProductDocuments
+            .Where(x => x.Id == documentId && x.DeletedAt != null)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        if (deleteFileAttachment)
+        {
+            await db.FileAttachments
+                .Where(x => x.Id == fileAttachmentId)
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+    }
 }

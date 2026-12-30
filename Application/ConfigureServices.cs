@@ -35,6 +35,7 @@ public static class ConfigureServices
         services.AddScoped<ProjectFinanceRollup>();
         services.AddScoped<ProjectDossierService>();
         services.AddScoped<ProjectDossierReader>();
+        services.Configure<DocumentCleanupConfig>(configuration.GetSection(DocumentCleanupConfig.SectionName));
 
         services.AddQuartz(cfg =>
         {
@@ -117,6 +118,23 @@ public static class ConfigureServices
             .WithIdentity(nameof(IndexAiKnowledgeJob))
             .WithCronSchedule(knowledgeCron, x => x.WithMisfireHandlingInstructionDoNothing())
             .WithDescription("Send the company document library to ContextHub for the AI assistant's search_knowledge tool")
+        );
+
+        //================= DOCUMENT BLOB CLEANUP ================
+        var cleanupSection = configuration.GetSection(DocumentCleanupConfig.SectionName);
+        var cleanupCron = cleanupSection.GetValue<string>(nameof(DocumentCleanupConfig.CronExpression));
+        if (string.IsNullOrWhiteSpace(cleanupCron))
+            cleanupCron = DocumentCleanupConfig.DefaultCronExpression;
+
+        var cleanupTimeZone = ResolveTimeZone(
+            cleanupSection.GetValue<string>(nameof(DocumentCleanupConfig.TimeZoneId)));
+
+        cfg.ScheduleJob<PurgeDeletedDocumentBlobsJob>(trigger => trigger
+            .WithIdentity(nameof(PurgeDeletedDocumentBlobsJob))
+            .WithCronSchedule(cleanupCron, x => x
+                .InTimeZone(cleanupTimeZone)
+                .WithMisfireHandlingInstructionDoNothing())
+            .WithDescription("Purge physical blobs for soft-deleted company and product documents older than retention period")
         );
     }
 
