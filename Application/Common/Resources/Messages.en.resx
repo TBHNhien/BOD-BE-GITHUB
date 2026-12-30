@@ -2522,7 +2522,7 @@
   <data name="Document_AccessDenied" xml:space="preserve"><value>You do not have permission to access this document.</value></data>
   <data name="Document_AccessLevelExceedsUser" xml:space="preserve"><value>You cannot assign an access level higher than your own role level.</value></data>
   <data name="Document_FileRequired" xml:space="preserve"><value>A document file is required.</value></data>
-  <data name="Document_FileInvalidType" xml:space="preserve"><value>Unsupported file type. Allowed formats: PDF, PPTX, PPT, DOCX, DOC, XLSX, XLS, PNG, JPG, TXT, MD.</value></data>
+  <data name="Document_FileInvalidType" xml:space="preserve"><value>Unsupported file type. Allowed formats: PDF, PPTX, PPT, DOCX, DOC, XLSX, XLS, PNG, JPG, WEBP, MP4, TXT, MD.</value></data>
   <data name="Document_FileInvalidContent" xml:space="preserve"><value>The uploaded file content is invalid, corrupted, or contains disallowed macros.</value></data>
   <data name="Document_FileTooLarge" xml:space="preserve"><value>File size exceeds the maximum allowed limit (20 MB).</value></data>
   <data name="Document_SharePointNotConfigured" xml:space="preserve"><value>SharePoint synchronization is not fully configured (SharePointSync).</value></data>

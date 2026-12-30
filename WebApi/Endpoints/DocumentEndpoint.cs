@@ -143,13 +143,13 @@ public class DocumentEndpoint : IEndpoint
                  "application/msword",
                  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                  "application/vnd.ms-excel",
-                 "image/png", "image/jpeg", "text/plain", "text/markdown"])
+                 "image/png", "image/jpeg", "image/webp", "video/mp4", "text/plain", "text/markdown"])
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/upload/init", InitDirectUploadAsync)
             .RequireAuthorization($"{Permissions.Document.Create}|{Permissions.Document.Update}")
             .WithName("Document.InitDirectUpload")
-            .WithSummary("Initialize a direct upload to Azure Blob Storage via SAS URL (up to 500 MB)")
+            .WithSummary("Initialize a direct upload to Azure Blob Storage via SAS URL (up to 1.5 GB)")
             .WithDescription("Returns a short-lived Write/Create SAS URL so the browser can upload large company documents directly to Azure Blob Storage without proxying through the API server.")
             .Produces<AppResponse<InitDocumentUploadResponse>>(StatusCodes.Status200OK)
             .ProducesValidationProblem()

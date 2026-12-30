@@ -98,7 +98,7 @@ public class CommitDocumentUploadCommandHandler(
         {
             await TryDeleteBlobAsync(request.StorageKey);
             return AppResponse<DocumentResponse>.Fail(
-                "Dung lượng tệp phải lớn hơn 0 và không vượt quá 500 MB.",
+                "Dung lượng tệp phải lớn hơn 0 và không vượt quá 1.5 GB.",
                 statusCode: HttpStatusCode.BadRequest);
         }
 

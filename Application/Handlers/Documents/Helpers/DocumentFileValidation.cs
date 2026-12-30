@@ -6,13 +6,14 @@ namespace Application.Handlers.Documents.Helpers;
 public static class DocumentFileValidation
 {
     public const long MaxFileSizeBytes = 20L * 1024 * 1024; // 20 MB for legacy multipart upload through backend
-    public const long MaxDirectUploadFileSizeBytes = 500L * 1024 * 1024; // 500 MB for direct upload to Azure Blob Storage
+    public const long MaxDirectUploadFileSizeBytes = 1536L * 1024 * 1024; // 1.5 GB for direct upload to Azure Blob Storage
 
     private static ReadOnlySpan<byte> PdfSignature => "%PDF-"u8;
     private static ReadOnlySpan<byte> PngSignature => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     private static ReadOnlySpan<byte> JpegSignature => [0xFF, 0xD8, 0xFF];
     private static ReadOnlySpan<byte> RiffSignature => "RIFF"u8;
     private static ReadOnlySpan<byte> WebpSignature => "WEBP"u8;
+    private static ReadOnlySpan<byte> Mp4FtypSignature => "ftyp"u8;
     private static ReadOnlySpan<byte> CompoundFileSignature => [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
     private static ReadOnlySpan<byte> ZipSignature => [0x50, 0x4B, 0x03, 0x04];
 
@@ -25,6 +26,7 @@ public static class DocumentFileValidation
             ".png" => "image/png",
             ".jpg" or ".jpeg" => "image/jpeg",
             ".webp" => "image/webp",
+            ".mp4" => "video/mp4",
             ".txt" => "text/plain",
             ".md" => "text/markdown",
             _ => OfficeUploadValidation.GetContentType(fileName.Trim(), includePresentations: true)
@@ -53,6 +55,8 @@ public static class DocumentFileValidation
             "image/webp" => headerBytes.Length >= 12
                 && headerBytes[..4].SequenceEqual(RiffSignature)
                 && headerBytes.Slice(8, 4).SequenceEqual(WebpSignature),
+            "video/mp4" => headerBytes.Length >= 12
+                && headerBytes.Slice(4, 4).SequenceEqual(Mp4FtypSignature),
             "text/plain" or "text/markdown" => headerBytes.IndexOf((byte)0) < 0,
             "application/msword" or "application/vnd.ms-excel" or "application/vnd.ms-powerpoint" =>
                 headerBytes.Length >= CompoundFileSignature.Length
@@ -86,10 +90,27 @@ public static class DocumentFileValidation
         {
             "application/pdf" => OfficeUploadValidation.HasSignature(file, "%PDF-"u8),
             "image/png" or "image/jpeg" or "image/webp" => FileSecurityHelper.ValidateFile(file) == null,
+            "video/mp4" => IsValidMp4(file),
             "text/plain" or "text/markdown" => IsSafePlainText(file),
             null => false,
             _ => OfficeUploadValidation.HasValidContent(file, includePresentations: true)
         };
+    }
+
+    private static bool IsValidMp4(IFormFile file)
+    {
+        if (file.Length < 12) return false;
+        try
+        {
+            using var stream = file.OpenReadStream();
+            Span<byte> header = stackalloc byte[12];
+            stream.ReadExactly(header);
+            return header.Slice(4, 4).SequenceEqual(Mp4FtypSignature);
+        }
+        catch (IOException)
+        {
+            return false;
+        }
     }
 
     private static bool IsSafePlainText(IFormFile file)

@@ -2552,7 +2552,7 @@
   <data name="Document_AccessDenied" xml:space="preserve"><value>您无权访问此文档。</value></data>
   <data name="Document_AccessLevelExceedsUser" xml:space="preserve"><value>您不能分配高于您当前角色权限的访问级别。</value></data>
   <data name="Document_FileRequired" xml:space="preserve"><value>请选择要上传的文档文件。</value></data>
-  <data name="Document_FileInvalidType" xml:space="preserve"><value>不支持的文件格式。允许的格式：PDF、PPTX、PPT、DOCX、DOC、XLSX、XLS、PNG、JPG、TXT、MD。</value></data>
+  <data name="Document_FileInvalidType" xml:space="preserve"><value>不支持的文件格式。允许的格式：PDF、PPTX、PPT、DOCX、DOC、XLSX、XLS、PNG、JPG、WEBP、MP4、TXT、MD。</value></data>
   <data name="Document_FileInvalidContent" xml:space="preserve"><value>上传的文件内容无效、已损坏或包含不允许的宏。</value></data>
   <data name="Document_FileTooLarge" xml:space="preserve"><value>文件大小超出允许上限（最大 20 MB）。</value></data>
   <data name="Document_SharePointNotConfigured" xml:space="preserve"><value>SharePoint 连接信息未配置完整（SharePointSync）。</value></data>

@@ -19,7 +19,7 @@ public class InitDocumentUploadCommandValidator : AbstractValidator<InitDocument
 
         RuleFor(x => x.FileSize)
             .Must(DocumentFileValidation.HasValidDirectUploadSize)
-            .WithMessage("Dung lượng tệp phải lớn hơn 0 và không vượt quá 500 MB.");
+            .WithMessage("Dung lượng tệp phải lớn hơn 0 và không vượt quá 1.5 GB.");
 
         RuleFor(x => x.AccessLevel)
             .IsInEnum().WithMessage("Mức truy cập tài liệu không hợp lệ.");

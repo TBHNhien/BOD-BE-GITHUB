@@ -2552,7 +2552,7 @@
   <data name="Document_AccessDenied" xml:space="preserve"><value>Bạn không có quyền truy cập tài liệu này.</value></data>
   <data name="Document_AccessLevelExceedsUser" xml:space="preserve"><value>Bạn không thể gán cấp truy cập cao hơn quyền hiện tại của mình.</value></data>
   <data name="Document_FileRequired" xml:space="preserve"><value>Vui lòng chọn tệp tài liệu để tải lên.</value></data>
-  <data name="Document_FileInvalidType" xml:space="preserve"><value>Định dạng tệp không được hỗ trợ. Chấp nhận: PDF, PPTX, PPT, DOCX, DOC, XLSX, XLS, PNG, JPG, TXT, MD.</value></data>
+  <data name="Document_FileInvalidType" xml:space="preserve"><value>Định dạng tệp không được hỗ trợ. Chấp nhận: PDF, PPTX, PPT, DOCX, DOC, XLSX, XLS, PNG, JPG, WEBP, MP4, TXT, MD.</value></data>
   <data name="Document_FileInvalidContent" xml:space="preserve"><value>Nội dung tệp không hợp lệ, bị hỏng hoặc chứa macro không được phép.</value></data>
   <data name="Document_FileTooLarge" xml:space="preserve"><value>Kích thước tệp vượt quá giới hạn cho phép (tối đa 20 MB).</value></data>
   <data name="Document_SharePointNotConfigured" xml:space="preserve"><value>Chưa cấu hình đầy đủ thông tin kết nối SharePoint (SharePointSync).</value></data>
