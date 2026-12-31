@@ -4,6 +4,7 @@ using Application.Common.Models;
 using Application.Handlers.Users.Commands.ChangePassword;
 using Application.Handlers.Users.Commands.CreateUserCommand;
 using Application.Handlers.Users.Commands.DeleteUsers;
+using Application.Handlers.Users.Commands.ResetUserPassword;
 using Application.Handlers.Users.Commands.UpdateCurrentUserProfile;
 using Application.Handlers.Users.Commands.UpdateUserAiPermissions;
 using Application.Handlers.Users.Commands.UpdateUserCommand;
@@ -85,6 +86,15 @@ public class UserEndpoint : IEndpoint
             .Accepts<UpdateUserCommand>("application/json")
             .Produces<AppResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest);
+
+        group.MapPost("/{id}/reset-password", ResetUserPasswordAsync)
+            .RequireAuthorization(Permissions.User.Update)
+            .WithName("ResetUserPassword")
+            .WithSummary("Reset a user's password to the system default")
+            .WithDescription("Sets the default password, revokes the user's sessions and returns the default password in data.")
+            .Produces<AppResponse<string>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapGet("/{id}/ai-permissions", GetUserAiPermissionsAsync)
             .RequireAuthorization($"{Permissions.User.Read}|{Permissions.User.Update}")
@@ -203,6 +213,15 @@ public class UserEndpoint : IEndpoint
         request.Id = id;
 
         var response = await mediator.Send(request);
+        return response.ToResult();
+    }
+
+    private static async Task<IResult> ResetUserPasswordAsync(
+        [FromRoute] ulong id,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        var response = await mediator.Send(new ResetUserPasswordCommand(id), cancellationToken);
         return response.ToResult();
     }
 

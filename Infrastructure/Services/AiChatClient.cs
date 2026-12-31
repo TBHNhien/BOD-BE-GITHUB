@@ -276,15 +276,12 @@ public partial class AiChatClient(
         await emitEventAsync(AgUiEvent.RunStarted(threadId, runId), cancellationToken);
 
         var config = options.Value;
-        var apiKey = config.ApiKey?.Trim();
-        if (string.IsNullOrEmpty(apiKey) || apiKey.Any(char.IsWhiteSpace) ||
-            string.IsNullOrWhiteSpace(config.Model) ||
-            !Uri.TryCreate(config.BaseUrl, UriKind.Absolute, out var baseUri) ||
-            baseUri.Scheme != Uri.UriSchemeHttps || baseUri.UserInfo.Length != 0)
+        if (!TryValidateConfig(config, out var apiKey, out var baseUri, out var configProblem))
         {
-            logger.LogWarning("AI chat configuration is missing or invalid during AG-UI stream");
-            await emitEventAsync(AgUiEvent.RunError("AI service is currently unavailable.", "SERVICE_UNAVAILABLE"), cancellationToken);
-            return new AgUiStreamResult(false, null, "AI service is currently unavailable.");
+            logger.LogWarning("AI chat configuration is missing or invalid during AG-UI stream: {Problem}", configProblem);
+            var errMsg = $"AI service is currently unavailable ({configProblem}).";
+            await emitEventAsync(AgUiEvent.RunError(errMsg, "SERVICE_UNAVAILABLE"), cancellationToken);
+            return new AgUiStreamResult(false, null, errMsg);
         }
 
         var backendToolDefs = toolExecutor.GetToolDefinitions(toolCaller);
@@ -379,11 +376,18 @@ public partial class AiChatClient(
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    logger.LogWarning("AI chat stream returned HTTP {StatusCode} on round {Round}", (int)response.StatusCode, round);
+                    var upstreamDetail = await ReadUpstreamErrorAsync(response, cancellationToken);
+                    logger.LogWarning(
+                        "AI chat stream returned HTTP {StatusCode} on round {Round} (model={Model}): {Detail}",
+                        (int)response.StatusCode, round, config.Model, upstreamDetail);
                     var code = response.StatusCode == HttpStatusCode.TooManyRequests ? "RATE_LIMITED" : "BAD_GATEWAY";
-                    var errMsg = response.StatusCode == HttpStatusCode.TooManyRequests
+                    var baseMsg = response.StatusCode == HttpStatusCode.TooManyRequests
                         ? "AI service is busy, please try again later."
-                        : "AI service returned an error.";
+                        : $"AI service returned HTTP {(int)response.StatusCode} ({response.ReasonPhrase}) for model '{config.Model}'.";
+                    // TODO: remove temporary debug apiKey output after verifying 401 on dev.
+                    if (response.StatusCode == HttpStatusCode.Unauthorized)
+                        baseMsg += $" [DEBUG apiKey={apiKey} (len={apiKey.Length})]";
+                    var errMsg = string.IsNullOrWhiteSpace(upstreamDetail) ? baseMsg : $"{baseMsg} {upstreamDetail}";
                     await emitEventAsync(AgUiEvent.RunError(errMsg, code), cancellationToken);
                     return new AgUiStreamResult(false, null, errMsg);
                 }
@@ -683,9 +687,117 @@ public partial class AiChatClient(
         catch (Exception ex)
         {
             logger.LogWarning(ex, "AI chat AG-UI stream failed unexpectedly");
-            await emitEventAsync(AgUiEvent.RunError("AI streaming failed.", "STREAM_ERROR"), cancellationToken);
-            return new AgUiStreamResult(false, null, "AI streaming failed.");
+            var errMsg = $"AI streaming failed ({ex.GetType().Name}: {TruncateError(ex.Message, 200)}).";
+            await emitEventAsync(AgUiEvent.RunError(errMsg, "STREAM_ERROR"), cancellationToken);
+            return new AgUiStreamResult(false, null, errMsg);
         }
+    }
+
+    private static bool TryValidateConfig(AiChatConfig config, out string apiKey, out Uri baseUri, out string? problem)
+    {
+        apiKey = config.ApiKey?.Trim() ?? string.Empty;
+        baseUri = null!;
+
+        if (string.IsNullOrEmpty(apiKey))
+        {
+            problem = "ApiKey is missing";
+            return false;
+        }
+
+        if (apiKey.Any(char.IsWhiteSpace))
+        {
+            problem = "ApiKey contains whitespace";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(config.Model))
+        {
+            problem = "Model is missing";
+            return false;
+        }
+
+        if (!Uri.TryCreate(config.BaseUrl, UriKind.Absolute, out var parsedUri))
+        {
+            problem = "BaseUrl is missing or not a valid absolute URL";
+            return false;
+        }
+
+        if (parsedUri.Scheme != Uri.UriSchemeHttps)
+        {
+            problem = "BaseUrl must use https";
+            return false;
+        }
+
+        if (parsedUri.UserInfo.Length != 0)
+        {
+            problem = "BaseUrl must not contain user info";
+            return false;
+        }
+
+        baseUri = parsedUri;
+        problem = null;
+        return true;
+    }
+
+    private static async Task<string?> ReadUpstreamErrorAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            var buffer = new char[4096];
+            var read = await reader.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
+            if (read <= 0)
+                return null;
+
+            var raw = new string(buffer, 0, read).Trim();
+            if (string.IsNullOrEmpty(raw))
+                return null;
+
+            if (raw.StartsWith('{'))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(raw);
+                    var root = doc.RootElement;
+                    if (root.TryGetProperty("error", out var errorProp))
+                    {
+                        if (errorProp.ValueKind == JsonValueKind.String)
+                            return TruncateError(errorProp.GetString(), 300);
+
+                        if (errorProp.ValueKind == JsonValueKind.Object &&
+                            errorProp.TryGetProperty("message", out var nestedMsg) &&
+                            nestedMsg.ValueKind == JsonValueKind.String)
+                            return TruncateError(nestedMsg.GetString(), 300);
+                    }
+
+                    if (root.TryGetProperty("detail", out var detailProp))
+                        return TruncateError(detailProp.ValueKind == JsonValueKind.String ? detailProp.GetString() : detailProp.GetRawText(), 300);
+
+                    if (root.TryGetProperty("message", out var msgProp) && msgProp.ValueKind == JsonValueKind.String)
+                        return TruncateError(msgProp.GetString(), 300);
+                }
+                catch (JsonException)
+                {
+                    // Fall back to raw text snippet below.
+                }
+            }
+
+            return TruncateError(raw, 300);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string TruncateError(string? text, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return string.Empty;
+
+        var singleLine = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return singleLine.Length <= maxLength ? singleLine : $"{singleLine[..maxLength]}...";
     }
 
     /// <summary>

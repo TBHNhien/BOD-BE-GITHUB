@@ -12,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OneOf;
+using OpenIddict.Abstractions;
 
 namespace Infrastructure.Services;
 
@@ -21,6 +22,7 @@ public class AuthService(
     IHttpContextAccessor contextAccessor,
     IAccessTokenBlacklistService accessTokenBlacklistService,
     IConfiguration configuration,
+    IOpenIddictTokenManager tokenManager,
     ILogger<AuthService> logger) : IAuthService
 {
     private readonly HttpClient _httpClient = httpClientFactory.CreateClient("IdentityServerClient");
@@ -151,6 +153,11 @@ public class AuthService(
             parameters,
             cancellationToken
         );
+    }
+
+    public async Task RevokeUserSessionsAsync(ulong userId, CancellationToken cancellationToken = default)
+    {
+        await tokenManager.RevokeBySubjectAsync(userId.ToString(), cancellationToken);
     }
 
     public async Task<OneOf<bool, Error>> LogoutAsync(
