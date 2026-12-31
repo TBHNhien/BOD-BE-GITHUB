@@ -13,6 +13,7 @@ public class DocumentFolderConfiguration : IEntityTypeConfiguration<DocumentFold
         {
             table.HasCheckConstraint("ck_document_folders_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_document_folders_access_level", "access_level IN ('ALL','MANAGER','ADMIN','SUPER_ADMIN')");
+            table.HasCheckConstraint("ck_document_folders_language", "language IN ('NONE','VI','EN','ZH')");
             table.HasCheckConstraint("ck_document_folders_source", "source IN ('MANUAL','SHAREPOINT')");
             table.HasCheckConstraint("ck_document_folders_sort_order", "sort_order >= 0");
             table.HasCheckConstraint("ck_document_folders_no_self_parent", "parent_id IS NULL OR parent_id <> id");
@@ -23,6 +24,7 @@ public class DocumentFolderConfiguration : IEntityTypeConfiguration<DocumentFold
         builder.Property(x => x.Description).HasMaxLength(500);
         builder.Property(x => x.Icon).HasMaxLength(50);
         builder.Property(x => x.AccessLevel).HasDefaultValue(DocumentAccessLevel.ALL).IsRequired();
+        builder.Property(x => x.Language).HasDefaultValue(DocumentLanguage.NONE).IsRequired();
         builder.Property(x => x.Source).HasDefaultValue(DocumentSource.MANUAL).IsRequired();
         builder.Property(x => x.ExternalId).HasMaxLength(200);
         builder.Property(x => x.ExternalWebUrl).HasMaxLength(1000);

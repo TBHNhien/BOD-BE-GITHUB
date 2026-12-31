@@ -16,6 +16,7 @@ public class CompanyDocument : DeletionAuditedEntity
     public string? ContentType { get; set; }
     public long FileSize { get; set; }
     public DocumentAccessLevel AccessLevel { get; set; } = DocumentAccessLevel.ALL;
+    public DocumentLanguage Language { get; set; } = DocumentLanguage.NONE;
     public bool AllowAiRead { get; set; } = true;
     public string? ExternalDriveId { get; set; }
     public string? ExternalItemId { get; set; }

@@ -809,6 +809,14 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("NONE")
+                        .HasColumnName("language");
+
                     b.Property<DateTime?>("LastModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_modified_at");
@@ -883,6 +891,8 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_company_documents_file_size", "file_size >= 0");
 
                             t.HasCheckConstraint("ck_company_documents_file_type", "file_type ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_company_documents_language", "language IN ('NONE','VI','EN','ZH')");
 
                             t.HasCheckConstraint("ck_company_documents_sort_order", "sort_order >= 0");
 
@@ -1507,6 +1517,14 @@ namespace Infrastructure.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("is_active");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("NONE")
+                        .HasColumnName("language");
+
                     b.Property<DateTime?>("LastModifiedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_modified_at");
@@ -1572,6 +1590,8 @@ namespace Infrastructure.Migrations
                             t.HasCheckConstraint("ck_document_folders_access_level", "access_level IN ('ALL','MANAGER','ADMIN','SUPER_ADMIN')");
 
                             t.HasCheckConstraint("ck_document_folders_code_name", "code ~ '[^[:space:]]' AND name ~ '[^[:space:]]'");
+
+                            t.HasCheckConstraint("ck_document_folders_language", "language IN ('NONE','VI','EN','ZH')");
 
                             t.HasCheckConstraint("ck_document_folders_no_self_parent", "parent_id IS NULL OR parent_id <> id");
 

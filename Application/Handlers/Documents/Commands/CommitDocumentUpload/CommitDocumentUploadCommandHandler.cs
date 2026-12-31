@@ -125,6 +125,7 @@ public class CommitDocumentUploadCommandHandler(
             Size = uploadedBlob.Size
         };
 
+        var folderLanguage = DocumentAccessHelper.ComputeEffectiveLanguages(allFolders)[targetFolder.Id];
         FileAttachment? replacedFile = null;
 
         try
@@ -167,6 +168,9 @@ public class CommitDocumentUploadCommandHandler(
                         duplicateDocument.AccessLevel = request.AccessLevel;
                         if (request.AllowAiRead.HasValue)
                             duplicateDocument.AllowAiRead = request.AllowAiRead.Value;
+                        // Re-uploading with the default choice must not clear a tag set earlier.
+                        if (request.Language is not (null or DocumentLanguage.NONE))
+                            duplicateDocument.Language = request.Language.Value;
                         duplicateDocument.SortOrder = request.SortOrder;
                         duplicateDocument.IsActive = request.IsActive;
                         duplicateDocument.AiIndexedVersion = null;
@@ -175,7 +179,7 @@ public class CommitDocumentUploadCommandHandler(
                         await documentRepository.SaveChangesAsync(ct);
 
                         return AppResponse<DocumentResponse>.Success(
-                            DocumentResponse.FromEntity(duplicateDocument, targetFolderEffectiveLevel, targetFolder),
+                            DocumentResponse.FromEntity(duplicateDocument, targetFolderEffectiveLevel, folderLanguage, targetFolder),
                             MessageConstants.MessageResponse.Success,
                             HttpStatusCode.OK);
                     }
@@ -196,6 +200,7 @@ public class CommitDocumentUploadCommandHandler(
                         FileSize = uploadedBlob.Size,
                         AccessLevel = request.AccessLevel,
                         AllowAiRead = request.AllowAiRead ?? true,
+                        Language = request.Language ?? DocumentLanguage.NONE,
                         SortOrder = request.SortOrder,
                         IsActive = request.IsActive,
                         FileAttachment = newAttachment
@@ -205,7 +210,7 @@ public class CommitDocumentUploadCommandHandler(
                     await documentRepository.SaveChangesAsync(ct);
 
                     return AppResponse<DocumentResponse>.Success(
-                        DocumentResponse.FromEntity(document, targetFolderEffectiveLevel, targetFolder),
+                        DocumentResponse.FromEntity(document, targetFolderEffectiveLevel, folderLanguage, targetFolder),
                         MessageConstants.MessageResponse.Success,
                         HttpStatusCode.Created);
                 }
@@ -253,13 +258,15 @@ public class CommitDocumentUploadCommandHandler(
                 existingDocument.AccessLevel = request.AccessLevel;
                 if (request.AllowAiRead.HasValue)
                     existingDocument.AllowAiRead = request.AllowAiRead.Value;
+                if (request.Language.HasValue)
+                    existingDocument.Language = request.Language.Value;
                 existingDocument.SortOrder = request.SortOrder;
                 existingDocument.IsActive = request.IsActive;
 
                 await documentRepository.SaveChangesAsync(ct);
 
                 return AppResponse<DocumentResponse>.Success(
-                    DocumentResponse.FromEntity(existingDocument, targetFolderEffectiveLevel, targetFolder),
+                    DocumentResponse.FromEntity(existingDocument, targetFolderEffectiveLevel, folderLanguage, targetFolder),
                     MessageConstants.MessageResponse.Success);
             }, cancellationToken: cancellationToken);
 

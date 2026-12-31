@@ -14,6 +14,15 @@ public enum DocumentSource
     SHAREPOINT = 1
 }
 
+/// <summary>Language flag of a folder or document. NONE = follow the nearest tagged parent folder.</summary>
+public enum DocumentLanguage
+{
+    NONE = 0,
+    VI = 1,
+    EN = 2,
+    ZH = 3
+}
+
 public enum DocumentSyncStatus
 {
     RUNNING = 0,

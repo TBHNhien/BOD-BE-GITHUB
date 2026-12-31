@@ -33,6 +33,7 @@ public class CreateDocumentFolderCommandHandler(
 
         string? parentName = null;
         var effectiveLevel = request.AccessLevel;
+        var parentLanguage = DocumentLanguage.NONE;
 
         if (request.ParentId.HasValue)
         {
@@ -55,6 +56,7 @@ public class CreateDocumentFolderCommandHandler(
             }
 
             parentName = parent.Name;
+            parentLanguage = DocumentAccessHelper.ComputeEffectiveLanguages(allFolders)[parent.Id];
             if ((int)parentEffectiveLevel > (int)effectiveLevel)
                 effectiveLevel = parentEffectiveLevel;
         }
@@ -78,6 +80,7 @@ public class CreateDocumentFolderCommandHandler(
                 Icon = request.Icon,
                 Source = DocumentSource.MANUAL,
                 AccessLevel = request.AccessLevel,
+                Language = request.Language ?? DocumentLanguage.NONE,
                 SortOrder = request.SortOrder,
                 IsActive = request.IsActive
             };
@@ -86,7 +89,7 @@ public class CreateDocumentFolderCommandHandler(
             await folderRepository.SaveChangesAsync(ct);
 
             return AppResponse<DocumentFolderResponse>.Success(
-                DocumentFolderResponse.FromEntity(folder, parentName, effectiveLevel),
+                DocumentFolderResponse.FromEntity(folder, parentName, effectiveLevel, parentLanguage),
                 MessageConstants.MessageResponse.Success,
                 HttpStatusCode.Created);
         }, cancellationToken: cancellationToken);

@@ -28,6 +28,7 @@ public class GetDocumentFolderTreeQueryHandler(
         if (!isSharePointEnabled)
             allFolders = allFolders.Where(f => f.Source != DocumentSource.SHAREPOINT).ToList();
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
+        var effectiveLanguages = DocumentAccessHelper.ComputeEffectiveLanguages(allFolders);
         var accessibleIds = DocumentAccessHelper.GetAccessibleFolderIds(
             allFolders,
             userMaxLevel,
@@ -41,6 +42,7 @@ public class GetDocumentFolderTreeQueryHandler(
             allowedLevels,
             request.IsActive,
             excludeSharePoint: !isSharePointEnabled,
+            languageFilter: DocumentLanguageFilter.Create(request.Language, effectiveLanguages),
             cancellationToken: cancellationToken);
 
         var byId = visibleFolders.ToDictionary(f => f.Id);
@@ -66,6 +68,8 @@ public class GetDocumentFolderTreeQueryHandler(
                     AccessLevel = f.AccessLevel,
                     AccessLevelLabel = f.AccessLevel.GetLocalizedDisplayLabel(),
                     EffectiveAccessLevel = effectiveLevels.GetValueOrDefault(f.Id, f.AccessLevel),
+                    Language = f.Language,
+                    EffectiveLanguage = effectiveLanguages[f.Id],
                     ExternalWebUrl = f.ExternalWebUrl,
                     LastSyncedAt = f.LastSyncedAt,
                     SortOrder = f.SortOrder,
@@ -90,7 +94,18 @@ public class GetDocumentFolderTreeQueryHandler(
         foreach (var root in roots)
             AccumulateTotals(root);
 
+        if (request.Language.HasValue)
+            KeepLanguage(roots, request.Language.Value);
+
         return AppResponse<List<DocumentFolderTreeNodeResponse>>.Success(roots);
+    }
+
+    /// <summary>Drops branches holding neither a folder nor a document of the language; parents of a match stay so it can be reached.</summary>
+    private static void KeepLanguage(List<DocumentFolderTreeNodeResponse> nodes, DocumentLanguage language)
+    {
+        foreach (var node in nodes)
+            KeepLanguage(node.Children, language);
+        nodes.RemoveAll(n => n.Children.Count == 0 && n.TotalDocumentCount == 0 && n.EffectiveLanguage != language);
     }
 
     private static int AccumulateTotals(DocumentFolderTreeNodeResponse node)

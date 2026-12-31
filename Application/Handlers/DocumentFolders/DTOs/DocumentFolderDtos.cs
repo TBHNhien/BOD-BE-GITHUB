@@ -17,6 +17,8 @@ public class DocumentFolderResponse
     public DocumentAccessLevel AccessLevel { get; set; }
     public string AccessLevelLabel { get; set; } = string.Empty;
     public DocumentAccessLevel EffectiveAccessLevel { get; set; }
+    public DocumentLanguage Language { get; set; }
+    public DocumentLanguage EffectiveLanguage { get; set; }
     public string? ExternalWebUrl { get; set; }
     public DateTime? LastSyncedAt { get; set; }
     public int SortOrder { get; set; }
@@ -30,6 +32,7 @@ public class DocumentFolderResponse
         DocumentFolder folder,
         string? parentName,
         DocumentAccessLevel effectiveLevel,
+        DocumentLanguage inheritedLanguage,
         int directCount = 0,
         int totalCount = 0) => new()
     {
@@ -44,6 +47,8 @@ public class DocumentFolderResponse
         AccessLevel = folder.AccessLevel,
         AccessLevelLabel = folder.AccessLevel.GetLocalizedDisplayLabel(),
         EffectiveAccessLevel = effectiveLevel,
+        Language = folder.Language,
+        EffectiveLanguage = folder.Language != DocumentLanguage.NONE ? folder.Language : inheritedLanguage,
         ExternalWebUrl = folder.ExternalWebUrl,
         LastSyncedAt = folder.LastSyncedAt,
         SortOrder = folder.SortOrder,

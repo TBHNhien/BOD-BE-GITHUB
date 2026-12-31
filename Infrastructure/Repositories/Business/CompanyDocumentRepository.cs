@@ -77,6 +77,7 @@ public class CompanyDocumentRepository(IDbContextResolver dbContextResolver)
         DocumentAccessLevel[] allowedLevels,
         bool? isActive,
         bool excludeSharePoint = false,
+        DocumentLanguageFilter? languageFilter = null,
         CancellationToken cancellationToken = default)
     {
         var dbContext = GetDbContext();
@@ -89,6 +90,8 @@ public class CompanyDocumentRepository(IDbContextResolver dbContextResolver)
 
         if (isActive.HasValue)
             query = query.Where(x => x.IsActive == isActive.Value);
+
+        query = ApplyLanguageFilter(query, languageFilter);
 
         return await query
             .GroupBy(x => x.FolderId)
@@ -110,6 +113,7 @@ public class CompanyDocumentRepository(IDbContextResolver dbContextResolver)
         string sortBy,
         string sortDir,
         bool excludeSharePoint = false,
+        DocumentLanguageFilter? languageFilter = null,
         CancellationToken cancellationToken = default)
     {
         if (accessibleFolderIds.Count == 0 || (excludeSharePoint && source == DocumentSource.SHAREPOINT))
@@ -152,6 +156,8 @@ public class CompanyDocumentRepository(IDbContextResolver dbContextResolver)
         if (isActive.HasValue)
             query = query.Where(x => x.IsActive == isActive.Value);
 
+        query = ApplyLanguageFilter(query, languageFilter);
+
         var searchPredicate = SearchNormalizer.BuildVietnameseTextSearchPredicate<CompanyDocument>(
             search?.Trim(),
             x => x.Title,
@@ -193,6 +199,20 @@ public class CompanyDocumentRepository(IDbContextResolver dbContextResolver)
             TotalPages = (int)Math.Ceiling(total / (double)pageSize),
             Items = items
         };
+    }
+
+    private static IQueryable<CompanyDocument> ApplyLanguageFilter(
+        IQueryable<CompanyDocument> query,
+        DocumentLanguageFilter? filter)
+    {
+        if (filter == null)
+            return query;
+
+        var language = filter.Language;
+        var folderIds = filter.FolderIds;
+        return query.Where(x => x.Language == DocumentLanguage.NONE
+            ? folderIds.Contains(x.FolderId)
+            : x.Language == language);
     }
 
     public async Task<List<CompanyDocument>> GetSoftDeletedManualDocumentsWithFileBeforeAsync(

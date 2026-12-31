@@ -16,6 +16,7 @@ public class CompanyDocumentConfiguration : IEntityTypeConfiguration<CompanyDocu
             table.HasCheckConstraint("ck_company_documents_file_type", "file_type ~ '[^[:space:]]'");
             table.HasCheckConstraint("ck_company_documents_file_size", "file_size >= 0");
             table.HasCheckConstraint("ck_company_documents_access_level", "access_level IN ('ALL','MANAGER','ADMIN','SUPER_ADMIN')");
+            table.HasCheckConstraint("ck_company_documents_language", "language IN ('NONE','VI','EN','ZH')");
             table.HasCheckConstraint("ck_company_documents_source", "source IN ('MANUAL','SHAREPOINT')");
             table.HasCheckConstraint("ck_company_documents_source_ref",
                 "(source = 'MANUAL' AND file_attachment_id IS NOT NULL) OR (source = 'SHAREPOINT' AND external_drive_id IS NOT NULL AND external_item_id IS NOT NULL)");
@@ -30,6 +31,7 @@ public class CompanyDocumentConfiguration : IEntityTypeConfiguration<CompanyDocu
         builder.Property(x => x.ContentType).HasMaxLength(255);
         builder.Property(x => x.FileSize).HasDefaultValue(0L).IsRequired();
         builder.Property(x => x.AccessLevel).HasDefaultValue(DocumentAccessLevel.ALL).IsRequired();
+        builder.Property(x => x.Language).HasDefaultValue(DocumentLanguage.NONE).IsRequired();
         builder.Property(x => x.AllowAiRead).HasDefaultValue(true).IsRequired();
         builder.Property(x => x.ExternalDriveId).HasMaxLength(200);
         builder.Property(x => x.ExternalItemId).HasMaxLength(200);

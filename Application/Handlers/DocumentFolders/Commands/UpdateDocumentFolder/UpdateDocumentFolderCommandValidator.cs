@@ -16,6 +16,7 @@ public class UpdateDocumentFolderCommandValidator : AbstractValidator<UpdateDocu
         RuleFor(x => x.Icon).MaximumLength(50)
             .Must(x => x?.Contains('\0') != true).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Icon"));
         RuleFor(x => x.AccessLevel).IsInEnum();
+        RuleFor(x => x.Language).IsInEnum();
         RuleFor(x => x.SortOrder).GreaterThanOrEqualTo(0);
     }
 }

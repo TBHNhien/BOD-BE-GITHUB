@@ -4,6 +4,17 @@ using Domain.Enums;
 
 namespace Application.Interfaces.Repositories.Business;
 
+/// <summary>Matches a document's effective language. <paramref name="FolderIds"/> are the folders whose effective language is <paramref name="Language"/>.</summary>
+public sealed record DocumentLanguageFilter(DocumentLanguage Language, IReadOnlyCollection<ulong> FolderIds)
+{
+    public static DocumentLanguageFilter? Create(
+        DocumentLanguage? language,
+        IReadOnlyDictionary<ulong, DocumentLanguage> effectiveLanguages) =>
+        language.HasValue
+            ? new(language.Value, effectiveLanguages.Where(x => x.Value == language.Value).Select(x => x.Key).ToList())
+            : null;
+}
+
 public interface ICompanyDocumentRepository : IBaseRepository<CompanyDocument>
 {
     Task<CompanyDocument?> GetWithDetailsAsync(ulong id, CancellationToken cancellationToken = default);
@@ -15,6 +26,7 @@ public interface ICompanyDocumentRepository : IBaseRepository<CompanyDocument>
         DocumentAccessLevel[] allowedLevels,
         bool? isActive,
         bool excludeSharePoint = false,
+        DocumentLanguageFilter? languageFilter = null,
         CancellationToken cancellationToken = default);
     Task<IPaginate<CompanyDocument>> GetPagedAsync(
         IReadOnlyCollection<ulong> accessibleFolderIds,
@@ -30,6 +42,7 @@ public interface ICompanyDocumentRepository : IBaseRepository<CompanyDocument>
         string sortBy,
         string sortDir,
         bool excludeSharePoint = false,
+        DocumentLanguageFilter? languageFilter = null,
         CancellationToken cancellationToken = default);
     Task<List<CompanyDocument>> GetSoftDeletedManualDocumentsWithFileBeforeAsync(
         DateTime cutoffUtc,

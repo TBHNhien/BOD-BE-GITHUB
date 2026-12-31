@@ -15,6 +15,7 @@ public class UpdateDocumentCommandValidator : AbstractValidator<UpdateDocumentCo
         RuleFor(x => x.Summary).MaximumLength(2000)
             .Must(x => x?.Contains('\0') != true).WithMessage(_ => MessageConstants.Validation.NoNullCharacters("Summary"));
         RuleFor(x => x.AccessLevel).IsInEnum();
+        RuleFor(x => x.Language).IsInEnum();
         RuleFor(x => x.SortOrder).GreaterThanOrEqualTo(0);
 
         When(x => x.File != null, () =>

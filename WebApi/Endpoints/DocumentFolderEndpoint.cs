@@ -79,9 +79,10 @@ public class DocumentFolderEndpoint : IEndpoint
         IMediator mediator,
         HttpContext context,
         CancellationToken cancellationToken,
-        [FromQuery] bool? isActive = null)
+        [FromQuery] bool? isActive = null,
+        [FromQuery] DocumentLanguage? language = null)
     {
-        var response = await mediator.Send(new GetDocumentFolderTreeQuery(isActive), cancellationToken);
+        var response = await mediator.Send(new GetDocumentFolderTreeQuery(isActive, language), cancellationToken);
         return response.ToResult(context);
     }
 

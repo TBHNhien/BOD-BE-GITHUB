@@ -28,6 +28,7 @@ public class GetDocumentsQueryHandler(
         if (!isSharePointEnabled)
             allFolders = allFolders.Where(f => f.Source != DocumentSource.SHAREPOINT).ToList();
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
+        var effectiveLanguages = DocumentAccessHelper.ComputeEffectiveLanguages(allFolders);
         var accessibleFolderIds = DocumentAccessHelper.GetAccessibleFolderIds(
             allFolders,
             userMaxLevel,
@@ -61,6 +62,7 @@ public class GetDocumentsQueryHandler(
             request.SortBy,
             request.SortDir,
             excludeSharePoint: !isSharePointEnabled,
+            languageFilter: DocumentLanguageFilter.Create(request.Language, effectiveLanguages),
             cancellationToken: cancellationToken);
 
         var mapped = new MappedPaginate<DocumentResponse>
@@ -72,7 +74,8 @@ public class GetDocumentsQueryHandler(
             Items = paged.Items
                 .Select(d => DocumentResponse.FromEntity(
                     d,
-                    effectiveLevels.GetValueOrDefault(d.FolderId, DocumentAccessLevel.ALL)))
+                    effectiveLevels.GetValueOrDefault(d.FolderId, DocumentAccessLevel.ALL),
+                    effectiveLanguages.GetValueOrDefault(d.FolderId)))
                 .ToList()
         };
 

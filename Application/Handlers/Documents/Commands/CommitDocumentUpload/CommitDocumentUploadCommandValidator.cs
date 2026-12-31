@@ -34,6 +34,8 @@ public class CommitDocumentUploadCommandValidator : AbstractValidator<CommitDocu
         RuleFor(x => x.AccessLevel)
             .IsInEnum().WithMessage("Mức truy cập tài liệu không hợp lệ.");
 
+        RuleFor(x => x.Language).IsInEnum().WithMessage("Ngôn ngữ tài liệu không hợp lệ.");
+
         RuleFor(x => x.SortOrder)
             .GreaterThanOrEqualTo(0).WithMessage("Thứ tự hiển thị không được âm.");
     }

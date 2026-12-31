@@ -43,6 +43,7 @@ public class UpdateDocumentFolderCommandHandler(
 
         string? parentName = null;
         var newEffectiveLevel = request.AccessLevel;
+        var parentLanguage = DocumentLanguage.NONE;
 
         if (request.ParentId.HasValue)
         {
@@ -70,6 +71,7 @@ public class UpdateDocumentFolderCommandHandler(
             }
 
             parentName = parent.Name;
+            parentLanguage = DocumentAccessHelper.ComputeEffectiveLanguages(allFolders)[parent.Id];
             if ((int)parentEffectiveLevel > (int)newEffectiveLevel)
                 newEffectiveLevel = parentEffectiveLevel;
         }
@@ -79,6 +81,8 @@ public class UpdateDocumentFolderCommandHandler(
         folder.Description = request.Description;
         folder.Icon = request.Icon;
         folder.AccessLevel = request.AccessLevel;
+        if (request.Language.HasValue)
+            folder.Language = request.Language.Value;
         folder.SortOrder = request.SortOrder;
         folder.IsActive = request.IsActive;
 
@@ -86,7 +90,7 @@ public class UpdateDocumentFolderCommandHandler(
         await folderRepository.SaveChangesAsync(cancellationToken);
 
         return AppResponse<DocumentFolderResponse>.Success(
-            DocumentFolderResponse.FromEntity(folder, parentName, newEffectiveLevel),
+            DocumentFolderResponse.FromEntity(folder, parentName, newEffectiveLevel, parentLanguage),
             MessageConstants.MessageResponse.Success);
     }
 }

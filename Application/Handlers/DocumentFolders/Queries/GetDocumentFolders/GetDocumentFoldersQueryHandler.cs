@@ -28,6 +28,7 @@ public class GetDocumentFoldersQueryHandler(
         if (!isSharePointEnabled)
             allFolders = allFolders.Where(f => f.Source != DocumentSource.SHAREPOINT).ToList();
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
+        var effectiveLanguages = DocumentAccessHelper.ComputeEffectiveLanguages(allFolders);
         var accessibleIds = DocumentAccessHelper.GetAccessibleFolderIds(
             allFolders,
             userMaxLevel,
@@ -65,6 +66,7 @@ public class GetDocumentFoldersQueryHandler(
                     f,
                     parentName,
                     effectiveLevels.GetValueOrDefault(f.Id, f.AccessLevel),
+                    effectiveLanguages[f.Id],
                     directCount,
                     totalCount);
             })

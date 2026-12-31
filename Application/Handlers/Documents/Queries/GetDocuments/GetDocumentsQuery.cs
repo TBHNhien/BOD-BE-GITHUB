@@ -14,6 +14,7 @@ public class GetDocumentsQuery : IRequest<AppResponse<IPaginate<DocumentResponse
     public string? Q { get; set; }
     public string? FileType { get; set; }
     public DocumentAccessLevel? AccessLevel { get; set; }
+    public DocumentLanguage? Language { get; set; }
     public bool? AllowAiRead { get; set; }
     public DocumentSource? Source { get; set; }
     public bool? IsActive { get; set; }

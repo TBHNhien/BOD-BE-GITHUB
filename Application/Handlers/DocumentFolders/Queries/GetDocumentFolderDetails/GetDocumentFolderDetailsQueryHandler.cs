@@ -47,10 +47,11 @@ public class GetDocumentFolderDetailsQueryHandler(
         var parentName = folder.ParentId.HasValue
             ? allFolders.FirstOrDefault(f => f.Id == folder.ParentId.Value)?.Name
             : null;
+        var effectiveLanguage = DocumentAccessHelper.ComputeEffectiveLanguages(allFolders)[folder.Id];
         var directCount = countsByFolder.GetValueOrDefault(folder.Id, 0);
         var totalCount = subtreeIds.Sum(id => countsByFolder.GetValueOrDefault(id, 0));
 
         return AppResponse<DocumentFolderResponse>.Success(
-            DocumentFolderResponse.FromEntity(folder, parentName, effectiveLevel, directCount, totalCount));
+            DocumentFolderResponse.FromEntity(folder, parentName, effectiveLevel, effectiveLanguage, directCount, totalCount));
     }
 }

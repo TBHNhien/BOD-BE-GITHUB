@@ -37,6 +37,7 @@ public class GetDocumentDetailsQueryHandler(
         if (!userMaxLevel.CanAccess(requiredLevel))
             return AppResponse<DocumentResponse>.Fail(MessageConstants.Document.AccessDenied, statusCode: HttpStatusCode.Forbidden);
 
-        return AppResponse<DocumentResponse>.Success(DocumentResponse.FromEntity(document, folderEffectiveLevel));
+        var folderLanguage = DocumentAccessHelper.ComputeEffectiveLanguages(allFolders).GetValueOrDefault(document.FolderId);
+        return AppResponse<DocumentResponse>.Success(DocumentResponse.FromEntity(document, folderEffectiveLevel, folderLanguage));
     }
 }

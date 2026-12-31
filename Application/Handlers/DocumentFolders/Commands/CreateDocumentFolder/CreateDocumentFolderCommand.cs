@@ -12,6 +12,7 @@ public class CreateDocumentFolderCommand : IRequest<AppResponse<DocumentFolderRe
     public string? Description { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
     public string? Icon { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
     public DocumentAccessLevel AccessLevel { get; set; } = DocumentAccessLevel.ALL;
+    public DocumentLanguage? Language { get; set; }
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
 }

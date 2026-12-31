@@ -21,6 +21,8 @@ public class DocumentResponse
     public DocumentAccessLevel AccessLevel { get; set; }
     public string AccessLevelLabel { get; set; } = string.Empty;
     public DocumentAccessLevel EffectiveAccessLevel { get; set; }
+    public DocumentLanguage Language { get; set; }
+    public DocumentLanguage EffectiveLanguage { get; set; }
     public bool AllowAiRead { get; set; }
     public string? ExternalWebUrl { get; set; }
     public DateTime? ExternalLastModifiedAt { get; set; }
@@ -33,6 +35,7 @@ public class DocumentResponse
     public static DocumentResponse FromEntity(
         CompanyDocument document,
         DocumentAccessLevel effectiveFolderLevel,
+        DocumentLanguage folderLanguage,
         DocumentFolder? folder = null)
     {
         var resolvedFolder = folder ?? document.Folder;
@@ -59,6 +62,8 @@ public class DocumentResponse
             AccessLevel = document.AccessLevel,
             AccessLevelLabel = document.AccessLevel.GetLocalizedDisplayLabel(),
             EffectiveAccessLevel = effectiveLevel,
+            Language = document.Language,
+            EffectiveLanguage = document.Language != DocumentLanguage.NONE ? document.Language : folderLanguage,
             AllowAiRead = document.AllowAiRead,
             ExternalWebUrl = document.ExternalWebUrl,
             ExternalLastModifiedAt = document.ExternalLastModifiedAt,

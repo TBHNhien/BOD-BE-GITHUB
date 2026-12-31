@@ -11,6 +11,7 @@ public class DocumentFolder : DeletionAuditedEntity
     public string? Description { get; set; }
     public string? Icon { get; set; }
     public DocumentAccessLevel AccessLevel { get; set; } = DocumentAccessLevel.ALL;
+    public DocumentLanguage Language { get; set; } = DocumentLanguage.NONE;
     public DocumentSource Source { get; set; } = DocumentSource.MANUAL;
     public string? ExternalId { get; set; }
     public string? ExternalWebUrl { get; set; }

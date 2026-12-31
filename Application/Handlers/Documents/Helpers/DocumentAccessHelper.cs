@@ -53,6 +53,25 @@ public static class DocumentAccessHelper
         return effective;
     }
 
+    /// <summary>Each folder's own language, or the one of its nearest tagged ancestor.</summary>
+    public static Dictionary<ulong, DocumentLanguage> ComputeEffectiveLanguages(IReadOnlyList<DocumentFolder> allFolders)
+    {
+        var byId = allFolders.ToDictionary(x => x.Id);
+        return allFolders.ToDictionary(x => x.Id, folder =>
+        {
+            var visited = new HashSet<ulong>();
+            var current = folder;
+            while (current.Language == DocumentLanguage.NONE
+                && visited.Add(current.Id)
+                && current.ParentId.HasValue
+                && byId.TryGetValue(current.ParentId.Value, out var parent))
+            {
+                current = parent;
+            }
+            return current.Language;
+        });
+    }
+
     public static HashSet<ulong> GetAccessibleFolderIds(
         IReadOnlyList<DocumentFolder> allFolders,
         DocumentAccessLevel userMaxLevel,

@@ -36,6 +36,7 @@ public class UpdateDocumentCommandHandler(
 
         var allFolders = await folderRepository.GetAllOrderedAsync(cancellationToken);
         var effectiveLevels = DocumentAccessHelper.ComputeEffectiveLevels(allFolders);
+        var effectiveLanguages = DocumentAccessHelper.ComputeEffectiveLanguages(allFolders);
 
         var targetFolder = allFolders.FirstOrDefault(f => f.Id == request.FolderId);
         if (targetFolder == null)
@@ -175,6 +176,8 @@ public class UpdateDocumentCommandHandler(
                 document.AccessLevel = request.AccessLevel;
                 if (request.AllowAiRead.HasValue)
                     document.AllowAiRead = request.AllowAiRead.Value;
+                if (request.Language.HasValue)
+                    document.Language = request.Language.Value;
                 document.SortOrder = request.SortOrder;
                 document.IsActive = request.IsActive;
 
@@ -184,7 +187,11 @@ public class UpdateDocumentCommandHandler(
                 var responseFolder = document.Source == DocumentSource.MANUAL ? targetFolder : document.Folder;
                 var responseFolderLevel = effectiveLevels.GetValueOrDefault(document.FolderId, targetFolderEffectiveLevel);
                 return AppResponse<DocumentResponse>.Success(
-                    DocumentResponse.FromEntity(document, responseFolderLevel, responseFolder),
+                    DocumentResponse.FromEntity(
+                        document,
+                        responseFolderLevel,
+                        effectiveLanguages.GetValueOrDefault(document.FolderId),
+                        responseFolder),
                     MessageConstants.MessageResponse.Success);
             }, cancellationToken: cancellationToken);
 

@@ -61,6 +61,7 @@ public class CreateDocumentCommandHandler(
                 statusCode: HttpStatusCode.BadRequest);
         }
 
+        var folderLanguage = DocumentAccessHelper.ComputeEffectiveLanguages(allFolders)[folder.Id];
         FileAttachment? uploadedFile = null;
         FileAttachment? replacedFile = null;
         try
@@ -118,6 +119,9 @@ public class CreateDocumentCommandHandler(
                     existingDocument.AccessLevel = request.AccessLevel;
                     if (request.AllowAiRead.HasValue)
                         existingDocument.AllowAiRead = request.AllowAiRead.Value;
+                    // Re-uploading with the default choice must not clear a tag set earlier.
+                    if (request.Language is not (null or DocumentLanguage.NONE))
+                        existingDocument.Language = request.Language.Value;
                     existingDocument.SortOrder = request.SortOrder;
                     existingDocument.IsActive = request.IsActive;
                     existingDocument.AiIndexedVersion = null;
@@ -126,7 +130,7 @@ public class CreateDocumentCommandHandler(
                     await documentRepository.SaveChangesAsync(ct);
 
                     return AppResponse<DocumentResponse>.Success(
-                        DocumentResponse.FromEntity(existingDocument, folderEffectiveLevel, folder),
+                        DocumentResponse.FromEntity(existingDocument, folderEffectiveLevel, folderLanguage, folder),
                         MessageConstants.MessageResponse.Success,
                         HttpStatusCode.OK);
                 }
@@ -147,6 +151,7 @@ public class CreateDocumentCommandHandler(
                     FileSize = uploadedFile.Size > 0 ? uploadedFile.Size : request.File.Length,
                     AccessLevel = request.AccessLevel,
                     AllowAiRead = request.AllowAiRead ?? true,
+                    Language = request.Language ?? DocumentLanguage.NONE,
                     SortOrder = request.SortOrder,
                     IsActive = request.IsActive,
                     FileAttachment = uploadedFile
@@ -156,7 +161,7 @@ public class CreateDocumentCommandHandler(
                 await documentRepository.SaveChangesAsync(ct);
 
                 return AppResponse<DocumentResponse>.Success(
-                    DocumentResponse.FromEntity(document, folderEffectiveLevel, folder),
+                    DocumentResponse.FromEntity(document, folderEffectiveLevel, folderLanguage, folder),
                     MessageConstants.MessageResponse.Success,
                     HttpStatusCode.Created);
             }, cancellationToken: cancellationToken);
