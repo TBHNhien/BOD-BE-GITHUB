@@ -65,6 +65,11 @@ public class UpdateCurrentUserProfileCommandHandler(
             dbUser.Gender = request.Gender.Value;
         }
 
+        if (request.Salutation.HasValue)
+        {
+            dbUser.Salutation = request.Salutation.Value;
+        }
+
         if (request.MaritalStatus.HasValue)
         {
             dbUser.MaritalStatus = request.MaritalStatus.Value;

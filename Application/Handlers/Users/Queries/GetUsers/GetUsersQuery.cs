@@ -21,6 +21,7 @@ public class UserReponse : ModificationAuditedEntity
     [JsonPropertyName("username")] public required string UserName { get; set; }
     public required string Email { get; set; }
     public string? FullName { get; set; }
+    public SalutationEnum? Salutation { get; set; }
     public UserStatusEnum Status { get; set; }
     public FileAttachmentResponse? Avatar { get; set; }
     public IList<RoleReponse> UserRoles { get; set; } = [];

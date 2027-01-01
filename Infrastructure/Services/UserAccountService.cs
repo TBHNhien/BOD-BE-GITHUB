@@ -104,6 +104,7 @@ public class UserAccountService(
             PhoneNumber = normalizedPhoneNumber,
             FirstName = request.FirstName,
             LastName = request.LastName,
+            Salutation = request.Salutation,
             IsActive = request.IsActive,
             Status = request.Status,
             AvatarId = request.AvatarId,

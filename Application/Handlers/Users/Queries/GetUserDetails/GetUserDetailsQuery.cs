@@ -23,6 +23,7 @@ public class UserDetailResponse : ModificationAuditedEntity
     public string? FullName { get; set; }
     public string? Address { get; set; }
     public GenderEnum Gender { get; set; }
+    public SalutationEnum? Salutation { get; set; }
     public UserStatusEnum Status { get; set; }
     public StoreResponse? Store { get; set; }
     public FileAttachmentResponse? Avatar { get; set; }

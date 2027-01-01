@@ -750,6 +750,9 @@
   <data name="User_GenderInvalid" xml:space="preserve">
     <value>Invalid gender specified.</value>
   </data>
+  <data name="User_SalutationInvalid" xml:space="preserve">
+    <value>Salutation must be Anh, Chi, Ong, or Ba.</value>
+  </data>
   <data name="User_FullNameRequired" xml:space="preserve">
     <value>Full name is required.</value>
   </data>

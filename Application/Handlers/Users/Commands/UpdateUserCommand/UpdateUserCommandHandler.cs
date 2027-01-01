@@ -45,6 +45,7 @@ public class UpdateUserCommandHandler(
         if (!string.IsNullOrWhiteSpace(request.Cccd)) dbUser.Cccd = request.Cccd;
         if (request.Birthday.HasValue) dbUser.Birthday = request.Birthday.Value;
         if (request.Gender.HasValue) dbUser.Gender = request.Gender.Value;
+        if (request.Salutation.HasValue) dbUser.Salutation = request.Salutation.Value;
         if (request.MaritalStatus.HasValue) dbUser.MaritalStatus = request.MaritalStatus.Value;
         if (request.AvatarId.HasValue) dbUser.AvatarId = request.AvatarId;
 

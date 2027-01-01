@@ -1,5 +1,6 @@
 using Application.Common.Constants;
 using Application.Common.Models;
+using Domain.Enums;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
 
@@ -22,6 +23,7 @@ public class CreateUserCommand : IRequest<AppResponse>
 
     [MaxLength(AppConstants.MaxCommonLength)]
     public string? LastName { get; set; }
+    public SalutationEnum? Salutation { get; set; }
     public bool Status { get; set; } = true;
     public List<ulong>? RoleIds { get; set; }
     public ulong? AvatarId { get; set; }

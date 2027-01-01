@@ -8,6 +8,10 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
 {
     public void Configure(EntityTypeBuilder<ApplicationUser> builder)
     {
+        builder.ToTable(table => table.HasCheckConstraint(
+            "ck_aspnet_users_salutation",
+            "salutation IN ('Anh', 'Chi', 'Ong', 'Ba')"));
+
         // Allow identifiers to be reused after soft deletion; account conflicts
         // are checked against non-deleted users by UserAccountService.
         builder.HasIndex(x => x.NormalizedUserName)

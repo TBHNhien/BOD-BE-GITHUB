@@ -23,6 +23,7 @@ public class UpdateUserCommand : IRequest<AppResponse>
     [MaxLength(32)]
     public string? Cccd { get; set; }
     public GenderEnum? Gender { get; set; }
+    public SalutationEnum? Salutation { get; set; }
     public MaritalStatusEnum? MaritalStatus { get; set; }
     public bool Status { get; set; } = true;
     public List<ulong>? RoleIds { get; set; }

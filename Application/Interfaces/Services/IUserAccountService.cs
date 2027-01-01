@@ -48,6 +48,7 @@ public sealed class CreateUserAccountRequest
     public string? PhoneNumber { get; init; }
     public string? FirstName { get; init; }
     public string? LastName { get; init; }
+    public SalutationEnum? Salutation { get; init; }
     public string? Password { get; init; }
     public UserStatusEnum Status { get; init; } = UserStatusEnum.Verified;
     public bool IsActive { get; init; } = true;

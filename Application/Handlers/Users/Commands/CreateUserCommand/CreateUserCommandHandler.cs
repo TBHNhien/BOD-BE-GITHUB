@@ -60,6 +60,7 @@ public class CreateUserCommandHandler(
                     PhoneNumber = request.PhoneNumber,
                     FirstName = request.FirstName?.Trim(),
                     LastName = string.IsNullOrWhiteSpace(request.LastName) ? null : request.LastName.Trim(),
+                    Salutation = request.Salutation,
                     Password = request.Password,
                     Status = request.Status ? UserStatusEnum.Verified : UserStatusEnum.Disabled,
                     AvatarId = request.AvatarId,

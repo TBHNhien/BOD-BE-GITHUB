@@ -155,6 +155,7 @@ public static class MessageConstants
         public static string CannotBeOwnManager => L.Get("User_CannotBeOwnManager");
         public static string BirthdayInvalid => L.Get("User_BirthdayInvalid");
         public static string GenderInvalid => L.Get("User_GenderInvalid");
+        public static string SalutationInvalid => L.Get("User_SalutationInvalid");
         public static string FullNameRequired => L.Get("User_FullNameRequired");
         public static string FullNameLength => L.Get("User_FullNameLength");
         public static string LoginRateLimitExceeded => L.Get("User_LoginRateLimitExceeded");

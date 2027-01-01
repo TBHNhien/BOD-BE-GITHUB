@@ -32,6 +32,8 @@ public class UpdateCurrentUserProfileCommand : IRequest<AppResponse>
 
     public GenderEnum? Gender { get; set; }
 
+    public SalutationEnum? Salutation { get; set; }
+
     public MaritalStatusEnum? MaritalStatus { get; set; }
 
     public ulong? AvatarId { get; set; }

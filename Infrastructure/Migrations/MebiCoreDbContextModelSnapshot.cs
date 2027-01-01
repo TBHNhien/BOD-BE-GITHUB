@@ -5675,6 +5675,11 @@ namespace Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("phone_number_confirmed");
 
+                    b.Property<string>("Salutation")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("salutation");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text")
                         .HasColumnName("security_stamp");
@@ -5719,7 +5724,10 @@ namespace Infrastructure.Migrations
                     b.HasIndex("NormalizedUserName")
                         .HasDatabaseName("UserNameIndex");
 
-                    b.ToTable("AspNetUsers", (string)null);
+                    b.ToTable("AspNetUsers", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_aspnet_users_salutation", "salutation IN ('Anh', 'Chi', 'Ong', 'Ba')");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.System.ApplicationUserRole", b =>

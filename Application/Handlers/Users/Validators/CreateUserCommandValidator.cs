@@ -25,6 +25,10 @@ public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
             .NotEmpty()
             .WithMessage(_ => MessageConstants.User.FirstNameRequired);
 
+        RuleFor(x => x.Salutation)
+            .IsInEnum()
+            .WithMessage(_ => MessageConstants.User.SalutationInvalid);
+
         RuleFor(x => x.Password)
             .NotEmpty()
             .WithMessage(_ => MessageConstants.User.PasswordRequired)

@@ -750,6 +750,9 @@
   <data name="User_GenderInvalid" xml:space="preserve">
     <value>指定的性别无效。</value>
   </data>
+  <data name="User_SalutationInvalid" xml:space="preserve">
+    <value>称谓必须为 Anh、Chi、Ong 或 Ba。</value>
+  </data>
   <data name="User_FullNameRequired" xml:space="preserve">
     <value>姓名不能为空。</value>
   </data>

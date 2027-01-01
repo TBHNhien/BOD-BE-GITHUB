@@ -35,6 +35,10 @@ public class UpdateCurrentUserProfileCommandValidator : AbstractValidator<Update
             .Must(x => !x.HasValue || Enum.IsDefined(x.Value))
             .WithMessage(_ => MessageConstants.User.GenderInvalid);
 
+        RuleFor(x => x.Salutation)
+            .IsInEnum()
+            .WithMessage(_ => MessageConstants.User.SalutationInvalid);
+
         RuleFor(x => x.Cccd)
             .MaximumLength(32)
             .When(x => !string.IsNullOrWhiteSpace(x.Cccd));

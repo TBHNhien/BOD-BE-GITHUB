@@ -29,6 +29,7 @@ public class ApplicationUser : IdentityUser<ulong>, IModificationAuditedEntity, 
     public MaritalStatusEnum MaritalStatus { get; set; } = MaritalStatusEnum.Unspecified;
     public string? SelfIntroduction { get; set; }
     public GenderEnum Gender { get; set; } = GenderEnum.Unknown;
+    public SalutationEnum? Salutation { get; set; }
     public string? FirebaseAccountUid { get; set; }
     public UserStatusEnum Status { get; set; } = UserStatusEnum.NotVerified;
     public ulong? AvatarId { get; set; }
